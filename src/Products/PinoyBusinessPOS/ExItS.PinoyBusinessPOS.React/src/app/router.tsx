@@ -285,6 +285,33 @@ const UiStandardsPage = import.meta.env.DEV
     )
   : null;
 
+const ShadcnUiStandardsPage = import.meta.env.DEV
+  ? lazy(() =>
+      import("@/features/shadcn-standards/ShadcnUiStandardsPage").then((module) => ({
+        default: module.ShadcnUiStandardsPage,
+      })),
+    )
+  : null;
+
+const PersonalConceptsPage = import.meta.env.DEV
+  ? lazy(() =>
+      import("@/features/shadcn-standards/personal-concepts/PersonalConceptsPage").then(
+        (module) => ({
+          default: module.PersonalConceptsPage,
+        }),
+      ),
+    )
+  : null;
+
+/** DEV-only Personal Home V2 layered-sheet preview (authenticated; live APIs). */
+const PersonalHomeV2Page = import.meta.env.DEV
+  ? lazy(() =>
+      import("@/features/personal/home-v2/PersonalHomeV2Page").then((module) => ({
+        default: module.PersonalHomeV2Page,
+      })),
+    )
+  : null;
+
 const uiStandardsDevRoutes = UiStandardsPage
   ? [
       {
@@ -301,6 +328,34 @@ const uiStandardsDevRoutes = UiStandardsPage
       },
     ]
   : [];
+
+/** DEV-only shadcn / concept playgrounds — outside RequireSession; stripped in production builds. */
+const shadcnStandardsDevRoutes = [
+  ...(ShadcnUiStandardsPage
+    ? [
+        {
+          path: "/ui-standards/shadcn",
+          element: (
+            <Suspense fallback={null}>
+              <ShadcnUiStandardsPage />
+            </Suspense>
+          ),
+        },
+      ]
+    : []),
+  ...(PersonalConceptsPage
+    ? [
+        {
+          path: "/ui-standards/personal-concepts",
+          element: (
+            <Suspense fallback={null}>
+              <PersonalConceptsPage />
+            </Suspense>
+          ),
+        },
+      ]
+    : []),
+];
 
 function LegacyUtangPersonRedirect() {
   const { contactId = "" } = useParams();
@@ -332,6 +387,7 @@ export const appRoutes = [
         path: "/external-login-callback",
         element: <ExternalLoginCallbackPage />,
       },
+      ...shadcnStandardsDevRoutes,
       {
         path: "/sign-in",
         element: (
@@ -472,6 +528,18 @@ export const appRoutes = [
             ),
             children: [
               { index: true, element: <PersonalHomePage /> },
+              ...(PersonalHomeV2Page
+                ? [
+                    {
+                      path: "home-v2",
+                      element: (
+                        <Suspense fallback={null}>
+                          <PersonalHomeV2Page />
+                        </Suspense>
+                      ),
+                    },
+                  ]
+                : []),
               { path: "utang", element: <PersonalUtangHubPage /> },
               { path: "utang/people", element: <Navigate to="/personal/people" replace /> },
               { path: "people", element: <PeoplePage /> },

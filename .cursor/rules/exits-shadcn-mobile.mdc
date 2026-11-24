@@ -1,0 +1,16 @@
+---
+description: Mobile-first adaptive guidance for shadcn migration UI
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/shadcn-standards/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/layouts/**
+---
+
+# Mobile / adaptive
+
+- Prefer responsive layout over duplicated business logic.
+- Mobile: bottom nav, bottom sheets, safe-area padding, ≥40px touch targets where practical.
+- Desktop: sidebar, anchored menus, centered dialogs, keyboard focus.
+- Design Studio: one `STUDIO_NAV` list — dock (primary) + drawer (secondary); no per-viewport nav forks.
+- Viewports: 375 · 390 · 430 · 768 · 1024 · 1280 · 1440.
+- Details: `docs/design/exits-shadcn-mobile-adaptive.md`.

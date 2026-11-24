@@ -1,0 +1,443 @@
+/* DEV-only Design Studio shell — do not import from product features */
+
+.exits-design-studio {
+  /* Shape radii: --exs-radius-* from studio-shapes / exits-2030-design-system.css */
+  --studio-radius: var(--exs-radius-card, 1rem);
+  --radius: var(--exs-radius-field, 0.75rem);
+  --studio-sidebar-w: 16.5rem;
+  --studio-sidebar-w-collapsed: 4.25rem;
+  --studio-topbar-h: 3.5rem;
+  --studio-dock-h: 4.25rem;
+  min-height: 100dvh;
+  overflow-x: clip;
+  color: var(--foreground);
+  background:
+    radial-gradient(90% 60% at 0% 0%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 55%),
+    var(--background);
+  font-family: var(--exits-font-sans);
+}
+
+/* Component shape application lives in exits-2030-design-system.css under [data-exits-design-system="shadcn"]. */
+
+.exits-design-studio[data-density="compact"] {
+  --studio-section-gap: 0.75rem;
+  --studio-card-pad: 0.85rem;
+  --exs-footer-control-height: 2rem; /* 32px */
+}
+.exits-design-studio[data-density="comfortable"] {
+  --studio-section-gap: 1.1rem;
+  --studio-card-pad: 1.1rem;
+  --exs-footer-control-height: 2.25rem; /* 36px */
+}
+.exits-design-studio[data-density="spacious"] {
+  --studio-section-gap: 1.5rem;
+  --studio-card-pad: 1.35rem;
+  --exs-footer-control-height: 2.5rem; /* 40px */
+}
+
+.exits-design-studio[data-reduced-motion="true"] *,
+.exits-design-studio[data-reduced-motion="true"] *::before,
+.exits-design-studio[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+.exits-design-studio__frame {
+  display: grid;
+  grid-template-columns: var(--studio-sidebar-w) minmax(0, 1fr);
+  min-height: 100dvh;
+  transition: grid-template-columns var(--exits-motion-normal, 180ms) var(--exits-ease-out, ease);
+}
+
+.exits-design-studio__frame[data-collapsed="true"] {
+  grid-template-columns: var(--studio-sidebar-w-collapsed) minmax(0, 1fr);
+}
+
+@media (max-width: 1023px) {
+  .exits-design-studio__frame {
+    grid-template-columns: 1fr;
+  }
+}
+
+.exits-design-studio__sidebar {
+  display: none;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem 0.75rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  border-inline-end: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 92%, var(--background));
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+  /* Beat Animate UI `w-(--sidebar-width)` so collapse uses Studio grid tracks. */
+  width: 100% !important;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exits-design-studio__sidebar-provider.group\/sidebar-wrapper {
+  min-height: 0;
+  display: block;
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .exits-design-studio__sidebar {
+    display: flex;
+  }
+}
+
+.exits-design-studio__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.35rem 0.45rem 0.85rem;
+}
+
+.exits-design-studio__brand-mark {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: calc(var(--studio-radius) - 0.1rem);
+  display: grid;
+  place-items: center;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.exits-design-studio__brand-copy {
+  min-width: 0;
+}
+.exits-design-studio__brand-copy strong {
+  display: block;
+  font-size: 0.92rem;
+  letter-spacing: -0.02em;
+}
+.exits-design-studio__brand-copy span {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+}
+
+.exits-design-studio__frame[data-collapsed="true"] .exits-design-studio__brand-copy,
+.exits-design-studio__frame[data-collapsed="true"] .exits-design-studio__nav-label,
+.exits-design-studio__frame[data-collapsed="true"] .exits-design-studio__nav-hint {
+  display: none;
+}
+
+.exits-design-studio__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.exits-design-studio__nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  border-radius: calc(var(--studio-radius) - 0.1rem);
+  padding: 0.55rem 0.6rem;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--exits-motion-fast, 120ms) var(--exits-ease-out, ease),
+    color var(--exits-motion-fast, 120ms) var(--exits-ease-out, ease);
+}
+
+.exits-design-studio__nav-btn:hover {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  color: var(--foreground);
+}
+
+.exits-design-studio__nav-btn[data-active="true"] {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.exits-design-studio__nav-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.exits-design-studio__nav-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+}
+
+.exits-design-studio__nav-label {
+  font-size: 0.875rem;
+}
+
+.exits-design-studio__nav-hint {
+  margin-left: auto;
+  font-size: 0.65rem;
+  opacity: 0.7;
+}
+
+.exits-design-studio__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.exits-design-studio__topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: var(--studio-topbar-h);
+  padding: 0.55rem 0.85rem;
+  padding-top: calc(0.55rem + env(safe-area-inset-top, 0px));
+  border-bottom: 1px solid var(--exs-border-subtle, var(--border));
+  background: color-mix(in srgb, var(--exs-card, var(--card)) 92%, var(--exs-background, var(--background)));
+  color: var(--exs-foreground, var(--foreground));
+  backdrop-filter: none;
+}
+
+.exits-design-studio__topbar [data-slot="button"][data-variant="outline"] {
+  background: var(--exs-control-surface, var(--exs-card, var(--card)));
+  border-color: var(--exs-border, var(--border));
+  color: var(--exs-foreground, var(--foreground));
+  box-shadow: none;
+}
+
+.exits-design-studio__topbar [data-slot="button"][data-variant="outline"]:hover {
+  background: var(--exs-control-surface-hover, var(--exs-state-hover));
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.exits-design-studio__topbar [data-slot="button"][data-variant="outline"]:focus-visible {
+  box-shadow: 0 0 0 2px var(--exs-state-focus-ring, color-mix(in srgb, var(--ring) 45%, transparent));
+}
+
+.exits-design-studio__topbar [data-slot="button"]:disabled {
+  opacity: var(--exs-state-disabled-opacity, 0.48);
+}
+
+.exits-design-studio__topbar [data-slot="breadcrumb"] a,
+.exits-design-studio__topbar nav a {
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.exits-design-studio__topbar [data-slot="breadcrumb"] [aria-current="page"],
+.exits-design-studio__topbar nav [aria-current="page"] {
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.exits-design-studio__topbar-spacer {
+  flex: 1;
+  min-width: 0;
+}
+
+.exits-design-studio__content {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  /* Extra dock clearance so cards/footer never sit under fixed mobile nav */
+  padding: 0.85rem 0.75rem calc(1.5rem + var(--studio-dock-h) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 480px) {
+  .exits-design-studio__content {
+    padding-inline: 1rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .exits-design-studio__content {
+    padding: 1.25rem 1.35rem 1.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .exits-design-studio__content {
+    padding-bottom: 2rem;
+  }
+}
+
+/* Tables host — full available width, no double card chrome around EnterpriseDataTable */
+.studio-tables-section,
+.studio-enterprise-table-host,
+.studio-enterprise-table-host__table {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.studio-enterprise-table-host__meta {
+  margin: 0 0 0.65rem;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.exits-design-studio__section-head {
+  margin-bottom: var(--studio-section-gap, 1.1rem);
+}
+
+.exits-design-studio__section-head h1 {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.4vw, 1.85rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.exits-design-studio__section-head p {
+  margin: 0.35rem 0 0;
+  color: var(--muted-foreground);
+  max-width: 48rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.exits-design-studio__grid {
+  display: grid;
+  gap: var(--studio-section-gap, 1.1rem);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .exits-design-studio__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .exits-design-studio__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.exits-design-studio__grid--wide > :first-child {
+  grid-column: 1 / -1;
+}
+
+.exits-design-studio .studio-card {
+  border-radius: var(--exs-radius-card, var(--studio-radius));
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: var(--card);
+  box-shadow: var(--exs-elev-1, var(--exits-shadcn-elev-1, 0 1px 2px rgb(15 23 42 / 6%)));
+  padding: var(--studio-card-pad, 1.1rem);
+}
+
+.exits-design-studio .studio-card h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.exits-design-studio .studio-card .studio-card__desc {
+  margin: 0 0 0.85rem;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+
+/*
+ * Studio mobile dock uses shared ExitsMobileBottomNav (exits-mobile-nav.css).
+ * Keep only a light host hook; positioning / pill / safe-area live on the shared nav.
+ */
+.exits-design-studio__dock.exits-mobile-nav {
+  /* inherits fixed bottom + safe-area from .exits-mobile-nav */
+}
+
+.exits-design-studio__swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.45rem;
+}
+
+.exits-design-studio__swatch {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--studio-radius) - 0.15rem);
+  overflow: hidden;
+}
+
+.exits-design-studio__swatch-chip {
+  height: 2.25rem;
+}
+
+.exits-design-studio__swatch-label {
+  padding: 0.35rem 0.45rem;
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+}
+
+.exits-design-studio__controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+/* Appearance drawer styles: appearance-drawer.css (imported by AppearanceDrawer) */
+
+.exits-design-studio__rail-note {
+  margin-top: auto;
+  padding: 0.65rem;
+  border-radius: calc(var(--studio-radius) - 0.1rem);
+  border: 1px dashed color-mix(in srgb, var(--primary) 35%, var(--border));
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+  line-height: 1.35;
+}
+
+.exits-design-studio__frame[data-collapsed="true"] .exits-design-studio__rail-note {
+  display: none;
+}
+
+/* Semantic Colors showcase */
+.exits-semantic-swatch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.exits-semantic-swatch__chip {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--exs-radius-badge, 9999px);
+  border: 1px solid var(--exs-border, var(--border));
+  flex-shrink: 0;
+}
+
+.exits-semantic-swatch__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.05rem;
+}
+
+.exits-semantic-swatch__label {
+  font-size: 0.7rem;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.exits-semantic-swatch__hex {
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.exits-semantic-tone-card {
+  min-width: 0;
+}
+
+@media (max-width: 374px) {
+  .exits-semantic-colors .grid {
+    grid-template-columns: 1fr;
+  }
+}

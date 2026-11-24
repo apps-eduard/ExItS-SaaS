@@ -1,5 +1,6 @@
 import net from "node:net";
 import type { Plugin } from "vite";
+import { isFastLocalDevPort } from "./src/lib/dev-ports";
 
 export const DEV_PORT_HEALTH_PATH = "/__dev__/port-health";
 
@@ -20,11 +21,12 @@ export const DEV_PORT_TARGETS: readonly DevPortTarget[] = [
   { port: 15534, name: "POS DB" },
 ] as const;
 
-/** Fast local dev ports. Login on :5178 restarts these, not the public preview ports. */
+/** Fast local dev ports. Login on :5178 / :2030 restarts these, not the public preview ports. */
 export const LOCAL_DEV_PORT_TARGETS: readonly DevPortTarget[] = [
   { port: 5288, name: "Platform API" },
   { port: 5290, name: "POS API" },
   { port: 5178, name: "React POS" },
+  { port: 2030, name: "React POS Shadcn" },
   { port: 5195, name: "React Admin" },
   { port: 8025, name: "Mailpit" },
   { port: 15533, name: "Platform DB" },
@@ -32,7 +34,7 @@ export const LOCAL_DEV_PORT_TARGETS: readonly DevPortTarget[] = [
 ] as const;
 
 export function resolveDevPortTargets(serverPort?: number): readonly DevPortTarget[] {
-  return serverPort === 5178 ? LOCAL_DEV_PORT_TARGETS : DEV_PORT_TARGETS;
+  return isFastLocalDevPort(serverPort) ? LOCAL_DEV_PORT_TARGETS : DEV_PORT_TARGETS;
 }
 
 export type DevPortHealthRow = DevPortTarget & {

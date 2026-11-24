@@ -3728,6 +3728,7 @@ export const cebPH: Record<keyof typeof en, string> = {
   "uiStandards.tableCheatTitle": "Cursor shorthand",
   "uiStandards.title": "ExItS UI Standards",
   "uiStandards.topbar": "UI Standards",
+  "uiStandards.designStudio": "Design Studio",
   "exitsTable.clearSelection": "Clear selection",
   "exitsTable.filter": "Filter",
   "exitsTable.filterAll": "All items",
@@ -9085,8 +9086,10 @@ export const cebPH: Record<keyof typeof en, string> = {
   "personal.home.actionOwe": "Kwarta nga akong utang",
 
   "personal.home.actionPeople": "Add person",
+  "personal.home.actionPerson": "Person",
 
   "personal.home.actionStartBusiness": "Start a Business",
+  "personal.home.actionBusiness": "Business",
 
   "personal.home.actionStores": "Stores",
 

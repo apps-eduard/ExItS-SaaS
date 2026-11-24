@@ -3728,6 +3728,7 @@ export const hilPH: Record<keyof typeof en, string> = {
   "uiStandards.tableCheatTitle": "Cursor shorthand",
   "uiStandards.title": "ExItS UI Standards",
   "uiStandards.topbar": "UI Standards",
+  "uiStandards.designStudio": "Design Studio",
   "exitsTable.clearSelection": "Clear selection",
   "exitsTable.filter": "Filter",
   "exitsTable.filterAll": "All items",
@@ -9085,8 +9086,10 @@ export const hilPH: Record<keyof typeof en, string> = {
   "personal.home.actionOwe": "Kuwarta nga utang ko",
 
   "personal.home.actionPeople": "Magdugang tawo",
+  "personal.home.actionPerson": "Person",
 
   "personal.home.actionStartBusiness": "Magsugod Negosyo",
+  "personal.home.actionBusiness": "Business",
 
   "personal.home.actionStores": "Mga tindahan",
 

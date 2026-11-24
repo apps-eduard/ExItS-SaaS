@@ -1,5 +1,6 @@
 import type { PlatformBranch } from "@/api/platform/platform-auth-client";
 import { normalizeBranchType } from "@/features/branches/branch-type";
+import { PERSONAL_HOME_HREF } from "@/features/shell/shell-home-href";
 import type { AccountClassName } from "@/session/account-class";
 import type {
   AccessibleOrganizationWorkspace,
@@ -111,7 +112,7 @@ export function resolveWorkspaceRoutingPlan(input: {
 export function workspaceRouteForOutcome(outcome: WorkspaceRoutingPlan["outcome"]): string {
   switch (outcome) {
     case "PersonalHome":
-      return "/personal";
+      return PERSONAL_HOME_HREF;
     case "ShowChooser":
       return "/workspace";
     case "NoAccessibleBranch":
@@ -135,7 +136,7 @@ export function postLoginRoute(input: {
 }): string {
   if (input.accountClass === "Personal") {
     if (input.accessDenied) {
-      return "/personal";
+      return PERSONAL_HOME_HREF;
     }
     if (input.outcome === "NoAccessibleBranch") {
       return "/no-location";
@@ -143,7 +144,7 @@ export function postLoginRoute(input: {
     if (input.outcome === "AutoSelect" || input.outcome === "AutoDestination") {
       return "/";
     }
-    return "/personal";
+    return PERSONAL_HOME_HREF;
   }
 
   if (input.accountClass === "Organization") {

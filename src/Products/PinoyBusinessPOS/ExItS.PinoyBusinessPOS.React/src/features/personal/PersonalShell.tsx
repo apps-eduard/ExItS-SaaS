@@ -11,6 +11,7 @@ import { ShellConnectionButton } from "@/components/exits/ShellConnectionButton"
 import { ShellHomeButton } from "@/components/exits/ShellHomeButton";
 import { ShellNotificationButton } from "@/components/exits/ShellNotificationButton";
 import { ShellPreferencesButton } from "@/components/exits/ShellPreferencesButton";
+import { ShellDesignStudioButton } from "@/components/exits/ShellDesignStudioButton";
 import { ShellUiStandardsButton } from "@/components/exits/ShellUiStandardsButton";
 import { ShellSidebarModeButton } from "@/components/exits/ShellSidebarModeButton";
 import { PERSONAL_HOME_HREF } from "@/features/shell/shell-home-href";
@@ -19,6 +20,9 @@ import { PersonalAvatarProvider } from "@/features/personal/PersonalAvatarProvid
 import { PersonalBottomNav } from "@/features/personal/PersonalBottomNav";
 import { PersonalInstallHomeOffer } from "@/features/personal/PersonalInstallOffer";
 import { useNotificationsOverlay } from "@/features/personal/NotificationsOverlay";
+import {
+  PersonalMobileNavProvider,
+} from "@/features/personal/personal-mobile-nav-context";
 import { PersonalSidebar } from "@/features/personal/PersonalSidebar";
 import { PersonalThemeModeButton } from "@/features/personal/PersonalThemeModeButton";
 import { formatUnreadNotificationBadge } from "@/features/personal/personal-notifications";
@@ -65,6 +69,8 @@ export function PersonalShell() {
   const unreadQuery = usePersonalNotificationUnreadCountQuery();
   const unreadCount = unreadQuery.data ?? 0;
   const badge = formatUnreadNotificationBadge(unreadCount);
+  const isHomeV2Preview =
+    import.meta.env.DEV && location.pathname.startsWith("/personal/home-v2");
 
   async function handleSignOut() {
     if (signingOut) {
@@ -82,7 +88,14 @@ export function PersonalShell() {
 
   return (
     <PersonalAvatarProvider>
-      <div className="personal-crystal-screen" data-testid="personal-crystal-screen">
+      <PersonalMobileNavProvider open={navOpen} setOpen={setNavOpen}>
+      <div
+        className={cn(
+          "personal-crystal-screen",
+          isHomeV2Preview && "personal-crystal-screen--home-v2",
+        )}
+        data-testid="personal-crystal-screen"
+      >
         <div className="personal-shell-atmosphere" aria-hidden="true" data-testid="personal-shell-atmosphere">
           <div className="personal-shell-atmosphere__canvas" />
           <svg
@@ -146,100 +159,127 @@ export function PersonalShell() {
           />
         ) : null}
 
-        <div
-          id="personal-mobile-nav"
-          className={cn(
-            "admin-sidebar-rail hidden min-h-0 lg:block",
-            !isDesktop && navOpen && "personal-mobile-nav-rail",
-          )}
-          data-testid="personal-desktop-sidebar"
-        >
-          <PersonalSidebar />
-        </div>
-
-        <div className="admin-shell__column flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header
-            className={cn(
-              "app-top-bar app-top-bar--personal shrink-0",
-              isDesktop && "app-top-bar--shell-desktop",
-            )}
-            data-testid="personal-top-bar"
-          >
-            <div className="app-top-bar__row app-top-bar__row--personal">
-              <div
-                className="app-top-bar__leading"
-                data-testid="personal-top-bar-leading"
-              >
-                {isDesktop ? (
-                  <ShellSidebarModeButton
-                    className="app-top-bar__action personal-sidebar-mode--glass"
-                    icons={{
-                      standard: <FullSidebarIcon className="size-5" aria-hidden="true" />,
-                      compact: <IconSidebarIcon className="size-5" aria-hidden="true" />,
-                      hidden: <HiddenSidebarIcon className="size-5" aria-hidden="true" />,
-                    }}
-                  />
-                ) : (
-                  <IconButton
-                    label={navOpen ? t("shell.closeNavigation") : t("shell.openNavigation")}
-                    aria-expanded={navOpen}
-                    aria-controls="personal-mobile-nav"
-                    data-testid="personal-mobile-nav-toggle"
-                    className="app-top-bar__action personal-mobile-nav-toggle"
-                    onClick={() => setNavOpen((open) => !open)}
-                  >
-                    <MenuIcon className="size-5" aria-hidden="true" />
-                  </IconButton>
-                )}
-              </div>
-
-              <div className="app-top-bar__actions app-top-bar__actions--personal">
-                <ShellHomeButton
-                  to={PERSONAL_HOME_HREF}
-                  label={t("topbar.home")}
-                  testId="personal-shell-home"
-                  className="app-top-bar__action"
-                />
-                <PersonalThemeModeButton className="app-top-bar__action" />
-                <ShellConnectionButton className="app-top-bar__action personal-topbar-secondary" />
-                <ShellNotificationButton
-                  to="/personal/notifications"
-                  label={t("shell.notifications.label")}
-                  unreadLabel={t("shell.notifications.unreadLabel")}
-                  badge={badge}
-                  testId="personal-notification-bell"
-                  className="app-top-bar__action"
-                  onNavigate={() =>
-                    openNotifications({
-                      returnTo: `${location.pathname}${location.search}`,
-                    })
-                  }
-                />
-                <ShellUiStandardsButton
-                  label={t("uiStandards.topbar")}
-                  className="app-top-bar__action personal-topbar-secondary"
-                />
-                <ShellPreferencesButton
-                  label={t("topbar.preferences")}
-                  className="app-top-bar__action personal-topbar-secondary"
-                />
-                <AccountMenu
-                  signingOut={signingOut}
-                  onSignOut={() => void handleSignOut()}
-                  compact={!isDesktop}
-                />
-              </div>
+        {/* Home V2: mobile drawer only (no desktop rail). Other Personal routes: desktop rail + mobile drawer. */}
+        {isHomeV2Preview ? (
+          !isDesktop && navOpen ? (
+            <div
+              id="personal-mobile-nav"
+              className="admin-sidebar-rail personal-mobile-nav-rail"
+              data-testid="personal-home-v2-sidenav"
+            >
+              <PersonalSidebar />
             </div>
-          </header>
+          ) : null
+        ) : (
+          <div
+            id="personal-mobile-nav"
+            className={cn(
+              "admin-sidebar-rail hidden min-h-0 lg:block",
+              !isDesktop && navOpen && "personal-mobile-nav-rail",
+            )}
+            data-testid="personal-desktop-sidebar"
+          >
+            <PersonalSidebar />
+          </div>
+        )}
+
+        <div
+          className={cn(
+            "admin-shell__column flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
+            isHomeV2Preview && "personal-shell__column--home-v2",
+          )}
+        >
+          {!isHomeV2Preview ? (
+            <header
+              className={cn(
+                "app-top-bar app-top-bar--personal shrink-0",
+                isDesktop && "app-top-bar--shell-desktop",
+              )}
+              data-testid="personal-top-bar"
+            >
+              <div className="app-top-bar__row app-top-bar__row--personal">
+                <div
+                  className="app-top-bar__leading"
+                  data-testid="personal-top-bar-leading"
+                >
+                  {isDesktop ? (
+                    <ShellSidebarModeButton
+                      className="app-top-bar__action personal-sidebar-mode--glass"
+                      icons={{
+                        standard: <FullSidebarIcon className="size-5" aria-hidden="true" />,
+                        compact: <IconSidebarIcon className="size-5" aria-hidden="true" />,
+                        hidden: <HiddenSidebarIcon className="size-5" aria-hidden="true" />,
+                      }}
+                    />
+                  ) : (
+                    <IconButton
+                      label={navOpen ? t("shell.closeNavigation") : t("shell.openNavigation")}
+                      aria-expanded={navOpen}
+                      aria-controls="personal-mobile-nav"
+                      data-testid="personal-mobile-nav-toggle"
+                      className="app-top-bar__action personal-mobile-nav-toggle"
+                      onClick={() => setNavOpen((open) => !open)}
+                    >
+                      <MenuIcon className="size-5" aria-hidden="true" />
+                    </IconButton>
+                  )}
+                </div>
+
+                <div className="app-top-bar__actions app-top-bar__actions--personal">
+                  <ShellHomeButton
+                    to={PERSONAL_HOME_HREF}
+                    label={t("topbar.home")}
+                    testId="personal-shell-home"
+                    className="app-top-bar__action"
+                  />
+                  <PersonalThemeModeButton className="app-top-bar__action" />
+                  <ShellConnectionButton className="app-top-bar__action personal-topbar-secondary" />
+                  <ShellNotificationButton
+                    to="/personal/notifications"
+                    label={t("shell.notifications.label")}
+                    unreadLabel={t("shell.notifications.unreadLabel")}
+                    badge={badge}
+                    testId="personal-notification-bell"
+                    className="app-top-bar__action"
+                    onNavigate={() =>
+                      openNotifications({
+                        returnTo: `${location.pathname}${location.search}`,
+                      })
+                    }
+                  />
+                  <ShellDesignStudioButton
+                    label={t("uiStandards.designStudio")}
+                    className="app-top-bar__action personal-topbar-secondary"
+                  />
+                  <ShellUiStandardsButton
+                    label={t("uiStandards.topbar")}
+                    className="app-top-bar__action personal-topbar-secondary"
+                  />
+                  <ShellPreferencesButton
+                    label={t("topbar.preferences")}
+                    className="app-top-bar__action personal-topbar-secondary"
+                  />
+                  <AccountMenu
+                    signingOut={signingOut}
+                    onSignOut={() => void handleSignOut()}
+                    compact={!isDesktop}
+                  />
+                </div>
+              </div>
+            </header>
+          ) : null}
 
           <div className="admin-shell__body personal-shell__body mt-0 flex min-h-0 min-w-0 flex-1 gap-3 overflow-hidden lg:mt-0 lg:gap-0">
             <div className="admin-shell__main flex min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden">
               <main
                 id="main-content"
-                className="admin-shell__content personal-shell__content min-h-0 min-w-0 flex-1"
+                className={cn(
+                  "admin-shell__content personal-shell__content min-h-0 min-w-0 flex-1",
+                  isHomeV2Preview && "personal-shell__content--home-v2",
+                )}
                 tabIndex={-1}
               >
-                <PersonalInstallHomeOffer />
+                {!isHomeV2Preview ? <PersonalInstallHomeOffer /> : null}
                 <Outlet />
               </main>
             </div>
@@ -247,9 +287,11 @@ export function PersonalShell() {
         </div>
         </div>
 
-        {/* Absolute inside crystal (not viewport-fixed) so the rim wraps shell + mobile nav. */}
-        <PersonalBottomNav />
+        {/* Absolute inside crystal (not viewport-fixed) so the rim wraps shell + mobile nav.
+            Home V2 DEV preview mounts ExitsMobileBottomNav itself — avoid double docks. */}
+        {!isHomeV2Preview ? <PersonalBottomNav /> : null}
       </div>
+      </PersonalMobileNavProvider>
     </PersonalAvatarProvider>
   );
 }

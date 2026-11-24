@@ -2,8 +2,12 @@ import { isWarehouseBranch } from "@/features/branches/branch-type";
 import type { BoundWorkspace } from "@/workspace/types";
 import { workingExperienceRoute } from "@/workspace/working-experience";
 
-/** Personal home route (Personal shell / unbound). */
-export const PERSONAL_HOME_HREF = "/personal";
+/**
+ * Personal home route (Personal shell / unbound).
+ * On the ExItS-Shadcn DEV worktree, land on Home V2 preview after login / Home.
+ * Production builds keep `/personal`.
+ */
+export const PERSONAL_HOME_HREF = import.meta.env.DEV ? "/personal/home-v2" : "/personal";
 
 /**
  * Top-bar Home destination:

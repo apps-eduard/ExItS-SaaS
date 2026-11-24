@@ -1,0 +1,46 @@
+---
+description: Design Studio must preview the real shared ExItS 2030 components (no visual imitations)
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/shadcn-standards/design-studio/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/exits/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/**
+alwaysApply: false
+---
+
+# ExItS Design Studio — authoritative live preview (LOCKED)
+
+Design Studio (`/ui-standards/shadcn`, DEV) must display and exercise the **actual shared UI components**, not outdated duplicates or visual imitations.
+
+Parent architecture: `exits-shadcn-shared-ui.mdc` (always apply). Interactive foundation: `exits-radix-animate-default.mdc`. Dependency map: `docs/design/exits-2030-shared-ui-dependency-map.md`.
+
+## Rules
+
+1. **Render the shared component.** Studio demos for a component family must import and mount the same implementation product code will use.
+2. **No parallel implementations.** Do not re-create table chrome, footers, buttons, inputs, selects, dialogs, sheets, calendars, time wheels, or charts inside Studio pages when a shared component already exists.
+3. **Fixtures stay separate.** Keep DEV-only fixtures, scenario toggles (loading/empty/error), and Appearance controls outside shared component internals.
+4. **One source of truth.** Improving a shared component must automatically improve every Studio demo that mounts it.
+5. **Same tokens.** Studio previews use `--exs-*`, motion presets, size, density, and shape tokens — not hard-coded one-off styles that diverge from the component.
+6. **Test for real.** Exercise behavior, appearance, keyboard access, and reduced motion against the live component in Studio.
+7. **DEV isolation.** Studio routes, fixtures, and demos stay out of production Personal Home / ExitsTable migration paths. Studio Appearance (`exits.design-studio.v1`) must not overwrite production UI Preferences.
+8. **Preview ≠ production defaults.** Changing a Studio control must not silently rewrite shared design-system defaults or user preferences.
+
+## Component families (apply when adding or updating Studio demos)
+
+Buttons · Inputs · Selects · Dialogs · Sheets · Popovers · Calendar · Date / Date Range / Time / Time Wheel / DateTime · Breadcrumb · Timeline · Tables · Pagination · Print/Export · Charts · navigation primitives
+
+## Tables (current lock)
+
+- Main **Tables** section → `EnterpriseDataTable` (Footer V3).
+- **Enterprise Table** section → advanced scenarios only (server, virtual, unknown total, large sims) on the **same** `EnterpriseDataTable`.
+- Do **not** revive legacy `studio-shadcn-table` hand-rolled footer/pagination as the primary sample.
+- Do **not** replace production `ExitsTable` / `ExitsResponsiveDataView` from this rule alone.
+
+## Pickers (current lock)
+
+- **Pickers** section → `ExitsDatePicker`, `ExitsDateRangePicker`, `ExitsTimePicker`, `ExitsTimeWheel`, `ExitsDateTimePicker` from `@/components/exits/date`.
+- Date surfaces compose `ExitsCalendar`. Time / DateTime compose `ExitsTimeWheel`.
+- Do **not** ship Studio-only calendar or wheel clones.
+
+## When this rule conflicts
+
+Prefer the shared component. If a Studio demo cannot mount it yet, document the gap in the task report — do not ship a lookalike.

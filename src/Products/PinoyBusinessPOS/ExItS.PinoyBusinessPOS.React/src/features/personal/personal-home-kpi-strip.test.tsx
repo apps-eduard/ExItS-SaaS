@@ -88,6 +88,21 @@ describe("PersonalHomeKpiStrip trend range", () => {
     expect(screen.queryByTestId("personal-home-kpi-custom-range")).not.toBeInTheDocument();
   });
 
+  it("omits toolbar selects when showToolbar is false", () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <PersonalHomeKpiStrip dashboard={dashboard} showToolbar={false} />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    expect(screen.getByTestId(PERSONAL_HOME_KPI_TEST_IDS.strip)).toBeInTheDocument();
+    expect(screen.getByTestId(PERSONAL_HOME_KPI_TEST_IDS.myRecordLent)).toBeInTheDocument();
+    expect(screen.queryByTestId(PERSONAL_HOME_KPI_TEST_IDS.trendRange)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(PERSONAL_HOME_KPI_TEST_IDS.surfaceStyle)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("personal-home-kpi-custom-range")).not.toBeInTheDocument();
+  });
+
   it("uses Soft Glass date pickers for custom from and to", async () => {
     const user = userEvent.setup();
     renderStrip();

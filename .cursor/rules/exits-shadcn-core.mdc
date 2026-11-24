@@ -1,0 +1,23 @@
+---
+description: ExItS Shadcn worktree core — always apply
+alwaysApply: true
+---
+
+# ExItS Shadcn core
+
+Worktree for UI migration only. Source of truth for business behavior remains the existing POS React app + Platform/POS APIs.
+
+Shared UI architecture: `exits-shadcn-shared-ui.mdc`. Interactive foundation (Radix / Animate UI / Motion / CSS): `exits-radix-animate-default.mdc`. Dependency map: `docs/design/exits-2030-shared-ui-dependency-map.md`.
+
+1. Reuse existing business functionality, hooks, API clients, auth/session, and routing.
+2. Prefer `@/components/shadcn/*` and `@/components/exits/*` for **new** UI. Do not import legacy Soft Glass / Org EHG / `components/ui` into new shadcn surfaces. Do not fork shared components per product surface.
+3. Icons: `lucide-react` named imports. No Material Symbols / MUI icons for new UI.
+4. Style with ExItS semantic tokens (`exits-shadcn.css` → `--exits-*`). Light / Dark / System via Preferences.
+5. Mobile-first and desktop-ready. See `docs/design/exits-shadcn-mobile-adaptive.md`.
+6. Never invent fake financial data or placeholder balances.
+7. Preserve API, cookie, CSRF, and authorization behavior. Port 2030 uses host proxies like 5178.
+8. Avoid unnecessary dependencies. Do not add MUI, Bootstrap, Base UI, or a second UI/animation framework.
+9. Verify (typecheck / tests / smoke) before moving to another feature.
+10. Do not modify protected worktrees (5178 SaaS, 5180 Premium, 5182 UX Lab, 1978 MUI, 5183 Next) or production databases/migrations from this branch’s UI work.
+11. Motion / Animate UI: follow `exits-radix-animate-default.mdc` (wrappers only; no mass conversion). Concept routes may show clearly marked sample content — never as live money.
+12. Design Studio (`/ui-standards/shadcn`) is the evaluation shell — reusable nav primitives only; never treat it as the production app shell.

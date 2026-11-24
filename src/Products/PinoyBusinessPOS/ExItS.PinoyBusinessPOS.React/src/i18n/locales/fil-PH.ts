@@ -3684,6 +3684,7 @@ export const filPH: Record<keyof typeof en, string> = {
   "uiStandards.tableCheatTitle": "Cursor shorthand",
   "uiStandards.title": "ExItS UI Standards",
   "uiStandards.topbar": "UI Standards",
+  "uiStandards.designStudio": "Design Studio",
   "exitsTable.clearSelection": "Clear selection",
   "exitsTable.filter": "Filter",
   "exitsTable.filterAll": "All items",
@@ -9052,8 +9053,10 @@ export const filPH: Record<keyof typeof en, string> = {
   "personal.home.actionOwe": "Perang utang ko",
 
   "personal.home.actionPeople": "Magdagdag ng tao",
+  "personal.home.actionPerson": "Person",
 
   "personal.home.actionStartBusiness": "Magsimula ng Negosyo",
+  "personal.home.actionBusiness": "Business",
 
   "personal.home.actionStores": "Mga tindahan",
 

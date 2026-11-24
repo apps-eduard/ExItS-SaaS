@@ -1,0 +1,18 @@
+---
+description: Theme and token rules for shadcn migration UI
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/exits-shadcn.css
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/exits-2030-design-system.css
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/shadcn-standards/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/**
+---
+
+# Theme & tokens
+
+- **NEW 2030 system:** `--exs-*` under `[data-exits-design-system="shadcn"]` (`exits-2030-design-system.css`). Detail: `docs/design/exits-2030-design-system-boundary.md`.
+- **LEGACY:** `--exits-*` in `globals.css` / Soft Glass. Transitional bridge: `exits-shadcn.css` maps shadcn vars → `--exits-*` on `:root`.
+- Studio Appearance uses `data-exs-theme` / `data-exs-primary` — never overwrite legacy `data-theme` / `data-primary` for experiments.
+- Primary showcase: blue · violet · orange · teal.
+- Keep success / warning / info / destructive meaningful for financial status.
+- Do not apply aggressive global base resets that break legacy screens.
+- Prefer transform/opacity motion; honor `prefers-reduced-motion`.

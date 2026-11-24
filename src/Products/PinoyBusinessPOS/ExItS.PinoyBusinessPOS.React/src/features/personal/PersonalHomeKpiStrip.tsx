@@ -137,10 +137,13 @@ export function PersonalHomeKpiStrip({
   dashboard,
   surfaceStyle,
   onSurfaceStyleChange,
+  showToolbar = true,
 }: {
   dashboard: PersonalDashboardDto;
   surfaceStyle?: PersonalHomeSurfaceStyle;
   onSurfaceStyleChange?: (next: PersonalHomeSurfaceStyle) => void;
+  /** When false, render cards only (fixed default spark range; no selects). */
+  showToolbar?: boolean;
 }) {
   const { t } = useI18n();
   const [preset, setPreset] = useState<PersonalHomeKpiDatePreset>(PERSONAL_HOME_KPI_DEFAULT_PRESET);
@@ -149,8 +152,11 @@ export function PersonalHomeKpiStrip({
   );
 
   const range = useMemo(
-    () => resolvePersonalHomeKpiDatePreset(preset, new Date(), customRange),
-    [customRange, preset],
+    () =>
+      showToolbar
+        ? resolvePersonalHomeKpiDatePreset(preset, new Date(), customRange)
+        : resolvePersonalHomeKpiDatePreset(PERSONAL_HOME_KPI_DEFAULT_PRESET),
+    [customRange, preset, showToolbar],
   );
 
   const { series, periodOpening, activeCounts, loading } = usePersonalHomeKpiSparklines(
@@ -160,26 +166,31 @@ export function PersonalHomeKpiStrip({
 
   const presetOptions = useMemo(
     () =>
-      PERSONAL_HOME_KPI_DATE_PRESETS.map((key) => ({
-        value: key,
-        label: t(`personal.home.kpiRange.${key}` as "personal.home.kpiRange.thisWeek"),
-      })),
-    [t],
+      showToolbar
+        ? PERSONAL_HOME_KPI_DATE_PRESETS.map((key) => ({
+            value: key,
+            label: t(`personal.home.kpiRange.${key}` as "personal.home.kpiRange.thisWeek"),
+          }))
+        : [],
+    [showToolbar, t],
   );
 
   const surfaceStyleOptions = useMemo(
     () =>
-      PERSONAL_HOME_SURFACE_STYLES.map((key) => ({
-        value: key,
-        label:
-          key === "modern-solid"
-            ? t("personal.home.surfaceStyle.modernSolid")
-            : t("personal.home.surfaceStyle.ehgGlass"),
-      })),
-    [t],
+      showToolbar
+        ? PERSONAL_HOME_SURFACE_STYLES.map((key) => ({
+            value: key,
+            label:
+              key === "modern-solid"
+                ? t("personal.home.surfaceStyle.modernSolid")
+                : t("personal.home.surfaceStyle.ehgGlass"),
+          }))
+        : [],
+    [showToolbar, t],
   );
 
-  const showSurfaceStyle = surfaceStyle !== undefined && onSurfaceStyleChange !== undefined;
+  const showSurfaceStyle =
+    showToolbar && surfaceStyle !== undefined && onSurfaceStyleChange !== undefined;
 
   const cards: PersonalHomeKpiCardConfig[] = [
     {
@@ -254,60 +265,62 @@ export function PersonalHomeKpiStrip({
 
   return (
     <div className="personal-home-kpi-strip-shell" data-testid="personal-home-kpi-strip-shell">
-      <div className="personal-home-kpi-strip__toolbar">
-        <p className="personal-home-kpi-strip__hint m-0">{t("personal.home.kpiTrendRangeHint")}</p>
-        <div className="personal-home-kpi-strip__controls">
-          <div className="personal-home-kpi-strip__range">
-            <ExitsOrgEhgSelect
-              label={t("personal.home.kpiTrendRangeLabel")}
-              value={preset}
-              options={presetOptions}
-              onChange={(value) => {
-                if (value) {
-                  setPreset(value as PersonalHomeKpiDatePreset);
-                }
-              }}
-              testId={PERSONAL_HOME_KPI_TEST_IDS.trendRange}
-              className="personal-home-kpi-strip__range-select"
-            />
+      {showToolbar ? (
+        <div className="personal-home-kpi-strip__toolbar">
+          <p className="personal-home-kpi-strip__hint m-0">{t("personal.home.kpiTrendRangeHint")}</p>
+          <div className="personal-home-kpi-strip__controls">
+            <div className="personal-home-kpi-strip__range">
+              <ExitsOrgEhgSelect
+                label={t("personal.home.kpiTrendRangeLabel")}
+                value={preset}
+                options={presetOptions}
+                onChange={(value) => {
+                  if (value) {
+                    setPreset(value as PersonalHomeKpiDatePreset);
+                  }
+                }}
+                testId={PERSONAL_HOME_KPI_TEST_IDS.trendRange}
+                className="personal-home-kpi-strip__range-select"
+              />
+            </div>
+            {showSurfaceStyle ? (
+              <ExitsOrgEhgSelect
+                label={t("personal.home.surfaceStyleLabel")}
+                value={surfaceStyle}
+                options={surfaceStyleOptions}
+                onChange={(value) => {
+                  if (value === "modern-solid" || value === "ehg-glass") {
+                    onSurfaceStyleChange?.(value);
+                  }
+                }}
+                testId={PERSONAL_HOME_KPI_TEST_IDS.surfaceStyle}
+                className="personal-home-kpi-strip__surface-style"
+              />
+            ) : null}
           </div>
-          {showSurfaceStyle ? (
-            <ExitsOrgEhgSelect
-              label={t("personal.home.surfaceStyleLabel")}
-              value={surfaceStyle}
-              options={surfaceStyleOptions}
-              onChange={(value) => {
-                if (value === "modern-solid" || value === "ehg-glass") {
-                  onSurfaceStyleChange?.(value);
-                }
-              }}
-              testId={PERSONAL_HOME_KPI_TEST_IDS.surfaceStyle}
-              className="personal-home-kpi-strip__surface-style"
-            />
+          {preset === "custom" ? (
+            <div
+              className="personal-home-kpi-strip__custom"
+              data-testid="personal-home-kpi-custom-range"
+            >
+              <SoftGlassDateField
+                label={t("reports.fromDate")}
+                value={customRange.fromDate}
+                maxDate={customRange.toDate}
+                onChange={(fromDate) => setCustomRange((current) => ({ ...current, fromDate }))}
+                testId="personal-home-kpi-custom-from"
+              />
+              <SoftGlassDateField
+                label={t("reports.toDate")}
+                value={customRange.toDate}
+                minDate={customRange.fromDate}
+                onChange={(toDate) => setCustomRange((current) => ({ ...current, toDate }))}
+                testId="personal-home-kpi-custom-to"
+              />
+            </div>
           ) : null}
         </div>
-        {preset === "custom" ? (
-          <div
-            className="personal-home-kpi-strip__custom"
-            data-testid="personal-home-kpi-custom-range"
-          >
-            <SoftGlassDateField
-              label={t("reports.fromDate")}
-              value={customRange.fromDate}
-              maxDate={customRange.toDate}
-              onChange={(fromDate) => setCustomRange((current) => ({ ...current, fromDate }))}
-              testId="personal-home-kpi-custom-from"
-            />
-            <SoftGlassDateField
-              label={t("reports.toDate")}
-              value={customRange.toDate}
-              minDate={customRange.fromDate}
-              onChange={(toDate) => setCustomRange((current) => ({ ...current, toDate }))}
-              testId="personal-home-kpi-custom-to"
-            />
-          </div>
-        ) : null}
-      </div>
+      ) : null}
 
       <section
         className="personal-home-kpi-strip"

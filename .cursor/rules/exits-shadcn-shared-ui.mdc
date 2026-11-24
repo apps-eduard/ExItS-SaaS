@@ -1,0 +1,121 @@
+---
+description: ExItS 2030 shared UI — single source of truth, live Studio, composition (LOCKED)
+alwaysApply: true
+---
+
+# ExItS 2030 shared UI architecture (LOCKED)
+
+Permanent standard for the ExItS-Shadcn worktree (port 2030). The ExItS 2030 design system is the authoritative source for reusable UI. A global change must require editing **one** shared implementation.
+
+Coordinate with (do not contradict):
+
+- `exits-shadcn-core.mdc` — worktree / migration boundary
+- `exits-radix-animate-default.mdc` — Radix / Animate UI / Motion / CSS default
+- `exits-shadcn-live-preview.mdc` — Design Studio must mount real shared components
+- `exits-shadcn-components.mdc` — shadcn primitive location
+- `exits-shadcn-theme.mdc` / `exits-shadcn-motion.mdc` — tokens and motion
+- `docs/design/exits-2030-shared-ui-dependency-map.md` — dependency map
+- `docs/design/exits-2030-radix-animate-component-audit.md` — primitive/animation owners
+
+## RULE 1 — Single source of truth
+
+Every reusable UI component has **one** authoritative implementation under:
+
+- Primitives: `src/components/shadcn/`
+- Composed ExItS: `src/components/exits/` (date/, enterprise-table/, …)
+
+Never create another implementation because a feature is Personal, POS, Loan Manager, or Admin.
+
+Covered families include: Button, Input, Select, Dialog, Sheet, Popover, Calendar, Date / Date Range / Time / Time Wheel / DateTime pickers, Breadcrumb, Timeline, Enterprise Table (+ toolbar, footer, pagination, print/export), Charts wrappers, `ExitsMobileBottomNav`, and shared navigation primitives.
+
+## RULE 2 — Design Studio uses real components
+
+Design Studio (`/ui-standards/shadcn`) imports the **same** shared modules product features use.
+
+Studio may supply demo data, controls, configs, docs, and visual states. Studio must **not** duplicate production logic or styling.
+
+A shared component change must appear immediately in its live Studio preview.
+
+Detail: `exits-shadcn-live-preview.mdc`.
+
+## RULE 3 — Global updates propagate
+
+Edit the shared implementation once. Consumers inherit automatically.
+
+Examples:
+
+- `ExitsTimeWheel` → Time Picker + DateTime Picker
+- `ExitsCalendar` → Date Picker + Date Range Picker + DateTime Picker
+- Shared button / radius tokens → every consumer of those tokens
+- `EnterpriseTablePagination` → every table using shared pagination
+
+Do not keep parallel copies that need manual sync.
+
+## RULE 4 — Supported local customization
+
+Feature screens customize via typed props, variants, slots, config, or approved `--exs-*` tokens.
+
+Examples: `hour12={false}`, `minuteStep={15}`, `minDateTime` / `maxDateTime`, table `columns` / `exportConfig`, dialog size.
+
+Do **not** fork the shared component. Do **not** add a global option for every one-off business need.
+
+## RULE 5 — Global defaults vs preview settings
+
+Keep separate:
+
+| Layer | Role |
+| --- | --- |
+| A. Shared design-system defaults | Code + `--exs-*` token defaults |
+| B. User / app appearance preferences | Production Preferences storage |
+| C. Design Studio preview settings | Studio-only (`exits.design-studio.v1`) — must not overwrite B |
+| D. Per-instance props | Explicit overrides on that mount |
+
+Studio Appearance must not silently rewrite production UI preferences. Explicit per-instance overrides remain respected when globals change.
+
+## RULE 6 — Design token enforcement
+
+Use scoped `--exs-*` tokens. Preserve theme, primary palette, typography, density, size, independent corner shapes, semantic colors, motion, focus, and reduced-motion.
+
+Avoid hardcoded color / height / radius / transition when a semantic token exists.
+
+## RULE 7 — Composition over duplication
+
+Compose primitives; do not reimplement selection, validation, or interaction.
+
+Examples:
+
+- `ExitsDateTimePicker` = `ExitsCalendar` + `ExitsTimeWheel` + shared Popover/Sheet
+- `EnterpriseDataTable` = Toolbar + Table + Footer + Pagination + OutputActions
+
+## RULE 8 — Responsive by default
+
+Shared components must work from small mobile through large desktop. Prefer container-aware behavior when the host is constrained. Feature screens should not re-fix shared responsiveness.
+
+## RULE 9 — Change impact verification
+
+When shared code changes:
+
+1. List consumers (see dependency map).
+2. Verify the Design Studio live preview.
+3. Verify dependent composed components.
+4. Check supported local overrides.
+5. Check responsive behavior.
+6. Run applicable regression tests.
+
+Example: changing `ExitsTimeWheel` requires Time Picker, DateTime Picker, 12H/24H, minute steps, mobile sheet, and desktop popover.
+
+## RULE 10 — Legacy migration boundary
+
+Legacy ExItS Soft Glass / Org EHG / `components/ui` do **not** auto-inherit 2030.
+
+Do not rewrite or migrate legacy screens without explicit authorization.
+
+When a feature is migrated, replace legacy UI with shared 2030 implementations — do not keep both indefinitely inside that feature.
+
+## Paths (authoritative)
+
+- Tokens: `src/styles/exits-2030-design-system.css`
+- Motion: `src/lib/motion/exits-motion-presets.ts`
+- Date stack: `src/components/exits/date/`
+- Enterprise table: `src/components/exits/enterprise-table/`
+- Studio: `src/features/shadcn-standards/design-studio/`

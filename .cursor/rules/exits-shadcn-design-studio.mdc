@@ -1,0 +1,17 @@
+---
+description: Premium Design Studio shell conventions (DEV /ui-standards/shadcn)
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/shadcn-standards/design-studio/**
+---
+
+# Design Studio
+
+- Route: `/ui-standards/shadcn` (DEV lazy). Shell lives in `features/shadcn-standards/design-studio/`.
+- One nav source: `studio-nav.ts` drives sidebar, drawer, command palette, and mobile dock.
+- Desktop ≥1024: collapsible sidebar + topbar. Tablet/mobile: topbar menu + bottom dock + sheet drawer.
+- Controls: Appearance drawer (Customize) — segmented theme/size/density, color swatches, five Component Shapes (Buttons / Inputs & Selects / Badges / Cards / Dialogs & Sheets → Standard·Soft·Pill), reduce-motion switch; `studio-controls` + `studio-shapes` (`exits.design-studio.v1`). No selects or global radius slider. Do not write production UI prefs keys.
+- Design-system scope: `data-exits-design-system="shadcn"` + `data-exs-theme` / `data-exs-primary` + `--exs-*` / `--exs-radius-*`. Restore legacy Preferences on leave (`studio-design-system.ts`).
+- Components: shadcn + Lucide. Tooltips: shadcn `Tooltip`, not Soft Glass.
+- Live preview: Studio demos mount the real shared components (see `exits-shadcn-live-preview.mdc`). Tables → `EnterpriseDataTable` + Footer V3 — no lookalike footers.
+- Motion: presets + Animate UI Dialog/Tabs only. Respect reduced-motion preview.
+- Do not replace production Personal Home. Link concepts at `/ui-standards/personal-concepts`.

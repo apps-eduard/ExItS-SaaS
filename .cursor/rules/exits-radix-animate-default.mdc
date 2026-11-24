@@ -1,0 +1,89 @@
+---
+description: Default Radix UI and Animate UI architecture for ExItS 2030 interactive components.
+alwaysApply: true
+---
+
+# ExItS 2030 · Animate UI first · Radix foundation (LOCKED)
+
+Permanent interactive UI foundation for the ExItS-Shadcn worktree (port 2030).
+
+Coordinate with (do not duplicate lengthy instructions):
+
+- `exits-shadcn-core.mdc` — worktree boundary
+- `exits-shadcn-shared-ui.mdc` — single shared implementation + Studio live mount
+- `exits-shadcn-components.mdc` — shadcn location / CLI
+- `exits-shadcn-motion.mdc` — Motion presets and reduced-motion details
+- `exits-shadcn-live-preview.mdc` — Design Studio must mount real shared components
+- `docs/design/exits-2030-radix-animate-component-audit.md` — A–E owner map (source of truth for what is wired)
+
+Installed stack (verify before adding packages): `@animate-ui/react`, `radix-ui`, `motion`, React, Tailwind. Do **not** add another UI or animation framework.
+
+shadcn MCP (`.cursor/mcp.json`) + `@animate-ui` registry (`components.json` → `https://animate-ui.com/r/{name}.json`) support discovery. Prefer local ExItS wrappers over installing registry clones into product paths.
+
+## Token-efficient discovery workflow
+
+1. **Inspect the existing ExItS shared component first** (`components/shadcn/*`, `components/exits/*`, audit doc).
+2. **Query MCP / registry only** when component discovery or API verification is needed (missing wrapper, unknown Animate UI API, installing a new registry item into `components/shadcn`).
+3. **Reuse previously verified component knowledge** in-session (installed package exports, audit A–E map, prior MCP answers). Avoid repeated MCP searches for the same component.
+4. Prefer **Animate UI + Radix** when compatible with the installed package and shared wrapper.
+5. Use **Motion** only for custom animations not covered by Animate UI.
+6. Use **CSS / native** for simple hover, focus, color, scroll, and scroll-snap.
+7. **Never duplicate** shared components or install a second implementation beside an authoritative wrapper.
+8. Preserve **`--exs-*` tokens** and Radix accessibility.
+9. Avoid unnecessary CLI installs and verbose documentation dumps — prefer short verification (export exists / registry item reachable / wrapper already covers it).
+
+## Technology priority
+
+1. **Animate UI + Radix** — first choice when the installed package exposes a suitable Radix-compatible primitive.
+2. **Radix + shadcn** — accessible fallback when Animate UI is missing, unsuitable, or would regress behavior.
+3. **Motion** — custom animations not provided by Animate UI (`exits-motion-presets.ts`).
+4. **CSS** — lightweight hover, focus, color, and border transitions.
+5. **Native browser behavior** — scrolling, scroll-snap, and appropriate gestures.
+
+Do **not** animate a component merely because Animate UI is available.
+
+## Permanent requirements
+
+1. **Check Animate UI support first** before creating or modifying an interactive shared component — inspect installed `@animate-ui/react` exports; do not invent import paths.
+2. Prefer the installed **Animate UI Radix-compatible** implementation when suitable and verifiable.
+3. Use existing **ExItS shared wrappers** (`@/components/shadcn/*`, `@/components/exits/*`) — never import `@animate-ui/*` or `radix-ui` into feature screens.
+4. Preserve **Radix accessibility**: keyboard, focus management, dismissal, ARIA.
+5. Reuse **`--exs-*` design tokens** (theme, primary palette, density, shape). Do not hardcode Blue/Violet/Orange/Teal hex.
+6. Reuse centralized **ExItS motion presets** (120 / 180 / 280ms; nav pill 220ms).
+7. Use **Motion directly** only where Animate UI does not adequately cover the interaction.
+8. **Never combine** multiple entrance/exit animation owners on the same element (e.g. Animate UI + CSS `animate-in`).
+9. Honor **reduced motion** (`useReducedMotion`, `motion-reduce:`, Studio reduced-motion preview).
+10. **Never duplicate** shared components — one authoritative implementation per job.
+11. Preserve local customization through **typed props** / appearances (e.g. Tabs `appearance="filled-pill"`), not forks.
+12. Prefer a **working, accessible** implementation over converting merely for library consistency.
+13. Do not mix **Radix** and **Base UI** primitive families inside the same component.
+14. Design Studio must mount the **real** shared component (no Studio-only clones).
+15. Standardize the **shared library first** so product screens inherit improvements automatically.
+
+## Default policy (new / changed shared components)
+
+| Case | Choice |
+| --- | --- |
+| A. Suitable Animate UI Radix component exists | Wire Animate UI through the shared shadcn wrapper |
+| B. No suitable Animate UI component | Keep / use Radix + shadcn |
+| C. Custom animation required | Motion + ExItS presets |
+| D. Simple feedback | CSS transitions |
+| E. Native interaction is better | Browser-native (scroll, snap, gestures) |
+
+## Existing components
+
+Do **not** mass-rewrite working components. Migrate category **B** only when compatible and verifiable. Larger migrations: document benefits, risks, and consumers first. Preserve public APIs where possible.
+
+**Keep Motion** for: segmented-control sliding pill, mobile bottom-nav pill, purposeful layout transitions.  
+**Keep CSS/native** for: Time Wheel scroll-snap, table scroll/virtualization, simple hover/focus, lightweight button feedback.  
+**Defer** Sheet→Drawer until Animate UI Drawer API is validated against Time Wheel non-draggable sheets.
+
+## Motion timing
+
+- Fast 120ms · Normal 180ms · Emphasis / expressive 280ms
+- Mobile nav sliding indicator: **220ms** (`exitsTween.nav`)
+- Prefer transform + opacity; avoid excessive spring bounce, continuous decorative motion, layout thrashing, and competing animations
+
+## Overlays
+
+One primitive owner per overlay. Prefer Animate UI where already wired. Sheet may remain Radix + CSS until intentional Drawer migration. Preserve non-draggable Time Wheel sheets.

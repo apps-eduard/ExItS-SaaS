@@ -1,4 +1,5 @@
 import { symbol, type IconComponent } from "@/components/icons/MaterialSymbol";
+import { PERSONAL_HOME_HREF } from "@/features/shell/shell-home-href";
 import type { MessageKey } from "@/i18n/messages";
 
 export type PersonalNavItemId =
@@ -47,11 +48,11 @@ export type PersonalNavGroup =
 export const PERSONAL_PRIMARY_NAV_ITEMS: readonly PersonalNavItem[] = [
   {
     id: "home",
-    to: "/personal",
+    to: PERSONAL_HOME_HREF,
     labelKey: "personal.nav.home",
     icon: symbol("home"),
     testId: "personal-nav-home",
-    matchPrefixes: ["/personal"],
+    matchPrefixes: [PERSONAL_HOME_HREF],
     end: true,
   },
   {

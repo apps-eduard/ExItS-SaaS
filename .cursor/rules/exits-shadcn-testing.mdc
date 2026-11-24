@@ -1,0 +1,15 @@
+---
+description: Verification expectations for the shadcn worktree
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/**/*.{ts,tsx}
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/**/*.test.*
+---
+
+# Testing
+
+- Run typecheck and relevant Vitest for touched areas.
+- Keep production builds green; `/ui-standards/shadcn` must be DEV-gated.
+- Design Studio e2e: `playwright.shadcn.config.ts` against :2030 — viewports 375–1440, theme/palette, mobile dock/drawer, screenshots 390/1280 light+dark.
+- Record baseline failures separately from new regressions.
+- Never claim authenticated flows passed without real verification against the running APIs.
+- Do not weaken or delete tests to make migration work pass.

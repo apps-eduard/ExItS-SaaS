@@ -1,0 +1,30 @@
+---
+description: Token-efficient on-demand MCP usage for ExItS-Shadcn
+alwaysApply: true
+---
+
+# MCP efficiency (LOCKED)
+
+Use MCP only when local source, tests, or already-verified knowledge cannot answer.
+
+## On-demand
+
+1. Inspect repository code first. Do not open with MCP discovery.
+2. Skip MCP for routine edits, refactors, and known project APIs.
+3. Call one relevant MCP only; never fan-out or re-query the same fact.
+4. Prefer short, targeted results; stop when enough to proceed.
+5. Reuse verified findings in-session. Do not trade correctness or security for tokens.
+
+## When (only)
+
+| MCP | Use for |
+| --- | --- |
+| shadcn / Animate UI | Unknown registry components or APIs |
+| Motion | Unresolved Motion API / animation docs |
+| Microsoft Learn | Unresolved .NET / EF Core docs |
+| NuGet | Package version / compatibility |
+| PostgreSQL | Authorized live DB inspection (read-only) |
+| Playwright | Needed browser / UI verification (prefer existing E2E) |
+| GitHub / Origin | Remote PR, issue, or CI work |
+
+Do not disable MCP servers here. Detail stays in `.cursor/mcp.json` and surface-specific rules.

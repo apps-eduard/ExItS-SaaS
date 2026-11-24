@@ -4,6 +4,7 @@ import { isOrganizationContextLocked, sessionAccountClass } from "@/session/acco
 import { ensurePersonalSessionProfile } from "@/session/ensure-personal-profile";
 import { isAuthenticatedOrColdStartOffline, useSession } from "@/session/SessionProvider";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
+import { PERSONAL_HOME_HREF } from "@/features/shell/shell-home-href";
 import { postLoginRoute } from "@/workspace/workspace-resolver";
 
 /** After auth lands on `/`, route once to a shell this account class is allowed to open. */
@@ -50,7 +51,7 @@ export function WorkspaceBootNavigator() {
           return;
         }
         clearBoundWorkspace();
-        navigate("/personal", { replace: true });
+        navigate(PERSONAL_HOME_HREF, { replace: true });
       })();
       return;
     }

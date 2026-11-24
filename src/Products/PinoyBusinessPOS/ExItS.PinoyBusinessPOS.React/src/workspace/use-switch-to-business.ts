@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBrowserOnline } from "@/connectivity/browser-online";
 import { ACCOUNT_CONTEXT_SWITCH_PATH } from "@/features/account/account-context-switch-route";
+import { PERSONAL_HOME_HREF } from "@/features/shell/shell-home-href";
 import { sessionAccountClass } from "@/session/account-class";
 import { ensureOrganizationSessionProfile } from "@/session/ensure-organization-profile";
 import { useSession } from "@/session/SessionProvider";
@@ -34,7 +35,7 @@ async function enterOrganizationBusiness(input: {
     refreshSession: input.refreshSession,
   });
   if (!ensured.ok) {
-    input.navigate("/personal", { replace: true });
+    input.navigate(PERSONAL_HOME_HREF, { replace: true });
     return;
   }
 
@@ -101,7 +102,7 @@ export function useSwitchToBusiness() {
 
       const onlyOrg = workspaces[0];
       if (!onlyOrg) {
-        navigate("/personal", { replace: true });
+        navigate(PERSONAL_HOME_HREF, { replace: true });
         return;
       }
 

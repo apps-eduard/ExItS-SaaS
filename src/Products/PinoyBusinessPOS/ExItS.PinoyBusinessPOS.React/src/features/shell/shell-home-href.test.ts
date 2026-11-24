@@ -18,7 +18,7 @@ function bound(
 describe("shellHomeHref", () => {
   it("returns Personal home when unbound", () => {
     expect(shellHomeHref(null)).toBe(PERSONAL_HOME_HREF);
-    expect(shellHomeHref(undefined)).toBe("/personal");
+    expect(shellHomeHref(undefined)).toBe(PERSONAL_HOME_HREF);
   });
 
   it("returns warehouse home for warehouse branches", () => {

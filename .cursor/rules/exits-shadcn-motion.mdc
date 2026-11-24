@@ -1,0 +1,18 @@
+---
+description: Motion and Animate UI guidance for ExItS-Shadcn
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/lib/motion/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/shadcn-standards/**
+---
+
+# Motion · Animate UI
+
+Architecture policy (Animate UI first, owners, double-animation ban): **`exits-radix-animate-default.mdc`**.
+
+- Custom motion: `motion/react` + `src/lib/motion/exits-motion-presets.ts` (120 / 180 / 280ms; nav pill 220ms).
+- Animate UI: preferred through shared `components/shadcn` wrappers when the installed API is suitable — see `docs/design/exits-2030-radix-animate-component-audit.md`. Do **not** auto-replace every component.
+- Prefer transform/opacity. No blur stacks or bounce-heavy motion.
+- Honor `useReducedMotion()` / `prefers-reduced-motion` (Design Studio reduced-motion preview).
+- Keep keyboard, focus restore, and existing component APIs.
+- Docs: `docs/design/exits-2030-radix-animate-component-audit.md`, `docs/design/exits-premium-ui-references.md`

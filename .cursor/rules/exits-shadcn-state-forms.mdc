@@ -1,0 +1,13 @@
+---
+description: Client state and forms during shadcn migration
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/**/*.{ts,tsx}
+---
+
+# State & forms
+
+- TanStack Query owns server state.
+- Zustand only for genuine shared UI state — never duplicate query data.
+- Do not migrate forms to React Hook Form unless there is a clear benefit on that screen.
+- Prefer existing date utilities over new date libraries.
+- Future advanced tables may use TanStack Table; do not mass-replace ExitsTable yet.

@@ -1,0 +1,17 @@
+---
+description: Preserve APIs and business logic during UI migration
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/api/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/session/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/**/api/**
+  - src/Products/PinoyBusinessPOS/**/*.cs
+  - src/Platform/**/*.cs
+---
+
+# API / business preservation
+
+- UI-only changes by default. Do not rewrite financial calculations, auth, or persistence.
+- Keep Vite proxies, cookies, credentials, and CSRF handling.
+- Reuse TanStack Query hooks; do not mirror server cache in ad-hoc client stores.
+- No new backend, database, or migrations for shadcn UI work.
+- Do not load Soft Glass / Org EHG design rules when the task is API-only.

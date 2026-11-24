@@ -1,0 +1,31 @@
+---
+description: Final task reports must be one copyable plaintext fenced block
+alwaysApply: true
+---
+
+# Task completion report (LOCKED)
+
+When a task asks for a FINAL REPORT (or equivalent KEY=VALUE checklist), the agent’s last message to the user must be **only** that report.
+
+## Format
+
+1. Put the **entire** report inside **one** fenced code block.
+2. Use language tag `text` (triple backticks + `text`).
+3. Put **no** prose, summary, or commentary outside that fence.
+4. Use clear `KEY=VALUE` lines (one key per line).
+5. No Markdown tables, HTML, or decorative symbols inside the report.
+6. Stay concise; include actual test results (pass/fail/counts when available).
+7. Distinguish verified results from unverified claims (e.g. `VERIFIED` vs `NOT VERIFIED`).
+
+## Purpose
+
+Cursor shows a built-in Copy control on fenced blocks. The report must be fully copyable in one action. Do **not** build a custom in-app copy button for this.
+
+## Example shape
+
+````text
+PROJECT_ROOT=
+PORT=
+…
+BLOCKERS=
+````

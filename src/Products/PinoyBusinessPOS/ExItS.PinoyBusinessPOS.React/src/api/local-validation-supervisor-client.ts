@@ -3,6 +3,8 @@
  * Destructive controls require browser on localhost/127.0.0.1.
  */
 
+import { isFastLocalDevPort } from "@/lib/dev-ports";
+
 /** Direct loopback origin (tests / non-browser). */
 export const LOCAL_VALIDATION_SUPERVISOR_ORIGIN = "http://127.0.0.1:8099";
 
@@ -12,10 +14,13 @@ export const LOCAL_VALIDATION_SUPERVISOR_PROXY_PREFIX = "/__dev__/lv-supervisor"
 /** Fast local login (Start-LocalDev). Public preview login stays on 5177. */
 export const LOCAL_DEV_LOGIN_PORT = "5178";
 
+/** ExItS-Shadcn UI migration worktree — same host API profile as 5178. */
+export const SHADCN_DEV_LOGIN_PORT = "2030";
+
 export function resolveLocalValidationProfile(
   port: string = typeof window === "undefined" ? "" : window.location.port,
 ): "local-dev" | "validation" {
-  return port === LOCAL_DEV_LOGIN_PORT ? "local-dev" : "validation";
+  return isFastLocalDevPort(port) ? "local-dev" : "validation";
 }
 
 function withControlProfile(path: string): string {

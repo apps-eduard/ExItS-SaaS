@@ -1,0 +1,18 @@
+---
+description: shadcn component usage in the ExItS-Shadcn worktree
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/shadcn-standards/**
+---
+
+# shadcn components
+
+Animate UI first · Radix foundation: **`exits-radix-animate-default.mdc`**. Audit map: `docs/design/exits-2030-radix-animate-component-audit.md`.
+
+- Location: `src/components/shadcn/` (not `components/ui` — that remains legacy ExItS).
+- Utils: `@/lib/utils` → existing `cn`.
+- Before adding/changing an interactive primitive: check installed `@animate-ui/react` Radix exports, then wire through this folder. Feature screens import wrappers only. Do not mix Base UI.
+- Add components with the shadcn CLI into `components/shadcn` only; fix alias resolution if the CLI writes a literal `@/` folder.
+- Size ladder: Button 36/40/48 · Input 40/44/48 · Icons 18/20/24.
+- Shell building blocks: Sidebar patterns, Breadcrumb, Sheet, Tooltip, Tabs, Dropdown Menu, Dialog — compose in Design Studio before product adoption.
+- Details: `docs/design/exits-shadcn-foundation.md`, `docs/design/exits-2030-radix-animate-component-audit.md`.

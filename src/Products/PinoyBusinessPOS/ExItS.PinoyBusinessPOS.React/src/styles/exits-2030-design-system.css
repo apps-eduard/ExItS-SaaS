@@ -1,0 +1,860 @@
+/*
+ * ExItS 2030 shadcn design-system boundary.
+ *
+ * Ownership:
+ * - NEW: --exs-* tokens under [data-exits-design-system="shadcn"]
+ * - LEGACY: --exits-* under globals.css / Soft Glass / product shells
+ *
+ * Studio and newly approved shadcn surfaces opt into this scope.
+ * Do not write Studio theme/palette onto legacy data-theme / data-primary.
+ */
+
+/* Self-hosted Inter variable (OFL) — no runtime CDN */
+@import "@fontsource-variable/inter/wght.css";
+
+/* ---- Primitive / semantic --exs-* (light defaults) ---- */
+:root {
+  --exs-font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --exs-font-numeric: "Inter Variable", Inter, system-ui, sans-serif;
+
+  /* Semantic type roles (2030) */
+  --exs-type-display-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  --exs-type-display-weight: 650;
+  --exs-type-page-size: clamp(1.4rem, 2vw, 1.625rem); /* ~26px */
+  --exs-type-page-weight: 600;
+  --exs-type-section-size: 1.125rem; /* 18px */
+  --exs-type-section-weight: 600;
+  --exs-type-card-size: 1rem; /* 16px */
+  --exs-type-card-weight: 600;
+  --exs-type-body-size: 1rem; /* 16px */
+  --exs-type-body-weight: 400;
+  --exs-type-secondary-size: 0.875rem; /* 14px */
+  --exs-type-secondary-weight: 400;
+  --exs-type-label-size: 0.875rem; /* 14px */
+  --exs-type-label-weight: 500;
+  --exs-type-caption-size: 0.8125rem; /* 13px */
+  --exs-type-caption-weight: 400;
+  --exs-type-table-header-size: 0.8125rem; /* 13px */
+  --exs-type-table-header-weight: 600;
+  --exs-type-table-cell-size: 0.875rem; /* 14px */
+  --exs-type-table-cell-weight: 400;
+  --exs-type-money-table-size: 0.875rem; /* 14px */
+  --exs-type-money-table-weight: 600;
+  --exs-type-money-kpi-size: clamp(1.75rem, 2.5vw, 2rem); /* 28–32px */
+  --exs-type-money-kpi-weight: 600;
+
+  --exs-background: #f8fafc;
+  --exs-foreground: #0f172a;
+  --exs-card: #ffffff;
+  --exs-card-foreground: #0f172a;
+  --exs-popover: #ffffff;
+  --exs-popover-foreground: #0f172a;
+  --exs-primary: #1d4ed8;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-soft: #eff6ff;
+  --exs-secondary: #eef2f7;
+  --exs-secondary-foreground: #0f172a;
+  --exs-muted: #eef2f7;
+  --exs-muted-foreground: #64748b;
+  --exs-accent: #eff6ff;
+  --exs-accent-foreground: #1d4ed8;
+  --exs-border: #e2e8f0;
+  --exs-input: #e2e8f0;
+  --exs-ring: #1d4ed8;
+
+  /*
+   * Semantic status families (independent of primary palette).
+   * --exs-{tone}: brand ink / outline accent
+   * --exs-{tone}-bg: soft surface
+   * --exs-{tone}-border: soft/outline border
+   * --exs-{tone}-foreground: text/icon on soft
+   * --exs-{tone}-solid (+ -solid-foreground): filled chips/buttons
+   */
+  --exs-success: #15803d;
+  --exs-success-bg: #f0fdf4;
+  --exs-success-border: color-mix(in srgb, #15803d 28%, #f0fdf4);
+  --exs-success-foreground: #15803d;
+  --exs-success-solid: #15803d;
+  --exs-success-solid-foreground: #ffffff;
+
+  --exs-warning: #b45309;
+  --exs-warning-bg: #fffbeb;
+  --exs-warning-border: color-mix(in srgb, #b45309 28%, #fffbeb);
+  --exs-warning-foreground: #b45309;
+  --exs-warning-solid: #b45309;
+  --exs-warning-solid-foreground: #ffffff;
+
+  --exs-danger: #b91c1c;
+  --exs-danger-bg: #fef2f2;
+  --exs-danger-border: color-mix(in srgb, #b91c1c 28%, #fef2f2);
+  --exs-danger-foreground: #b91c1c;
+  --exs-danger-solid: #b91c1c;
+  --exs-danger-solid-foreground: #ffffff;
+
+  --exs-info: #1d4ed8;
+  --exs-info-bg: #eff6ff;
+  --exs-info-border: color-mix(in srgb, #1d4ed8 28%, #eff6ff);
+  --exs-info-foreground: #1d4ed8;
+  --exs-info-solid: #1d4ed8;
+  --exs-info-solid-foreground: #ffffff;
+
+  --exs-neutral: #475569;
+  --exs-neutral-bg: #f1f5f9;
+  --exs-neutral-border: color-mix(in srgb, #475569 28%, #f1f5f9);
+  --exs-neutral-foreground: #475569;
+  --exs-neutral-solid: #475569;
+  --exs-neutral-solid-foreground: #ffffff;
+
+  /* Destructive actions map to danger solid (API-compatible alias) */
+  --exs-destructive: var(--exs-danger-solid);
+  --exs-destructive-foreground: var(--exs-danger-solid-foreground);
+
+  --exs-radius-button: 0.75rem;
+  --exs-radius-field: 0.75rem;
+  --exs-radius-badge: 9999px;
+  --exs-radius-card: 1rem;
+  --exs-radius-overlay: 1.25rem;
+  /* Menus stay Soft-control rectangular — never follow Field Pill (9999px) */
+  --exs-radius-menu: 0.6875rem;
+
+  --exs-elev-1: 0 1px 2px color-mix(in srgb, #0f172a 6%, transparent);
+  --exs-elev-2: 0 8px 24px color-mix(in srgb, #0f172a 8%, transparent);
+  --exs-border-subtle: color-mix(in srgb, var(--exs-border) 70%, transparent);
+
+  --exs-motion-fast: 120ms;
+  --exs-motion-normal: 180ms;
+  --exs-motion-expressive: 280ms;
+  --exs-ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --exs-ease-exit: cubic-bezier(0.33, 0.17, 0.67, 0.5);
+
+  /*
+   * Enterprise table footer control height (Select + pagination).
+   * Density overrides: Compact 32 / Comfortable 36 / Spacious 40.
+   */
+  --exs-footer-control-height: 2.25rem; /* 36px — comfortable default */
+}
+
+/* Palette variants — scoped attribute, not legacy data-primary */
+[data-exits-design-system="shadcn"][data-exs-primary="blue"],
+html[data-exits-design-system="shadcn"][data-exs-primary="blue"] {
+  --exs-primary: #1d4ed8;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-soft: #eff6ff;
+  --exs-accent: #eff6ff;
+  --exs-accent-foreground: #1d4ed8;
+  --exs-ring: #1d4ed8;
+}
+
+[data-exits-design-system="shadcn"][data-exs-primary="violet"],
+html[data-exits-design-system="shadcn"][data-exs-primary="violet"] {
+  --exs-primary: #6d28d9;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-soft: #f5f3ff;
+  --exs-accent: #f5f3ff;
+  --exs-accent-foreground: #6d28d9;
+  --exs-ring: #6d28d9;
+}
+
+[data-exits-design-system="shadcn"][data-exs-primary="orange"],
+html[data-exits-design-system="shadcn"][data-exs-primary="orange"] {
+  --exs-primary: #c2410c;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-soft: #fff7ed;
+  --exs-accent: #fff7ed;
+  --exs-accent-foreground: #c2410c;
+  --exs-ring: #c2410c;
+}
+
+[data-exits-design-system="shadcn"][data-exs-primary="teal"],
+html[data-exits-design-system="shadcn"][data-exs-primary="teal"] {
+  --exs-primary: #0f766e;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-soft: #f0fdfa;
+  --exs-accent: #f0fdfa;
+  --exs-accent-foreground: #0f766e;
+  --exs-ring: #0f766e;
+}
+
+/* Theme variants — data-exs-theme only (does not mutate legacy data-theme) */
+[data-exits-design-system="shadcn"][data-exs-theme="dark"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"] {
+  color-scheme: dark;
+  --exs-background: #0b1220;
+  --exs-foreground: #e2e8f0;
+  --exs-card: #111827;
+  --exs-card-foreground: #e2e8f0;
+  --exs-popover: #111827;
+  --exs-popover-foreground: #e2e8f0;
+  --exs-secondary: #1e293b;
+  --exs-secondary-foreground: #e2e8f0;
+  --exs-muted: #1e293b;
+  /* Muted text ≈ 7:1 on background; border strengthened for ≥3:1 non-text UI */
+  --exs-muted-foreground: #94a3b8;
+  --exs-border: #475569;
+  --exs-input: #475569;
+  --exs-success: #4ade80;
+  --exs-success-bg: #10271b;
+  --exs-success-border: color-mix(in srgb, #4ade80 32%, #10271b);
+  --exs-success-foreground: #4ade80;
+  --exs-success-solid: #4ade80;
+  --exs-success-solid-foreground: #10271b;
+
+  --exs-warning: #fbbf24;
+  --exs-warning-bg: #2c2210;
+  --exs-warning-border: color-mix(in srgb, #fbbf24 32%, #2c2210);
+  --exs-warning-foreground: #fbbf24;
+  --exs-warning-solid: #fbbf24;
+  --exs-warning-solid-foreground: #2c2210;
+
+  --exs-danger: #f87171;
+  --exs-danger-bg: #301617;
+  --exs-danger-border: color-mix(in srgb, #f87171 32%, #301617);
+  --exs-danger-foreground: #f87171;
+  --exs-danger-solid: #f87171;
+  --exs-danger-solid-foreground: #301617;
+
+  --exs-info: #60a5fa;
+  --exs-info-bg: #14233b;
+  --exs-info-border: color-mix(in srgb, #60a5fa 32%, #14233b);
+  --exs-info-foreground: #60a5fa;
+  --exs-info-solid: #60a5fa;
+  --exs-info-solid-foreground: #14233b;
+
+  --exs-neutral: #cbd5e1;
+  --exs-neutral-bg: #1e293b;
+  --exs-neutral-border: color-mix(in srgb, #cbd5e1 28%, #1e293b);
+  --exs-neutral-foreground: #cbd5e1;
+  --exs-neutral-solid: #94a3b8;
+  --exs-neutral-solid-foreground: #0f172a;
+
+  --exs-destructive: var(--exs-danger-solid);
+  --exs-destructive-foreground: var(--exs-danger-solid-foreground);
+
+  --exs-elev-1: 0 1px 2px color-mix(in srgb, #000 28%, transparent);
+  --exs-elev-2: 0 10px 28px color-mix(in srgb, #000 36%, transparent);
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="blue"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="blue"] {
+  --exs-primary: #60a5fa;
+  --exs-primary-foreground: #0b1f3a;
+  --exs-primary-soft: color-mix(in srgb, #60a5fa 14%, #0b1220);
+  --exs-accent: color-mix(in srgb, #60a5fa 14%, #0b1220);
+  --exs-accent-foreground: #60a5fa;
+  --exs-ring: #60a5fa;
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="violet"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="violet"] {
+  --exs-primary: #a78bfa;
+  --exs-primary-foreground: #2e1065;
+  --exs-primary-soft: color-mix(in srgb, #a78bfa 14%, #0b1220);
+  --exs-accent: color-mix(in srgb, #a78bfa 14%, #0b1220);
+  --exs-accent-foreground: #a78bfa;
+  --exs-ring: #a78bfa;
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="orange"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="orange"] {
+  --exs-primary: #fb923c;
+  --exs-primary-foreground: #431407;
+  --exs-primary-soft: color-mix(in srgb, #fb923c 14%, #0b1220);
+  --exs-accent: color-mix(in srgb, #fb923c 14%, #0b1220);
+  --exs-accent-foreground: #fb923c;
+  --exs-ring: #fb923c;
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="teal"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="teal"] {
+  --exs-primary: #2dd4bf;
+  --exs-primary-foreground: #042f2e;
+  --exs-primary-soft: color-mix(in srgb, #2dd4bf 14%, #0b1220);
+  --exs-accent: color-mix(in srgb, #2dd4bf 14%, #0b1220);
+  --exs-accent-foreground: #2dd4bf;
+  --exs-ring: #2dd4bf;
+}
+
+/*
+ * Remap shadcn + Tailwind color utilities to --exs-* inside the boundary only.
+ * Legacy screens keep --exits-* via globals.css / Soft Glass / product shells.
+ *
+ * IMPORTANT: Tailwind @theme inlines `var(--exits-*)` into utilities
+ * (e.g. .bg-background → background-color: var(--exits-bg)). Remapping only
+ * --color-* / --background is not enough — also bridge --exits-* here.
+ *
+ * Specificity: use `html[data-exits-design-system="shadcn"]` so this wins over
+ * globals.css `:root` / `[data-theme="light"]` token blocks that load later.
+ * Portaled overlays (Drawer/Dialog) inherit from html.
+ */
+html[data-exits-design-system="shadcn"],
+[data-exits-design-system="shadcn"] {
+  color: var(--exs-foreground);
+  background-color: var(--exs-background);
+  font-family: var(--exs-font-sans);
+  font-optical-sizing: auto;
+
+  /* Interaction state roles (shared: navbar, table, filters, pagination) */
+  --exs-state-hover: color-mix(in srgb, var(--exs-foreground) 5%, var(--exs-card));
+  --exs-state-active: color-mix(in srgb, var(--exs-foreground) 9%, var(--exs-card));
+  --exs-state-selected: color-mix(in srgb, var(--exs-primary) 14%, var(--exs-card));
+  --exs-state-focus-ring: color-mix(in srgb, var(--exs-ring) 45%, transparent);
+  --exs-state-disabled-opacity: 0.48;
+  --exs-row-stripe: color-mix(in srgb, var(--exs-muted) 40%, transparent);
+  --exs-row-separator: color-mix(in srgb, var(--exs-border) 55%, transparent);
+  --exs-control-surface: color-mix(in srgb, var(--exs-muted) 55%, var(--exs-card));
+  --exs-control-surface-hover: var(--exs-state-hover);
+
+  --background: var(--exs-background);
+  --foreground: var(--exs-foreground);
+  --card: var(--exs-card);
+  --card-foreground: var(--exs-card-foreground);
+  --popover: var(--exs-popover);
+  --popover-foreground: var(--exs-popover-foreground);
+  --primary: var(--exs-primary);
+  --primary-foreground: var(--exs-primary-foreground);
+  --secondary: var(--exs-secondary);
+  --secondary-foreground: var(--exs-secondary-foreground);
+  --muted: var(--exs-muted);
+  --muted-foreground: var(--exs-muted-foreground);
+  --accent: var(--exs-accent);
+  --accent-foreground: var(--exs-accent-foreground);
+  --destructive: var(--exs-destructive);
+  --border: var(--exs-border);
+  --input: var(--exs-input);
+  --ring: var(--exs-ring);
+  --success: var(--exs-success);
+  --warning: var(--exs-warning);
+  --info: var(--exs-info);
+  --danger: var(--exs-danger);
+  --neutral: var(--exs-neutral);
+  --radius: var(--exs-radius-field);
+
+  /* Bridge baked Tailwind @theme → --exits-* utilities */
+  --exits-bg: var(--exs-background);
+  --exits-surface: var(--exs-card);
+  --exits-surface-elevated: var(--exs-card);
+  --exits-surface-muted: var(--exs-muted);
+  --exits-border: var(--exs-border);
+  --exits-border-strong: color-mix(in srgb, var(--exs-border) 70%, var(--exs-foreground));
+  --exits-text: var(--exs-foreground);
+  --exits-text-muted: var(--exs-muted-foreground);
+  --exits-text-subtle: color-mix(in srgb, var(--exs-muted-foreground) 88%, var(--exs-background));
+  --exits-primary: var(--exs-primary);
+  --exits-primary-hover: color-mix(in srgb, var(--exs-primary) 86%, #000);
+  --exits-primary-soft: var(--exs-primary-soft);
+  --exits-primary-foreground: var(--exs-primary-foreground);
+  --exits-primary-contrast: var(--exs-primary-foreground);
+  --exits-ring: var(--exs-ring);
+  --exits-success: var(--exs-success);
+  --exits-warning: var(--exs-warning);
+  --exits-danger: var(--exs-danger);
+  --exits-info: var(--exs-info);
+
+  /* Tailwind v4 @theme color aliases used by bg-primary / border-border / etc. */
+  --color-background: var(--exs-background);
+  --color-foreground: var(--exs-foreground);
+  --color-card: var(--exs-card);
+  --color-card-foreground: var(--exs-card-foreground);
+  --color-popover: var(--exs-popover);
+  --color-popover-foreground: var(--exs-popover-foreground);
+  --color-primary: var(--exs-primary);
+  --color-primary-foreground: var(--exs-primary-foreground);
+  --color-secondary: var(--exs-secondary);
+  --color-secondary-foreground: var(--exs-secondary-foreground);
+  --color-muted: var(--exs-muted);
+  --color-muted-foreground: var(--exs-muted-foreground);
+  --color-accent: var(--exs-accent);
+  --color-accent-foreground: var(--exs-accent-foreground);
+  --color-destructive: var(--exs-destructive);
+  --color-border: var(--exs-border);
+  --color-input: var(--exs-input);
+  --color-ring: var(--exs-ring);
+  --color-success: var(--exs-success);
+  --color-warning: var(--exs-warning);
+  --color-info: var(--exs-info);
+  --color-danger: var(--exs-danger);
+  --color-neutral: var(--exs-neutral);
+
+  --exits-shadcn-elev-1: var(--exs-elev-1);
+  --exits-shadcn-elev-2: var(--exs-elev-2);
+  --exits-shadcn-border-subtle: var(--exs-border-subtle);
+  --exits-motion-fast: var(--exs-motion-fast);
+  --exits-motion-normal: var(--exs-motion-normal);
+  --exits-motion-expressive: var(--exs-motion-expressive);
+  --exits-ease-out: var(--exs-ease-out);
+  --exits-ease-exit: var(--exs-ease-exit);
+}
+
+/* Dark interaction states — elevated tint, never light washes */
+[data-exits-design-system="shadcn"][data-exs-theme="dark"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"] {
+  --exs-state-hover: color-mix(in srgb, #fff 7%, var(--exs-card));
+  --exs-state-active: color-mix(in srgb, #fff 11%, var(--exs-card));
+  /* Primary tint kept modest so selected ≠ light wash */
+  --exs-state-selected: color-mix(in srgb, var(--exs-primary) 16%, var(--exs-card));
+  --exs-control-surface: color-mix(in srgb, var(--exs-muted) 70%, var(--exs-card));
+  --exs-control-surface-hover: color-mix(in srgb, #fff 9%, var(--exs-card));
+  --exs-row-stripe: color-mix(in srgb, #fff 2.5%, var(--exs-card));
+  --exs-row-separator: color-mix(in srgb, var(--exs-border) 70%, transparent);
+  --exs-border-subtle: color-mix(in srgb, var(--exs-border) 80%, transparent);
+}
+
+/* ---- Premium control polish (scoped) ---- */
+[data-exits-design-system="shadcn"] [data-slot="input"],
+[data-exits-design-system="shadcn"] [data-slot="select-trigger"],
+html[data-exits-design-system="shadcn"] [data-slot="input"],
+html[data-exits-design-system="shadcn"] [data-slot="select-trigger"] {
+  transition:
+    border-color var(--exs-motion-normal) var(--exs-ease-out),
+    box-shadow var(--exs-motion-normal) var(--exs-ease-out),
+    background-color var(--exs-motion-normal) var(--exs-ease-out),
+    color var(--exs-motion-normal) var(--exs-ease-out);
+}
+
+/* Single refined focus — kill any leftover double-ring stacks */
+[data-exits-design-system="shadcn"] [data-slot="input"]:focus-visible,
+[data-exits-design-system="shadcn"] [data-slot="select-trigger"]:focus-visible,
+[data-exits-design-system="shadcn"] [data-slot="button"]:focus-visible,
+[data-exits-design-system="shadcn"] [data-slot="switch"]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-slot="input"]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-slot="select-trigger"]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-slot="button"]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-slot="switch"]:focus-visible {
+  outline: none;
+  border-color: var(--exs-input);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring) 45%, transparent);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="input"][aria-invalid="true"],
+[data-exits-design-system="shadcn"] [data-slot="select-trigger"][aria-invalid="true"],
+html[data-exits-design-system="shadcn"] [data-slot="input"][aria-invalid="true"],
+html[data-exits-design-system="shadcn"] [data-slot="select-trigger"][aria-invalid="true"] {
+  border-color: var(--exs-destructive);
+  --tw-ring-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-destructive) 28%, transparent);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="select-content"],
+html[data-exits-design-system="shadcn"] [data-slot="select-content"] {
+  border-color: var(--exs-border);
+  background: var(--exs-popover);
+  color: var(--exs-popover-foreground);
+  box-shadow: var(--exs-elev-2);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="select-item"][data-state="checked"],
+html[data-exits-design-system="shadcn"] [data-slot="select-item"][data-state="checked"] {
+  background: color-mix(in srgb, var(--exs-primary) 12%, transparent);
+  color: var(--exs-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="switch"],
+html[data-exits-design-system="shadcn"] [data-slot="switch"] {
+  min-width: 2.75rem;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="dialog-overlay"],
+[data-exits-design-system="shadcn"] [data-slot="sheet-overlay"],
+html[data-exits-design-system="shadcn"] [data-slot="dialog-overlay"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-overlay"] {
+  background: color-mix(in srgb, #020617 48%, transparent);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="dialog-content"],
+html[data-exits-design-system="shadcn"] [data-slot="dialog-content"] {
+  border-color: var(--exs-border-subtle);
+  background: var(--exs-background);
+  box-shadow: var(--exs-elev-2);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"] {
+  border-color: var(--exs-border);
+  background: var(--exs-background);
+  box-shadow: var(--exs-elev-2);
+}
+
+[data-exits-design-system="shadcn"][data-reduced-motion="true"],
+html[data-exits-design-system="shadcn"][data-reduced-motion="true"],
+[data-exits-design-system="shadcn"][data-reduced-motion="true"] *,
+html[data-exits-design-system="shadcn"][data-reduced-motion="true"] * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-exits-design-system="shadcn"] *,
+  html[data-exits-design-system="shadcn"] * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Component shape application — new radius tokens */
+[data-exits-design-system="shadcn"] [data-slot="button"],
+html[data-exits-design-system="shadcn"] [data-slot="button"] {
+  border-radius: var(--exs-radius-button);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="input"],
+[data-exits-design-system="shadcn"] [data-slot="select-trigger"],
+html[data-exits-design-system="shadcn"] [data-slot="input"],
+html[data-exits-design-system="shadcn"] [data-slot="select-trigger"] {
+  border-radius: var(--exs-radius-field);
+}
+
+/* Select / dropdown menus: Soft rectangular — independent of Field / Pill shape */
+[data-exits-design-system="shadcn"] [data-slot="select-content"],
+html[data-exits-design-system="shadcn"] [data-slot="select-content"],
+[data-slot="select-content"].exits-select-content,
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"] {
+  border-radius: var(--exs-radius-menu, 0.6875rem);
+}
+
+/*
+ * Dropdown stroke lives in box-shadow (not CSS border) so Animate UI scale
+ * transforms do not clip the top/right edges near viewport collision.
+ */
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"] {
+  border-width: 0;
+  box-shadow:
+    0 0 0 1px var(--exs-border, var(--border)),
+    var(--exs-elev-2, var(--exits-shadcn-elev-2, 0 8px 24px rgb(15 23 42 / 0.08)));
+}
+
+[data-slot="dropdown-menu-separator"] {
+  margin-inline: 0.375rem;
+  background: color-mix(in srgb, var(--exs-border, var(--border)) 70%, transparent);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="table"],
+html[data-exits-design-system="shadcn"] .studio-shadcn-table {
+  color: var(--exs-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="badge"],
+html[data-exits-design-system="shadcn"] [data-slot="badge"] {
+  border-radius: var(--exs-radius-badge);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="card"],
+[data-exits-design-system="shadcn"] .studio-card,
+html[data-exits-design-system="shadcn"] [data-slot="card"] {
+  border-radius: var(--exs-radius-card);
+  border-color: var(--exs-border-subtle);
+  box-shadow: var(--exs-elev-1);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="dialog-content"],
+html[data-exits-design-system="shadcn"] [data-slot="dialog-content"] {
+  border-radius: var(--exs-radius-overlay);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"] {
+  border-radius: var(--exs-radius-overlay);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="bottom"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="bottom"],
+html[data-exits-design-system="shadcn"] .exits-appearance-sheet[data-side="bottom"],
+[data-exits-design-system="shadcn"] [data-slot="drawer-content"][data-vaul-drawer-direction="bottom"],
+html[data-exits-design-system="shadcn"] [data-slot="drawer-content"][data-vaul-drawer-direction="bottom"] {
+  border-radius: var(--exs-radius-overlay) var(--exs-radius-overlay) 0 0;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="top"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="top"] {
+  border-radius: 0 0 var(--exs-radius-overlay) var(--exs-radius-overlay);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="left"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="left"] {
+  border-radius: 0 var(--exs-radius-overlay) var(--exs-radius-overlay) 0;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="right"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="right"],
+html[data-exits-design-system="shadcn"] .exits-appearance-sheet[data-side="right"],
+[data-exits-design-system="shadcn"] [data-slot="drawer-content"][data-vaul-drawer-direction="right"],
+html[data-exits-design-system="shadcn"] [data-slot="drawer-content"][data-vaul-drawer-direction="right"] {
+  border-radius: var(--exs-radius-overlay) 0 0 var(--exs-radius-overlay);
+}
+
+/* ---- Semantic typography roles (scoped; do not affect Personal Home) ---- */
+[data-exits-design-system="shadcn"] .exs-type-display {
+  font-size: var(--exs-type-display-size);
+  font-weight: var(--exs-type-display-weight);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+[data-exits-design-system="shadcn"] .exs-type-page {
+  font-size: var(--exs-type-page-size);
+  font-weight: var(--exs-type-page-weight);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+[data-exits-design-system="shadcn"] .exs-type-section {
+  font-size: var(--exs-type-section-size);
+  font-weight: var(--exs-type-section-weight);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+[data-exits-design-system="shadcn"] .exs-type-card {
+  font-size: var(--exs-type-card-size);
+  font-weight: var(--exs-type-card-weight);
+  line-height: 1.35;
+}
+[data-exits-design-system="shadcn"] .exs-type-body {
+  font-size: var(--exs-type-body-size);
+  font-weight: var(--exs-type-body-weight);
+  line-height: 1.5;
+}
+[data-exits-design-system="shadcn"] .exs-type-secondary {
+  font-size: var(--exs-type-secondary-size);
+  font-weight: var(--exs-type-secondary-weight);
+  color: var(--exs-muted-foreground);
+  line-height: 1.45;
+}
+[data-exits-design-system="shadcn"] .exs-type-label {
+  font-size: var(--exs-type-label-size);
+  font-weight: var(--exs-type-label-weight);
+  line-height: 1.35;
+}
+[data-exits-design-system="shadcn"] .exs-type-caption {
+  font-size: var(--exs-type-caption-size);
+  font-weight: var(--exs-type-caption-weight);
+  color: var(--exs-muted-foreground);
+  line-height: 1.4;
+}
+
+[data-exits-design-system="shadcn"] .exs-type-numeric,
+[data-exits-design-system="shadcn"] .exs-money {
+  font-family: var(--exs-font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+[data-exits-design-system="shadcn"] .exs-money--table {
+  font-size: var(--exs-type-money-table-size);
+  font-weight: var(--exs-type-money-table-weight);
+}
+
+[data-exits-design-system="shadcn"] .exs-money--kpi {
+  font-size: var(--exs-type-money-kpi-size);
+  font-weight: var(--exs-type-money-kpi-weight);
+  letter-spacing: -0.03em;
+}
+
+[data-exits-design-system="shadcn"] .exits-ent-table thead th,
+[data-exits-design-system="shadcn"] .studio-shadcn-table [data-slot="table-head"] {
+  font-size: var(--exs-type-table-header-size);
+  font-weight: var(--exs-type-table-header-weight);
+}
+
+[data-exits-design-system="shadcn"] .exits-ent-table tbody td,
+[data-exits-design-system="shadcn"] .studio-shadcn-table [data-slot="table-cell"] {
+  font-size: var(--exs-type-table-cell-size);
+  font-weight: var(--exs-type-table-cell-weight);
+}
+
+[data-exits-design-system="shadcn"] .exits-design-studio__section-head h1 {
+  font-size: var(--exs-type-page-size);
+  font-weight: var(--exs-type-page-weight);
+}
+
+[data-exits-design-system="shadcn"] .studio-card h2 {
+  font-size: var(--exs-type-card-size);
+  font-weight: var(--exs-type-card-weight);
+}
+
+/* ---- Semantic tone surfaces (badge / alert / status / toast) ---- */
+[data-exits-design-system="shadcn"] [data-tone][data-appearance="soft"],
+html[data-exits-design-system="shadcn"] [data-tone][data-appearance="soft"] {
+  background: var(--exs-tone-bg);
+  color: var(--exs-tone-foreground);
+  border-color: var(--exs-tone-border);
+}
+
+[data-exits-design-system="shadcn"] [data-tone][data-appearance="solid"],
+html[data-exits-design-system="shadcn"] [data-tone][data-appearance="solid"] {
+  background: var(--exs-tone-solid);
+  color: var(--exs-tone-solid-foreground);
+  border-color: transparent;
+}
+
+[data-exits-design-system="shadcn"] [data-tone][data-appearance="outline"],
+html[data-exits-design-system="shadcn"] [data-tone][data-appearance="outline"] {
+  background: transparent;
+  color: var(--exs-tone-foreground);
+  border-color: var(--exs-tone-border);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="success"],
+html[data-exits-design-system="shadcn"] [data-tone="success"] {
+  --exs-tone: var(--exs-success);
+  --exs-tone-bg: var(--exs-success-bg);
+  --exs-tone-border: var(--exs-success-border);
+  --exs-tone-foreground: var(--exs-success-foreground);
+  --exs-tone-solid: var(--exs-success-solid);
+  --exs-tone-solid-foreground: var(--exs-success-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="warning"],
+html[data-exits-design-system="shadcn"] [data-tone="warning"] {
+  --exs-tone: var(--exs-warning);
+  --exs-tone-bg: var(--exs-warning-bg);
+  --exs-tone-border: var(--exs-warning-border);
+  --exs-tone-foreground: var(--exs-warning-foreground);
+  --exs-tone-solid: var(--exs-warning-solid);
+  --exs-tone-solid-foreground: var(--exs-warning-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="danger"],
+html[data-exits-design-system="shadcn"] [data-tone="danger"] {
+  --exs-tone: var(--exs-danger);
+  --exs-tone-bg: var(--exs-danger-bg);
+  --exs-tone-border: var(--exs-danger-border);
+  --exs-tone-foreground: var(--exs-danger-foreground);
+  --exs-tone-solid: var(--exs-danger-solid);
+  --exs-tone-solid-foreground: var(--exs-danger-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="info"],
+html[data-exits-design-system="shadcn"] [data-tone="info"] {
+  --exs-tone: var(--exs-info);
+  --exs-tone-bg: var(--exs-info-bg);
+  --exs-tone-border: var(--exs-info-border);
+  --exs-tone-foreground: var(--exs-info-foreground);
+  --exs-tone-solid: var(--exs-info-solid);
+  --exs-tone-solid-foreground: var(--exs-info-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="neutral"],
+html[data-exits-design-system="shadcn"] [data-tone="neutral"] {
+  --exs-tone: var(--exs-neutral);
+  --exs-tone-bg: var(--exs-neutral-bg);
+  --exs-tone-border: var(--exs-neutral-border);
+  --exs-tone-foreground: var(--exs-neutral-foreground);
+  --exs-tone-solid: var(--exs-neutral-solid);
+  --exs-tone-solid-foreground: var(--exs-neutral-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone],
+html[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone] {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--exs-radius-badge);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert"],
+html[data-exits-design-system="shadcn"] [data-slot="alert"] {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.55rem 0.75rem;
+  align-items: start;
+  width: 100%;
+  border: 1px solid var(--exs-tone-border, var(--exs-border));
+  border-radius: var(--exs-radius-card);
+  background: var(--exs-tone-bg, var(--exs-muted));
+  color: var(--exs-tone-foreground, var(--exs-foreground));
+  padding: 0.85rem 1rem;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert"][data-appearance="solid"],
+html[data-exits-design-system="shadcn"] [data-slot="alert"][data-appearance="solid"] {
+  background: var(--exs-tone-solid);
+  color: var(--exs-tone-solid-foreground);
+  border-color: transparent;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert"][data-appearance="outline"],
+html[data-exits-design-system="shadcn"] [data-slot="alert"][data-appearance="outline"] {
+  background: transparent;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert-title"],
+html[data-exits-design-system="shadcn"] [data-slot="alert-title"] {
+  font-size: var(--exs-type-label-size);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert-description"],
+html[data-exits-design-system="shadcn"] [data-slot="alert-description"] {
+  font-size: var(--exs-type-caption-size);
+  line-height: 1.45;
+  opacity: 0.92;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="status-indicator"],
+html[data-exits-design-system="shadcn"] [data-slot="status-indicator"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--exs-type-caption-size);
+  font-weight: 500;
+  color: var(--exs-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="status-dot"],
+html[data-exits-design-system="shadcn"] [data-slot="status-dot"] {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: var(--exs-tone-solid, var(--exs-muted-foreground));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-tone-solid, var(--exs-muted-foreground)) 25%, transparent);
+  flex-shrink: 0;
+}
+
+/* Sonner toasts ? semantic tokens (richColors + type attributes) */
+[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="success"],
+html[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="success"] {
+  background: var(--exs-success-bg) !important;
+  color: var(--exs-success-foreground) !important;
+  border-color: var(--exs-success-border) !important;
+}
+
+[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="warning"],
+html[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="warning"] {
+  background: var(--exs-warning-bg) !important;
+  color: var(--exs-warning-foreground) !important;
+  border-color: var(--exs-warning-border) !important;
+}
+
+[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="error"],
+html[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="error"] {
+  background: var(--exs-danger-bg) !important;
+  color: var(--exs-danger-foreground) !important;
+  border-color: var(--exs-danger-border) !important;
+}
+
+[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="info"],
+html[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="info"] {
+  background: var(--exs-info-bg) !important;
+  color: var(--exs-info-foreground) !important;
+  border-color: var(--exs-info-border) !important;
+}
+
+/* Shared Tabs appearance="filled-pill" — soft primary track; solid primary on Animate UI indicator */
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill,
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill {
+  border: 1px solid color-mix(in srgb, var(--exs-primary) 18%, var(--exs-border));
+  background: var(--exs-primary-soft);
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"] [data-slot="tabs-list"].exits-tabs-list--filled-pill,
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"] [data-slot="tabs-list"].exits-tabs-list--filled-pill {
+  border-color: color-mix(in srgb, var(--exs-primary) 22%, #334155);
+  background: color-mix(in srgb, var(--exs-primary) 12%, transparent);
+}

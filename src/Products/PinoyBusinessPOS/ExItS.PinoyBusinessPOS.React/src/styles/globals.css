@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./exits-shadcn.css";
+@import "./exits-2030-design-system.css";
 @import "./org-ehg-qa-glass.css";
 @import "./personal-main-card-header.css";
 @import "./personal-shell-premium-chrome.css";

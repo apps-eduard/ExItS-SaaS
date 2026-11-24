@@ -75,3 +75,7 @@ artifacts/
 **/test-results/
 **/playwright/.cache/
 
+
+# Playwright MCP local session artifacts
+.playwright-mcp/
+

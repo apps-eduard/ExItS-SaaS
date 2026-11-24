@@ -32,12 +32,14 @@ describe("vite.dev-port-health", () => {
     }
   });
 
-  it("uses fast-dev ports when the login server is 5178", () => {
-    const local = resolveDevPortTargets(5178).map((target) => target.port);
-    expect(local).toEqual(expect.arrayContaining([5288, 5290, 5178, 5195]));
-    expect(local).not.toContain(8091);
-    expect(local).not.toContain(5177);
-    expect(local).not.toContain(8095);
+  it("uses fast-dev ports when the login server is 5178 or 2030", () => {
+    for (const port of [5178, 2030]) {
+      const local = resolveDevPortTargets(port).map((target) => target.port);
+      expect(local).toEqual(expect.arrayContaining([5288, 5290, 5178, 2030, 5195]));
+      expect(local).not.toContain(8091);
+      expect(local).not.toContain(5177);
+      expect(local).not.toContain(8095);
+    }
     expect(resolveDevPortTargets(5177).map((target) => target.port)).toEqual(
       expect.arrayContaining([8091, 8092, 5177, 8095]),
     );

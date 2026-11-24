@@ -14,8 +14,9 @@ describe("local-validation-supervisor-client", () => {
     expect(resolveSupervisorBaseUrl()).toBe(LOCAL_VALIDATION_SUPERVISOR_PROXY_PREFIX);
   });
 
-  it("uses the fast-dev profile only for the local login port", () => {
+  it("uses the fast-dev profile only for the local login ports", () => {
     expect(resolveLocalValidationProfile("5178")).toBe("local-dev");
+    expect(resolveLocalValidationProfile("2030")).toBe("local-dev");
     expect(resolveLocalValidationProfile("5177")).toBe("validation");
     expect(resolveLocalValidationProfile("8095")).toBe("validation");
   });

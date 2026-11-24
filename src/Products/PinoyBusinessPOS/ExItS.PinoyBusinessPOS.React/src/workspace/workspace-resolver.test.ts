@@ -5,6 +5,7 @@ import {
   postLoginRoute,
   resolveWorkspaceRoutingPlan,
 } from "@/workspace/workspace-resolver";
+import { PERSONAL_HOME_HREF } from "@/features/shell/shell-home-href";
 import type { PlatformBranch } from "@/api/platform/platform-auth-client";
 
 const orgA = "11111111-1111-1111-1111-111111111111";
@@ -125,11 +126,15 @@ describe("workspace resolver AMEND-03", () => {
   });
 
   it("keeps a Personal login off the organization workspace", () => {
-    expect(postLoginRoute({ outcome: "ShowChooser", accountClass: "Personal" })).toBe("/personal");
-    expect(postLoginRoute({ outcome: "PersonalHome", accountClass: "Personal" })).toBe("/personal");
+    expect(postLoginRoute({ outcome: "ShowChooser", accountClass: "Personal" })).toBe(
+      PERSONAL_HOME_HREF,
+    );
+    expect(postLoginRoute({ outcome: "PersonalHome", accountClass: "Personal" })).toBe(
+      PERSONAL_HOME_HREF,
+    );
     expect(
       postLoginRoute({ outcome: "ShowChooser", accountClass: "Personal", accessDenied: true }),
-    ).toBe("/personal");
+    ).toBe(PERSONAL_HOME_HREF);
   });
 
   it("keeps an Organization login off Personal home", () => {

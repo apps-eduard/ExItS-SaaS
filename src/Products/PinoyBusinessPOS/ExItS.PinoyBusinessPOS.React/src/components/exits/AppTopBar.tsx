@@ -11,6 +11,7 @@ import { ShellNeedsAttentionButton } from "@/components/exits/ShellNeedsAttentio
 import { ShellNotificationButton } from "@/components/exits/ShellNotificationButton";
 import { ShellPreferencesButton } from "@/components/exits/ShellPreferencesButton";
 import { ShellSidebarModeButton } from "@/components/exits/ShellSidebarModeButton";
+import { ShellDesignStudioButton } from "@/components/exits/ShellDesignStudioButton";
 import { ShellUiStandardsButton } from "@/components/exits/ShellUiStandardsButton";
 import { shellHomeHref } from "@/features/shell/shell-home-href";
 import {
@@ -299,6 +300,12 @@ export function AppTopBar({ hideDesktopBrand = false }: AppTopBarProps) {
                       });
                     }
               }
+            />
+          ) : null}
+          {!isUiStandards ? (
+            <ShellDesignStudioButton
+              label={t("uiStandards.designStudio")}
+              className="app-top-bar__action"
             />
           ) : null}
           {!isUiStandards ? (

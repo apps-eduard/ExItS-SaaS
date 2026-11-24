@@ -6,6 +6,7 @@ import {
   ensureEmulatorPortForward,
   formatPosDevStartupLines,
 } from "./emulator-port-forward.mjs";
+import { isFastLocalDevPort } from "./fast-local-dev-ports.mjs";
 
 const clientRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const requestedPort = Number.parseInt(process.env.POS_DEV_PORT ?? "", 10);
@@ -38,9 +39,10 @@ if (childEnv.VITE_ALLOW_INSECURE_OFFLINE_PIN === "true") {
   );
 }
 
-// Fast local (:5178) → host APIs :5288/:5290. Public preview (:5177) → Docker LV :8091/:8092.
+// Fast local (:5178 / :2030 Shadcn worktree) → host APIs :5288/:5290.
+// Public preview (:5177) → Docker LV :8091/:8092.
 // Without this, a bare `npm run dev` on 5178 proxies to hung Docker :8091 and Sign-in hangs.
-const isFastLocalDev = devPort === 5178;
+const isFastLocalDev = isFastLocalDevPort(devPort);
 if (!childEnv.EXITS_PLATFORM_API_PROXY_TARGET?.trim()) {
   childEnv.EXITS_PLATFORM_API_PROXY_TARGET = isFastLocalDev
     ? "http://127.0.0.1:5288"
