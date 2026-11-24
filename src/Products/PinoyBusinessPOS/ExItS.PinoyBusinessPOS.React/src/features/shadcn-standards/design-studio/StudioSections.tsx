@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { StudioSemanticColorsSection } from "@/features/shadcn-standards/design-studio/StudioSemanticColorsSection";
+import { StudioButtonAnimationsSection } from "@/features/shadcn-standards/design-studio/StudioButtonAnimationsSection";
 import {
   Card,
   CardContent,
@@ -93,6 +94,10 @@ import {
   exitsTween,
 } from "@/lib/motion/exits-motion-presets";
 import type { StudioSectionId } from "@/features/shadcn-standards/design-studio/studio-nav";
+import {
+  studioComponentLabel,
+  type StudioComponentId,
+} from "@/features/shadcn-standards/design-studio/studio-component-nav";
 
 const TOKEN_SWATCHES = [
   { name: "Background", varName: "var(--background)" },
@@ -121,14 +126,20 @@ function StudioCard({
   description,
   children,
   wide,
+  componentId,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
   wide?: boolean;
+  componentId?: StudioComponentId;
 }) {
   return (
-    <section className={`studio-card${wide ? " md:col-span-2 xl:col-span-3" : ""}`}>
+    <section
+      className={`studio-card${wide ? " md:col-span-2 xl:col-span-3" : ""}`}
+      data-studio-component={componentId}
+      data-testid={componentId ? `studio-component-${componentId}` : undefined}
+    >
       <h2>{title}</h2>
       {description ? <p className="studio-card__desc">{description}</p> : null}
       {children}
@@ -136,7 +147,20 @@ function StudioCard({
   );
 }
 
-export function StudioSectionView({ section }: { section: StudioSectionId }) {
+function showStudioComponent(
+  filter: StudioComponentId | null | undefined,
+  id: StudioComponentId,
+): boolean {
+  return !filter || filter === id;
+}
+
+export function StudioSectionView({
+  section,
+  component = null,
+}: {
+  section: StudioSectionId;
+  component?: StudioComponentId | null;
+}) {
   const controls = useDesignStudioControls();
   const size = controls.size;
   const reduceMotion = useReducedMotion() || controls.reducedMotionPreview;
@@ -290,273 +314,327 @@ export function StudioSectionView({ section }: { section: StudioSectionId }) {
   }
 
   if (section === "components") {
+    const filteredTitle = component
+      ? studioComponentLabel(component)
+      : "Components";
     return (
-      <div>
+      <div data-testid="studio-components-section">
         <SectionHead
-          title="Components"
-          description={`Previews respect studio size (${size}) and independent Component Shapes. Real shared wrappers — Animate UI where wired (Dialog, Select, Menu, Popover, Tabs); Sheet stays Radix + CSS.`}
+          title={filteredTitle}
+          description={
+            component
+              ? `Focused preview for ${studioComponentLabel(component)}. Use the sidenav Components submenu to switch.`
+              : `Previews respect studio size (${size}) and independent Component Shapes. Real shared wrappers — Animate UI where wired (Dialog, Select, Menu, Popover, Tabs); Sheet stays Radix + CSS. Pick a component in the sidenav submenu to focus one card.`
+          }
         />
         <div className="exits-design-studio__grid exits-design-studio__grid--wide">
-          <StudioCard title="Buttons">
-            <div className="flex flex-wrap gap-2">
-              <Button size={size}>Primary</Button>
-              <Button size={size} variant="outline">
-                Outline
-              </Button>
-              <Button size={size} variant="secondary">
-                Secondary
-              </Button>
-              <Button size={size} variant="ghost">
-                Ghost
-              </Button>
-              <Button size={size} variant="destructive">
-                Destructive
-              </Button>
-              <Button size="icon" variant="outline" aria-label="Icon sample">
-                <Home className="size-4" aria-hidden />
-              </Button>
-            </div>
-          </StudioCard>
-          <StudioCard title="Inputs · select">
-            <div className="space-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-input">Display name</Label>
-                <Input id="studio-input" size={size} placeholder="Jordan Reyes" />
+          {showStudioComponent(component, "buttons") ? (
+            <StudioCard title="Buttons" componentId="buttons">
+              <div className="flex flex-wrap gap-2">
+                <Button size={size}>Primary</Button>
+                <Button size={size} variant="outline">
+                  Outline
+                </Button>
+                <Button size={size} variant="secondary">
+                  Secondary
+                </Button>
+                <Button size={size} variant="ghost">
+                  Ghost
+                </Button>
+                <Button size={size} variant="destructive">
+                  Destructive
+                </Button>
+                <Button size="icon" variant="outline" aria-label="Icon sample">
+                  <Home className="size-4" aria-hidden />
+                </Button>
               </div>
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden
-                />
-                <Input
-                  size={size}
-                  className="ps-9"
-                  placeholder="Search sample…"
-                  aria-label="Search sample"
-                />
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "button-animations") ? (
+            <StudioCard title="Button Animations" wide componentId="button-animations">
+              <StudioButtonAnimationsSection />
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "inputs") ? (
+            <StudioCard title="Inputs · select" componentId="inputs">
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="studio-input">Display name</Label>
+                  <Input id="studio-input" size={size} placeholder="Jordan Reyes" />
+                </div>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <Input
+                    size={size}
+                    className="ps-9"
+                    placeholder="Search sample…"
+                    aria-label="Search sample"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="studio-input-invalid">Amount</Label>
+                  <Input
+                    id="studio-input-invalid"
+                    size={size}
+                    placeholder="0.00"
+                    aria-invalid
+                    defaultValue="abc"
+                  />
+                  <p className="text-xs text-destructive">Enter a valid amount.</p>
+                </div>
+                <Input size={size} placeholder="Disabled" disabled />
+                <Select defaultValue="md">
+                  <SelectTrigger
+                    aria-label="Density sample"
+                    size={size === "sm" ? "sm" : size === "lg" ? "lg" : "md"}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sm">Compact</SelectItem>
+                    <SelectItem value="md">Standard</SelectItem>
+                    <SelectItem value="lg">Comfort</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-input-invalid">Amount</Label>
-                <Input
-                  id="studio-input-invalid"
-                  size={size}
-                  placeholder="0.00"
-                  aria-invalid
-                  defaultValue="abc"
-                />
-                <p className="text-xs text-destructive">Enter a valid amount.</p>
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "badges") ? (
+            <StudioCard title="Badges" componentId="badges">
+              <div className="flex flex-wrap gap-2">
+                <Badge tone="neutral" appearance="soft">
+                  Neutral
+                </Badge>
+                <Badge tone="info" appearance="outline">
+                  Info
+                </Badge>
+                <Badge tone="success" appearance="soft">
+                  Success
+                </Badge>
+                <Badge tone="warning" appearance="soft">
+                  Warning
+                </Badge>
+                <Badge tone="danger" appearance="solid">
+                  Danger
+                </Badge>
+                <Badge variant="destructive">Destructive</Badge>
               </div>
-              <Input size={size} placeholder="Disabled" disabled />
-              <Select defaultValue="md">
-                <SelectTrigger aria-label="Density sample" size={size === "sm" ? "sm" : size === "lg" ? "lg" : "md"}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="sm">Compact</SelectItem>
-                  <SelectItem value="md">Standard</SelectItem>
-                  <SelectItem value="lg">Comfort</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </StudioCard>
-          <StudioCard title="Badges">
-            <div className="flex flex-wrap gap-2">
-              <Badge tone="neutral" appearance="soft">
-                Neutral
-              </Badge>
-              <Badge tone="info" appearance="outline">
-                Info
-              </Badge>
-              <Badge tone="success" appearance="soft">
-                Success
-              </Badge>
-              <Badge tone="warning" appearance="soft">
-                Warning
-              </Badge>
-              <Badge tone="danger" appearance="solid">
-                Danger
-              </Badge>
-              <Badge variant="destructive">Destructive</Badge>
-            </div>
-          </StudioCard>
-          <StudioCard title="Checkbox · switch · tooltip · collapsible">
-            <div className="space-y-3">
-              <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={checked} onCheckedChange={(v) => setChecked(v === true)} />
-                Include settled balances
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <Switch checked={enabled} onCheckedChange={setEnabled} />
-                Notify on payment
-              </label>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button size={size} variant="outline" data-testid="studio-tooltip-trigger">
-                      Hover tooltip
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "controls") ? (
+            <StudioCard
+              title="Checkbox · switch · tooltip · collapsible"
+              componentId="controls"
+            >
+              <div className="space-y-3">
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={checked} onCheckedChange={(v) => setChecked(v === true)} />
+                  Include settled balances
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch checked={enabled} onCheckedChange={setEnabled} />
+                  Notify on payment
+                </label>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button size={size} variant="outline" data-testid="studio-tooltip-trigger">
+                        Hover tooltip
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Shared Animate UI Tooltip</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                <Collapsible
+                  className="rounded-lg border border-border p-3"
+                  data-testid="studio-collapsible"
+                >
+                  <CollapsibleTrigger asChild>
+                    <Button size={size} variant="ghost" className="w-full justify-between px-2">
+                      Collapsible details
+                      <ChevronDown className="size-4" aria-hidden />
                     </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Shared Animate UI Tooltip</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <Collapsible className="rounded-lg border border-border p-3" data-testid="studio-collapsible">
-                <CollapsibleTrigger asChild>
-                  <Button size={size} variant="ghost" className="w-full justify-between px-2">
-                    Collapsible details
-                    <ChevronDown className="size-4" aria-hidden />
-                  </Button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-2 text-sm text-muted-foreground">
-                  Animate UI Collapsible content — real shared wrapper.
-                </CollapsibleContent>
-              </Collapsible>
-            </div>
-          </StudioCard>
-          <StudioCard title="Cards" description="Basic and financial samples — shape from Cards setting.">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">Basic card</CardTitle>
-                  <CardDescription>Interactive shell sample.</CardDescription>
-                </CardHeader>
-                <CardContent className="text-sm text-muted-foreground">
-                  Uses --exs-radius-card.
-                </CardContent>
-              </Card>
-              <Card className="border-primary/25">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">Financial KPI</CardTitle>
-                  <CardDescription className="text-foreground/80">Sample net sales</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="exits-shadcn-money text-xl font-semibold">₱12,450.00</div>
-                </CardContent>
-              </Card>
-            </div>
-          </StudioCard>
-          <StudioCard title="Overlays">
-            <div className="flex flex-wrap gap-2">
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button size={size} variant="outline">
-                    Dialog
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Studio dialog</DialogTitle>
-                    <DialogDescription>Animate UI Dialog pilot with focus restore.</DialogDescription>
-                  </DialogHeader>
-                  <DialogFooter>
-                    <Button variant="outline">Cancel</Button>
-                    <Button>Continue</Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button size={size} variant="secondary">
-                    <PanelLeft className="size-4" aria-hidden />
-                    Side sheet
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="right">
-                  <SheetHeader>
-                    <SheetTitle>Side sheet</SheetTitle>
-                    <SheetDescription>Desktop overlay sample.</SheetDescription>
-                  </SheetHeader>
-                </SheetContent>
-              </Sheet>
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button size={size} variant="secondary">
-                    <Menu className="size-4" aria-hidden />
-                    Bottom sheet
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="bottom">
-                  <SheetHeader>
-                    <SheetTitle>Bottom sheet</SheetTitle>
-                    <SheetDescription>Top corners follow Dialogs & Sheets shape.</SheetDescription>
-                  </SheetHeader>
-                </SheetContent>
-              </Sheet>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size={size} variant="outline">
-                    Menu
-                    <ChevronDown className="size-4" aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem>
-                    <Check className="size-4" aria-hidden />
-                    Mark reviewed
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <Button size={size} onClick={() => toast.success("Toast ready")}>
-                Toast
-              </Button>
-            </div>
-          </StudioCard>
-          <StudioCard title="Tabs · skeleton">
-            <Tabs defaultValue="one">
-              <TabsList variant="line">
-                <TabsTrigger value="one">One</TabsTrigger>
-                <TabsTrigger value="two">Two</TabsTrigger>
-              </TabsList>
-              <TabsContent value="one" className="pt-3 text-sm text-muted-foreground">
-                Shared Tabs (Animate UI Radix wrapper).
-              </TabsContent>
-              <TabsContent value="two" className="space-y-2 pt-3">
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="h-8 w-full" />
-              </TabsContent>
-            </Tabs>
-          </StudioCard>
-          <StudioCard
-            title="Tabs · filled-pill"
-            description="Shared appearance — Animate UI sliding indicator · --exs-primary"
-            wide
-          >
-            <Tabs defaultValue="today" className="w-full max-w-md">
-              <TabsList
-                appearance="filled-pill"
-                aria-label="Filled pill tabs sample"
-                data-testid="studio-tabs-filled-pill"
-              >
-                <TabsTrigger value="today">Today · 2</TabsTrigger>
-                <TabsTrigger value="upcoming">Upcoming · 5</TabsTrigger>
-                <TabsTrigger value="overdue">Overdue · 1</TabsTrigger>
-              </TabsList>
-              <TabsContent value="today" className="pt-3 text-sm text-muted-foreground">
-                Selected pill uses global primary. Change Appearance → Palette to verify Blue /
-                Violet / Orange / Teal.
-              </TabsContent>
-              <TabsContent value="upcoming" className="pt-3 text-sm text-muted-foreground">
-                Upcoming sample panel — no extra content motion.
-              </TabsContent>
-              <TabsContent value="overdue" className="pt-3 text-sm text-muted-foreground">
-                Overdue sample panel.
-              </TabsContent>
-            </Tabs>
-          </StudioCard>
-          <StudioCard title="Empty · loading">
-            <div className="rounded-[var(--studio-radius)] border border-dashed border-border p-4 text-center">
-              <p className="m-0 text-sm font-medium">Nothing here yet</p>
-              <p className="mt-1 mb-3 text-xs text-muted-foreground">Empty state sample — no live data.</p>
-              <Button size={size}>Primary action</Button>
-            </div>
-          </StudioCard>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="pt-2 text-sm text-muted-foreground">
+                    Animate UI Collapsible content — real shared wrapper.
+                  </CollapsibleContent>
+                </Collapsible>
+              </div>
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "cards") ? (
+            <StudioCard
+              title="Cards"
+              description="Basic and financial samples — shape from Cards setting."
+              componentId="cards"
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">Basic card</CardTitle>
+                    <CardDescription>Interactive shell sample.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="text-sm text-muted-foreground">
+                    Uses --exs-radius-card.
+                  </CardContent>
+                </Card>
+                <Card className="border-primary/25">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">Financial KPI</CardTitle>
+                    <CardDescription className="text-foreground/80">
+                      Sample net sales
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="exits-shadcn-money text-xl font-semibold">₱12,450.00</div>
+                  </CardContent>
+                </Card>
+              </div>
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "overlays") ? (
+            <StudioCard title="Overlays" componentId="overlays">
+              <div className="flex flex-wrap gap-2">
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button size={size} variant="outline">
+                      Dialog
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Studio dialog</DialogTitle>
+                      <DialogDescription>
+                        Animate UI Dialog pilot with focus restore.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <Button variant="outline">Cancel</Button>
+                      <Button>Continue</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <Button size={size} variant="secondary">
+                      <PanelLeft className="size-4" aria-hidden />
+                      Side sheet
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="right">
+                    <SheetHeader>
+                      <SheetTitle>Side sheet</SheetTitle>
+                      <SheetDescription>Desktop overlay sample.</SheetDescription>
+                    </SheetHeader>
+                  </SheetContent>
+                </Sheet>
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <Button size={size} variant="secondary">
+                      <Menu className="size-4" aria-hidden />
+                      Bottom sheet
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="bottom">
+                    <SheetHeader>
+                      <SheetTitle>Bottom sheet</SheetTitle>
+                      <SheetDescription>
+                        Top corners follow Dialogs & Sheets shape.
+                      </SheetDescription>
+                    </SheetHeader>
+                  </SheetContent>
+                </Sheet>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size={size} variant="outline">
+                      Menu
+                      <ChevronDown className="size-4" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem>
+                      <Check className="size-4" aria-hidden />
+                      Mark reviewed
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button size={size} onClick={() => toast.success("Toast ready")}>
+                  Toast
+                </Button>
+              </div>
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "tabs") ? (
+            <StudioCard title="Tabs · skeleton" componentId="tabs">
+              <Tabs defaultValue="one">
+                <TabsList variant="line">
+                  <TabsTrigger value="one">One</TabsTrigger>
+                  <TabsTrigger value="two">Two</TabsTrigger>
+                </TabsList>
+                <TabsContent value="one" className="pt-3 text-sm text-muted-foreground">
+                  Shared Tabs (Animate UI Radix wrapper).
+                </TabsContent>
+                <TabsContent value="two" className="space-y-2 pt-3">
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-8 w-full" />
+                </TabsContent>
+              </Tabs>
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "tabs-filled-pill") ? (
+            <StudioCard
+              title="Tabs · filled-pill"
+              description="Shared appearance — Animate UI sliding indicator · --exs-primary"
+              wide
+              componentId="tabs-filled-pill"
+            >
+              <Tabs defaultValue="today" className="w-full max-w-md">
+                <TabsList
+                  appearance="filled-pill"
+                  aria-label="Filled pill tabs sample"
+                  data-testid="studio-tabs-filled-pill"
+                >
+                  <TabsTrigger value="today">Today · 2</TabsTrigger>
+                  <TabsTrigger value="upcoming">Upcoming · 5</TabsTrigger>
+                  <TabsTrigger value="overdue">Overdue · 1</TabsTrigger>
+                </TabsList>
+                <TabsContent value="today" className="pt-3 text-sm text-muted-foreground">
+                  Selected pill uses global primary. Change Appearance → Palette to verify Blue /
+                  Violet / Orange / Teal.
+                </TabsContent>
+                <TabsContent value="upcoming" className="pt-3 text-sm text-muted-foreground">
+                  Upcoming sample panel — no extra content motion.
+                </TabsContent>
+                <TabsContent value="overdue" className="pt-3 text-sm text-muted-foreground">
+                  Overdue sample panel.
+                </TabsContent>
+              </Tabs>
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "empty") ? (
+            <StudioCard title="Empty · loading" componentId="empty">
+              <div className="rounded-[var(--studio-radius)] border border-dashed border-border p-4 text-center">
+                <p className="m-0 text-sm font-medium">Nothing here yet</p>
+                <p className="mt-1 mb-3 text-xs text-muted-foreground">
+                  Empty state sample — no live data.
+                </p>
+                <Button size={size}>Primary action</Button>
+              </div>
+            </StudioCard>
+          ) : null}
         </div>
-        <div className="mt-8">
-          <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-            <StudioPickersSection />
-          </Suspense>
-        </div>
+        {showStudioComponent(component, "pickers") ? (
+          <div className="mt-8" data-testid="studio-component-pickers">
+            <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+              <StudioPickersSection />
+            </Suspense>
+          </div>
+        ) : null}
       </div>
     );
   }

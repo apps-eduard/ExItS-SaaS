@@ -30,17 +30,29 @@ import {
   STUDIO_NAV,
   type StudioSectionId,
 } from "@/features/shadcn-standards/design-studio/studio-nav";
+import {
+  type StudioComponentId,
+  type StudioNavigateHandler,
+} from "@/features/shadcn-standards/design-studio/studio-component-nav";
 import { UiStandardsAppearanceHost } from "@/features/shadcn-standards/ui-standards-appearance/UiStandardsAppearanceHost";
 import "@/features/shadcn-standards/design-studio/design-studio.css";
 import "@/features/shadcn-standards/design-studio/studio-shadcn-table.css";
 
+export type { StudioNavigateHandler };
+
 type ShellProps = {
   section: StudioSectionId;
-  onSectionChange: (id: StudioSectionId) => void;
+  component?: StudioComponentId | null;
+  onSectionChange: StudioNavigateHandler;
   children: ReactNode;
 };
 
-function DesignStudioShellInner({ section, onSectionChange, children }: ShellProps) {
+function DesignStudioShellInner({
+  section,
+  component = null,
+  onSectionChange,
+  children,
+}: ShellProps) {
   const controls = useDesignStudioControls();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -131,7 +143,11 @@ function DesignStudioShellInner({ section, onSectionChange, children }: ShellPro
             className="exits-design-studio__frame"
             data-collapsed={controls.sidebarCollapsed ? "true" : "false"}
           >
-            <DesignStudioSidebar section={section} onNavigate={onSectionChange} />
+            <DesignStudioSidebar
+              section={section}
+              component={component}
+              onNavigate={onSectionChange}
+            />
             <div className="exits-design-studio__main">
               <DesignStudioTopbar
                 section={section}
@@ -152,6 +168,7 @@ function DesignStudioShellInner({ section, onSectionChange, children }: ShellPro
         />
         <DesignStudioMobileDrawer
           section={section}
+          component={component}
           onNavigate={onSectionChange}
           moreOpen={drawerOpen}
           onMoreOpenChange={setDrawerOpen}

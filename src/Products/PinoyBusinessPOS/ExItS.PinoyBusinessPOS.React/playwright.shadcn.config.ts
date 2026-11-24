@@ -29,6 +29,8 @@ export default defineConfig({
     "**/studio-dark-contrast.spec.ts",
     "**/studio-radix-overlays.spec.ts",
     "**/studio-animate-ui-controls.spec.ts",
+    "**/studio-button-animations.spec.ts",
+    "**/studio-components-submenu.spec.ts",
     "**/ui-standards-appearance.spec.ts",
     "**/personal-home-v2.spec.ts",
     "**/personal-home-v2-todo-tabs.spec.ts",

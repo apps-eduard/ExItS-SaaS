@@ -89,7 +89,7 @@ Barrel: `components/exits/enterprise-table/index.ts`.
 
 | Studio section | File | Shared imports |
 | --- | --- | --- |
-| Components / primitives | `StudioSections.tsx` | Button, Input, Select, Dialog, Sheet, Tabs, … |
+| Components / primitives | `StudioSections.tsx` | Button (+ Button Animations playground), Input, Select, Dialog, Sheet, Tabs, … |
 | Pickers | `StudioPickersSection.tsx` | Date / Range / Time / TimeWheel / DateTime, Breadcrumb, Timeline, Popover |
 | Tables | `StudioTablesSection.tsx` | `EnterpriseDataTable` |
 | Enterprise Table | `StudioEnterpriseTableSection.tsx` | same `EnterpriseDataTable` |

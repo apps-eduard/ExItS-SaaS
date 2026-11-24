@@ -12,15 +12,21 @@ import {
   type ExitsMobileNavItem,
 } from "@/components/exits/mobile-nav";
 import {
+  STUDIO_COMPONENT_NAV,
+  type StudioComponentId,
+  type StudioNavigateHandler,
+} from "@/features/shadcn-standards/design-studio/studio-component-nav";
+import {
   STUDIO_NAV,
   type StudioSectionId,
 } from "@/features/shadcn-standards/design-studio/studio-nav";
 import { studioSectionHref } from "@/features/shadcn-standards/design-studio/studio-section-url";
 import { useDesignStudioControls } from "@/features/shadcn-standards/design-studio/studio-controls";
 
-type Props = {
+type DrawerProps = {
   section: StudioSectionId;
-  onNavigate: (id: StudioSectionId) => void;
+  component?: StudioComponentId | null;
+  onNavigate: StudioNavigateHandler;
   moreOpen: boolean;
   onMoreOpenChange: (open: boolean) => void;
 };
@@ -37,7 +43,7 @@ export function DesignStudioMobileDock({
   onOpenMore,
 }: {
   section: StudioSectionId;
-  onNavigate: (id: StudioSectionId) => void;
+  onNavigate: StudioNavigateHandler;
   onOpenMore: () => void;
 }) {
   const controls = useDesignStudioControls();
@@ -88,10 +94,11 @@ export function DesignStudioMobileDock({
 
 export function DesignStudioMobileDrawer({
   section,
+  component = null,
   onNavigate,
   moreOpen,
   onMoreOpenChange,
-}: Props) {
+}: DrawerProps) {
   return (
     <Sheet open={moreOpen} onOpenChange={onMoreOpenChange}>
       <SheetContent side="left" className="w-[min(20rem,88vw)] p-0">
@@ -102,22 +109,52 @@ export function DesignStudioMobileDrawer({
         <nav className="exits-design-studio__nav p-3" aria-label="Studio drawer navigation">
           {STUDIO_NAV.map((item) => {
             const Icon = item.icon;
-            const active = section === item.id;
+            const active = section === item.id && !(item.id === "components" && component);
             return (
-              <button
-                key={item.id}
-                type="button"
-                className="exits-design-studio__nav-btn"
-                data-active={active}
-                aria-current={active ? "page" : undefined}
-                onClick={() => {
-                  onNavigate(item.id);
-                  onMoreOpenChange(false);
-                }}
-              >
-                <Icon className="exits-design-studio__nav-icon" aria-hidden />
-                <span className="exits-design-studio__nav-label">{item.label}</span>
-              </button>
+              <div key={item.id}>
+                <button
+                  type="button"
+                  className="exits-design-studio__nav-btn"
+                  data-active={active}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => {
+                    onNavigate(item.id, item.id === "components" ? null : undefined);
+                    if (item.id !== "components") onMoreOpenChange(false);
+                  }}
+                >
+                  <Icon className="exits-design-studio__nav-icon" aria-hidden />
+                  <span className="exits-design-studio__nav-label">{item.label}</span>
+                </button>
+                {item.id === "components" ? (
+                  <div
+                    className="ms-6 mb-2 flex flex-col gap-0.5 border-s border-border ps-2"
+                    data-testid="studio-mobile-components-submenu"
+                  >
+                    {STUDIO_COMPONENT_NAV.map((sub) => {
+                      const subActive =
+                        section === "components" && component === sub.id;
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          className="exits-design-studio__nav-btn text-sm"
+                          data-active={subActive}
+                          aria-current={subActive ? "page" : undefined}
+                          data-testid={`studio-mobile-component-${sub.id}`}
+                          onClick={() => {
+                            onNavigate("components", sub.id);
+                            onMoreOpenChange(false);
+                          }}
+                        >
+                          <span className="exits-design-studio__nav-label">
+                            {sub.shortLabel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </nav>

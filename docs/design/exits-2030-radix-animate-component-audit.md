@@ -18,7 +18,7 @@ Only wrappers that **import** `@animate-ui/react` count as Animate UI usage. Pac
 
 | Component | Class | Path | Primitive / animation owner | Notes |
 | --- | --- | --- | --- | --- |
-| Button | C+E | `components/shadcn/button.tsx` | Radix Slot · CSS | No Animate UI button primitive needed |
+| Button | C+E (+A/D optional) | `components/shadcn/button.tsx` | Radix Slot · CSS default; optional `motion` presets — Animate UI Click/Shine (ripple/shimmer), Motion flip, CSS press | Default `motion="none"` preserves legacy; do not swap in Animate UI `RippleButton` as a second system |
 | Input | E | `components/shadcn/input.tsx` | CSS | No Animate UI input |
 | Textarea | E | — | — | Not in shadcn yet |
 | Checkbox | **A** | `checkbox.tsx` | Animate UI Checkbox · indicator Motion | Migrated |
