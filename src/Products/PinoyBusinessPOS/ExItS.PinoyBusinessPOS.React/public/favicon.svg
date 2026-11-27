@@ -1,5 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#166534"/>
-  <path d="M8 21.5L16 8.5L24 21.5H8Z" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
-  <circle cx="16" cy="16.5" r="2.2" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ExItS">
+  <!--
+    Official ExItS mark — interlocking angular ribbons (symbol only, no wordmark).
+    Reference: user-supplied teal geometric mark (180° symmetry, diagonal S gap).
+  -->
+  <defs>
+    <linearGradient id="exits-ribbon-a" x1="14" y1="12" x2="50" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="45%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#5EEAD4"/>
+    </linearGradient>
+    <linearGradient id="exits-ribbon-b" x1="50" y1="52" x2="14" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#115E59"/>
+      <stop offset="40%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#99F6E4"/>
+    </linearGradient>
+  </defs>
+  <!-- Upper ribbon (C / chevron fold) -->
+  <path
+    fill="url(#exits-ribbon-a)"
+    d="M12 37V23l15-14h23v12H33v7l18 18-12 12L21 39l12-11H25v9H12z"
+  />
+  <!-- Lower ribbon -->
+  <path
+    fill="url(#exits-ribbon-b)"
+    transform="rotate(180 32 32)"
+    d="M12 37V23l15-14h23v12H33v7l18 18-12 12L21 39l12-11H25v9H12z"
+  />
 </svg>

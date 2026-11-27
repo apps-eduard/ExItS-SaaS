@@ -30,11 +30,16 @@ describe("StudioSegmentedControl primary selected state", () => {
     expect(css).not.toMatch(/\.exits-appearance__segment-pill[^{]*\{[^}]*#1d4ed8/);
   });
 
-  it("uses Normal 180ms menu transition for the sliding indicator", () => {
-    const src = read("StudioSegmentedControl.tsx");
-    expect(src).toContain("exitsMenuTransition");
-    expect(src).toContain("useReducedMotion");
-    expect(src).toContain('role="radiogroup"');
+  it("re-exports shared ExitsSegmentedControl with menu transition + reduced motion", () => {
+    const reexport = read("StudioSegmentedControl.tsx");
+    expect(reexport).toContain("ExitsSegmentedControl");
+    const shared = readFileSync(
+      join(root, "../../../components/exits/ExitsSegmentedControl.tsx"),
+      "utf8",
+    );
+    expect(shared).toContain("exitsMenuTransition");
+    expect(shared).toContain("useReducedMotion");
+    expect(shared).toContain('role="radiogroup"');
   });
 });
 
@@ -61,33 +66,33 @@ describe("StudioSegmentedControl Button shape binding", () => {
     expect((segmentBlock.match(/--exs-radius-button/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });
 
-  it("buttonShape updates --exs-radius-button while other shape categories stay independent", () => {
+  it("buttonShape updates --exs-radius-button while Card/Container/Overlay stay semantic Soft", () => {
     const soft = buildStudioShapeCssVars({
       buttonShape: "soft",
       fieldShape: "standard",
       badgeShape: "pill",
-      cardShape: "soft",
-      overlayShape: "soft",
     });
     const pill = buildStudioShapeCssVars({
       buttonShape: "pill",
       fieldShape: "standard",
       badgeShape: "pill",
-      cardShape: "soft",
-      overlayShape: "soft",
+      cardShape: "pill",
+      overlayShape: "pill",
     });
     const standard = buildStudioShapeCssVars({
       buttonShape: "standard",
       fieldShape: "standard",
       badgeShape: "pill",
-      cardShape: "soft",
-      overlayShape: "soft",
     });
     expect(soft["--exs-radius-button"]).toBe("0.75rem");
     expect(pill["--exs-radius-button"]).toBe("9999px");
     expect(standard["--exs-radius-button"]).toBe("0.375rem");
     expect(soft["--exs-radius-field"]).toBe(standard["--exs-radius-field"]);
     expect(soft["--exs-radius-field"]).not.toBe(soft["--exs-radius-button"]);
+    expect(pill["--exs-radius-card"]).toBe(soft["--exs-radius-card"]);
+    expect(pill["--exs-radius-container"]).toBe(soft["--exs-radius-container"]);
+    expect(pill["--exs-radius-container"]).toBe("0.75rem");
+    expect(pill["--exs-radius-overlay"]).toBe(soft["--exs-radius-overlay"]);
   });
 
   it("Reset Defaults restores button Soft so segments follow Soft radius", () => {
@@ -96,8 +101,6 @@ describe("StudioSegmentedControl Button shape binding", () => {
       buttonShape: STUDIO_SHAPE_DEFAULTS.button,
       fieldShape: STUDIO_SHAPE_DEFAULTS.field,
       badgeShape: STUDIO_SHAPE_DEFAULTS.badge,
-      cardShape: STUDIO_SHAPE_DEFAULTS.card,
-      overlayShape: STUDIO_SHAPE_DEFAULTS.overlay,
     });
     expect(vars["--exs-radius-button"]).toBe(studioShapeCssValue("button", "soft"));
   });

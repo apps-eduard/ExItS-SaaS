@@ -1,0 +1,149 @@
+/* ExItS 2030 — Signature Silk Ribbon canvas (PersonalShell-owned) */
+
+.exits-signature-background {
+  /*
+   * Prefer 2030 primary, then shadcn bridge, then legacy Preferences primary.
+   * All are concrete CSS colors (hex) under ExItS tokens — safe for color-mix.
+   */
+  --signature-primary: var(--exs-primary, var(--primary, var(--exits-primary, #0f766e)));
+
+  --signature-base: #f7f9fc;
+  --signature-top-strength: 34%;
+  --signature-hero-strength: 8%;
+  --signature-center-strength: 2.5%;
+  --signature-bottom-strength: 9%;
+  --signature-silk-middle: 0.2;
+  --signature-silk-end: 0.37;
+  --signature-silk-line: 0.42;
+
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  flex: none;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+
+  background-color: var(--signature-base);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(
+      in srgb,
+      var(--signature-primary) var(--signature-top-strength),
+      var(--signature-base)
+    )
+      0%,
+    color-mix(
+      in srgb,
+      var(--signature-primary) var(--signature-hero-strength),
+      var(--signature-base)
+    )
+      28%,
+    color-mix(
+      in srgb,
+      var(--signature-primary) var(--signature-center-strength),
+      var(--signature-base)
+    )
+      55%,
+    color-mix(
+      in srgb,
+      var(--signature-primary) var(--signature-center-strength),
+      var(--signature-base)
+    )
+      85%,
+    color-mix(
+      in srgb,
+      var(--signature-primary) var(--signature-bottom-strength),
+      var(--signature-base)
+    )
+      100%
+  );
+}
+
+.exits-signature-background__artwork {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  width: 100%;
+  height: clamp(180px, 30dvh, 260px);
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Theme selectors — match ExItS 2030 + Tailwind dark + legacy data-theme */
+.dark .exits-signature-background,
+[data-exs-theme="dark"] .exits-signature-background,
+[data-theme="dark"] .exits-signature-background {
+  --signature-base: #101827;
+  --signature-top-strength: 43%;
+  --signature-hero-strength: 12%;
+  --signature-center-strength: 2.5%;
+  --signature-bottom-strength: 9%;
+  --signature-silk-middle: 0.04;
+  --signature-silk-end: 0.08;
+  --signature-silk-line: 0.07;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .exits-signature-background {
+    --signature-base: #101827;
+    --signature-top-strength: 43%;
+    --signature-hero-strength: 12%;
+    --signature-center-strength: 2.5%;
+    --signature-bottom-strength: 9%;
+    --signature-silk-middle: 0.04;
+    --signature-silk-end: 0.08;
+    --signature-silk-line: 0.07;
+  }
+}
+
+/* When silk is active — crystal canvas + shell surfaces go transparent */
+.personal-crystal-screen[data-signature-silk="true"] {
+  --personal-atmosphere-canvas: #f7f9fc;
+  background-color: transparent;
+  background: transparent;
+}
+
+.dark .personal-crystal-screen[data-signature-silk="true"],
+[data-exs-theme="dark"] .personal-crystal-screen[data-signature-silk="true"],
+[data-theme="dark"] .personal-crystal-screen[data-signature-silk="true"] {
+  --personal-atmosphere-canvas: #101827;
+}
+
+.personal-crystal-screen[data-signature-silk="true"] .personal-shell-atmosphere {
+  display: none;
+}
+
+.personal-crystal-screen[data-signature-silk="true"] .personal-shell.personal-v3-nav-shell,
+.personal-crystal-screen[data-signature-silk="true"] .home-v3-shell,
+.personal-crystal-screen[data-signature-silk="true"] .home-v3-shell__main,
+.personal-crystal-screen[data-signature-silk="true"] .home-v3-shell__content,
+.personal-crystal-screen[data-signature-silk="true"] .home-v3-page,
+.personal-crystal-screen[data-signature-silk="true"] .personal-shell__content {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.personal-crystal-screen[data-signature-silk="true"] .personal-top-bar--home,
+.personal-crystal-screen[data-signature-silk="true"] .personal-top-bar__home-greeting,
+.personal-crystal-screen[data-signature-silk="true"] .home-v3-page__header {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.personal-crystal-screen[data-signature-silk="true"] {
+  --personal-topbar-surface: transparent;
+  --personal-topbar-border: transparent;
+  --personal-topbar-elev: none;
+}
+
+.personal-crystal-screen > .exits-signature-background {
+  z-index: 0;
+}

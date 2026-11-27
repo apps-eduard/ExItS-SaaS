@@ -7,26 +7,57 @@ import {
   Home,
   Menu,
   PanelLeft,
-  Search,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
+import { StudioPageTransitionsSection } from "@/features/shadcn-standards/design-studio/StudioPageTransitionsSection";
+import { StudioSignatureBackgroundSection } from "@/features/shadcn-standards/design-studio/StudioSignatureBackgroundSection";
+import { StudioSignatureFinancialSection } from "@/features/shadcn-standards/design-studio/StudioSignatureFinancialSection";
+import { StudioAnimatedTodoSection } from "@/features/shadcn-standards/design-studio/StudioAnimatedTodoSection";
+import { StudioMotionSheetSection } from "@/features/shadcn-standards/design-studio/StudioMotionSheetSection";
 import { StudioSemanticColorsSection } from "@/features/shadcn-standards/design-studio/StudioSemanticColorsSection";
-import { StudioButtonAnimationsSection } from "@/features/shadcn-standards/design-studio/StudioButtonAnimationsSection";
+import { StudioColorTreatmentsSection } from "@/features/shadcn-standards/design-studio/StudioColorTreatmentsSection";
+import { StudioButtonPlaygroundPage } from "@/features/shadcn-standards/design-studio/StudioButtonPlaygroundPage";
+import { StudioCardPlaygroundPage } from "@/features/shadcn-standards/design-studio/StudioCardPlaygroundPage";
+import { StudioCardSurfaceShowcase } from "@/features/shadcn-standards/design-studio/StudioCardSurfaceShowcase";
+import { StudioFabPlaygroundPage } from "@/features/shadcn-standards/design-studio/StudioFabPlaygroundPage";
+import { StudioInputPlaygroundPage } from "@/features/shadcn-standards/design-studio/StudioInputPlaygroundPage";
+
+const HomeV3NavStudioPreviewLazy = lazy(() =>
+  import("@/features/personal/home-v3/HomeV3NavStudioPreview").then((m) => ({
+    default: m.HomeV3NavStudioPreview,
+  })),
+);
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/shadcn/card";
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/shadcn/accordion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/shadcn/alert-dialog";
 import { Checkbox } from "@/components/shadcn/checkbox";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/shadcn/collapsible";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/shadcn/context-menu";
 import {
   Dialog,
   DialogContent,
@@ -44,15 +75,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/shadcn/dropdown-menu";
-import { Input } from "@/components/shadcn/input";
-import { Label } from "@/components/shadcn/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/shadcn/select";
+import { Progress } from "@/components/shadcn/progress";
+import { RadioGroup, RadioGroupItem } from "@/components/shadcn/radio-group";
 import {
   Sheet,
   SheetContent,
@@ -64,16 +88,34 @@ import {
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { Switch } from "@/components/shadcn/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
+import { Textarea } from "@/components/shadcn/textarea";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/shadcn/tooltip";
+import { ExitsCombobox } from "@/components/exits/ExitsCombobox";
+import { ExitsConfirmDialog } from "@/components/exits/ExitsConfirmDialog";
+import { ExitsKpiCard } from "@/components/exits/ExitsKpiCard";
+import { ExitsMultiSelectField } from "@/components/exits/ExitsMultiSelectField";
+import { ExitsSearchInput } from "@/components/exits/ExitsSearchInput";
+import { ExitsSegmentedControl } from "@/components/exits/ExitsSegmentedControl";
+import { Label } from "@/components/shadcn/label";
 import { useDesignStudioControls } from "@/features/shadcn-standards/design-studio/studio-controls";
+import {
+  SEMANTIC_OVERLAY_SHAPE,
+  STUDIO_SHAPE_OPTIONS,
+  type StudioShape,
+} from "@/features/shadcn-standards/design-studio/studio-shapes";
+import {
+  StudioInheritControl,
+  type InheritSource,
+} from "@/features/shadcn-standards/design-studio/StudioInheritControl";
 import { StudioChartsSection } from "@/features/shadcn-standards/design-studio/StudioChartsSection";
 import { StudioTablesSection } from "@/features/shadcn-standards/design-studio/StudioTablesSection";
 import { ExitsBreadcrumb } from "@/components/exits/ExitsBreadcrumb";
+import { labelStudioShape } from "@/lib/design/exits-token-inheritance";
 
 const StudioEnterpriseTableSection = lazy(() =>
   import("@/features/shadcn-standards/design-studio/StudioEnterpriseTableSection").then((m) => ({
@@ -97,6 +139,7 @@ import type { StudioSectionId } from "@/features/shadcn-standards/design-studio/
 import {
   studioComponentLabel,
   type StudioComponentId,
+  type StudioComponentPanel,
 } from "@/features/shadcn-standards/design-studio/studio-component-nav";
 
 const TOKEN_SWATCHES = [
@@ -157,15 +200,24 @@ function showStudioComponent(
 export function StudioSectionView({
   section,
   component = null,
+  panel = null,
 }: {
   section: StudioSectionId;
   component?: StudioComponentId | null;
+  panel?: StudioComponentPanel | null;
 }) {
   const controls = useDesignStudioControls();
   const size = controls.size;
   const reduceMotion = useReducedMotion() || controls.reducedMotionPreview;
   const [checked, setChecked] = useState(true);
   const [enabled, setEnabled] = useState(true);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [multiTags, setMultiTags] = useState<string[]>(["open"]);
+  const [comboPerson, setComboPerson] = useState<string | null>("ana");
+  const [overlayShapeSource, setOverlayShapeSource] = useState<InheritSource>("auto");
+  const [overlayCustomShape, setOverlayCustomShape] = useState<StudioShape>("soft");
+  const overlayShape =
+    overlayShapeSource === "auto" ? ("auto" as const) : overlayCustomShape;
 
   if (section === "overview") {
     return (
@@ -199,15 +251,15 @@ export function StudioSectionView({
               <div>
                 Size / density:{" "}
                 <Badge variant="outline">
-                  {controls.size} · {controls.density}
+                  design-system {controls.size} · {controls.density}
                 </Badge>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <Badge variant="secondary">btn {controls.buttonShape}</Badge>
                 <Badge variant="secondary">field {controls.fieldShape}</Badge>
                 <Badge variant="secondary">badge {controls.badgeShape}</Badge>
-                <Badge variant="secondary">card {controls.cardShape}</Badge>
-                <Badge variant="secondary">overlay {controls.overlayShape}</Badge>
+                <Badge variant="secondary">card semantic Soft</Badge>
+                <Badge variant="secondary">overlay semantic Soft</Badge>
               </div>
               <div>
                 Reduced motion preview:{" "}
@@ -234,8 +286,8 @@ export function StudioSectionView({
                 Menu, Popover, Tabs, Checkbox, Switch, Tooltip, Collapsible
               </li>
               <li>
-                <span className="text-foreground">Radix + CSS:</span> Sheet (side/bottom) — Drawer /
-                Alert Dialog deferred
+                <span className="text-foreground">Radix + CSS:</span> Sheet (side/bottom); Alert
+                Dialog + Context Menu; Accordion / Progress
               </li>
               <li>
                 <span className="text-foreground">Motion:</span> Segmented Control pill (Appearance),
@@ -250,6 +302,22 @@ export function StudioSectionView({
                 first; no dual entrance/exit owners; reduced motion required
               </li>
             </ul>
+          </StudioCard>
+        </div>
+      </div>
+    );
+  }
+
+  if (section === "color-treatments") {
+    return (
+      <div data-testid="studio-color-treatments-section">
+        <SectionHead
+          title="Color Treatments & Icon Surfaces"
+          description="Seven official appearance treatments for icon surfaces and chips. Elevation and Button Shape remain independent. Production Quick Actions use Vibrant Solid."
+        />
+        <div className="exits-design-studio__grid exits-design-studio__grid--wide">
+          <StudioCard title="Treatments" wide>
+            <StudioColorTreatmentsSection />
           </StudioCard>
         </div>
       </div>
@@ -301,8 +369,10 @@ export function StudioSectionView({
               ))}
             </div>
             <p className="mt-3 mb-0 text-xs text-muted-foreground">
-              Component shapes: button {controls.buttonShape}, field {controls.fieldShape}, card{" "}
-              {controls.cardShape}. Elevation uses --exits-shadcn-elev-1/2.
+              Global shapes: button {controls.buttonShape}, field {controls.fieldShape}, badge{" "}
+              {controls.badgeShape}. Card / container / overlay stay semantic Soft (Button Pill never
+              capsules dashboards). Quick Action chips follow button. Elevation uses
+              --exits-shadcn-elev-1/2.
             </p>
           </StudioCard>
           <StudioCard title="Semantic Colors" wide>
@@ -324,81 +394,72 @@ export function StudioSectionView({
           description={
             component
               ? `Focused preview for ${studioComponentLabel(component)}. Use the sidenav Components submenu to switch.`
-              : `Previews respect studio size (${size}) and independent Component Shapes. Real shared wrappers — Animate UI where wired (Dialog, Select, Menu, Popover, Tabs); Sheet stays Radix + CSS. Pick a component in the sidenav submenu to focus one card.`
+              : `Previews use design-system size (${size}) and global Button/Field/Badge shapes. Cards and overlays use semantic Soft radii (local override in playgrounds). Real shared wrappers — Animate UI where wired (Dialog, Select, Menu, Popover, Tabs); Sheet stays Radix + CSS. Pick a component in the sidenav submenu to focus one card.`
           }
         />
-        <div className="exits-design-studio__grid exits-design-studio__grid--wide">
+        <div
+          className={
+            component
+              ? "exits-design-studio__grid exits-design-studio__grid--component"
+              : "exits-design-studio__grid exits-design-studio__grid--wide"
+          }
+        >
           {showStudioComponent(component, "buttons") ? (
-            <StudioCard title="Buttons" componentId="buttons">
-              <div className="flex flex-wrap gap-2">
-                <Button size={size}>Primary</Button>
-                <Button size={size} variant="outline">
-                  Outline
-                </Button>
-                <Button size={size} variant="secondary">
-                  Secondary
-                </Button>
-                <Button size={size} variant="ghost">
-                  Ghost
-                </Button>
-                <Button size={size} variant="destructive">
-                  Destructive
-                </Button>
-                <Button size="icon" variant="outline" aria-label="Icon sample">
-                  <Home className="size-4" aria-hidden />
-                </Button>
+            <StudioCard title="Button" wide componentId="buttons">
+              <div data-testid="studio-button-animations">
+                <StudioButtonPlaygroundPage panel={panel} />
               </div>
             </StudioCard>
           ) : null}
-          {showStudioComponent(component, "button-animations") ? (
-            <StudioCard title="Button Animations" wide componentId="button-animations">
-              <StudioButtonAnimationsSection />
-            </StudioCard>
-          ) : null}
           {showStudioComponent(component, "inputs") ? (
-            <StudioCard title="Inputs · select" componentId="inputs">
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="studio-input">Display name</Label>
-                  <Input id="studio-input" size={size} placeholder="Jordan Reyes" />
+            <StudioCard title="Input · search · textarea" wide componentId="inputs">
+              <div data-testid="studio-input-focus-animations" className="space-y-4">
+                <StudioInputPlaygroundPage panel={panel} />
+                <div className="grid gap-3 sm:grid-cols-2" data-testid="studio-search-textarea">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="studio-search">Search</Label>
+                    <ExitsSearchInput
+                      id="studio-search"
+                      placeholder="Search people"
+                      size={size === "sm" || size === "lg" ? size : "default"}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="studio-textarea">Notes</Label>
+                    <Textarea
+                      id="studio-textarea"
+                      placeholder="Optional notes"
+                      size={size === "sm" || size === "lg" ? size : "default"}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Multi-select</Label>
+                    <ExitsMultiSelectField
+                      value={multiTags}
+                      onChange={setMultiTags}
+                      aria-label="Status filters"
+                      options={[
+                        { value: "open", label: "Open" },
+                        { value: "settled", label: "Settled" },
+                        { value: "shared", label: "Shared" },
+                      ]}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Combobox · autocomplete</Label>
+                    <ExitsCombobox
+                      value={comboPerson}
+                      onChange={setComboPerson}
+                      creatable
+                      aria-label="Person"
+                      options={[
+                        { value: "ana", label: "Ana Reyes" },
+                        { value: "ben", label: "Ben Cruz" },
+                        { value: "cara", label: "Cara Lim" },
+                      ]}
+                    />
+                  </div>
                 </div>
-                <div className="relative">
-                  <Search
-                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                  />
-                  <Input
-                    size={size}
-                    className="ps-9"
-                    placeholder="Search sample…"
-                    aria-label="Search sample"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="studio-input-invalid">Amount</Label>
-                  <Input
-                    id="studio-input-invalid"
-                    size={size}
-                    placeholder="0.00"
-                    aria-invalid
-                    defaultValue="abc"
-                  />
-                  <p className="text-xs text-destructive">Enter a valid amount.</p>
-                </div>
-                <Input size={size} placeholder="Disabled" disabled />
-                <Select defaultValue="md">
-                  <SelectTrigger
-                    aria-label="Density sample"
-                    size={size === "sm" ? "sm" : size === "lg" ? "lg" : "md"}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="sm">Compact</SelectItem>
-                    <SelectItem value="md">Standard</SelectItem>
-                    <SelectItem value="lg">Comfort</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
             </StudioCard>
           ) : null}
@@ -426,10 +487,10 @@ export function StudioSectionView({
           ) : null}
           {showStudioComponent(component, "controls") ? (
             <StudioCard
-              title="Checkbox · switch · tooltip · collapsible"
+              title="Controls · radio · progress · accordion · segmented"
               componentId="controls"
             >
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox checked={checked} onCheckedChange={(v) => setChecked(v === true)} />
                   Include settled balances
@@ -438,6 +499,45 @@ export function StudioSectionView({
                   <Switch checked={enabled} onCheckedChange={setEnabled} />
                   Notify on payment
                 </label>
+                <div className="space-y-2" data-testid="studio-radio-group">
+                  <Label>Settlement</Label>
+                  <RadioGroup defaultValue="partial" className="gap-2">
+                    <label className="flex items-center gap-2 text-sm">
+                      <RadioGroupItem value="full" id="studio-radio-full" />
+                      Full
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <RadioGroupItem value="partial" id="studio-radio-partial" />
+                      Partial
+                    </label>
+                  </RadioGroup>
+                </div>
+                <div className="space-y-2" data-testid="studio-progress">
+                  <Label>Collection progress</Label>
+                  <Progress value={62} />
+                </div>
+                <ExitsSegmentedControl
+                  id="studio-controls-segment"
+                  label="View"
+                  value={enabled ? "open" : "all"}
+                  onChange={(v) => setEnabled(v === "open")}
+                  options={[
+                    { value: "all", label: "All" },
+                    { value: "open", label: "Open" },
+                  ]}
+                />
+                <Accordion type="single" collapsible className="w-full" data-testid="studio-accordion">
+                  <AccordionItem value="policy">
+                    <AccordionTrigger>Lending policy</AccordionTrigger>
+                    <AccordionContent>
+                      Shared Accordion — keyboard accessible expand/collapse.
+                    </AccordionContent>
+                  </AccordionItem>
+                  <AccordionItem value="fees">
+                    <AccordionTrigger>Fees</AccordionTrigger>
+                    <AccordionContent>No synthetic fee amounts in Studio samples.</AccordionContent>
+                  </AccordionItem>
+                </Accordion>
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -466,37 +566,46 @@ export function StudioSectionView({
             </StudioCard>
           ) : null}
           {showStudioComponent(component, "cards") ? (
-            <StudioCard
-              title="Cards"
-              description="Basic and financial samples — shape from Cards setting."
-              componentId="cards"
-            >
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Basic card</CardTitle>
-                    <CardDescription>Interactive shell sample.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="text-sm text-muted-foreground">
-                    Uses --exs-radius-card.
-                  </CardContent>
-                </Card>
-                <Card className="border-primary/25">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Financial KPI</CardTitle>
-                    <CardDescription className="text-foreground/80">
-                      Sample net sales
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="exits-shadcn-money text-xl font-semibold">₱12,450.00</div>
-                  </CardContent>
-                </Card>
+            <StudioCard title="Card · KPI" wide componentId="cards">
+              <div data-testid="studio-card-animations" className="space-y-4">
+                <StudioCardPlaygroundPage panel={panel} />
+                <div className="grid gap-3 sm:grid-cols-2" data-testid="studio-kpi-cards">
+                  <ExitsKpiCard
+                    title="I lent"
+                    description="Outstanding total"
+                    amount={12450}
+                    caption="Shared KPI card — static amount"
+                  />
+                  <ExitsKpiCard title="I owe" amount={3200.5} caption="Tabular numerals" />
+                </div>
+                <div
+                  className="rounded-[var(--exs-radius-container,1rem)] border border-border/70 p-3 sm:p-4"
+                  data-testid="studio-card-surface-collection"
+                >
+                  <h3 className="m-0 mb-2 text-sm font-semibold">Card surface styles</h3>
+                  <StudioCardSurfaceShowcase />
+                </div>
               </div>
             </StudioCard>
           ) : null}
           {showStudioComponent(component, "overlays") ? (
             <StudioCard title="Overlays" componentId="overlays">
+              <div className="mb-3 max-w-sm" data-testid="studio-overlay-shape-inherit">
+                <StudioInheritControl
+                  title="Shape"
+                  source={overlayShapeSource}
+                  onSourceChange={setOverlayShapeSource}
+                  resolvedLabel={labelStudioShape(SEMANTIC_OVERLAY_SHAPE)}
+                  customValue={overlayCustomShape}
+                  onCustomValueChange={setOverlayCustomShape}
+                  options={STUDIO_SHAPE_OPTIONS}
+                  testId="studio-overlay-shape-inherit-control"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Local only — does not change Appearance. Auto = semantic Soft (
+                  {labelStudioShape(SEMANTIC_OVERLAY_SHAPE)}).
+                </p>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <Dialog>
                   <DialogTrigger asChild>
@@ -504,7 +613,7 @@ export function StudioSectionView({
                       Dialog
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent shape={overlayShape}>
                     <DialogHeader>
                       <DialogTitle>Studio dialog</DialogTitle>
                       <DialogDescription>
@@ -524,7 +633,7 @@ export function StudioSectionView({
                       Side sheet
                     </Button>
                   </SheetTrigger>
-                  <SheetContent side="right">
+                  <SheetContent side="right" shape={overlayShape}>
                     <SheetHeader>
                       <SheetTitle>Side sheet</SheetTitle>
                       <SheetDescription>Desktop overlay sample.</SheetDescription>
@@ -538,11 +647,11 @@ export function StudioSectionView({
                       Bottom sheet
                     </Button>
                   </SheetTrigger>
-                  <SheetContent side="bottom">
+                  <SheetContent side="bottom" shape={overlayShape}>
                     <SheetHeader>
                       <SheetTitle>Bottom sheet</SheetTitle>
                       <SheetDescription>
-                        Top corners follow Dialogs & Sheets shape.
+                        Top corners use semantic overlay radius (local shape override supported).
                       </SheetDescription>
                     </SheetHeader>
                   </SheetContent>
@@ -563,6 +672,53 @@ export function StudioSectionView({
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button size={size} variant="destructive" data-testid="studio-alert-dialog-trigger">
+                      Alert dialog
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent data-testid="studio-alert-dialog" shape={overlayShape}>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Confirm action?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Shared Alert Dialog — focus trapped, Escape cancels.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction>Continue</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+                <Button
+                  size={size}
+                  variant="outline"
+                  data-testid="studio-confirm-dialog-trigger"
+                  onClick={() => setConfirmOpen(true)}
+                >
+                  Confirm dialog
+                </Button>
+                <ExitsConfirmDialog
+                  open={confirmOpen}
+                  onOpenChange={setConfirmOpen}
+                  title="Archive relationship?"
+                  description="ExItsConfirmDialog wraps Alert Dialog for product confirms."
+                  confirmLabel="Archive"
+                  variant="danger"
+                  onConfirm={() => setConfirmOpen(false)}
+                />
+                <ContextMenu>
+                  <ContextMenuTrigger asChild>
+                    <Button size={size} variant="outline" data-testid="studio-context-menu-trigger">
+                      Right-click me
+                    </Button>
+                  </ContextMenuTrigger>
+                  <ContextMenuContent data-testid="studio-context-menu">
+                    <ContextMenuItem>Edit</ContextMenuItem>
+                    <ContextMenuItem>Archive</ContextMenuItem>
+                  </ContextMenuContent>
+                </ContextMenu>
                 <Button size={size} onClick={() => toast.success("Toast ready")}>
                   Toast
                 </Button>
@@ -570,54 +726,56 @@ export function StudioSectionView({
             </StudioCard>
           ) : null}
           {showStudioComponent(component, "tabs") ? (
-            <StudioCard title="Tabs · skeleton" componentId="tabs">
-              <Tabs defaultValue="one">
-                <TabsList variant="line">
-                  <TabsTrigger value="one">One</TabsTrigger>
-                  <TabsTrigger value="two">Two</TabsTrigger>
-                </TabsList>
-                <TabsContent value="one" className="pt-3 text-sm text-muted-foreground">
-                  Shared Tabs (Animate UI Radix wrapper).
-                </TabsContent>
-                <TabsContent value="two" className="space-y-2 pt-3">
-                  <Skeleton className="h-3 w-24" />
-                  <Skeleton className="h-8 w-full" />
-                </TabsContent>
-              </Tabs>
+            <StudioCard
+              title="Tabs"
+              wide
+              componentId="tabs"
+              description="Line tabs, filled-pill appearance, and skeleton placeholders."
+            >
+              <div className="space-y-5">
+                <Tabs defaultValue="one">
+                  <TabsList variant="line">
+                    <TabsTrigger value="one">One</TabsTrigger>
+                    <TabsTrigger value="two">Two</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="one" className="pt-3 text-sm text-muted-foreground">
+                    Shared Tabs (Animate UI Radix wrapper).
+                  </TabsContent>
+                  <TabsContent value="two" className="space-y-2 pt-3">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-8 w-full" />
+                  </TabsContent>
+                </Tabs>
+                <Tabs defaultValue="today" className="w-full max-w-md">
+                  <TabsList
+                    appearance="filled-pill"
+                    aria-label="Filled pill tabs sample"
+                    data-testid="studio-tabs-filled-pill"
+                  >
+                    <TabsTrigger value="today">Today · 2</TabsTrigger>
+                    <TabsTrigger value="upcoming">Upcoming · 5</TabsTrigger>
+                    <TabsTrigger value="overdue">Overdue · 1</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="today" className="pt-3 text-sm text-muted-foreground">
+                    Selected pill uses global primary.
+                  </TabsContent>
+                  <TabsContent value="upcoming" className="pt-3 text-sm text-muted-foreground">
+                    Upcoming sample panel.
+                  </TabsContent>
+                  <TabsContent value="overdue" className="pt-3 text-sm text-muted-foreground">
+                    Overdue sample panel.
+                  </TabsContent>
+                </Tabs>
+              </div>
             </StudioCard>
           ) : null}
-          {showStudioComponent(component, "tabs-filled-pill") ? (
-            <StudioCard
-              title="Tabs · filled-pill"
-              description="Shared appearance — Animate UI sliding indicator · --exs-primary"
-              wide
-              componentId="tabs-filled-pill"
-            >
-              <Tabs defaultValue="today" className="w-full max-w-md">
-                <TabsList
-                  appearance="filled-pill"
-                  aria-label="Filled pill tabs sample"
-                  data-testid="studio-tabs-filled-pill"
-                >
-                  <TabsTrigger value="today">Today · 2</TabsTrigger>
-                  <TabsTrigger value="upcoming">Upcoming · 5</TabsTrigger>
-                  <TabsTrigger value="overdue">Overdue · 1</TabsTrigger>
-                </TabsList>
-                <TabsContent value="today" className="pt-3 text-sm text-muted-foreground">
-                  Selected pill uses global primary. Change Appearance → Palette to verify Blue /
-                  Violet / Orange / Teal.
-                </TabsContent>
-                <TabsContent value="upcoming" className="pt-3 text-sm text-muted-foreground">
-                  Upcoming sample panel — no extra content motion.
-                </TabsContent>
-                <TabsContent value="overdue" className="pt-3 text-sm text-muted-foreground">
-                  Overdue sample panel.
-                </TabsContent>
-              </Tabs>
+          {showStudioComponent(component, "fab") ? (
+            <StudioCard title="FAB · Speed Dial" wide componentId="fab">
+              <StudioFabPlaygroundPage panel={panel} />
             </StudioCard>
           ) : null}
           {showStudioComponent(component, "empty") ? (
-            <StudioCard title="Empty · loading" componentId="empty">
+            <StudioCard title="Empty States" componentId="empty">
               <div className="rounded-[var(--studio-radius)] border border-dashed border-border p-4 text-center">
                 <p className="m-0 text-sm font-medium">Nothing here yet</p>
                 <p className="mt-1 mb-3 text-xs text-muted-foreground">
@@ -644,7 +802,7 @@ export function StudioSectionView({
       <div>
         <SectionHead
           title="Navigation"
-          description="Studio shell patterns: collapsible sidebar, topbar, mobile dock, and drawer."
+          description="Studio shell patterns: 56px compact Top Bar, floating pill bottom dock + animated More/X (left SideNav drawer), collapsible desktop sidebar. Live shared PersonalHomeV3Sidebar — minimal account header and workspace switch footer."
         />
         <div className="exits-design-studio__grid">
           <StudioCard title="Desktop sidebar">
@@ -677,10 +835,22 @@ export function StudioSectionView({
           </StudioCard>
           <StudioCard title="Mobile dock · drawer">
             <p className="m-0 text-sm text-muted-foreground">
-              Below 1024px the shared ExitsMobileBottomNav dock appears with a sliding primary
-              pill (220ms). More opens the left drawer with the full section list. Selection
-              follows <code>?section=</code> for Back/Forward and deep links.
+              True floating overlay (60px expanded / 48px minimized, viewport−24px wide, 6px bottom
+              clearance) with equal-height More. Content scrolls behind the dock — no reserved bottom
+              strip. Studio Home V3 mounts the same <code>ExitsMobileBottomNav</code>.
             </p>
+          </StudioCard>
+          <StudioCard title="Home V3 · Personal navigation" wide>
+            <p className="m-0 mb-3 text-sm text-muted-foreground">
+              Minimal 76px account header and 60px workspace switch footer. Option A leading active
+              ring via shared <code>ExitsNavActiveIndicator</code> (main + submenu). Floating More
+              morphs to X (180ms) above a sharp 8% dim backdrop — one{" "}
+              <code>PersonalHomeV3Sidebar</code> for desktop rail and left mobile drawer. Studio
+              fixture counts are illustrative only.
+            </p>
+            <Suspense fallback={<Skeleton className="h-48 w-full" />}>
+              <HomeV3NavStudioPreviewLazy />
+            </Suspense>
           </StudioCard>
         </div>
       </div>
@@ -694,7 +864,8 @@ export function StudioSectionView({
           title="Motion"
           description={`Presets ${EXITS_MOTION_MS.fast}/${EXITS_MOTION_MS.normal}/${EXITS_MOTION_MS.expressive}ms. Reduced-motion preview: ${controls.reducedMotionPreview ? "on" : "off"}.`}
         />
-        <div className="exits-design-studio__grid exits-design-studio__grid--wide">
+        <StudioMotionSheetSection />
+        <div className="exits-design-studio__grid exits-design-studio__grid--wide mt-4">
           <div className="md:col-span-2 xl:col-span-3">
             <ShadcnMotionShowcase />
           </div>
@@ -723,6 +894,22 @@ export function StudioSectionView({
     );
   }
 
+  if (section === "page-transitions") {
+    return <StudioPageTransitionsSection />;
+  }
+
+  if (section === "signature-financial") {
+    return <StudioSignatureFinancialSection />;
+  }
+
+  if (section === "signature-background") {
+    return <StudioSignatureBackgroundSection />;
+  }
+
+  if (section === "animated-todo") {
+    return <StudioAnimatedTodoSection />;
+  }
+
   if (section === "mobile") {
     return (
       <div>
@@ -733,9 +920,9 @@ export function StudioSectionView({
         <div className="exits-design-studio__grid">
           <StudioCard title="Bottom navigation">
             <p className="m-0 text-sm text-muted-foreground">
-              Live shared ExitsMobileBottomNav — sliding active pill, icon settle, primary
-              palette tint, safe-area padding. Primary destinations stay in the dock;
-              secondary sections use the drawer. Same URL section state as desktop.
+              True floating pill overlay (Animate UI Bottom Navigation + ExItS chrome): wide expanded
+              dock, compact minimized (~236px), equal-height More, 6px + safe-area clearance. Scroll
+              minimize on PersonalShell primary scroller (~24px hysteresis). See Navigation → Home V3.
             </p>
           </StudioCard>
           <StudioCard title="Touch targets">

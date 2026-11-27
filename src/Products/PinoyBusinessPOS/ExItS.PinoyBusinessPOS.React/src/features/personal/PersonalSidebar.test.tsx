@@ -2,7 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
-import { PersonalSidebar } from "@/features/personal/PersonalSidebar";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { SidebarProvider } from "@/components/shadcn/sidebar";
+import { PersonalHomeV3Sidebar } from "@/features/personal/home-v3/PersonalHomeV3Sidebar";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { PreferencesProvider } from "@/hooks/usePreferences";
 
@@ -16,6 +18,10 @@ vi.mock("@/features/personal/useNotificationsDestinationClick", () => ({
   useNotificationsDestinationClick: () => () => false,
 }));
 
+vi.mock("@/features/personal/people-queries", () => ({
+  usePersonalNotificationUnreadCountQuery: () => ({ data: 0 }),
+}));
+
 vi.mock("@/workspace/use-switch-to-business", () => ({
   useSwitchToBusiness: () => ({
     canSwitch: true,
@@ -25,24 +31,52 @@ vi.mock("@/workspace/use-switch-to-business", () => ({
   }),
 }));
 
-describe("PersonalSidebar switch", () => {
+describe("Personal V3 sidebar switch (shell-owned)", () => {
   beforeEach(() => {
     switchToBusiness.mockReset();
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+    class MockResizeObserver {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+      constructor(_cb: ResizeObserverCallback) {}
+    }
+    vi.stubGlobal("ResizeObserver", MockResizeObserver);
   });
 
   it("switches a personal owner into the business instead of the organization-only workspace page", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
-      <PreferencesProvider>
-        <I18nProvider>
-          <MemoryRouter initialEntries={["/personal"]}>
-            <PersonalSidebar />
-          </MemoryRouter>
-        </I18nProvider>
-      </PreferencesProvider>,
+      <QueryClientProvider client={client}>
+        <PreferencesProvider>
+          <I18nProvider>
+            <MemoryRouter initialEntries={["/personal/home"]}>
+              <SidebarProvider>
+                <PersonalHomeV3Sidebar />
+              </SidebarProvider>
+            </MemoryRouter>
+          </I18nProvider>
+        </PreferencesProvider>
+      </QueryClientProvider>,
     );
 
-    const control = screen.getByTestId("personal-sidebar-switch-workspace");
-    expect(control).toHaveTextContent("Switch to business");
+    const control = screen.getByTestId("home-v3-sidebar-switch");
+    expect(control).toHaveTextContent(/Switch to business/i);
     expect(control).not.toHaveAttribute("href", "/workspace");
     await userEvent.click(control);
     expect(switchToBusiness).toHaveBeenCalledOnce();

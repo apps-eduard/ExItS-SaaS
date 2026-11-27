@@ -3,6 +3,10 @@ import { ensurePersonalBuyerPosToken } from "@/api/platform/personal-buyer-token
 import { getLinkedCustomerStatement } from "@/api/pos/pos-linked-customers-client";
 import { selectCanonicalLinkedMerchantPerStore } from "@/features/customer-ordering/select-canonical-linked-merchant";
 import { personalStoreDisplayName } from "@/features/customer-ordering/format-personal-store-label";
+import {
+  aggregateStoresToPayFinancial,
+  type StoresToPayFinancialAggregate,
+} from "@/features/personal/stores-to-pay-financial";
 
 /** How many store rows to show on Personal Home. */
 export const STORES_TO_PAY_PREVIEW_LIMIT = 2;
@@ -24,6 +28,19 @@ export type StoresToPayPreview = {
   /** Linked stores with outstanding balance > 0 among successfully loaded statements. */
   activeCount: number;
   preview: StoreToPayRow[];
+  /** True when buyer token failed or every statement fetch failed while stores exist. */
+  statementsUnavailable: boolean;
+  /** True when at least one statement fetch failed (partial Home projection). */
+  statementsPartial: boolean;
+  /** Client aggregate from loaded statements — unpaid order count remains null (no API). */
+  financial: StoresToPayFinancialAggregate;
+};
+
+type StatementRow = StoreToPayRow & {
+  creditStatus: string | null;
+  creditLimit: number | null;
+  availableCredit: number;
+  pendingOnlineUtangCommitment: number;
 };
 
 /**
@@ -38,12 +55,26 @@ export async function loadStoresToPayPreview(
   const storeCount = stores.length;
 
   if (stores.length === 0) {
-    return { storeCount: 0, activeCount: 0, preview: [] };
+    return {
+      storeCount: 0,
+      activeCount: 0,
+      preview: [],
+      statementsUnavailable: false,
+      statementsPartial: false,
+      financial: aggregateStoresToPayFinancial([]),
+    };
   }
 
   const token = await ensurePersonalBuyerPosToken();
   if (!token.ok) {
-    return { storeCount, activeCount: 0, preview: [] };
+    return {
+      storeCount,
+      activeCount: 0,
+      preview: [],
+      statementsUnavailable: true,
+      statementsPartial: false,
+      financial: aggregateStoresToPayFinancial([], { statementsUnavailable: true }),
+    };
   }
 
   const merchants = stores.slice(0, STORES_TO_PAY_FETCH_CAP);
@@ -65,19 +96,36 @@ export async function loadStoresToPayPreview(
         outstandingBalance: statement.outstandingBalance,
         currency: statement.currency || "PHP",
         href: `/personal/linked-merchants/${merchant.organizationId}/${merchant.businessCustomerId}`,
-      } satisfies StoreToPayRow;
+        creditStatus: statement.creditStatus ?? null,
+        creditLimit: statement.creditLimit ?? null,
+        availableCredit: statement.availableCredit ?? 0,
+        pendingOnlineUtangCommitment: statement.pendingOnlineUtangCommitment ?? 0,
+      } satisfies StatementRow;
     }),
   );
 
-  const withBalance = settled
-    .filter((result): result is PromiseFulfilledResult<StoreToPayRow> => result.status === "fulfilled")
-    .map((result) => result.value)
+  const fulfilled = settled
+    .filter((result): result is PromiseFulfilledResult<StatementRow> => result.status === "fulfilled")
+    .map((result) => result.value);
+
+  const rejectedCount = settled.length - fulfilled.length;
+  const statementsPartial = rejectedCount > 0;
+  const statementsUnavailable = fulfilled.length === 0;
+
+  const withBalance = fulfilled
     .filter((row) => row.outstandingBalance > 0)
     .sort((a, b) => b.outstandingBalance - a.outstandingBalance);
+
+  const financial = statementsUnavailable
+    ? aggregateStoresToPayFinancial([], { statementsUnavailable: true })
+    : aggregateStoresToPayFinancial(fulfilled);
 
   return {
     storeCount,
     activeCount: withBalance.length,
     preview: withBalance.slice(0, STORES_TO_PAY_PREVIEW_LIMIT),
+    statementsUnavailable,
+    statementsPartial,
+    financial,
   };
 }

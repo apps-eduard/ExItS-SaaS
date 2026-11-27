@@ -174,3 +174,249 @@
     padding-inline: 0.1rem;
   }
 }
+
+/* —— True floating pill dock + separate More (Premium Balanced) —— */
+
+.exits-mobile-nav-float-host {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .exits-mobile-nav-float-host[data-hide-desktop="true"] {
+    display: none;
+  }
+}
+
+/* Group = dock + More — wide expanded; shrinks on minimize */
+.exits-mobile-nav.exits-mobile-nav--floating {
+  position: relative;
+  inset: auto;
+  bottom: auto;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem; /* 8px dock → More */
+  width: calc(100% - 24px);
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: visible;
+  isolation: isolate;
+  pointer-events: none;
+  transition:
+    width var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    max-width var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+.exits-mobile-nav-float__dock {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 3.75rem; /* 60px expanded */
+  padding: 0.125rem; /* 2px */
+  border-radius: 9999px;
+  background: var(--exs-card, var(--card, #fff));
+  box-shadow:
+    0 4px 12px rgb(15 23 42 / 0.08),
+    0 1px 3px rgb(15 23 42 / 0.04);
+  pointer-events: auto;
+  transition:
+    height var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    padding var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    box-shadow var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+[data-exs-theme="dark"] .exits-mobile-nav-float__dock,
+.dark .exits-mobile-nav-float__dock,
+[data-theme="dark"] .exits-mobile-nav-float__dock {
+  background: color-mix(in srgb, var(--exs-card, #1e293b) 96%, #0f172a);
+  box-shadow:
+    0 6px 16px rgb(0 0 0 / 0.35),
+    0 0 0 1px color-mix(in srgb, var(--exs-border, #334155) 45%, transparent);
+}
+
+.exits-mobile-nav-float__highlight {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.exits-mobile-nav-float__hi-item {
+  display: flex;
+  flex: 1 1 0;
+  height: 100%;
+  min-width: 0;
+}
+
+.exits-mobile-nav-float__hi-item > *,
+.exits-mobile-nav-float__hi-item .exits-mobile-nav__item {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+}
+
+.exits-mobile-nav--floating .exits-mobile-nav__item {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 2.75rem; /* 44px touch */
+  height: 3.5rem; /* 56px inside 60px dock */
+  min-height: 3.5rem;
+  gap: 0.25rem; /* 4px */
+  padding: 0.2rem 0.15rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 500;
+  transition:
+    height var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    min-height var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    color var(--exs-motion-fast, 120ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+.exits-mobile-nav--floating .exits-mobile-nav__icon-wrap {
+  width: 1.5rem; /* 24px */
+  height: 1.5rem;
+}
+
+.exits-mobile-nav--floating .exits-mobile-nav__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.exits-mobile-nav--floating .exits-mobile-nav__label {
+  max-height: 1rem;
+  opacity: 0.92;
+  transition:
+    opacity var(--exs-motion-fast, 120ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    max-height var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    transform var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+/* Active highlight surface — Animate UI Highlight renders a moving layer */
+.exits-mobile-nav--floating [data-slot="highlight"] {
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--exs-primary, var(--primary)) 14%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--exs-primary, var(--primary)) 20%, transparent);
+}
+
+.exits-mobile-nav-float__accessory {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.exits-mobile-nav-float__more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.75rem; /* 60px — matches dock height */
+  height: 3.75rem;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--exs-primary, var(--primary));
+  color: var(--exs-primary-foreground, var(--primary-foreground));
+  text-decoration: none;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--exs-primary, var(--primary)) 32%, transparent);
+  transition:
+    width var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    height var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    background-color var(--exs-motion-fast, 120ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+.exits-mobile-nav-float__more-btn .exits-mobile-nav__icon-wrap,
+.exits-mobile-nav-float__more-btn .exits-mobile-nav__icon,
+.exits-mobile-nav-float__more-icon {
+  width: 1.5rem; /* 24px */
+  height: 1.5rem;
+  color: inherit;
+}
+
+.exits-mobile-nav-float__more-icon-slot {
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.exits-mobile-nav-float__more-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Freeze dock size while SideNav drawer is open (More ↔ X). */
+.exits-mobile-nav-float-host[data-drawer-open="true"] .exits-mobile-nav-float__dock,
+.exits-mobile-nav-float-host[data-drawer-open="true"] .exits-mobile-nav-float__more-btn {
+  transition: none !important;
+}
+
+.exits-mobile-nav-float__more-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 50%, transparent);
+}
+
+/* Minimized — ~236px group; labels hidden; equal 48px dock / More */
+.exits-mobile-nav-float-host[data-minimized="true"] .exits-mobile-nav--floating {
+  width: 236px;
+  max-width: calc(100% - 24px);
+}
+
+.exits-mobile-nav-float-host[data-minimized="true"] .exits-mobile-nav-float__dock {
+  height: 3rem; /* 48px */
+}
+
+.exits-mobile-nav-float-host[data-minimized="true"] .exits-mobile-nav--floating .exits-mobile-nav__item {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 2.75rem; /* 44px */
+  height: 2.75rem;
+  min-height: 2.75rem;
+  gap: 0;
+}
+
+.exits-mobile-nav-float-host[data-minimized="true"] .exits-mobile-nav--floating .exits-mobile-nav__label {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.exits-mobile-nav-float-host[data-minimized="true"] .exits-mobile-nav-float__more-btn {
+  width: 3rem; /* 48px */
+  height: 3rem;
+}
+
+.exits-mobile-nav-float-host[data-reduced-motion="true"] .exits-mobile-nav--floating,
+.exits-mobile-nav-float-host[data-reduced-motion="true"] .exits-mobile-nav-float__dock,
+.exits-mobile-nav-float-host[data-reduced-motion="true"] .exits-mobile-nav--floating .exits-mobile-nav__item,
+.exits-mobile-nav-float-host[data-reduced-motion="true"] .exits-mobile-nav--floating .exits-mobile-nav__label,
+.exits-mobile-nav-float-host[data-reduced-motion="true"] .exits-mobile-nav-float__more-btn {
+  transition: none !important;
+}

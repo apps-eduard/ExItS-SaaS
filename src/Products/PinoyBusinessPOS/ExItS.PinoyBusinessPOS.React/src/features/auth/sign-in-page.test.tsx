@@ -58,6 +58,7 @@ function renderSignInPage(initialEntry = "/sign-in") {
                   <Route path="/connect/:publicUserId" element={<div data-testid="connect-resumed" />} />
                   <Route path="/" element={<div data-testid="home-landed" />} />
                   <Route path="/personal" element={<div data-testid="personal-landed" />} />
+                  <Route path="/personal/home" element={<div data-testid="personal-landed" />} />
                 </Routes>
               </MemoryRouter>
             </SessionProvider>

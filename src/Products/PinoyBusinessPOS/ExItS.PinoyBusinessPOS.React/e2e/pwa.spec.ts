@@ -32,7 +32,7 @@ test.describe("PWA static shell", () => {
     expect(manifest.short_name).toBe("ExItS POS");
     expect(manifest.start_url).toBe("/");
     expect(manifest.display).toBe("standalone");
-    expect(manifest.theme_color).toBe("#166534");
+    expect(manifest.theme_color).toBe("#0F766E");
     expect(manifest.icons.some((icon) => icon.sizes === "192x192")).toBe(true);
     expect(manifest.icons.some((icon) => icon.sizes === "512x512")).toBe(true);
     expect(manifest.icons.some((icon) => icon.purpose?.includes("maskable"))).toBe(true);

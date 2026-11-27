@@ -32,6 +32,7 @@ const PERSONAL_SYMBOLS = [
   "menu",
   "more_horiz",
   "notifications",
+  "palette",
   "payments",
   "person_add",
   "qr_code",

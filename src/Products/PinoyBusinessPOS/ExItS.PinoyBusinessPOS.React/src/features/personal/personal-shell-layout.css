@@ -1,0 +1,182 @@
+/**
+ * PersonalShell scroll + safe-area architecture (Phase 4).
+ * PersonalShell owns primary vertical scrolling, viewport sizing, and safe-area once per edge.
+ */
+
+.personal-crystal-screen {
+  --personal-safe-top: env(safe-area-inset-top, 0px);
+  --personal-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --personal-safe-left: env(safe-area-inset-left, 0px);
+  --personal-safe-right: env(safe-area-inset-right, 0px);
+  /* Scroll-end clearance only (60 + 6 + 8 = 74px) — not a reserved layout row */
+  --personal-mobile-dock-offset: 4.625rem;
+  --personal-mobile-dock-bottom-clearance: 6px;
+  /* Dynamic viewport with fallback for older engines */
+  --personal-shell-vh: 100vh;
+  --personal-shell-vh: 100dvh;
+}
+
+.personal-crystal-screen,
+.personal-crystal-screen > .personal-shell.personal-v3-nav-shell {
+  height: var(--personal-shell-vh);
+  max-height: var(--personal-shell-vh);
+}
+
+/* Landscape / notch: horizontal insets once on the shell frame */
+.personal-crystal-screen > .personal-shell.personal-v3-nav-shell {
+  padding-inline-start: var(--personal-safe-left);
+  padding-inline-end: var(--personal-safe-right);
+}
+
+/*
+ * True floating dock — shell frame has NO reserved bottom layout row.
+ * Safe-area on the shell frame is not used for dock chrome (dock uses clearance var).
+ * Scroll-end clearance lives on the primary scroller so content can scroll behind the dock.
+ */
+.personal-shell.personal-v3-nav-shell[data-reserve-mobile-dock="true"],
+.personal-shell.personal-v3-nav-shell[data-reserve-mobile-dock="false"] {
+  padding-bottom: 0;
+}
+
+@media (min-width: 1024px) {
+  .personal-shell.personal-v3-nav-shell {
+    padding-bottom: 0;
+  }
+}
+
+/*
+ * Scroll-end clearance — padding inside the scrollport only.
+ * Opt-in class from PersonalShell (reserveMobileDockSpace). Does not shrink the
+ * visible viewport; does not change on dock minimize.
+ */
+/* Class marker + CSS fallback (PersonalShell also sets inline paddingBottom for cascade safety). */
+.personal-shell__content.personal-shell__content--dock-clearance {
+  padding-bottom: calc(
+    var(--personal-mobile-dock-offset, 4.625rem) +
+      var(--personal-safe-bottom, env(safe-area-inset-bottom, 0px))
+  );
+}
+
+@media (min-width: 1024px) {
+  .personal-shell__content.personal-shell__content--dock-clearance {
+    padding-bottom: 0 !important;
+  }
+}
+
+/*
+ * Primary scroll owner — one vertical scroller for Home and all Personal pages.
+ * Horizontal overflow clipped at the shell content edge (not page-level).
+ */
+.personal-shell .admin-shell__content.personal-shell__content,
+.personal-shell__content {
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Home no longer owns a nested primary scroller */
+.personal-shell .admin-shell__content.personal-shell__content.personal-shell__content--home-v3,
+.personal-shell__content--home-v3 {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.personal-shell__content--home-v3 > .home-v3-shell {
+  height: auto;
+  min-height: 100%;
+}
+
+.home-v3-shell.home-v3-shell--content-only {
+  height: auto;
+  min-height: 100%;
+}
+
+.home-v3-shell.home-v3-shell--content-only .home-v3-shell__main {
+  flex: none;
+  min-height: auto;
+}
+
+.home-v3-shell.home-v3-shell--content-only .home-v3-shell__content {
+  overflow: visible;
+  flex: none;
+  min-height: auto;
+}
+
+/*
+ * Header behavior (architecture hooks).
+ * Default `fixed`: Top Bar outside the scroll region (current approved).
+ * `scrolling` / `collapsing`: prepared via data attrs — no visual redesign yet.
+ */
+.personal-shell[data-header-behavior="fixed"] .personal-top-bar {
+  flex-shrink: 0;
+}
+
+.personal-shell[data-header-behavior="scrolling"] .personal-top-bar,
+.personal-shell[data-header-behavior="collapsing"] .personal-top-bar {
+  /* Future: top bar participates in scroll / collapse — keep fixed layout until activated. */
+  flex-shrink: 0;
+}
+
+/* Modal / sheet scroll lock — Radix remove-scroll marks body */
+body[data-scroll-locked] .personal-shell .personal-shell__content,
+html[data-scroll-locked] .personal-shell .personal-shell__content {
+  overflow: hidden !important;
+}
+
+/*
+ * Mobile dock — true overlay on PersonalShell frame.
+ * Transparent slot; only dock + More receive pointer events.
+ * Bottom clearance 6px + safe-area once (shell vars).
+ */
+.personal-shell .personal-mobile-bottom-slot {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(
+    var(--personal-mobile-dock-bottom-clearance, 6px) + var(--personal-safe-bottom)
+  );
+  z-index: 50;
+  isolation: isolate;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.personal-shell .personal-mobile-bottom-slot > *,
+.personal-shell .personal-mobile-bottom-slot .personal-mobile-bottom-host,
+.personal-shell .personal-mobile-bottom-slot .exits-mobile-nav-float-host {
+  pointer-events: none;
+  background: transparent;
+}
+
+.personal-shell .personal-mobile-bottom-slot .exits-mobile-nav-float__dock,
+.personal-shell .personal-mobile-bottom-slot .exits-mobile-nav-float__accessory,
+.personal-shell .personal-mobile-bottom-slot .exits-mobile-nav-float__more-btn {
+  pointer-events: auto;
+}
+
+.personal-shell .personal-mobile-bottom-slot .personal-mobile-bottom-host .exits-mobile-nav,
+.personal-shell .personal-mobile-bottom-slot .personal-mobile-bottom-host .exits-mobile-nav-float-host {
+  position: relative;
+  inset: auto;
+  bottom: auto;
+}
+
+/* Fullscreen: hide dock without unmounting (layout flag) */
+.personal-shell[data-hide-bottom-nav="true"] .personal-mobile-bottom-slot {
+  display: none;
+}
+
+.personal-shell[data-hide-top-bar="true"] .personal-top-bar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .personal-shell .personal-mobile-bottom-slot {
+    display: none;
+  }
+}

@@ -14,3 +14,50 @@ globs:
 - Design Studio: one `STUDIO_NAV` list — dock (primary) + drawer (secondary); no per-viewport nav forks.
 - Viewports: 375 · 390 · 430 · 768 · 1024 · 1280 · 1440.
 - Details: `docs/design/exits-shadcn-mobile-adaptive.md`.
+
+## Personal navigation chrome (LOCKED)
+
+`PersonalShell` is the **single owner** of Personal Top Bar, Desktop Sidebar, Mobile Bottom Navigation, primary content scrolling, viewport sizing, and safe-area management. Individual Personal pages provide content and contextual configuration — they must **never** declare their own navigation shells or competing primary scroll containers.
+
+### Top Bar
+
+- **Owner:** `PersonalShell` mounts exactly one `PersonalTopBar` (via `PersonalPageChromeProvider`).
+- Home uses the approved greeting chrome (`PersonalHomeGreetingBar`); other routes host `PageHeader` into the shell Top Bar.
+- Pages call `PageHeader` / `setHomeGreeting` for configuration — do not remount independent navigation headers.
+- Remains mounted across Personal route changes (no remount flicker / stale chrome).
+- Header scroll behavior is typed (`fixed` | `scrolling` | `collapsing`) via `personal-shell-layout.ts`. Default remains **fixed**. Do not activate collapsing animations or branded hero headers without an explicit phase.
+
+### Desktop sidebar
+
+- **Owner:** `PersonalShell` mounts exactly one `PersonalHomeV3Sidebar` (Animate UI `@/components/shadcn/sidebar` + `personal-nav-config` via home-v3 adapters) inside one `SidebarProvider`.
+- Remains mounted across Personal route changes (active ring / collapse state must not remount).
+- Sidebar menu may scroll independently when content exceeds height.
+- Do not resurrect legacy `PersonalSidebar`.
+- `PersonalHomeV3Shell` is content chrome only — never remount the sidebar.
+
+### Mobile bottom navigation
+
+- **Owner:** `PersonalShell` mounts exactly one `PersonalMobileBottomNav` (`ExitsMobileBottomNav` + `personal-nav-config` via home-v3 adapters).
+- Individual Personal pages and `PersonalHomeV3Shell` must **never** declare their own Bottom Navigation.
+- Destinations, active matching, and More sheet open from the shell-owned dock — not per-route remounts.
+- Do not resurrect legacy `PersonalBottomNav`.
+- Fullscreen routes may hide the dock via `resolvePersonalShellLayout` (`hideBottomNav`) — default remains visible.
+
+### Scrolling and safe areas
+
+- Primary vertical scroll owner: `#main-content.personal-shell__content` (`data-primary-scroll`).
+- Home and legacy Personal pages share the same scroller — no nested `.home-v3-shell__content` overflow scroller.
+- Safe-area via `env(safe-area-inset-*)` once per edge (`personal-shell-layout.css`). Dock height + bottom inset reserved once by the shell.
+- Viewport: `100dvh` with `100vh` fallback; `viewport-fit=cover` in `index.html`.
+- Scroll restoration: `PersonalScrollRestoration` on the shell scroller (POP restores; PUSH/REPLACE tops).
+- Preserve intentional internal scroll (Quick Actions h-scroll, tables, dialogs, sidebar).
+
+### Page transitions (LOCKED)
+
+- **Owner:** `PersonalShell` mounts exactly one `PersonalPageTransition` around the routed `Outlet`.
+- Native CSS keyframes + lightweight React state — do **not** add Motion/GSAP/Anime for route transitions.
+- Animate routed content only; Top Bar, Sidebar, and Bottom Nav stay mounted and stationary.
+- Kinds: `fade` (150ms primary/sidebar), `forward` / `back` (180ms detail), `form` (200ms), `none` (query-only / reduced motion).
+- Resolver: `resolvePersonalPageTransition` — do not animate filters, refetches, or preference changes.
+- Individual pages must not recreate global navigation enter/exit wrappers.
+- Reduced motion (`prefers-reduced-motion`, Preferences `motion=reduced`, shell `data-reduced-motion`) → instant.

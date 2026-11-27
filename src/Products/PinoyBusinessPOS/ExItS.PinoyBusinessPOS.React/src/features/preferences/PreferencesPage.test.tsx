@@ -64,7 +64,7 @@ describe("Preferences icon top navigation", () => {
     expect(within(appearance).queryByText("Appearance")).not.toBeInTheDocument();
 
     expect(screen.getByRole("radio", { name: "Theme: System" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Density: Standard" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Density: Standard" })).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Language: English" })).not.toBeInTheDocument();
   });
 
@@ -139,7 +139,7 @@ describe("Preferences icon top navigation", () => {
     });
   });
 
-  it("keeps Theme, Density, and Language controls functional with persistence", async () => {
+  it("keeps Theme and Language controls functional; density is design-system locked", async () => {
     const user = userEvent.setup();
     renderAuthenticatedAt("/settings/preferences/appearance");
 
@@ -152,10 +152,8 @@ describe("Preferences icon top navigation", () => {
       expect(document.documentElement.dataset.theme).toBe("dark");
     });
 
-    await user.click(screen.getByRole("radio", { name: "Density: Compact" }));
-    await waitFor(() => {
-      expect(document.documentElement.dataset.density).toBe("compact");
-    });
+    expect(screen.queryByRole("radio", { name: "Density: Compact" })).not.toBeInTheDocument();
+    expect(document.documentElement.dataset.density).toBe("balance");
 
     await user.click(screen.getByTestId("preferences-nav-language-region"));
     await waitFor(() => {
@@ -172,7 +170,7 @@ describe("Preferences icon top navigation", () => {
       locale?: string;
     };
     expect(stored.theme).toBe("dark");
-    expect(stored.density).toBe("compact");
+    expect(stored.density).toBe("balance");
     expect(stored.locale).toBe("fil-PH");
   });
 

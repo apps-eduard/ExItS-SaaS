@@ -7,21 +7,31 @@ import {
   Database,
   Home,
   Layers3,
+  Palette,
   Navigation,
   Sparkles,
   Smartphone,
   Table2,
+  Waves,
+  ListChecks,
+  WalletCards,
+  Workflow,
 } from "lucide-react";
 
 export type StudioSectionId =
   | "overview"
   | "foundations"
+  | "color-treatments"
   | "components"
   | "tables"
   | "enterprise-table"
   | "charts"
   | "navigation"
   | "motion"
+  | "page-transitions"
+  | "signature-financial"
+  | "signature-background"
+  | "animated-todo"
   | "mobile"
   | "accessibility"
   | "concepts";
@@ -49,6 +59,12 @@ export const STUDIO_NAV: readonly StudioNavItem[] = [
     description: "Tokens and type",
     icon: Layers3,
     mobilePrimary: true,
+  },
+  {
+    id: "color-treatments",
+    label: "Color Treatments",
+    description: "Icon surfaces & treatments",
+    icon: Palette,
   },
   {
     id: "components",
@@ -86,6 +102,30 @@ export const STUDIO_NAV: readonly StudioNavItem[] = [
     label: "Motion",
     description: "Motion presets",
     icon: Sparkles,
+  },
+  {
+    id: "page-transitions",
+    label: "Page Transitions",
+    description: "Personal route enters",
+    icon: Workflow,
+  },
+  {
+    id: "signature-financial",
+    label: "Signature Financial",
+    description: "Gradient financial carousel",
+    icon: WalletCards,
+  },
+  {
+    id: "signature-background",
+    label: "Signature Silk Ribbon",
+    description: "Personal Home silk canvas",
+    icon: Waves,
+  },
+  {
+    id: "animated-todo",
+    label: "Animated To-do",
+    description: "Task checkbox & Home widget",
+    icon: ListChecks,
   },
   {
     id: "mobile",

@@ -1,6 +1,7 @@
 /**
  * Design Studio component-shape tokens (Standard / Soft / Pill).
- * Writes --exs-radius-* into the 2030 design-system scope only.
+ * Global Appearance writes only Button / Field / Badge radii.
+ * Card and Overlay use semantic defaults (or local component overrides).
  */
 
 export type StudioShape = "standard" | "soft" | "pill";
@@ -22,24 +23,41 @@ export const STUDIO_SHAPE_PX = {
   card: {
     standard: 8,
     soft: 16,
-    /** Capped — not a literal capsule. */
+    /** Capped — not a literal capsule. Local override only. */
     pill: 28,
   },
   overlay: {
     standard: 8,
     soft: 20,
-    /** Capped for dialog / sheet usability. */
+    /** Capped for dialog / sheet usability. Local override only. */
     pill: 32,
   },
 } as const;
+
+/**
+ * Semantic defaults for Card / Overlay (match exits-2030-design-system.css).
+ * Not globally configurable — Soft ladder values (= CSS --exs-radius-*).
+ */
+export const SEMANTIC_CARD_SHAPE: StudioShape = "soft";
+export const SEMANTIC_OVERLAY_SHAPE: StudioShape = "soft";
 
 export const STUDIO_SHAPE_DEFAULTS: Record<StudioShapeCategory, StudioShape> = {
   button: "soft",
   field: "soft",
   badge: "pill",
-  card: "soft",
-  overlay: "soft",
+  card: SEMANTIC_CARD_SHAPE,
+  overlay: SEMANTIC_OVERLAY_SHAPE,
 };
+
+/** Categories that Appearance drawer may change globally. */
+export const GLOBAL_STUDIO_SHAPE_CATEGORIES = [
+  "button",
+  "field",
+  "badge",
+] as const satisfies readonly StudioShapeCategory[];
+
+export type GlobalStudioShapeCategory =
+  (typeof GLOBAL_STUDIO_SHAPE_CATEGORIES)[number];
 
 export const STUDIO_SHAPE_OPTIONS: { value: StudioShape; label: string }[] = [
   { value: "standard", label: "Standard" },
@@ -58,7 +76,10 @@ function pxToCss(px: number): string {
   return `${px / 16}rem`;
 }
 
-export function studioShapeCssValue(category: StudioShapeCategory, shape: StudioShape): string {
+export function studioShapeCssValue(
+  category: StudioShapeCategory,
+  shape: StudioShape,
+): string {
   if (category === "card") {
     return pxToCss(STUDIO_SHAPE_PX.card[shape]);
   }
@@ -71,11 +92,16 @@ export function studioShapeCssValue(category: StudioShapeCategory, shape: Studio
 /** Soft-control menu radius — never Pill, independent of Field shape. */
 export const EXS_RADIUS_MENU = "0.6875rem";
 
+/** Soft nested-container radius — fixed Soft control; never follows Button Pill. */
+export const EXS_RADIUS_CONTAINER = studioShapeCssValue("button", "soft");
+
 export type StudioShapeCssVars = {
   "--exs-radius-button": string;
   "--exs-radius-field": string;
   "--exs-radius-badge": string;
   "--exs-radius-card": string;
+  /** Nested panels / list shells — semantic Soft, independent of Button. */
+  "--exs-radius-container": string;
   "--exs-radius-overlay": string;
   /** Select / dropdown menus — Soft rectangular only. */
   "--exs-radius-menu": string;
@@ -85,23 +111,40 @@ export type StudioShapeCssVars = {
   "--radius": string;
 };
 
-export function buildStudioShapeCssVars(shapes: {
+export type GlobalStudioShapeInputs = {
   buttonShape: StudioShape;
   fieldShape: StudioShape;
   badgeShape: StudioShape;
-  cardShape: StudioShape;
-  overlayShape: StudioShape;
-}): StudioShapeCssVars {
+  /**
+   * @deprecated Ignored — Card uses semantic Soft. Accepted for older call sites.
+   */
+  cardShape?: StudioShape;
+  /**
+   * @deprecated Ignored — Overlay uses semantic Soft. Accepted for older call sites.
+   */
+  overlayShape?: StudioShape;
+};
+
+/**
+ * Build scoped radius vars.
+ * Button / Field / Badge follow Appearance; Card / Container / Overlay always
+ * semantic Soft so global Button Pill never capsules financial cards, nested
+ * panels, or dialogs.
+ */
+export function buildStudioShapeCssVars(
+  shapes: GlobalStudioShapeInputs,
+): StudioShapeCssVars {
   const button = studioShapeCssValue("button", shapes.buttonShape);
   const field = studioShapeCssValue("field", shapes.fieldShape);
   const badge = studioShapeCssValue("badge", shapes.badgeShape);
-  const card = studioShapeCssValue("card", shapes.cardShape);
-  const overlay = studioShapeCssValue("overlay", shapes.overlayShape);
+  const card = studioShapeCssValue("card", SEMANTIC_CARD_SHAPE);
+  const overlay = studioShapeCssValue("overlay", SEMANTIC_OVERLAY_SHAPE);
   return {
     "--exs-radius-button": button,
     "--exs-radius-field": field,
     "--exs-radius-badge": badge,
     "--exs-radius-card": card,
+    "--exs-radius-container": EXS_RADIUS_CONTAINER,
     "--exs-radius-overlay": overlay,
     "--exs-radius-menu": EXS_RADIUS_MENU,
     "--studio-radius": card,
@@ -114,6 +157,7 @@ const SHAPE_STYLE_KEYS: (keyof StudioShapeCssVars)[] = [
   "--exs-radius-field",
   "--exs-radius-badge",
   "--exs-radius-card",
+  "--exs-radius-container",
   "--exs-radius-overlay",
   "--exs-radius-menu",
   "--studio-radius",

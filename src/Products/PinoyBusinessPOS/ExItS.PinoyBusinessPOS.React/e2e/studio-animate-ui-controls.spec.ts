@@ -12,18 +12,11 @@ const shotDir = path.join(
 
 async function openComponents(page: Page, width: number) {
   await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
-  await page.goto("/ui-standards/shadcn?section=components", { waitUntil: "networkidle" });
-  if (width < 1024) {
-    const menu = page.getByRole("button", { name: "Open studio menu" });
-    if (await menu.isVisible().catch(() => false)) {
-      await menu.click();
-      await page
-        .getByRole("navigation", { name: "Studio drawer navigation" })
-        .getByRole("button", { name: "Components" })
-        .click();
-    }
-  }
-  await expect(page.getByRole("heading", { name: "Components" })).toBeVisible({
+  // Focus Controls so checkbox/switch/collapsible are above the fold on mobile.
+  await page.goto("/ui-standards/shadcn?section=components&component=controls", {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page.getByTestId("studio-collapsible")).toBeVisible({
     timeout: 15_000,
   });
 }
@@ -65,10 +58,7 @@ test.describe("Design Studio Animate UI shared controls", () => {
     await page.getByTestId("ui-standards-appearance-trigger").click();
     await page.getByRole("radio", { name: "Dark" }).click();
     await page.keyboard.press("Escape");
-    await page
-      .getByRole("navigation", { name: "Studio sections" })
-      .getByRole("button", { name: "Components" })
-      .click();
+    await page.getByTestId("studio-nav-components").click();
     await expect(page.getByRole("heading", { name: "Components" })).toBeVisible();
     await page.screenshot({
       path: path.join(shotDir, "1280-dark-components.png"),

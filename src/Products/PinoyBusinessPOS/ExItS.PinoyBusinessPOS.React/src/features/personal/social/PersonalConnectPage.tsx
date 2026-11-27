@@ -244,7 +244,7 @@ export function PersonalConnectPage() {
           {t("personal.connect.action")}
         </Button>
         <Button type="button" variant="ghost" data-testid="personal-connect-cancel" asChild>
-          <Link to="/personal" onClick={() => clearPersonalConnectIntent()}>
+          <Link to="/personal/home" onClick={() => clearPersonalConnectIntent()}>
             {t("personal.connect.cancel")}
           </Link>
         </Button>
@@ -283,7 +283,7 @@ function ContinueHome() {
   const { t } = useI18n();
   return (
     <Button type="button" data-testid="personal-connect-continue" asChild>
-      <Link to="/personal" onClick={() => clearPersonalConnectIntent()}>
+      <Link to="/personal/home" onClick={() => clearPersonalConnectIntent()}>
         {t("personal.connect.continue")}
       </Link>
     </Button>

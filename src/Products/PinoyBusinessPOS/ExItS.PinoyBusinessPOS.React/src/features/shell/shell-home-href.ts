@@ -3,11 +3,15 @@ import type { BoundWorkspace } from "@/workspace/types";
 import { workingExperienceRoute } from "@/workspace/working-experience";
 
 /**
- * Personal home route (Personal shell / unbound).
- * On the ExItS-Shadcn DEV worktree, land on Home V2 preview after login / Home.
- * Production builds keep `/personal`.
+ * Canonical Personal Home route (approved Home V3).
+ * Login, shell Home, and Personal nav land here.
  */
-export const PERSONAL_HOME_HREF = import.meta.env.DEV ? "/personal/home-v2" : "/personal";
+export const PERSONAL_HOME_HREF = "/personal/home";
+
+/** True when the path is the Personal Home screen (not nested personal pages). */
+export function isPersonalHomePath(pathname: string): boolean {
+  return pathname === PERSONAL_HOME_HREF || pathname === "/personal";
+}
 
 /**
  * Top-bar Home destination:

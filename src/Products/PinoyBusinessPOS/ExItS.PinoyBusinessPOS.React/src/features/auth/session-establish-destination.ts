@@ -42,7 +42,7 @@ export function resolveHandoffDestination(input: {
     return { ok: false, reason: "class-mismatch" };
   }
 
-  const fallback = target === "personal" ? "/personal" : "/";
+  const fallback = target === "personal" ? "/personal/home" : "/";
   const candidate =
     safeRelativePath(input.queryReturnPath) ?? safeRelativePath(input.serverReturnPath);
   if (!candidate) {

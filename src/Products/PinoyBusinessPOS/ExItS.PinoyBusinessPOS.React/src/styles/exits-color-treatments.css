@@ -1,0 +1,685 @@
+/**
+ * ExItS 2030 — Color Treatments (centralized).
+ * Family × treatment surfaces. Elevation / shape / motion stay independent.
+ */
+
+:root {
+  --exs-color-treatment-angle: 145deg;
+
+  /* —— Indigo —— */
+  --exs-ct-indigo-soft-bg: #e0e7ff;
+  --exs-ct-indigo-soft-fg: #4338ca;
+  --exs-ct-indigo-muted-bg: #858bc8;
+  --exs-ct-indigo-muted-fg: #ffffff;
+  --exs-ct-indigo-muted-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #858bc8 0%,
+    #666eaf 100%
+  );
+  --exs-ct-indigo-vibrant-solid-bg: #635bff;
+  --exs-ct-indigo-vibrant-solid-fg: #ffffff;
+  --exs-ct-indigo-vibrant-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #818cf8 0%,
+    #4f46e5 100%
+  );
+  --exs-ct-indigo-solid-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #4f46e5 0%,
+    #312e81 100%
+  );
+  --exs-ct-indigo-solid-bg: #4338ca;
+  --exs-ct-indigo-solid-fg: #ffffff;
+
+  /* —— Teal —— */
+  --exs-ct-teal-soft-bg: #ccfbf1;
+  --exs-ct-teal-soft-fg: #0f766e;
+  --exs-ct-teal-muted-bg: #62aa9b;
+  --exs-ct-teal-muted-fg: #ffffff;
+  --exs-ct-teal-muted-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #62aa9b 0%,
+    #498c80 100%
+  );
+  --exs-ct-teal-vibrant-solid-bg: #0d9488;
+  --exs-ct-teal-vibrant-solid-fg: #ffffff;
+  --exs-ct-teal-vibrant-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #2dd4bf 0%,
+    #0d9488 100%
+  );
+  --exs-ct-teal-solid-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #0d9488 0%,
+    #115e59 100%
+  );
+  --exs-ct-teal-solid-bg: #0f766e;
+  --exs-ct-teal-solid-fg: #ffffff;
+
+  /* —— Rose —— */
+  --exs-ct-rose-soft-bg: #ffe4e6;
+  --exs-ct-rose-soft-fg: #be123c;
+  --exs-ct-rose-muted-bg: #d68189;
+  --exs-ct-rose-muted-fg: #ffffff;
+  --exs-ct-rose-muted-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #d68189 0%,
+    #bd626f 100%
+  );
+  --exs-ct-rose-vibrant-solid-bg: #f43f5e;
+  --exs-ct-rose-vibrant-solid-fg: #ffffff;
+  --exs-ct-rose-vibrant-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #fb7185 0%,
+    #e11d48 100%
+  );
+  --exs-ct-rose-solid-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #e11d48 0%,
+    #9f1239 100%
+  );
+  --exs-ct-rose-solid-bg: #be123c;
+  --exs-ct-rose-solid-fg: #ffffff;
+
+  /* —— Violet —— */
+  --exs-ct-violet-soft-bg: #ede9fe;
+  --exs-ct-violet-soft-fg: #6d28d9;
+  --exs-ct-violet-muted-bg: #aa91ce;
+  --exs-ct-violet-muted-fg: #ffffff;
+  --exs-ct-violet-muted-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #aa91ce 0%,
+    #8c73b5 100%
+  );
+  --exs-ct-violet-vibrant-solid-bg: #a855f7;
+  --exs-ct-violet-vibrant-solid-fg: #ffffff;
+  --exs-ct-violet-vibrant-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #c084fc 0%,
+    #9333ea 100%
+  );
+  --exs-ct-violet-solid-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #7c3aed 0%,
+    #5b21b6 100%
+  );
+  --exs-ct-violet-solid-bg: #6d28d9;
+  --exs-ct-violet-solid-fg: #ffffff;
+
+  /* —— Blue —— */
+  --exs-ct-blue-soft-bg: #e0f2fe;
+  --exs-ct-blue-soft-fg: #0369a1;
+  --exs-ct-blue-muted-bg: #75a4cf;
+  --exs-ct-blue-muted-fg: #ffffff;
+  --exs-ct-blue-muted-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #75a4cf 0%,
+    #5486ba 100%
+  );
+  --exs-ct-blue-vibrant-solid-bg: #0284c7;
+  --exs-ct-blue-vibrant-solid-fg: #ffffff;
+  --exs-ct-blue-vibrant-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #38bdf8 0%,
+    #0284c7 100%
+  );
+  --exs-ct-blue-solid-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    #0284c7 0%,
+    #075985 100%
+  );
+  --exs-ct-blue-solid-bg: #0369a1;
+  --exs-ct-blue-solid-fg: #ffffff;
+
+  /* —— Primary (inherits dynamic accent) —— */
+  --exs-ct-primary-soft-bg: color-mix(in srgb, var(--exs-primary, var(--primary)) 16%, #fff);
+  --exs-ct-primary-soft-fg: var(--exs-primary, var(--primary));
+  --exs-ct-primary-muted-bg: color-mix(in srgb, var(--exs-primary, var(--primary)) 62%, #64748b);
+  --exs-ct-primary-muted-fg: #ffffff;
+  --exs-ct-primary-muted-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    color-mix(in srgb, var(--exs-primary, var(--primary)) 62%, #94a3b8) 0%,
+    color-mix(in srgb, var(--exs-primary, var(--primary)) 48%, #475569) 100%
+  );
+  --exs-ct-primary-vibrant-solid-bg: var(--exs-primary, var(--primary));
+  --exs-ct-primary-vibrant-solid-fg: var(--exs-primary-foreground, var(--primary-foreground, #fff));
+  --exs-ct-primary-vibrant-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    color-mix(in srgb, var(--exs-primary, var(--primary)) 78%, #fff) 0%,
+    var(--exs-primary, var(--primary)) 100%
+  );
+  --exs-ct-primary-solid-gradient: linear-gradient(
+    var(--exs-color-treatment-angle),
+    var(--exs-primary, var(--primary)) 0%,
+    color-mix(in srgb, var(--exs-primary, var(--primary)) 55%, #0f172a) 100%
+  );
+  --exs-ct-primary-solid-bg: color-mix(in srgb, var(--exs-primary, var(--primary)) 72%, #0f172a);
+  --exs-ct-primary-solid-fg: #ffffff;
+
+  /* —— Extra families (soft / vibrant / solid) —— */
+  --exs-ct-green-soft-bg: #dcfce7;
+  --exs-ct-green-soft-fg: #15803d;
+  --exs-ct-green-muted-bg: #5aab78;
+  --exs-ct-green-muted-fg: #ffffff;
+  --exs-ct-green-muted-gradient: linear-gradient(var(--exs-color-treatment-angle), #5aab78, #3d8a5a);
+  --exs-ct-green-vibrant-solid-bg: #16a34a;
+  --exs-ct-green-vibrant-solid-fg: #ffffff;
+  --exs-ct-green-vibrant-gradient: linear-gradient(var(--exs-color-treatment-angle), #4ade80, #16a34a);
+  --exs-ct-green-solid-gradient: linear-gradient(var(--exs-color-treatment-angle), #16a34a, #14532d);
+  --exs-ct-green-solid-bg: #15803d;
+  --exs-ct-green-solid-fg: #ffffff;
+
+  --exs-ct-red-soft-bg: #fee2e2;
+  --exs-ct-red-soft-fg: #b91c1c;
+  --exs-ct-red-muted-bg: #d97777;
+  --exs-ct-red-muted-fg: #ffffff;
+  --exs-ct-red-muted-gradient: linear-gradient(var(--exs-color-treatment-angle), #d97777, #b85a5a);
+  --exs-ct-red-vibrant-solid-bg: #ef4444;
+  --exs-ct-red-vibrant-solid-fg: #ffffff;
+  --exs-ct-red-vibrant-gradient: linear-gradient(var(--exs-color-treatment-angle), #f87171, #dc2626);
+  --exs-ct-red-solid-gradient: linear-gradient(var(--exs-color-treatment-angle), #dc2626, #7f1d1d);
+  --exs-ct-red-solid-bg: #b91c1c;
+  --exs-ct-red-solid-fg: #ffffff;
+
+  --exs-ct-orange-soft-bg: #ffedd5;
+  --exs-ct-orange-soft-fg: #c2410c;
+  --exs-ct-orange-muted-bg: #d9956a;
+  --exs-ct-orange-muted-fg: #ffffff;
+  --exs-ct-orange-muted-gradient: linear-gradient(var(--exs-color-treatment-angle), #d9956a, #c07848);
+  --exs-ct-orange-vibrant-solid-bg: #ff5722;
+  --exs-ct-orange-vibrant-solid-fg: #ffffff;
+  --exs-ct-orange-vibrant-gradient: linear-gradient(var(--exs-color-treatment-angle), #fb923c, #ea580c);
+  --exs-ct-orange-solid-gradient: linear-gradient(var(--exs-color-treatment-angle), #ea580c, #7c2d12);
+  --exs-ct-orange-solid-bg: #c2410c;
+  --exs-ct-orange-solid-fg: #ffffff;
+
+  --exs-ct-amber-soft-bg: #fef3c7;
+  --exs-ct-amber-soft-fg: #b45309;
+  --exs-ct-amber-muted-bg: #d4a84b;
+  --exs-ct-amber-muted-fg: #1c1917;
+  --exs-ct-amber-muted-gradient: linear-gradient(var(--exs-color-treatment-angle), #d4a84b, #b8892f);
+  --exs-ct-amber-vibrant-solid-bg: #f59e0b;
+  --exs-ct-amber-vibrant-solid-fg: #1c1917;
+  --exs-ct-amber-vibrant-gradient: linear-gradient(var(--exs-color-treatment-angle), #fbbf24, #d97706);
+  --exs-ct-amber-solid-gradient: linear-gradient(var(--exs-color-treatment-angle), #d97706, #78350f);
+  --exs-ct-amber-solid-bg: #b45309;
+  --exs-ct-amber-solid-fg: #ffffff;
+
+  --exs-ct-yellow-soft-bg: #fef9c3;
+  --exs-ct-yellow-soft-fg: #a16207;
+  --exs-ct-yellow-muted-bg: #d4c35a;
+  --exs-ct-yellow-muted-fg: #1c1917;
+  --exs-ct-yellow-muted-gradient: linear-gradient(var(--exs-color-treatment-angle), #d4c35a, #b8a63d);
+  --exs-ct-yellow-vibrant-solid-bg: #eab308;
+  --exs-ct-yellow-vibrant-solid-fg: #1c1917;
+  --exs-ct-yellow-vibrant-gradient: linear-gradient(var(--exs-color-treatment-angle), #facc15, #ca8a04);
+  --exs-ct-yellow-solid-gradient: linear-gradient(var(--exs-color-treatment-angle), #ca8a04, #713f12);
+  --exs-ct-yellow-solid-bg: #a16207;
+  --exs-ct-yellow-solid-fg: #ffffff;
+
+  --exs-ct-cyan-soft-bg: #cffafe;
+  --exs-ct-cyan-soft-fg: #0e7490;
+  --exs-ct-cyan-muted-bg: #5aabb8;
+  --exs-ct-cyan-muted-fg: #ffffff;
+  --exs-ct-cyan-muted-gradient: linear-gradient(var(--exs-color-treatment-angle), #5aabb8, #3d8a98);
+  --exs-ct-cyan-vibrant-solid-bg: #06b6d4;
+  --exs-ct-cyan-vibrant-solid-fg: #ffffff;
+  --exs-ct-cyan-vibrant-gradient: linear-gradient(var(--exs-color-treatment-angle), #22d3ee, #0891b2);
+  --exs-ct-cyan-solid-gradient: linear-gradient(var(--exs-color-treatment-angle), #0891b2, #164e63);
+  --exs-ct-cyan-solid-bg: #0e7490;
+  --exs-ct-cyan-solid-fg: #ffffff;
+
+  --exs-ct-neutral-soft-bg: #f1f5f9;
+  --exs-ct-neutral-soft-fg: #475569;
+  --exs-ct-neutral-muted-bg: #94a3b8;
+  --exs-ct-neutral-muted-fg: #ffffff;
+  --exs-ct-neutral-muted-gradient: linear-gradient(var(--exs-color-treatment-angle), #94a3b8, #64748b);
+  --exs-ct-neutral-vibrant-solid-bg: #64748b;
+  --exs-ct-neutral-vibrant-solid-fg: #ffffff;
+  --exs-ct-neutral-vibrant-gradient: linear-gradient(var(--exs-color-treatment-angle), #94a3b8, #475569);
+  --exs-ct-neutral-solid-gradient: linear-gradient(var(--exs-color-treatment-angle), #475569, #1e293b);
+  --exs-ct-neutral-solid-bg: #334155;
+  --exs-ct-neutral-solid-fg: #ffffff;
+}
+
+/* Shared Accent Edge (3px leading) — reused by Needs Attention + Studio */
+.exits-accent-edge {
+  position: relative;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.exits-accent-edge::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--exits-accent-edge-color, var(--exs-danger-solid, #e11d48));
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Icon surface primitive */
+.exits-icon-surface {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--exits-icon-surface-size, 52px);
+  height: var(--exits-icon-surface-size, 52px);
+  border: 0;
+  border-radius: var(--exits-icon-surface-radius, var(--exs-radius-button, 0.75rem));
+  background: var(--exits-icon-surface-bg, var(--exs-muted));
+  color: var(--exits-icon-surface-fg, var(--exs-foreground));
+  box-shadow: var(--exits-icon-surface-shadow, none);
+}
+
+.exits-icon-surface[data-elevation="flat"] {
+  --exits-icon-surface-shadow: none;
+}
+.exits-icon-surface[data-elevation="subtle"] {
+  --exits-icon-surface-shadow: var(--exs-elev-subtle);
+}
+.exits-icon-surface[data-elevation="elevated"] {
+  --exits-icon-surface-shadow: var(--exs-elev-2);
+}
+
+.exits-icon-surface[data-shape="inherit"] {
+  border-radius: var(--exs-radius-button, 0.75rem);
+}
+.exits-icon-surface[data-shape="standard"] {
+  border-radius: 0.5rem;
+}
+.exits-icon-surface[data-shape="soft"] {
+  border-radius: 0.75rem;
+}
+.exits-icon-surface[data-shape="pill"] {
+  border-radius: 9999px;
+}
+
+.exits-icon-surface > svg {
+  width: var(--exits-icon-surface-glyph, 24px);
+  height: var(--exits-icon-surface-glyph, 24px);
+  flex-shrink: 0;
+}
+
+/* Treatment × family paint (solid fills) */
+.exits-icon-surface[data-treatment="soft"][data-color="indigo"] {
+  background: var(--exs-ct-indigo-soft-bg);
+  color: var(--exs-ct-indigo-soft-fg);
+}
+.exits-icon-surface[data-treatment="muted"][data-color="indigo"] {
+  background: var(--exs-ct-indigo-muted-bg);
+  color: var(--exs-ct-indigo-muted-fg);
+}
+.exits-icon-surface[data-treatment="muted-gradient"][data-color="indigo"] {
+  background: var(--exs-ct-indigo-muted-gradient);
+  color: var(--exs-ct-indigo-muted-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-solid"][data-color="indigo"] {
+  background: var(--exs-ct-indigo-vibrant-solid-bg);
+  color: var(--exs-ct-indigo-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-gradient-solid"][data-color="indigo"] {
+  background: var(--exs-ct-indigo-vibrant-gradient);
+  color: var(--exs-ct-indigo-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid-gradient"][data-color="indigo"] {
+  background: var(--exs-ct-indigo-solid-gradient);
+  color: var(--exs-ct-indigo-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid"][data-color="indigo"] {
+  background: var(--exs-ct-indigo-solid-bg);
+  color: var(--exs-ct-indigo-solid-fg);
+}
+
+.exits-icon-surface[data-treatment="soft"][data-color="teal"] {
+  background: var(--exs-ct-teal-soft-bg);
+  color: var(--exs-ct-teal-soft-fg);
+}
+.exits-icon-surface[data-treatment="muted"][data-color="teal"] {
+  background: var(--exs-ct-teal-muted-bg);
+  color: var(--exs-ct-teal-muted-fg);
+}
+.exits-icon-surface[data-treatment="muted-gradient"][data-color="teal"] {
+  background: var(--exs-ct-teal-muted-gradient);
+  color: var(--exs-ct-teal-muted-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-solid"][data-color="teal"] {
+  background: var(--exs-ct-teal-vibrant-solid-bg);
+  color: var(--exs-ct-teal-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-gradient-solid"][data-color="teal"] {
+  background: var(--exs-ct-teal-vibrant-gradient);
+  color: var(--exs-ct-teal-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid-gradient"][data-color="teal"] {
+  background: var(--exs-ct-teal-solid-gradient);
+  color: var(--exs-ct-teal-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid"][data-color="teal"] {
+  background: var(--exs-ct-teal-solid-bg);
+  color: var(--exs-ct-teal-solid-fg);
+}
+
+.exits-icon-surface[data-treatment="soft"][data-color="rose"] {
+  background: var(--exs-ct-rose-soft-bg);
+  color: var(--exs-ct-rose-soft-fg);
+}
+.exits-icon-surface[data-treatment="muted"][data-color="rose"] {
+  background: var(--exs-ct-rose-muted-bg);
+  color: var(--exs-ct-rose-muted-fg);
+}
+.exits-icon-surface[data-treatment="muted-gradient"][data-color="rose"] {
+  background: var(--exs-ct-rose-muted-gradient);
+  color: var(--exs-ct-rose-muted-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-solid"][data-color="rose"] {
+  background: var(--exs-ct-rose-vibrant-solid-bg);
+  color: var(--exs-ct-rose-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-gradient-solid"][data-color="rose"] {
+  background: var(--exs-ct-rose-vibrant-gradient);
+  color: var(--exs-ct-rose-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid-gradient"][data-color="rose"] {
+  background: var(--exs-ct-rose-solid-gradient);
+  color: var(--exs-ct-rose-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid"][data-color="rose"] {
+  background: var(--exs-ct-rose-solid-bg);
+  color: var(--exs-ct-rose-solid-fg);
+}
+
+.exits-icon-surface[data-treatment="soft"][data-color="violet"] {
+  background: var(--exs-ct-violet-soft-bg);
+  color: var(--exs-ct-violet-soft-fg);
+}
+.exits-icon-surface[data-treatment="muted"][data-color="violet"] {
+  background: var(--exs-ct-violet-muted-bg);
+  color: var(--exs-ct-violet-muted-fg);
+}
+.exits-icon-surface[data-treatment="muted-gradient"][data-color="violet"] {
+  background: var(--exs-ct-violet-muted-gradient);
+  color: var(--exs-ct-violet-muted-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-solid"][data-color="violet"] {
+  background: var(--exs-ct-violet-vibrant-solid-bg);
+  color: var(--exs-ct-violet-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-gradient-solid"][data-color="violet"] {
+  background: var(--exs-ct-violet-vibrant-gradient);
+  color: var(--exs-ct-violet-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid-gradient"][data-color="violet"] {
+  background: var(--exs-ct-violet-solid-gradient);
+  color: var(--exs-ct-violet-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid"][data-color="violet"] {
+  background: var(--exs-ct-violet-solid-bg);
+  color: var(--exs-ct-violet-solid-fg);
+}
+
+.exits-icon-surface[data-treatment="soft"][data-color="blue"] {
+  background: var(--exs-ct-blue-soft-bg);
+  color: var(--exs-ct-blue-soft-fg);
+}
+.exits-icon-surface[data-treatment="muted"][data-color="blue"] {
+  background: var(--exs-ct-blue-muted-bg);
+  color: var(--exs-ct-blue-muted-fg);
+}
+.exits-icon-surface[data-treatment="muted-gradient"][data-color="blue"] {
+  background: var(--exs-ct-blue-muted-gradient);
+  color: var(--exs-ct-blue-muted-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-solid"][data-color="blue"] {
+  background: var(--exs-ct-blue-vibrant-solid-bg);
+  color: var(--exs-ct-blue-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-gradient-solid"][data-color="blue"] {
+  background: var(--exs-ct-blue-vibrant-gradient);
+  color: var(--exs-ct-blue-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid-gradient"][data-color="blue"] {
+  background: var(--exs-ct-blue-solid-gradient);
+  color: var(--exs-ct-blue-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid"][data-color="blue"] {
+  background: var(--exs-ct-blue-solid-bg);
+  color: var(--exs-ct-blue-solid-fg);
+}
+
+.exits-icon-surface[data-treatment="soft"][data-color="primary"] {
+  background: var(--exs-ct-primary-soft-bg);
+  color: var(--exs-ct-primary-soft-fg);
+}
+.exits-icon-surface[data-treatment="muted"][data-color="primary"] {
+  background: var(--exs-ct-primary-muted-bg);
+  color: var(--exs-ct-primary-muted-fg);
+}
+.exits-icon-surface[data-treatment="muted-gradient"][data-color="primary"] {
+  background: var(--exs-ct-primary-muted-gradient);
+  color: var(--exs-ct-primary-muted-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-solid"][data-color="primary"] {
+  background: var(--exs-ct-primary-vibrant-solid-bg);
+  color: var(--exs-ct-primary-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="vibrant-gradient-solid"][data-color="primary"] {
+  background: var(--exs-ct-primary-vibrant-gradient);
+  color: var(--exs-ct-primary-vibrant-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid-gradient"][data-color="primary"] {
+  background: var(--exs-ct-primary-solid-gradient);
+  color: var(--exs-ct-primary-solid-fg);
+}
+.exits-icon-surface[data-treatment="solid"][data-color="primary"] {
+  background: var(--exs-ct-primary-solid-bg);
+  color: var(--exs-ct-primary-solid-fg);
+}
+
+/* Compact rules for remaining families (vibrant-solid + soft + solid as minimum) */
+.exits-icon-surface[data-color="green"][data-treatment="soft"] {
+  background: var(--exs-ct-green-soft-bg);
+  color: var(--exs-ct-green-soft-fg);
+}
+.exits-icon-surface[data-color="green"][data-treatment="muted"] {
+  background: var(--exs-ct-green-muted-bg);
+  color: var(--exs-ct-green-muted-fg);
+}
+.exits-icon-surface[data-color="green"][data-treatment="muted-gradient"] {
+  background: var(--exs-ct-green-muted-gradient);
+  color: var(--exs-ct-green-muted-fg);
+}
+.exits-icon-surface[data-color="green"][data-treatment="vibrant-solid"] {
+  background: var(--exs-ct-green-vibrant-solid-bg);
+  color: var(--exs-ct-green-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="green"][data-treatment="vibrant-gradient-solid"] {
+  background: var(--exs-ct-green-vibrant-gradient);
+  color: var(--exs-ct-green-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="green"][data-treatment="solid-gradient"] {
+  background: var(--exs-ct-green-solid-gradient);
+  color: var(--exs-ct-green-solid-fg);
+}
+.exits-icon-surface[data-color="green"][data-treatment="solid"] {
+  background: var(--exs-ct-green-solid-bg);
+  color: var(--exs-ct-green-solid-fg);
+}
+
+.exits-icon-surface[data-color="red"][data-treatment="soft"] {
+  background: var(--exs-ct-red-soft-bg);
+  color: var(--exs-ct-red-soft-fg);
+}
+.exits-icon-surface[data-color="red"][data-treatment="muted"] {
+  background: var(--exs-ct-red-muted-bg);
+  color: var(--exs-ct-red-muted-fg);
+}
+.exits-icon-surface[data-color="red"][data-treatment="muted-gradient"] {
+  background: var(--exs-ct-red-muted-gradient);
+  color: var(--exs-ct-red-muted-fg);
+}
+.exits-icon-surface[data-color="red"][data-treatment="vibrant-solid"] {
+  background: var(--exs-ct-red-vibrant-solid-bg);
+  color: var(--exs-ct-red-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="red"][data-treatment="vibrant-gradient-solid"] {
+  background: var(--exs-ct-red-vibrant-gradient);
+  color: var(--exs-ct-red-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="red"][data-treatment="solid-gradient"] {
+  background: var(--exs-ct-red-solid-gradient);
+  color: var(--exs-ct-red-solid-fg);
+}
+.exits-icon-surface[data-color="red"][data-treatment="solid"] {
+  background: var(--exs-ct-red-solid-bg);
+  color: var(--exs-ct-red-solid-fg);
+}
+
+.exits-icon-surface[data-color="orange"][data-treatment="soft"] {
+  background: var(--exs-ct-orange-soft-bg);
+  color: var(--exs-ct-orange-soft-fg);
+}
+.exits-icon-surface[data-color="orange"][data-treatment="muted"] {
+  background: var(--exs-ct-orange-muted-bg);
+  color: var(--exs-ct-orange-muted-fg);
+}
+.exits-icon-surface[data-color="orange"][data-treatment="muted-gradient"] {
+  background: var(--exs-ct-orange-muted-gradient);
+  color: var(--exs-ct-orange-muted-fg);
+}
+.exits-icon-surface[data-color="orange"][data-treatment="vibrant-solid"] {
+  background: var(--exs-ct-orange-vibrant-solid-bg);
+  color: var(--exs-ct-orange-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="orange"][data-treatment="vibrant-gradient-solid"] {
+  background: var(--exs-ct-orange-vibrant-gradient);
+  color: var(--exs-ct-orange-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="orange"][data-treatment="solid-gradient"] {
+  background: var(--exs-ct-orange-solid-gradient);
+  color: var(--exs-ct-orange-solid-fg);
+}
+.exits-icon-surface[data-color="orange"][data-treatment="solid"] {
+  background: var(--exs-ct-orange-solid-bg);
+  color: var(--exs-ct-orange-solid-fg);
+}
+
+.exits-icon-surface[data-color="amber"][data-treatment="soft"] {
+  background: var(--exs-ct-amber-soft-bg);
+  color: var(--exs-ct-amber-soft-fg);
+}
+.exits-icon-surface[data-color="amber"][data-treatment="muted"] {
+  background: var(--exs-ct-amber-muted-bg);
+  color: var(--exs-ct-amber-muted-fg);
+}
+.exits-icon-surface[data-color="amber"][data-treatment="muted-gradient"] {
+  background: var(--exs-ct-amber-muted-gradient);
+  color: var(--exs-ct-amber-muted-fg);
+}
+.exits-icon-surface[data-color="amber"][data-treatment="vibrant-solid"] {
+  background: var(--exs-ct-amber-vibrant-solid-bg);
+  color: var(--exs-ct-amber-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="amber"][data-treatment="vibrant-gradient-solid"] {
+  background: var(--exs-ct-amber-vibrant-gradient);
+  color: var(--exs-ct-amber-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="amber"][data-treatment="solid-gradient"] {
+  background: var(--exs-ct-amber-solid-gradient);
+  color: var(--exs-ct-amber-solid-fg);
+}
+.exits-icon-surface[data-color="amber"][data-treatment="solid"] {
+  background: var(--exs-ct-amber-solid-bg);
+  color: var(--exs-ct-amber-solid-fg);
+}
+
+.exits-icon-surface[data-color="yellow"][data-treatment="soft"] {
+  background: var(--exs-ct-yellow-soft-bg);
+  color: var(--exs-ct-yellow-soft-fg);
+}
+.exits-icon-surface[data-color="yellow"][data-treatment="muted"] {
+  background: var(--exs-ct-yellow-muted-bg);
+  color: var(--exs-ct-yellow-muted-fg);
+}
+.exits-icon-surface[data-color="yellow"][data-treatment="muted-gradient"] {
+  background: var(--exs-ct-yellow-muted-gradient);
+  color: var(--exs-ct-yellow-muted-fg);
+}
+.exits-icon-surface[data-color="yellow"][data-treatment="vibrant-solid"] {
+  background: var(--exs-ct-yellow-vibrant-solid-bg);
+  color: var(--exs-ct-yellow-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="yellow"][data-treatment="vibrant-gradient-solid"] {
+  background: var(--exs-ct-yellow-vibrant-gradient);
+  color: var(--exs-ct-yellow-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="yellow"][data-treatment="solid-gradient"] {
+  background: var(--exs-ct-yellow-solid-gradient);
+  color: var(--exs-ct-yellow-solid-fg);
+}
+.exits-icon-surface[data-color="yellow"][data-treatment="solid"] {
+  background: var(--exs-ct-yellow-solid-bg);
+  color: var(--exs-ct-yellow-solid-fg);
+}
+
+.exits-icon-surface[data-color="cyan"][data-treatment="soft"] {
+  background: var(--exs-ct-cyan-soft-bg);
+  color: var(--exs-ct-cyan-soft-fg);
+}
+.exits-icon-surface[data-color="cyan"][data-treatment="muted"] {
+  background: var(--exs-ct-cyan-muted-bg);
+  color: var(--exs-ct-cyan-muted-fg);
+}
+.exits-icon-surface[data-color="cyan"][data-treatment="muted-gradient"] {
+  background: var(--exs-ct-cyan-muted-gradient);
+  color: var(--exs-ct-cyan-muted-fg);
+}
+.exits-icon-surface[data-color="cyan"][data-treatment="vibrant-solid"] {
+  background: var(--exs-ct-cyan-vibrant-solid-bg);
+  color: var(--exs-ct-cyan-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="cyan"][data-treatment="vibrant-gradient-solid"] {
+  background: var(--exs-ct-cyan-vibrant-gradient);
+  color: var(--exs-ct-cyan-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="cyan"][data-treatment="solid-gradient"] {
+  background: var(--exs-ct-cyan-solid-gradient);
+  color: var(--exs-ct-cyan-solid-fg);
+}
+.exits-icon-surface[data-color="cyan"][data-treatment="solid"] {
+  background: var(--exs-ct-cyan-solid-bg);
+  color: var(--exs-ct-cyan-solid-fg);
+}
+
+.exits-icon-surface[data-color="neutral"][data-treatment="soft"] {
+  background: var(--exs-ct-neutral-soft-bg);
+  color: var(--exs-ct-neutral-soft-fg);
+}
+.exits-icon-surface[data-color="neutral"][data-treatment="muted"] {
+  background: var(--exs-ct-neutral-muted-bg);
+  color: var(--exs-ct-neutral-muted-fg);
+}
+.exits-icon-surface[data-color="neutral"][data-treatment="muted-gradient"] {
+  background: var(--exs-ct-neutral-muted-gradient);
+  color: var(--exs-ct-neutral-muted-fg);
+}
+.exits-icon-surface[data-color="neutral"][data-treatment="vibrant-solid"] {
+  background: var(--exs-ct-neutral-vibrant-solid-bg);
+  color: var(--exs-ct-neutral-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="neutral"][data-treatment="vibrant-gradient-solid"] {
+  background: var(--exs-ct-neutral-vibrant-gradient);
+  color: var(--exs-ct-neutral-vibrant-solid-fg);
+}
+.exits-icon-surface[data-color="neutral"][data-treatment="solid-gradient"] {
+  background: var(--exs-ct-neutral-solid-gradient);
+  color: var(--exs-ct-neutral-solid-fg);
+}
+.exits-icon-surface[data-color="neutral"][data-treatment="solid"] {
+  background: var(--exs-ct-neutral-solid-bg);
+  color: var(--exs-ct-neutral-solid-fg);
+}

@@ -14,14 +14,26 @@ import {
   EXS_THEME_ATTR,
   resolveExsTheme,
 } from "@/features/shadcn-standards/design-studio/studio-design-system";
+import { useOptionalDesignStudioControls } from "@/features/shadcn-standards/design-studio/studio-controls";
 import { exitsTween } from "@/lib/motion/exits-motion-presets";
 import type { ThemePreference } from "@/lib/preferences/ui-preferences";
 
-const CYCLE: ThemeSelection[] = ["light", "dark", "system"];
+const CYCLE_WITH_SYSTEM: ThemeSelection[] = ["light", "dark", "system"];
+const CYCLE_LIGHT_DARK: ThemeSelection[] = ["light", "dark"];
 
-function nextTheme(current: ThemeSelection): ThemeSelection {
-  const i = CYCLE.indexOf(current);
-  return CYCLE[(i + 1) % CYCLE.length] ?? "light";
+export type ExitsThemeTogglerCycle = "light-dark" | "light-dark-system";
+
+function nextTheme(
+  current: ThemeSelection,
+  cycle: readonly ThemeSelection[],
+  resolved: Resolved,
+): ThemeSelection {
+  // Light/dark-only: collapse System onto the resolved appearance, then flip.
+  if (cycle.length === 2 && current === "system") {
+    return resolved === "dark" ? "light" : "dark";
+  }
+  const i = cycle.indexOf(current);
+  return cycle[(i + 1) % cycle.length] ?? "light";
 }
 
 /** Keep ExItS design-system tokens in sync with Animate UI’s temporary `.dark` wipe class. */
@@ -44,12 +56,18 @@ export type ExitsThemeTogglerProps = {
   className?: string;
   /** Wipe direction for Animate UI ThemeToggler */
   direction?: "ltr" | "rtl" | "ttb" | "btt";
+  /**
+   * Theme cycle. Default includes System (Design Studio).
+   * Personal Home uses `light-dark` only.
+   */
+  cycle?: ExitsThemeTogglerCycle;
   "data-testid"?: string;
 };
 
 /**
  * Animated theme control — Animate UI ThemeToggler (view-transition wipe) + ExItS preferences.
- * Cycles Light → Dark → System. Respects reduced motion (instant swap).
+ * Default cycles Light → Dark → System. Pass `cycle="light-dark"` for Light ↔ Dark only.
+ * Respects reduced motion (instant swap).
  */
 export function ExitsThemeToggler({
   theme: themeProp,
@@ -57,18 +75,41 @@ export function ExitsThemeToggler({
   onThemeChange,
   className,
   direction = "ltr",
+  cycle = "light-dark-system",
   "data-testid": testId = "exits-theme-toggler",
 }: ExitsThemeTogglerProps) {
   const prefs = usePreferences();
+  const studio = useOptionalDesignStudioControls();
   const reduceMotion = useReducedMotion();
+  const lightDarkOnly = cycle === "light-dark";
+  const cycleModes = lightDarkOnly ? CYCLE_LIGHT_DARK : CYCLE_WITH_SYSTEM;
 
-  const theme = (themeProp ?? prefs.preferences.theme) as ThemeSelection;
-  const resolvedTheme = (resolvedProp ?? resolveExsTheme(theme)) as Resolved;
+  const storedTheme = (themeProp ?? prefs.preferences.theme) as ThemeSelection;
+  const resolvedTheme = (resolvedProp ?? resolveExsTheme(storedTheme)) as Resolved;
+  // Light/dark-only: never feed System into Animate UI — use the resolved appearance.
+  const theme: ThemeSelection = lightDarkOnly
+    ? storedTheme === "system"
+      ? resolvedTheme
+      : storedTheme
+    : storedTheme;
 
   const applyTheme = (next: ThemeSelection) => {
-    if (onThemeChange) onThemeChange(next);
-    else prefs.setTheme(next);
+    const value: ThemeSelection =
+      lightDarkOnly && next === "system" ? resolvedTheme : next;
+    if (onThemeChange) onThemeChange(value);
+    else prefs.setTheme(value);
+    // Keep DEV Studio preview aligned with production Preferences when both are mounted.
+    if (!onThemeChange && studio && studio.theme !== value) {
+      studio.setTheme(value);
+    }
   };
+
+  // Drop a stored System preference when this control is light/dark-only.
+  useEffect(() => {
+    if (!lightDarkOnly || themeProp !== undefined) return;
+    if (prefs.preferences.theme !== "system") return;
+    prefs.setTheme(resolvedTheme);
+  }, [lightDarkOnly, prefs.preferences.theme, prefs.setTheme, resolvedTheme, themeProp]);
 
   // After wipe / preference apply, keep `.dark` aligned with resolved ExItS theme.
   useEffect(() => {
@@ -93,10 +134,15 @@ export function ExitsThemeToggler({
   }, []);
 
   const label = useMemo(() => {
-    if (theme === "system") return "Theme: System (click for Light)";
-    if (theme === "dark") return "Theme: Dark (click for System)";
+    if (lightDarkOnly) {
+      return theme === "dark"
+        ? "Theme: Dark (click for Light)"
+        : "Theme: Light (click for Dark)";
+    }
+    if (storedTheme === "system") return "Theme: System (click for Light)";
+    if (storedTheme === "dark") return "Theme: Dark (click for System)";
     return "Theme: Light (click for Dark)";
-  }, [theme]);
+  }, [lightDarkOnly, storedTheme, theme]);
 
   return (
     <ThemeToggler
@@ -106,7 +152,8 @@ export function ExitsThemeToggler({
       direction={direction}
     >
       {({ effective, resolved, toggleTheme }) => {
-        const Icon = effective === "system" ? Monitor : resolved === "dark" ? Moon : Sun;
+        const showSystem = !lightDarkOnly && effective === "system";
+        const Icon = showSystem ? Monitor : resolved === "dark" ? Moon : Sun;
         return (
           <Button
             type="button"
@@ -120,12 +167,21 @@ export function ExitsThemeToggler({
             data-testid={testId}
             data-theme-effective={effective}
             data-theme-resolved={resolved}
-            onClick={() => toggleTheme(nextTheme(effective))}
+            data-theme-cycle={cycle}
+            onClick={() =>
+              toggleTheme(
+                nextTheme(
+                  lightDarkOnly ? (effective === "system" ? resolved : effective) : effective,
+                  cycleModes,
+                  resolved,
+                ),
+              )
+            }
           >
             <span className="relative flex size-5 items-center justify-center" aria-hidden>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
-                  key={effective === "system" ? "system" : resolved}
+                  key={showSystem ? "system" : resolved}
                   className="absolute inset-0 flex items-center justify-center"
                   initial={
                     reduceMotion ? false : { opacity: 0, rotate: -90, scale: 0.55 }

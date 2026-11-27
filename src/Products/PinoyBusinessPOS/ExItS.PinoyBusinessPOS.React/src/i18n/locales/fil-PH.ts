@@ -37,6 +37,9 @@ export const filPH: Record<keyof typeof en, string> = {
   "accessDenied.title": "Tinanggihan ang product access",
 
   "account.menu": "Account menu",
+  "account.personalAccount": "Personal account",
+  "account.myProfile": "My profile",
+  "account.settings": "Account settings",
 
   "account.role.admin": "Admin",
 

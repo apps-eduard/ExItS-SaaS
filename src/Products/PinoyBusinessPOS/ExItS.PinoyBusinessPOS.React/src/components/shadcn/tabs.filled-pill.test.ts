@@ -7,13 +7,11 @@ const read = (rel: string) => readFileSync(resolve(srcDir, rel), "utf8");
 
 describe("shared Tabs filled-pill appearance", () => {
   const tabs = read("components/shadcn/tabs.tsx");
-  const home = read("features/personal/home-v2/PersonalHomeV2Page.tsx");
   const studio = read("features/shadcn-standards/design-studio/StudioSections.tsx");
-  const homeCss = read("features/personal/home-v2/personal-home-v2.css");
 
   it("keeps Animate UI Radix Tabs (no parallel Tabs component)", () => {
-    expect(tabs).toContain('@animate-ui/react/primitives/radix-ui');
-    expect(tabs).toContain('appearance?: TabsListAppearance');
+    expect(tabs).toContain("@animate-ui/react/primitives/radix-ui");
+    expect(tabs).toContain("appearance?: TabsListAppearance");
     expect(tabs).toContain('"filled-pill"');
     expect(tabs).toContain("exitsTween.nav");
     expect(tabs).toContain("data-appearance");
@@ -30,13 +28,14 @@ describe("shared Tabs filled-pill appearance", () => {
     expect(tabs).toContain('appearance = "default"');
   });
 
-  it("Home V2 To-do tabs use shared filled-pill (not a page-local Tabs)", () => {
+  it("Personal Home To-do tabs use shared filled-pill + TabsContent", () => {
+    const home = read("features/personal/home-v3/PersonalHomeV3Page.tsx");
     expect(home).toContain('from "@/components/shadcn/tabs"');
+    expect(home).toContain("TabsContent");
     expect(home).toContain('appearance="filled-pill"');
     expect(home).not.toContain("@animate-ui/react");
-    expect(homeCss).not.toMatch(
-      /todo-tabs \[data-slot="tabs-trigger"\]\[data-state="active"\]/,
-    );
+    expect(home).toContain('data-testid="personal-home-v3-todo-view-all"');
+    expect(home).not.toContain("todoAgendaTabHref");
   });
 
   it("Design Studio mounts the real filled-pill Tabs example", () => {

@@ -1,0 +1,137 @@
+/**
+ * Lightweight Card motion — lift / press / reveal / flip / expand.
+ * Owners: all CSS. Reduced-motion + Studio data-reduced-motion suppress decorative motion.
+ * No permanent will-change on idle cards.
+ */
+
+.exits-card[data-motion="lift"]:not([aria-disabled="true"]) {
+  transition:
+    transform var(--exs-motion-fast, 120ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    box-shadow var(--exs-motion-fast, 120ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .exits-card[data-motion="lift"]:not([aria-disabled="true"]):hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--exs-foreground, #0f172a) 6%, transparent),
+      0 8px 20px color-mix(in srgb, var(--exs-foreground, #0f172a) 8%, transparent);
+  }
+}
+
+.exits-card[data-motion="press"]:not([aria-disabled="true"]):active {
+  transform: scale(0.98);
+}
+
+.exits-card[data-motion="press"] {
+  transition: transform var(--exs-motion-fast, 120ms)
+    var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+@keyframes exits-card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.exits-card[data-motion="reveal"][data-revealing="true"] {
+  animation: exits-card-reveal 280ms
+    var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)) both;
+}
+
+/* Flip — CSS 3D; faces via [data-card-face="front"|"back"] */
+.exits-card[data-motion="flip"] {
+  position: relative;
+  transform-style: preserve-3d;
+  perspective: 1000px;
+  transition:
+    transform 420ms var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    box-shadow var(--exs-motion-normal, 180ms)
+      var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+.exits-card[data-motion="flip"][data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+
+.exits-card[data-motion="flip"] [data-card-face] {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.exits-card[data-motion="flip"] [data-card-face="back"] {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Expand — panel uses grid 0fr/1fr (no permanent will-change) */
+.exits-card[data-motion="expand"] [data-card-expand-panel] {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms
+    var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+.exits-card[data-motion="expand"][data-expanded="true"] [data-card-expand-panel] {
+  grid-template-rows: 1fr;
+}
+
+.exits-card[data-motion="expand"] [data-card-expand-panel] > * {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.exits-card[data-interactive="true"] {
+  cursor: pointer;
+  outline: none;
+}
+
+.exits-card[data-interactive="true"]:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--exs-background, #fff),
+    0 0 0 4px color-mix(in srgb, var(--exs-primary, #2563eb) 55%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-card[data-motion="lift"]:not([aria-disabled="true"]):hover,
+  .exits-card[data-motion="press"]:not([aria-disabled="true"]):active {
+    transform: none;
+  }
+
+  .exits-card[data-motion="reveal"][data-revealing="true"] {
+    animation: none;
+  }
+
+  .exits-card[data-motion="flip"] {
+    transition: none;
+  }
+
+  .exits-card[data-motion="expand"] [data-card-expand-panel] {
+    transition: none;
+  }
+}
+
+[data-reduced-motion="true"] .exits-card[data-motion="lift"]:not([aria-disabled="true"]):hover,
+[data-reduced-motion="true"] .exits-card[data-motion="press"]:not([aria-disabled="true"]):active {
+  transform: none;
+}
+
+[data-reduced-motion="true"] .exits-card[data-motion="reveal"][data-revealing="true"] {
+  animation: none !important;
+}
+
+[data-reduced-motion="true"] .exits-card[data-motion="flip"] {
+  transition: none;
+}
+
+[data-reduced-motion="true"] .exits-card[data-motion="expand"] [data-card-expand-panel] {
+  transition: none;
+}

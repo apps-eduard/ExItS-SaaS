@@ -35,6 +35,7 @@ import {
   type StudioNavigateHandler,
 } from "@/features/shadcn-standards/design-studio/studio-component-nav";
 import { UiStandardsAppearanceHost } from "@/features/shadcn-standards/ui-standards-appearance/UiStandardsAppearanceHost";
+import { ExitsAppearanceProvider } from "@/lib/design/exits-appearance-context";
 import "@/features/shadcn-standards/design-studio/design-studio.css";
 import "@/features/shadcn-standards/design-studio/studio-shadcn-table.css";
 
@@ -64,16 +65,19 @@ function DesignStudioShellInner({
         buttonShape: controls.buttonShape,
         fieldShape: controls.fieldShape,
         badgeShape: controls.badgeShape,
-        cardShape: controls.cardShape,
-        overlayShape: controls.overlayShape,
       }),
-    [
-      controls.badgeShape,
-      controls.buttonShape,
-      controls.cardShape,
-      controls.fieldShape,
-      controls.overlayShape,
-    ],
+    [controls.badgeShape, controls.buttonShape, controls.fieldShape],
+  );
+
+  const appearanceTokens = useMemo(
+    () => ({
+      size: controls.size,
+      density: controls.density,
+      buttonShape: controls.buttonShape,
+      fieldShape: controls.fieldShape,
+      badgeShape: controls.badgeShape,
+    }),
+    [controls.badgeShape, controls.buttonShape, controls.density, controls.fieldShape, controls.size],
   );
 
   useEffect(() => {
@@ -111,6 +115,7 @@ function DesignStudioShellInner({
   });
 
   return (
+    <ExitsAppearanceProvider value={appearanceTokens}>
     <TooltipProvider delayDuration={200}>
       <div
         className="exits-design-studio exits-shadcn-scope"
@@ -120,8 +125,6 @@ function DesignStudioShellInner({
         data-button-shape={controls.buttonShape}
         data-field-shape={controls.fieldShape}
         data-badge-shape={controls.badgeShape}
-        data-card-shape={controls.cardShape}
-        data-overlay-shape={controls.overlayShape}
         data-density={controls.density}
         data-size={controls.size}
         data-reduced-motion={controls.reducedMotionPreview ? "true" : "false"}
@@ -212,6 +215,7 @@ function DesignStudioShellInner({
         </Dialog>
       </div>
     </TooltipProvider>
+    </ExitsAppearanceProvider>
   );
 }
 

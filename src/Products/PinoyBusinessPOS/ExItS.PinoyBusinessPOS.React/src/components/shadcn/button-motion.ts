@@ -3,9 +3,9 @@
  * Default `none` preserves existing consumers (CSS color/bg transitions only).
  *
  * Owners:
- * - none / press → CSS
- * - ripple / shimmer → Animate UI effects (Click · Shine)
- * - flip → Motion (no suitable Animate UI flip for our Button API)
+ * - none / press / flip → CSS (flip = keyframes, not Motion)
+ * - ripple → Animate UI Click
+ * - shimmer → Animate UI Shine
  */
 
 export const BUTTON_MOTION_PRESETS = [

@@ -76,7 +76,7 @@ function PersonalConceptsPageInner() {
             <Link to="/ui-standards/shadcn">shadcn playground</Link>
           </Button>
           <Button type="button" size="sm" variant="ghost" asChild>
-            <Link to="/personal/home-v2">Personal Home V2 preview</Link>
+            <Link to="/personal/home">Personal Home</Link>
           </Button>
         </div>
       </header>

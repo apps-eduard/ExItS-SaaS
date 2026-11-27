@@ -71,13 +71,17 @@ describe("ui preferences", () => {
     });
   });
 
-  it("accepts compact and comfort density", () => {
+  it("migrates saved density values to design-system balance", () => {
     expect(
       parseUiPreferences(JSON.stringify({ theme: "light", locale: "en", density: "comfort" })),
-    ).toMatchObject({ theme: "light", locale: "en", density: "comfort" });
+    ).toMatchObject({ theme: "light", locale: "en", density: "balance" });
     expect(
       parseUiPreferences(JSON.stringify({ theme: "light", locale: "en", density: "compact" })),
-    ).toMatchObject({ theme: "light", locale: "en", density: "compact" });
+    ).toMatchObject({ theme: "light", locale: "en", density: "balance" });
+    applyUiPreferences(
+      parseUiPreferences(JSON.stringify({ theme: "light", locale: "en", density: "compact" })),
+    );
+    expect(document.documentElement.dataset.density).toBe("balance");
   });
 
   it("accepts nine primary colors and control shape / motion", () => {

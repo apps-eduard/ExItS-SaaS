@@ -37,6 +37,9 @@ export const iloPH: Record<keyof typeof en, string> = {
   "accessDenied.title": "Naiparit ti access iti product",
 
   "account.menu": "Account menu",
+  "account.personalAccount": "Personal account",
+  "account.myProfile": "My profile",
+  "account.settings": "Account settings",
 
   "account.role.admin": "Admin",
 

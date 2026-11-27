@@ -117,6 +117,22 @@ describe("Personal home businesses", () => {
       storeCount: 0,
       activeCount: 0,
       preview: [],
+      statementsUnavailable: false,
+      statementsPartial: false,
+      financial: {
+        totalOutstanding: 0,
+        currency: "PHP",
+        currencyConsistent: true,
+        unpaidOrderCount: null,
+        totalActiveCreditLimit: 0,
+        activeCreditFacilityCount: 0,
+        assignedCreditFacilityCount: 0,
+        creditUsed: null,
+        availableCredit: null,
+        utilizationPercent: null,
+        hasDebtWithoutActiveCredit: false,
+        panel: "no-credit",
+      },
     });
   });
 

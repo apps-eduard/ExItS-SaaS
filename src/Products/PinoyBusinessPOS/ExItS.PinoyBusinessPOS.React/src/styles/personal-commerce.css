@@ -2168,7 +2168,7 @@
     height: auto !important;
     max-height: 4rem;
     box-sizing: border-box;
-    bottom: calc(3.05rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
     border-radius: var(--soft-glass-radius, 1.1rem) var(--soft-glass-radius, 1.1rem) 0 0;
     border-bottom: 0;
     justify-content: center;
@@ -4575,7 +4575,7 @@
     margin: 0 !important;
     box-sizing: border-box;
     /* Flush on Personal bottom nav — match shell pb reserve (3.05rem). */
-    bottom: calc(3.05rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
     flex-direction: column;
     align-items: stretch;
     gap: 0.35rem;
@@ -4734,8 +4734,8 @@
    * Hide the bottom menu while the sheet is open (see data-shop-cart-open).
    * Inset Soft Glass card (~95% opaque) so dimmed shop shows around corners.
    */
-  .personal-shell[data-shop-cart-open] .personal-bottom-nav,
-  .personal-shell[data-shop-cart-open] .personal-crystal-screen > .personal-bottom-nav {
+  .personal-shell[data-shop-cart-open] .personal-mobile-bottom-slot,
+  .personal-crystal-screen:has(.personal-shell[data-shop-cart-open]) .personal-mobile-bottom-slot {
     visibility: hidden !important;
     pointer-events: none !important;
     opacity: 0 !important;

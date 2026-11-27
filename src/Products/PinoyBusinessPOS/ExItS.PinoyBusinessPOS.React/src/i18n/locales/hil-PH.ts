@@ -37,6 +37,9 @@ export const hilPH: Record<keyof typeof en, string> = {
   "accessDenied.title": "Ginadilian ang access sa product",
 
   "account.menu": "Menu sang account",
+  "account.personalAccount": "Personal account",
+  "account.myProfile": "My profile",
+  "account.settings": "Account settings",
 
   "account.role.admin": "Admin",
 

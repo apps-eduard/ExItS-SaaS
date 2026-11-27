@@ -1,27 +1,48 @@
 /**
  * Design Studio — Components section submenu.
- * URL: `?section=components&component=buttons` filters the canvas to that card.
+ * URL: `?section=components&component=buttons` filters the canvas to that page.
+ *
+ * Rule: one component = one sidebar entry = one comprehensive playground.
+ * Motion / focus / appearance variants live inside the page — not as sidenav items.
  */
 
 import type { StudioSectionId } from "@/features/shadcn-standards/design-studio/studio-nav";
 
 export const STUDIO_COMPONENT_QUERY = "component";
+/** Optional deep-link panel within a unified component page. */
+export const STUDIO_PANEL_QUERY = "panel";
 
+/** Canonical sidenav + filter ids (no animation duplicates). */
 export const STUDIO_COMPONENT_IDS = [
   "buttons",
-  "button-animations",
   "inputs",
   "badges",
   "controls",
   "cards",
   "overlays",
   "tabs",
-  "tabs-filled-pill",
+  "fab",
   "empty",
   "pickers",
 ] as const;
 
 export type StudioComponentId = (typeof STUDIO_COMPONENT_IDS)[number];
+
+export type StudioComponentPanel = "gallery" | "playground" | "motion";
+
+/** Legacy bookmarks → canonical component (+ optional panel). */
+export const STUDIO_COMPONENT_ALIASES: Record<
+  string,
+  { component: StudioComponentId; panel?: StudioComponentPanel }
+> = {
+  "button-animations": { component: "buttons", panel: "motion" },
+  "btn-motion": { component: "buttons", panel: "motion" },
+  "input-focus-animations": { component: "inputs", panel: "motion" },
+  "input-focus": { component: "inputs", panel: "motion" },
+  "card-animations": { component: "cards", panel: "motion" },
+  "card-motion": { component: "cards", panel: "motion" },
+  "tabs-filled-pill": { component: "tabs", panel: "playground" },
+};
 
 /** Shared navigate handler for section + optional component filter. */
 export type StudioNavigateHandler = (
@@ -37,26 +58,58 @@ export type StudioComponentNavItem = {
 };
 
 export const STUDIO_COMPONENT_NAV: readonly StudioComponentNavItem[] = [
-  { id: "buttons", label: "Buttons", shortLabel: "Button" },
-  { id: "button-animations", label: "Button Animations", shortLabel: "Btn motion" },
-  { id: "inputs", label: "Inputs · select", shortLabel: "Input" },
-  { id: "badges", label: "Badges", shortLabel: "Badge" },
-  { id: "controls", label: "Checkbox · switch · tooltip", shortLabel: "Controls" },
-  { id: "cards", label: "Cards", shortLabel: "Card" },
-  { id: "overlays", label: "Overlays", shortLabel: "Overlay" },
-  { id: "tabs", label: "Tabs · skeleton", shortLabel: "Tabs" },
-  { id: "tabs-filled-pill", label: "Tabs · filled-pill", shortLabel: "Tabs pill" },
-  { id: "empty", label: "Empty · loading", shortLabel: "Empty" },
-  { id: "pickers", label: "Date · time pickers", shortLabel: "Pickers" },
+  { id: "buttons", label: "Button", shortLabel: "Button" },
+  { id: "inputs", label: "Input", shortLabel: "Input" },
+  { id: "badges", label: "Badge", shortLabel: "Badge" },
+  { id: "controls", label: "Controls", shortLabel: "Controls" },
+  { id: "cards", label: "Card", shortLabel: "Card" },
+  { id: "overlays", label: "Overlay", shortLabel: "Overlay" },
+  { id: "tabs", label: "Tabs", shortLabel: "Tabs" },
+  { id: "fab", label: "FAB · Speed Dial", shortLabel: "FAB" },
+  { id: "empty", label: "Empty States", shortLabel: "Empty" },
+  { id: "pickers", label: "Pickers", shortLabel: "Pickers" },
 ] as const;
 
 const COMPONENT_ID_SET = new Set<string>(STUDIO_COMPONENT_IDS);
 
+export function resolveStudioComponentAlias(value: string | null | undefined): {
+  component: StudioComponentId | null;
+  panel?: StudioComponentPanel;
+  /** True when the raw URL id was a legacy alias that should be rewritten. */
+  wasAlias: boolean;
+  raw: string | null;
+} {
+  if (!value) {
+    return { component: null, wasAlias: false, raw: null };
+  }
+  if (COMPONENT_ID_SET.has(value)) {
+    return { component: value as StudioComponentId, wasAlias: false, raw: value };
+  }
+  const alias = STUDIO_COMPONENT_ALIASES[value];
+  if (alias) {
+    return {
+      component: alias.component,
+      panel: alias.panel,
+      wasAlias: true,
+      raw: value,
+    };
+  }
+  return { component: null, wasAlias: false, raw: value };
+}
+
 export function parseStudioComponentParam(
   value: string | null | undefined,
 ): StudioComponentId | null {
-  if (!value) return null;
-  return COMPONENT_ID_SET.has(value) ? (value as StudioComponentId) : null;
+  return resolveStudioComponentAlias(value).component;
+}
+
+export function parseStudioPanelParam(
+  value: string | null | undefined,
+): StudioComponentPanel | null {
+  if (value === "gallery" || value === "playground" || value === "motion") {
+    return value;
+  }
+  return null;
 }
 
 export function studioComponentLabel(id: StudioComponentId): string {

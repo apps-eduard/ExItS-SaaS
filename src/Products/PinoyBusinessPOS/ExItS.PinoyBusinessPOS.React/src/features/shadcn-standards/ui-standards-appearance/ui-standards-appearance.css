@@ -4,8 +4,11 @@
   position: fixed;
   z-index: 45;
   inset-inline-end: max(0.75rem, env(safe-area-inset-right, 0px));
-  /* Sit above ExitsMobileBottomNav + home indicator */
-  inset-block-end: max(5.75rem, calc(4.75rem + env(safe-area-inset-bottom, 0px)));
+  /* Sit above true floating dock (60px) + 6px clearance + breathing room */
+  inset-block-end: max(
+    5.25rem,
+    calc(60px + 6px + 12px + env(safe-area-inset-bottom, 0px))
+  );
   pointer-events: none;
 }
 

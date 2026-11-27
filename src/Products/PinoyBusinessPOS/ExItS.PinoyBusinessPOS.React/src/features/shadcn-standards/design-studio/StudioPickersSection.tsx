@@ -148,8 +148,8 @@ export function StudioPickersSection() {
       <div className="exits-design-studio__section-head">
         <h1>Pickers · Breadcrumb · Timeline · Popover</h1>
         <p>
-          Live shared ExItS components (size {controls.size} · density {controls.density}). DEV
-          fixtures only — no production APIs.
+          Live shared ExItS components (design-system size {controls.size} · density{" "}
+          {controls.density}). DEV fixtures only — no production APIs.
         </p>
       </div>
 

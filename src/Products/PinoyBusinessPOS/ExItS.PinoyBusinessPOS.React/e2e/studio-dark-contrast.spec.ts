@@ -87,7 +87,7 @@ test.describe("Design Studio dark contrast", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await setStudioDark(page);
     await page.getByTestId("ui-standards-appearance-trigger").click();
-    await page.getByRole("radio", { name: "Light" }).click();
+    await page.getByRole("radio", { name: "Light" }).click({ force: true });
     await page.keyboard.press("Escape");
     await expect(page.locator(".exits-design-studio")).toHaveAttribute("data-exs-theme", "light");
 

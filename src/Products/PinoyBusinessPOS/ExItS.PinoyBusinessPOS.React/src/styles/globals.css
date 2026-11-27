@@ -1,6 +1,8 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "./exits-shadcn.css";
 @import "./exits-2030-design-system.css";
+@import "./exits-color-treatments.css";
 @import "./org-ehg-qa-glass.css";
 @import "./personal-main-card-header.css";
 @import "./personal-shell-premium-chrome.css";
@@ -5646,7 +5648,13 @@ body:has(.personal-crystal-screen),
 
 [data-theme="dark"] html:has(.personal-crystal-screen),
 [data-theme="dark"] body:has(.personal-crystal-screen),
-[data-theme="dark"] #root:has(.personal-crystal-screen) {
+[data-theme="dark"] #root:has(.personal-crystal-screen),
+html.dark:has(.personal-crystal-screen),
+html.dark body:has(.personal-crystal-screen),
+html.dark #root:has(.personal-crystal-screen),
+html[data-exs-theme="dark"]:has(.personal-crystal-screen),
+html[data-exs-theme="dark"] body:has(.personal-crystal-screen),
+html[data-exs-theme="dark"] #root:has(.personal-crystal-screen) {
   background: var(--personal-atmosphere-canvas, var(--exits-bg, #0f141b));
 }
 
@@ -5708,89 +5716,62 @@ body:has(.personal-crystal-screen),
   box-shadow: none;
 }
 
-/* Pin mobile bottom nav to the crystal frame, not the viewport gutter. */
-.personal-crystal-screen > .personal-bottom-nav {
+/*
+ * Personal mobile bottom dock (V3 ExitsMobileBottomNav) — owned by PersonalShell.
+ * Pin to the crystal frame (not viewport gutter). Soft Glass lips retired with legacy PersonalBottomNav.
+ */
+.personal-crystal-screen > .personal-mobile-bottom-slot,
+.personal-shell .personal-mobile-bottom-slot {
   position: absolute;
   inset-inline: 0;
-  bottom: 0;
+  /* True float clearance — personal-shell-layout.css owns the calc with safe-area vars */
+  bottom: calc(
+    var(--personal-mobile-dock-bottom-clearance, 6px) + var(--personal-safe-bottom, env(safe-area-inset-bottom, 0px))
+  );
   z-index: 50;
   isolation: isolate;
-  overflow: hidden;
-  border-top: 0;
-  border-bottom-left-radius: calc(var(--ui-standards-crystal-radius) - 1px);
-  border-bottom-right-radius: calc(var(--ui-standards-crystal-radius) - 1px);
-  background: var(--exits-shell-content-bg, #e8ecf2);
-}
-
-/* Soft Glass edge — top + bottom of Personal bottom nav (same as top bar). */
-.personal-crystal-screen > .personal-bottom-nav::before,
-.personal-crystal-screen > .personal-bottom-nav::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  z-index: 4;
-  height: 1.1rem;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   pointer-events: none;
 }
 
-.personal-crystal-screen > .personal-bottom-nav::before {
-  inset-block-start: 0;
-  background: linear-gradient(
-    to top,
-    transparent 0%,
-    color-mix(in srgb, #fff 35%, transparent) 42%,
-    color-mix(in srgb, #fff 72%, transparent) 100%
-  );
-  border-block-start: 1px solid color-mix(in srgb, #fff 78%, #cbd5e1);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 85%, transparent),
-    0 -8px 22px color-mix(in srgb, #64748b 10%, transparent);
+.personal-crystal-screen > .personal-mobile-bottom-slot > *,
+.personal-shell .personal-mobile-bottom-slot > * {
+  /* Transparent wrappers must not intercept page taps beside the dock */
+  pointer-events: none;
+  background: transparent;
 }
 
-.personal-crystal-screen > .personal-bottom-nav::after {
-  inset-block-end: 0;
-  border-radius: 0 0 calc(var(--ui-standards-crystal-radius) - 1px)
-    calc(var(--ui-standards-crystal-radius) - 1px);
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    color-mix(in srgb, #fff 35%, transparent) 42%,
-    color-mix(in srgb, #fff 72%, transparent) 100%
-  );
-  border-block-end: 1px solid color-mix(in srgb, #fff 78%, #cbd5e1);
-  box-shadow:
-    inset 0 -1px 0 color-mix(in srgb, #fff 85%, transparent),
-    0 8px 22px color-mix(in srgb, #64748b 10%, transparent);
+.personal-crystal-screen > .personal-mobile-bottom-slot .exits-mobile-nav-float__dock,
+.personal-crystal-screen > .personal-mobile-bottom-slot .exits-mobile-nav-float__accessory,
+.personal-crystal-screen > .personal-mobile-bottom-slot .exits-mobile-nav-float__more-btn,
+.personal-shell .personal-mobile-bottom-slot .exits-mobile-nav-float__dock,
+.personal-shell .personal-mobile-bottom-slot .exits-mobile-nav-float__accessory,
+.personal-shell .personal-mobile-bottom-slot .exits-mobile-nav-float__more-btn {
+  pointer-events: auto;
 }
 
-[data-theme="dark"] .personal-crystal-screen > .personal-bottom-nav {
-  background: var(--exits-shell-content-bg, var(--exits-bg));
+.personal-crystal-screen > .personal-mobile-bottom-slot .personal-mobile-bottom-host .exits-mobile-nav,
+.personal-shell .personal-mobile-bottom-slot .personal-mobile-bottom-host .exits-mobile-nav {
+  position: relative;
+  inset: auto;
+  bottom: auto;
 }
 
-[data-theme="dark"] .personal-crystal-screen > .personal-bottom-nav::before {
-  background: linear-gradient(
-    to top,
-    transparent 0%,
-    color-mix(in srgb, #fff 6%, transparent) 42%,
-    color-mix(in srgb, #fff 12%, transparent) 100%
-  );
-  border-block-start-color: color-mix(in srgb, #fff 16%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
-    0 -8px 22px color-mix(in srgb, #000 28%, transparent);
+/* Home tablet/desktop uses Home V3 sidebar — hide dock without unmounting. */
+.personal-mobile-bottom-slot--home-tablet-hidden,
+.personal-crystal-screen--home-v3 > .personal-mobile-bottom-slot.personal-mobile-bottom-slot--home-tablet-hidden,
+.personal-shell .personal-mobile-bottom-slot.personal-mobile-bottom-slot--home-tablet-hidden {
+  display: none;
 }
 
-[data-theme="dark"] .personal-crystal-screen > .personal-bottom-nav::after {
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    color-mix(in srgb, #fff 6%, transparent) 42%,
-    color-mix(in srgb, #fff 12%, transparent) 100%
-  );
-  border-block-end-color: color-mix(in srgb, #fff 16%, transparent);
-  box-shadow:
-    inset 0 -1px 0 color-mix(in srgb, #fff 10%, transparent),
-    0 8px 22px color-mix(in srgb, #000 28%, transparent);
+@media (min-width: 1024px) {
+  .personal-crystal-screen > .personal-mobile-bottom-slot,
+  .personal-shell .personal-mobile-bottom-slot {
+    /* ExitsMobileBottomNav also hides itself; keep slot out of layout on desktop. */
+    display: none;
+  }
 }
 
 .app-shell--full #main-content {
@@ -28207,7 +28188,8 @@ html:has(.operations-shell) #root,
   font-size: var(--exits-text-xs);
 }
 
-.personal-bottom-nav {
+.personal-mobile-bottom-slot,
+.personal-mobile-bottom-host {
   /* Keep above page cards / sticky chrome; below drawers (z-70). */
   z-index: 50;
 }

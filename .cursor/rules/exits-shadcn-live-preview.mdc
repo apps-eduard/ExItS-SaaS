@@ -19,7 +19,7 @@ Parent architecture: `exits-shadcn-shared-ui.mdc` (always apply). Interactive fo
 2. **No parallel implementations.** Do not re-create table chrome, footers, buttons, inputs, selects, dialogs, sheets, calendars, time wheels, or charts inside Studio pages when a shared component already exists.
 3. **Fixtures stay separate.** Keep DEV-only fixtures, scenario toggles (loading/empty/error), and Appearance controls outside shared component internals.
 4. **One source of truth.** Improving a shared component must automatically improve every Studio demo that mounts it.
-5. **Same tokens.** Studio previews use `--exs-*`, motion presets, size, density, and shape tokens — not hard-coded one-off styles that diverge from the component.
+5. **Same tokens.** Studio previews use `--exs-*`, motion presets, design-system size/density defaults, and shape tokens — not hard-coded one-off styles that diverge from the component. Do not wire previews to removed global size/density preferences.
 6. **Test for real.** Exercise behavior, appearance, keyboard access, and reduced motion against the live component in Studio.
 7. **DEV isolation.** Studio routes, fixtures, and demos stay out of production Personal Home / ExitsTable migration paths. Studio Appearance (`exits.design-studio.v1`) must not overwrite production UI Preferences.
 8. **Preview ≠ production defaults.** Changing a Studio control must not silently rewrite shared design-system defaults or user preferences.

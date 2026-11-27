@@ -4,6 +4,11 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "@animate-ui/react/primitives/radix-ui"
 
 import { Button } from "@/components/shadcn/button"
+import {
+  mergeShapeStyle,
+  shapeDataAttr,
+  type ExitsShapeProp,
+} from "@/lib/design/exits-token-inheritance"
 
 function Dialog({
   ...props
@@ -49,18 +54,26 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  shape = "auto",
+  style,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** `auto` → semantic --exs-radius-overlay; standard|soft|pill is local Custom. */
+  shape?: ExitsShapeProp
 }) {
+  const mergedStyle = mergeShapeStyle("overlay", shape, style)
+  const shapeAttr = shapeDataAttr(shape)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-exs-shape={shapeAttr}
+        style={mergedStyle}
         className={cn(
           "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%]",
-          "gap-5 rounded-lg border border-border bg-background p-5 sm:p-6 shadow-[var(--exs-elev-2,var(--exits-shadcn-elev-2,0_10px_28px_rgb(15_23_42/0.12)))]",
+          "gap-5 rounded-[var(--exs-radius-overlay,1.25rem)] border border-border bg-background p-5 sm:p-6 shadow-[var(--exs-elev-2,var(--exits-shadcn-elev-2,0_10px_28px_rgb(15_23_42/0.12)))]",
           "outline-none sm:max-w-lg",
           className
         )}

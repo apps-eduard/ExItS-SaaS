@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   buildStudioShapeCssVars,
+  EXS_RADIUS_CONTAINER,
   EXS_RADIUS_MENU,
   isStudioShape,
+  SEMANTIC_CARD_SHAPE,
+  SEMANTIC_OVERLAY_SHAPE,
   STUDIO_SHAPE_DEFAULTS,
   STUDIO_SHAPE_PX,
   studioShapeCssValue,
@@ -23,8 +26,8 @@ describe("studio component shapes", () => {
       button: "soft",
       field: "soft",
       badge: "pill",
-      card: "soft",
-      overlay: "soft",
+      card: SEMANTIC_CARD_SHAPE,
+      overlay: SEMANTIC_OVERLAY_SHAPE,
     });
   });
 
@@ -36,7 +39,7 @@ describe("studio component shapes", () => {
     expect(studioShapeCssValue("overlay", "soft")).toBe("1.25rem");
   });
 
-  it("builds centralized --exs-radius-* CSS variables", () => {
+  it("builds global Button/Field/Badge vars and keeps Card/Overlay semantic Soft", () => {
     const vars = buildStudioShapeCssVars({
       buttonShape: "pill",
       fieldShape: "standard",
@@ -47,22 +50,33 @@ describe("studio component shapes", () => {
     expect(vars["--exs-radius-button"]).toBe("9999px");
     expect(vars["--exs-radius-field"]).toBe("0.375rem");
     expect(vars["--exs-radius-badge"]).toBe("0.75rem");
-    expect(vars["--exs-radius-card"]).toBe("1.75rem");
-    expect(vars["--exs-radius-overlay"]).toBe("0.5rem");
+    expect(vars["--exs-radius-card"]).toBe(studioShapeCssValue("card", SEMANTIC_CARD_SHAPE));
+    expect(vars["--exs-radius-container"]).toBe(EXS_RADIUS_CONTAINER);
+    expect(vars["--exs-radius-container"]).toBe("0.75rem");
+    expect(vars["--exs-radius-overlay"]).toBe(
+      studioShapeCssValue("overlay", SEMANTIC_OVERLAY_SHAPE),
+    );
     expect(vars["--exs-radius-menu"]).toBe(EXS_RADIUS_MENU);
     expect(vars["--studio-radius"]).toBe(vars["--exs-radius-card"]);
     expect(vars["--radius"]).toBe(vars["--exs-radius-field"]);
   });
 
-  it("keeps button and card shapes independent", () => {
-    const vars = buildStudioShapeCssVars({
+  it("Button Pill never changes Card, Container, or Overlay semantic radii", () => {
+    const soft = buildStudioShapeCssVars({
+      buttonShape: "soft",
+      fieldShape: "soft",
+      badgeShape: "pill",
+    });
+    const pill = buildStudioShapeCssVars({
       buttonShape: "pill",
       fieldShape: "soft",
       badgeShape: "pill",
-      cardShape: "standard",
-      overlayShape: "soft",
     });
-    expect(vars["--exs-radius-button"]).not.toBe(vars["--exs-radius-card"]);
+    expect(pill["--exs-radius-button"]).toBe("9999px");
+    expect(pill["--exs-radius-card"]).toBe(soft["--exs-radius-card"]);
+    expect(pill["--exs-radius-container"]).toBe(soft["--exs-radius-container"]);
+    expect(pill["--exs-radius-container"]).toBe("0.75rem");
+    expect(pill["--exs-radius-overlay"]).toBe(soft["--exs-radius-overlay"]);
     expect(isStudioShape("pill")).toBe(true);
     expect(isStudioShape("round")).toBe(false);
   });
@@ -72,8 +86,6 @@ describe("studio component shapes", () => {
       buttonShape: "soft",
       fieldShape: "pill",
       badgeShape: "pill",
-      cardShape: "soft",
-      overlayShape: "soft",
     });
     expect(vars["--exs-radius-field"]).toBe("9999px");
     expect(vars["--exs-radius-menu"]).toBe("0.6875rem");

@@ -231,7 +231,7 @@ export function PersonalUtangInviteAcceptPage() {
 
   return (
     <div
-      className="personal-page exits-page flex min-h-[100dvh] w-full min-w-0 flex-col gap-4 p-4"
+      className="personal-page exits-page flex w-full min-w-0 flex-col gap-4 p-4"
       data-testid="utang-invite-accept"
     >
       <PageHeader
@@ -315,7 +315,7 @@ export function PersonalNotificationsPage() {
         navigate(returnTo, { replace: true });
         return;
       }
-      navigate("/personal", { replace: true });
+      navigate("/personal/home", { replace: true });
     } finally {
       setLeaving(false);
     }

@@ -17,6 +17,14 @@ export const EXITS_MOTION_MS = {
   fast: 120,
   normal: 180,
   expressive: 280,
+  /** Personal primary-nav / sidebar content fade (Phase 5) */
+  pageFade: 150,
+  /** Personal full-screen form entrance (Phase 5) */
+  pageForm: 200,
+  /** Floating mobile dock expand / minimize */
+  dock: 240,
+  /** Floating dock active indicator glide */
+  dockIndicator: 200,
 } as const;
 
 export const EXITS_MOTION_S = {
@@ -39,9 +47,16 @@ export const exitsTween = {
   normal: { duration: EXITS_MOTION_S.normal, ease: EXITS_EASE_OUT },
   /** Mobile bottom-nav sliding indicator — 220ms, no bounce */
   nav: { duration: 0.22, ease: EXITS_EASE_OUT },
+  /** Floating dock expand/minimize — 240ms */
+  dock: { duration: EXITS_MOTION_MS.dock / 1000, ease: EXITS_EASE_OUT },
+  /** Floating dock active indicator — 200ms */
+  dockIndicator: { duration: EXITS_MOTION_MS.dockIndicator / 1000, ease: EXITS_EASE_OUT },
   expressive: { duration: EXITS_MOTION_S.expressive, ease: EXITS_EASE_OUT },
   exit: { duration: 0.2, ease: EXITS_EASE_EXIT },
 } as const;
+
+/** Cumulative directional scroll before floating dock minimize/expand */
+export const EXITS_DOCK_SCROLL_THRESHOLD_PX = 24;
 
 /** Icon activate settle (0.96 → 1.06 → 1) */
 export const EXITS_NAV_ICON_ACTIVATE_S = 0.17;

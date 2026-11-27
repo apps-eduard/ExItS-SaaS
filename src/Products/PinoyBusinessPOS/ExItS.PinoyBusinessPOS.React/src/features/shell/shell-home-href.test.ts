@@ -16,6 +16,10 @@ function bound(
 }
 
 describe("shellHomeHref", () => {
+  it("uses canonical /personal/home for Personal", () => {
+    expect(PERSONAL_HOME_HREF).toBe("/personal/home");
+  });
+
   it("returns Personal home when unbound", () => {
     expect(shellHomeHref(null)).toBe(PERSONAL_HOME_HREF);
     expect(shellHomeHref(undefined)).toBe(PERSONAL_HOME_HREF);

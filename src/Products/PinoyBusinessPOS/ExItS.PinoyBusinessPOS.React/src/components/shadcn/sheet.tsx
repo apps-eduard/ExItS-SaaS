@@ -4,6 +4,11 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
+import {
+  mergeShapeStyle,
+  shapeDataAttr,
+  type ExitsShapeProp,
+} from "@/lib/design/exits-token-inheritance"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -51,17 +56,31 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  shape = "auto",
+  style,
+  overlayClassName,
+  onOverlayClick,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  /** `auto` → semantic --exs-radius-overlay; standard|soft|pill is local Custom. */
+  shape?: ExitsShapeProp
+  /** Optional Sheet overlay classes (e.g. Personal mobile SideNav sharp dim). */
+  overlayClassName?: string
+  /** Fired when the dimmed overlay is clicked (used by non-modal SideNav). */
+  onOverlayClick?: React.MouseEventHandler<HTMLDivElement>
 }) {
+  const mergedStyle = mergeShapeStyle("overlay", shape, style)
+  const shapeAttr = shapeDataAttr(shape)
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay className={overlayClassName} onClick={onOverlayClick} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         data-side={side}
+        data-exs-shape={shapeAttr}
+        style={mergedStyle}
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-background shadow-[var(--exs-elev-2,var(--exits-shadcn-elev-2,0_10px_28px_rgb(15_23_42/0.12)))]",
           "transition ease-[cubic-bezier(0.215,0.61,0.355,1)]",

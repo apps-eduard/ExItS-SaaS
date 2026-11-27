@@ -36,11 +36,12 @@ describe("loadStoresToPayPreview", () => {
       pageSize: 50,
     });
 
-    await expect(loadStoresToPayPreview()).resolves.toEqual({
-      storeCount: 0,
-      activeCount: 0,
-      preview: [],
-    });
+    const empty = await loadStoresToPayPreview();
+    expect(empty.storeCount).toBe(0);
+    expect(empty.activeCount).toBe(0);
+    expect(empty.preview).toEqual([]);
+    expect(empty.statementsUnavailable).toBe(false);
+    expect(empty.financial.panel).toBe("no-credit");
     expect(buyerToken.ensurePersonalBuyerPosToken).not.toHaveBeenCalled();
   });
 
@@ -141,6 +142,8 @@ describe("loadStoresToPayPreview", () => {
     expect(result.preview[0]?.outstandingBalance).toBe(2000);
     expect(result.preview[1]?.displayName).toBe("Store B");
     expect(result.preview[1]?.outstandingBalance).toBe(1500);
+    expect(result.financial.totalOutstanding).toBe(3500);
+    expect(result.financial.unpaidOrderCount).toBeNull();
   });
 
   it("keeps store count when buyer token cannot be issued", async () => {
@@ -167,11 +170,12 @@ describe("loadStoresToPayPreview", () => {
       detail: "token failed",
     });
 
-    await expect(loadStoresToPayPreview()).resolves.toEqual({
-      storeCount: 1,
-      activeCount: 0,
-      preview: [],
-    });
+    const blocked = await loadStoresToPayPreview();
+    expect(blocked.storeCount).toBe(1);
+    expect(blocked.activeCount).toBe(0);
+    expect(blocked.preview).toEqual([]);
+    expect(blocked.statementsUnavailable).toBe(true);
+    expect(blocked.financial.panel).toBe("unavailable");
     expect(linkedCustomers.getLinkedCustomerStatement).not.toHaveBeenCalled();
   });
 

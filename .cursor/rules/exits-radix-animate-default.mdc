@@ -42,6 +42,8 @@ shadcn MCP (`.cursor/mcp.json`) + `@animate-ui` registry (`components.json` → 
 
 Do **not** animate a component merely because Animate UI is available.
 
+Personal route transitions are owned by `PersonalShell` (`PersonalPageTransition` + native CSS). Do not add Motion/Animate UI page wrappers on Personal screens. See `exits-shadcn-mobile.mdc` § Page transitions.
+
 ## Permanent requirements
 
 1. **Check Animate UI support first** before creating or modifying an interactive shared component — inspect installed `@animate-ui/react` exports; do not invent import paths.

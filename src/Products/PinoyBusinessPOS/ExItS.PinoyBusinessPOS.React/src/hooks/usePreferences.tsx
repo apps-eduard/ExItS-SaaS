@@ -1,5 +1,14 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  applyTheme,
   applyUiPreferences,
   readUiPreferences,
   writeUiPreferences,
@@ -19,6 +28,10 @@ type PreferencesContextValue = {
   preferences: UiPreferences;
   setTheme: (theme: ThemePreference) => void;
   setLocale: (locale: LocalePreference) => void;
+  /**
+   * @deprecated Global density removed — design-system locked. No-op for document;
+   * kept so legacy UI Standards playgrounds compile. Prefer local playground state.
+   */
   setDensity: (density: DensityPreference) => void;
   setPrimaryColor: (primaryColor: PrimaryColorPreference) => void;
   setBackgroundColor: (backgroundColor: BackgroundColorPreference) => void;
@@ -52,6 +65,16 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // Live System mode — re-apply when OS appearance changes.
+  useEffect(() => {
+    if (preferences.theme !== "system") return;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => applyTheme("system");
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [preferences.theme]);
+
   const setLocale = useCallback((locale: LocalePreference) => {
     setPreferences((current) => {
       const next = { ...current, locale };
@@ -60,9 +83,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setDensity = useCallback((density: DensityPreference) => {
+  const setDensity = useCallback((_density: DensityPreference) => {
+    void _density;
+    // Structural density is design-system owned — never change document density.
     setPreferences((current) => {
-      const next = { ...current, density };
+      const next = { ...current, density: "balance" as const };
       persist(next);
       return next;
     });

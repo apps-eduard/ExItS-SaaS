@@ -28,7 +28,7 @@ export const pageBackNav = {
  * (Utang / Todo / Orders hubs → Home). Still omit on: Home, More.
  */
 export const personalPageBackNav = {
-  home: { to: "/personal", labelKey: "personal.nav.home" as MessageKey },
+  home: { to: "/personal/home", labelKey: "personal.nav.home" as MessageKey },
   more: { to: "/personal/more", labelKey: "personal.more.back" as MessageKey },
   utang: { to: "/personal/utang", labelKey: "personal.nav.utang" as MessageKey },
   utangLent: { to: "/personal/utang/lent", labelKey: "personal.utang.lent" as MessageKey },

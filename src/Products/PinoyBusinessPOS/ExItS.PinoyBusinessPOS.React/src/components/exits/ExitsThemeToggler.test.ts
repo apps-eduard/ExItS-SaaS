@@ -12,15 +12,19 @@ describe("ExitsThemeToggler", () => {
     expect(src).toContain("ThemeToggler");
     expect(src).toContain("data-exs-theme");
     expect(src).toContain("exitsTween.normal");
+    expect(src).toContain('cycle = "light-dark-system"');
+    expect(src).toContain("CYCLE_LIGHT_DARK");
   });
 
-  it("Home V2 and Design Studio mount the shared toggler", () => {
-    const home = read("features/personal/home-v2/PersonalHomeV2Page.tsx");
+  it("Personal Home greeting uses light/dark only; Appearance Preferences uses Theme segmented control", () => {
+    const greeting = read("features/personal/PersonalHomeGreetingBar.tsx");
     const drawer = read("features/shadcn-standards/design-studio/AppearanceDrawer.tsx");
-    expect(home).toContain("ExitsThemeToggler");
-    expect(home).toContain('data-testid="personal-home-v2-theme-toggler"');
-    expect(home).toContain("usePreferences");
-    expect(drawer).toContain("ExitsThemeToggler");
-    expect(drawer).toContain('data-testid="studio-theme-toggler"');
+    expect(greeting).toContain("ExitsThemeToggler");
+    expect(greeting).toContain('cycle="light-dark"');
+    expect(greeting).toContain('data-testid="personal-home-v3-theme-toggler"');
+    expect(drawer).not.toContain("ExitsThemeToggler");
+    expect(drawer).not.toContain("Animated theme");
+    expect(drawer).toContain('label="Theme"');
+    expect(drawer).toContain("StudioSegmentedControl");
   });
 });

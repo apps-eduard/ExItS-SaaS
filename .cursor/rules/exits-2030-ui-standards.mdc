@@ -1,0 +1,49 @@
+---
+description: Enforce ExItS 2030 shared UI components, tokens, and Studio rules for new 2030 work.
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/exits/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/shadcn-standards/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/exits-2030-design-system.css,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/exits-shadcn.css,docs/design/exits-2030-*.md
+alwaysApply: false
+---
+
+# ExItS 2030 UI standards (LOCKED)
+
+Authoritative registry: `docs/design/exits-2030-component-registry.md`  
+Inventory: `docs/design/exits-2030-component-inventory.md`  
+Shared UI architecture: `exits-shadcn-shared-ui.mdc` · interactive stack: `exits-radix-animate-default.mdc`
+
+## Before creating UI
+
+1. Inspect the registry / `components/shadcn` / `components/exits`.
+2. Reuse an approved component when one exists.
+3. Follow global `--exs-*` tokens by default (Auto inheritance).
+4. Use explicit local overrides (`shape`, `size`, `density`, motion presets) only when the design requires Custom values — leave other properties inheriting (Hybrid).
+5. Reuse ExItS motion presets; honor reduced-motion and Light/Dark.
+6. Compose — do not fork shared primitives.
+7. Honor family shape tokens — never one universal radius for all. **Global Appearance shapes:** Button, Field, Badge only. **Card / Overlay:** semantic Soft defaults (`--exs-radius-card` / `--exs-radius-overlay`) + local `shape` overrides — never apply Button Pill to cards or dialogs.
+
+## Forbidden (2030 surfaces)
+
+- Duplicate Button, Card, Input, Textarea, Dialog, Alert Dialog, Select, Radio, Accordion, Progress, Context Menu, Segmented Control, FAB/Speed Dial.
+- Hardcoding theme hex where semantic tokens exist (`--exs-*`, `--background`, `--primary`, …).
+- Replacing global token values with arbitrary local CSS for colors/spacing/radius when inheritance would work.
+- Inventing one-off spacing ladders or animation libraries.
+- Separate Design Studio sidebar entries for motion / focus / Auto / Custom / Hybrid / Token Inheritance (put them inside the parent playground).
+- Copying Soft Glass / Org EHG / `components/ui` into new 2030 screens.
+- Importing `@animate-ui/*` or `radix-ui` directly in feature screens — use shared wrappers.
+- Auto-migrating legacy Soft Glass / Org EHG / ConfirmActionDialog / legacy FAB consumers without authorization.
+
+## Allowed exceptions
+
+Specialized charts, enterprise tables, platform-native behavior, documented product compositions. Exceptions must not recreate generic primitives.
+
+## Scope
+
+Applies to Design Studio (`/ui-standards/shadcn`), new 2030 features, and migrated 2030 surfaces. Do **not** force-migrate legacy Soft Glass / Org EHG / POS screens without authorization.
+
+## Studio
+
+One component family = one sidenav entry = one unified playground (gallery + playground + motion panel). Mount real shared components only.
+
+## Enforcement
+
+Run `npm run check:exits-2030` in the React client when changing shared 2030 UI.
+---

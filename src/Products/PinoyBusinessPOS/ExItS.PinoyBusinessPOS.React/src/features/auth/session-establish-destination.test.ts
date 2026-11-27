@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { resolveHandoffDestination } from "@/features/auth/session-establish-destination";
 
 describe("resolveHandoffDestination", () => {
-  it("sends a Personal ticket to /personal", () => {
+  it("sends a Personal ticket to /personal/home when no return path", () => {
+    expect(
+      resolveHandoffDestination({
+        targetApp: "personal",
+        accountClass: "Personal",
+      }),
+    ).toEqual({ ok: true, path: "/personal/home" });
+  });
+
+  it("keeps an explicit Personal return path", () => {
     expect(
       resolveHandoffDestination({
         targetApp: "personal",
@@ -64,6 +73,6 @@ describe("resolveHandoffDestination", () => {
         accountClass: "Personal",
         queryReturnPath: "//evil.example",
       }),
-    ).toEqual({ ok: true, path: "/personal" });
+    ).toEqual({ ok: true, path: "/personal/home" });
   });
 });

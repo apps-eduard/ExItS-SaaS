@@ -1,10 +1,19 @@
-import * as React from "react";
+﻿import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import { Click } from "@animate-ui/react/primitives/effects/click";
 import { Shine } from "@animate-ui/react/primitives/effects/shine";
 import { cn } from "@/lib/utils";
 import { useExitsReducedMotion } from "@/lib/motion/use-exits-reduced-motion";
+import { useExitsAppearance } from "@/lib/design/exits-appearance-context";
+import {
+  mergeShapeStyle,
+  resolveControlSize,
+  shapeDataAttr,
+  type ExitsDensityProp,
+  type ExitsShapeProp,
+  type ExitsSizeProp,
+} from "@/lib/design/exits-token-inheritance";
 import {
   BUTTON_MOTION_DEFAULT,
   BUTTON_MOTION_RIPPLE_MS,
@@ -54,8 +63,22 @@ const buttonVariants = cva(
   },
 );
 
-type ButtonOwnProps = VariantProps<typeof buttonVariants> & {
+type ButtonOwnProps = Omit<VariantProps<typeof buttonVariants>, "size"> & {
   asChild?: boolean;
+  /**
+   * Control size. `auto` inherits Appearance size/density (Hybrid-friendly).
+   * Omit or pass a concrete size for an explicit Custom value (default `default`).
+   */
+  size?: ExitsSizeProp | "icon" | "icon-sm" | "icon-lg" | null;
+  /**
+   * Density override when size is `auto`. Explicit Custom density maps to sm/default/lg.
+   */
+  density?: ExitsDensityProp;
+  /**
+   * Shape inheritance. `auto` (default) follows global Button shape token;
+   * standard | soft | pill sets a local Custom radius.
+   */
+  shape?: ExitsShapeProp;
   /** Decorative interaction preset. Default `none` keeps legacy appearance. */
   motion?: ButtonMotion;
 };
@@ -79,7 +102,9 @@ function composeRefs<T>(
 function Button({
   className,
   variant = "default",
-  size = "default",
+  size: sizeProp = "default",
+  density = "auto",
+  shape = "auto",
   asChild = false,
   motion: motionPreset = BUTTON_MOTION_DEFAULT,
   disabled,
@@ -91,29 +116,67 @@ function Button({
   ...props
 }: ButtonProps) {
   const reduceMotion = useExitsReducedMotion();
+  const appearance = useExitsAppearance();
+  const isIconSize =
+    sizeProp === "icon" || sizeProp === "icon-sm" || sizeProp === "icon-lg";
+  const size = isIconSize
+    ? sizeProp
+    : resolveControlSize({
+        size: sizeProp === "auto" || sizeProp == null ? "auto" : sizeProp,
+        density,
+        appearance,
+        fallback: "default",
+      });
+  const mergedStyle = mergeShapeStyle("button", shape, style);
+  const shapeAttr = shapeDataAttr(shape);
   const localRef = React.useRef<HTMLButtonElement | null>(null);
   const setRefs = composeRefs(ref as React.Ref<HTMLButtonElement>, localRef);
   const [flipping, setFlipping] = React.useState(false);
+  const flipRafRef = React.useRef<number | null>(null);
+  const mountedRef = React.useRef(true);
   const effectsActive = !reduceMotion && !disabled && motionPreset !== "none";
 
+  const cancelFlipRaf = React.useCallback(() => {
+    if (flipRafRef.current != null) {
+      cancelAnimationFrame(flipRafRef.current);
+      flipRafRef.current = null;
+    }
+  }, []);
+
   React.useEffect(() => {
-    if (reduceMotion || disabled) setFlipping(false);
-  }, [reduceMotion, disabled]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cancelFlipRaf();
+    };
+  }, [cancelFlipRaf]);
+
+  React.useEffect(() => {
+    if (reduceMotion || disabled) {
+      cancelFlipRaf();
+      setFlipping(false);
+    }
+  }, [cancelFlipRaf, reduceMotion, disabled]);
 
   /**
    * asChild must stay a single Slot host (Link / Trigger composition).
-   * Complex presets need overlays — degrade to press CSS.
+   * Complex presets need overlays — degrade to press CSS when effects run.
    */
   const resolvedMotion: ButtonMotion =
-    asChild && motionPreset !== "press" && motionPreset !== "none"
-      ? effectsActive
-        ? "press"
-        : motionPreset === "none"
-          ? "none"
-          : "press"
+    asChild &&
+    motionPreset !== "none" &&
+    motionPreset !== "press" &&
+    effectsActive
+      ? "press"
       : motionPreset;
 
-  const classes = cn(buttonVariants({ variant, size, className }));
+  const classes = cn(
+    buttonVariants({
+      variant,
+      size: size as VariantProps<typeof buttonVariants>["size"],
+      className,
+    }),
+  );
 
   const handleFlipClick = React.useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -122,12 +185,17 @@ function Button({
       // Re-trigger: drop attribute then set on next frame so keyframes restart.
       if (flipping) {
         setFlipping(false);
-        requestAnimationFrame(() => setFlipping(true));
+        cancelFlipRaf();
+        flipRafRef.current = requestAnimationFrame(() => {
+          flipRafRef.current = null;
+          if (!mountedRef.current || reduceMotion) return;
+          setFlipping(true);
+        });
         return;
       }
       setFlipping(true);
     },
-    [disabled, flipping, onClick, reduceMotion],
+    [cancelFlipRaf, disabled, flipping, onClick, reduceMotion],
   );
 
   const handleFlipAnimationEnd = React.useCallback(
@@ -148,10 +216,10 @@ function Button({
         disabled={disabled}
         onClick={handleFlipClick}
         onAnimationEnd={handleFlipAnimationEnd}
-        style={style}
+        style={mergedStyle}
         data-slot="button"
         data-variant={variant}
-        data-size={size}
+        data-size={size} data-exs-shape={shapeAttr}
         data-motion="flip"
         data-flipping={flipping && !reduceMotion && !disabled ? "true" : undefined}
         {...props}
@@ -172,10 +240,10 @@ function Button({
         className={classes}
         disabled={disabled}
         onClick={onClick}
-        style={style}
+        style={mergedStyle}
         data-slot="button"
         data-variant={variant}
-        data-size={size}
+        data-size={size} data-exs-shape={shapeAttr}
         data-motion={pressActive ? "press" : resolvedMotion === "none" ? "none" : resolvedMotion}
         {...props}
       >
@@ -201,10 +269,10 @@ function Button({
           className={classes}
           disabled={disabled}
           onClick={onClick}
-          style={style}
+          style={mergedStyle}
           data-slot="button"
           data-variant={variant}
-          data-size={size}
+          data-size={size} data-exs-shape={shapeAttr}
           data-motion="shimmer"
           {...props}
         >
@@ -224,10 +292,10 @@ function Button({
         className={classes}
         disabled={disabled}
         onClick={onClick}
-        style={style}
+        style={mergedStyle}
         data-slot="button"
         data-variant={variant}
-        data-size={size}
+        data-size={size} data-exs-shape={shapeAttr}
         data-motion="ripple"
         {...props}
       >
@@ -252,10 +320,10 @@ function Button({
       className={classes}
       disabled={disabled}
       onClick={onClick}
-      style={style}
+      style={mergedStyle}
       data-slot="button"
       data-variant={variant}
-      data-size={size}
+      data-size={size} data-exs-shape={shapeAttr}
       data-motion={resolvedMotion}
       {...props}
     >

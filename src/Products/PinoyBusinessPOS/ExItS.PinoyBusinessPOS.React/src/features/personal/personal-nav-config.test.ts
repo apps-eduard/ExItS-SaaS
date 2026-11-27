@@ -22,4 +22,21 @@ describe("personal-nav-config", () => {
     expect(matchPersonalNavItem("/personal/invitations", items)).toBe("invitations");
     expect(matchPersonalNavItem("/personal/utang/invitations", items)).toBe("invitations");
   });
+
+  it("places UI Standards below Orders in the sidebar primary group only", () => {
+    const groups = buildPersonalSidebarGroups();
+    const primary = groups.find((g) => g.id === "primary");
+    expect(primary?.items.map((i) => i.id)).toEqual([
+      "home",
+      "utang",
+      "todo",
+      "orders",
+      "uiStandards",
+    ]);
+    const uiStandards = primary?.items.find((i) => i.id === "uiStandards");
+    expect(uiStandards?.to).toBe("/ui-standards/shadcn");
+    expect(matchPersonalNavItem("/ui-standards/shadcn", flattenPersonalNavItems(groups))).toBe(
+      "uiStandards",
+    );
+  });
 });

@@ -42,6 +42,8 @@ type HostProps = {
   syncDesignSystem?: boolean;
   /** Fixed FAB trigger — skip when the page already mounts UiStandardsAppearanceTrigger. */
   floatingTrigger?: boolean;
+  /** Seed Studio theme/palette from production Preferences (Personal Home). */
+  seedFromPreferences?: boolean;
 };
 
 function UiStandardsAppearanceHostInner({
@@ -84,6 +86,7 @@ export function UiStandardsAppearanceHost({
   provideControls = false,
   syncDesignSystem = false,
   floatingTrigger = false,
+  seedFromPreferences = false,
 }: HostProps) {
   const existing = useContext(UiStandardsAppearanceContext);
 
@@ -105,7 +108,11 @@ export function UiStandardsAppearanceHost({
   );
 
   if (provideControls) {
-    return <DesignStudioControlsProvider>{inner}</DesignStudioControlsProvider>;
+    return (
+      <DesignStudioControlsProvider seedFromPreferences={seedFromPreferences}>
+        {inner}
+      </DesignStudioControlsProvider>
+    );
   }
 
   return inner;

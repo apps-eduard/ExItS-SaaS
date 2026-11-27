@@ -33,6 +33,12 @@ describe("Studio mobile bottom nav V2 — shared ExitsMobileBottomNav", () => {
     expect(dock).not.toContain("exits-design-studio__dock-btn");
   });
 
+  it("Design Studio dock includes Home → Personal Home", () => {
+    expect(dock).toContain("PERSONAL_HOME_HREF");
+    expect(dock).toContain('id: "personal-home"');
+    expect(dock).toContain('label: "Home"');
+  });
+
   it("Studio section selection is URL-driven for Back/Forward", () => {
     expect(page).toContain("useSearchParams");
     expect(page).toContain("STUDIO_SECTION_QUERY");

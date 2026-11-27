@@ -1,19 +1,17 @@
 /**
  * Lightweight Button motion — press / flip + reduced-motion guards.
- * Ripple / shimmer stay in button.tsx (Animate UI).
+ * Ripple / shimmer stay in button.tsx (Animate UI Click · Shine).
+ *
+ * Owners: none/press/flip → CSS · ripple → Animate UI Click · shimmer → Animate UI Shine
  */
 
 .exits-button[data-motion="press"]:not(:disabled):active {
   transform: scale(0.98);
 }
 
-.exits-button[data-motion="press"] {
-  will-change: transform;
-}
-
 /*
- * Flip — must read on flat filled buttons (opaque front == back).
- * Pass through edge-on (~90°) so width collapses; longer than press (expressive).
+ * Flip — CSS keyframes (not Motion). Must read on flat filled buttons
+ * (opaque front == back). Pass through edge-on (~90°) so width collapses.
  */
 @keyframes exits-button-flip-y {
   0% {
@@ -40,6 +38,7 @@
   transition-property: background-color, color, box-shadow, border-color, opacity;
 }
 
+/* will-change only while the flip is running — not on idle buttons */
 .exits-button[data-motion="flip"][data-flipping="true"]:not(:disabled) {
   animation: exits-button-flip-y 520ms
     var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)) both;
@@ -51,12 +50,9 @@
     transform: none;
   }
 
-  .exits-button[data-motion="press"] {
-    will-change: auto;
-  }
-
   .exits-button[data-motion="flip"][data-flipping="true"] {
     animation: none;
+    will-change: auto;
   }
 }
 
@@ -65,14 +61,10 @@
   transform: none;
 }
 
-[data-reduced-motion="true"] .exits-button[data-motion="press"],
-[data-reduced-motion="true"].exits-button[data-motion="press"] {
-  will-change: auto;
-}
-
 [data-reduced-motion="true"] .exits-button[data-motion="flip"][data-flipping="true"],
 [data-reduced-motion="true"].exits-button[data-motion="flip"][data-flipping="true"] {
   animation: none !important;
+  will-change: auto;
 }
 
 /* Ripple / shimmer need a clipping box; never capture hits on overlays. */
@@ -80,18 +72,4 @@
 .exits-button[data-motion="shimmer"] {
   position: relative;
   overflow: hidden;
-}
-
-.exits-button__ripple {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-left: -0.625rem;
-  margin-top: -0.625rem;
-  background: color-mix(in srgb, currentColor 42%, transparent);
-  transform: scale(0);
-  opacity: 0.55;
-  will-change: transform, opacity;
 }

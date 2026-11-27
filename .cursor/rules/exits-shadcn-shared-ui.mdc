@@ -28,6 +28,8 @@ Never create another implementation because a feature is Personal, POS, Loan Man
 
 Covered families include: Button, Input, Select, Dialog, Sheet, Popover, Calendar, Date / Date Range / Time / Time Wheel / DateTime pickers, Breadcrumb, Timeline, Enterprise Table (+ toolbar, footer, pagination, print/export), Charts wrappers, `ExitsMobileBottomNav`, and shared navigation primitives.
 
+**Personal navigation chrome:** `PersonalShell` is the single production owner of Personal Top Bar (`PersonalTopBar`), desktop sidebar (`PersonalHomeV3Sidebar`), mobile dock (`PersonalMobileBottomNav` / `ExitsMobileBottomNav`), primary content scrolling, viewport sizing, safe-area management, and page transitions (`PersonalPageTransition`). Pages and `PersonalHomeV3Shell` must not mount a second top bar, sidebar, bottom navigation, competing primary vertical scroller, or global route-transition wrapper. Native CSS is the default for simple route enters; third-party animation libraries require a justified technical need.
+
 ## RULE 2 — Design Studio uses real components
 
 Design Studio (`/ui-standards/shadcn`) imports the **same** shared modules product features use.
@@ -74,7 +76,11 @@ Studio Appearance must not silently rewrite production UI preferences. Explicit 
 
 ## RULE 6 — Design token enforcement
 
-Use scoped `--exs-*` tokens. Preserve theme, primary palette, typography, density, size, independent corner shapes, semantic colors, motion, focus, and reduced-motion.
+Use scoped `--exs-*` tokens. Preserve theme, primary palette, typography, semantic corner shapes, semantic colors, motion, focus, and reduced-motion.
+
+**Global personalization vs structure:** Users may change theme, primary accent, Button/Field/Badge shape, motion, and accessibility text scaling. **Component size and density are design-system locked** (`exits-design-system-sizing.ts`) — never global Preferences or Appearance controls. Local data-table density stays local.
+
+**Global shape policy:** only Button, Field, and Badge shapes are globally configurable (Appearance). Card, Container, and Overlay use semantic `--exs-radius-card` / `--exs-radius-container` / `--exs-radius-overlay` (Soft) with optional local `shape` overrides — never inherit Button Pill as a card, nested panel, or dialog capsule. Quick Action icon chips follow `--exs-radius-button`.
 
 Avoid hardcoded color / height / radius / transition when a semantic token exists.
 

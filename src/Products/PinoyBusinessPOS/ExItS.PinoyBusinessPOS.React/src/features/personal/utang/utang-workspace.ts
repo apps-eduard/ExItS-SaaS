@@ -36,6 +36,8 @@ export type UtangAttentionItem = {
   count: number;
   /** Optional person name for single overdue/due-soon rows */
   displayName?: string;
+  /** Real due date from the relationship when a single-account row is shown */
+  dueDateUtc?: string | null;
   href: string;
 };
 
@@ -187,6 +189,7 @@ export function buildHomeAttentionItems(input: {
       kind: "overdue",
       count: 1,
       displayName: overdue[0].displayName,
+      dueDateUtc: overdue[0].dueDateUtc,
       href: `/personal/utang/relationships/${overdue[0].relationshipId}`,
     });
   } else if (overdue.length > 1) {
@@ -209,6 +212,7 @@ export function buildHomeAttentionItems(input: {
       kind: "dueSoon",
       count: 1,
       displayName: dueSoon[0].displayName,
+      dueDateUtc: dueSoon[0].dueDateUtc,
       href: `/personal/utang/relationships/${dueSoon[0].relationshipId}`,
     });
   } else if (dueSoon.length > 1) {

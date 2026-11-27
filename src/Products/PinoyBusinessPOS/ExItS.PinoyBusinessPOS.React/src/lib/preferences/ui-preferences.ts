@@ -1,10 +1,14 @@
 import { z } from "zod";
+import { DESIGN_SYSTEM_DENSITY } from "@/lib/design/exits-design-system-sizing";
 
 export const UI_PREFERENCES_STORAGE_KEY = "exits.pos-client.ui-preferences.v1";
 
 export const themePreferenceSchema = z.enum(["system", "light", "dark"]);
 export const localePreferenceSchema = z.enum(["en", "fil-PH", "ceb-PH", "ilo-PH", "hil-PH"]);
-/** Locked: Compact, Standard (`balance`), Comfort. Tight and Relaxed are retired. */
+/**
+ * @deprecated Global density is design-system locked (`DESIGN_SYSTEM_DENSITY`).
+ * Schema retained for storage migration; parsed values are forced to balance.
+ */
 export const densityPreferenceSchema = z.enum(["compact", "balance", "comfort"]);
 export const primaryColorPreferenceSchema = z.enum([
   "green",
@@ -40,13 +44,16 @@ export const tabStylePreferenceSchema = z.enum(["underline", "tabs"]);
 export const uiPreferencesSchema = z.object({
   theme: themePreferenceSchema,
   locale: localePreferenceSchema,
-  /** Missing in older storage → balance (Expiring-stock chip baseline). */
-  density: densityPreferenceSchema.default("balance"),
+  /**
+   * @deprecated Not user-configurable. Always design-system `balance`.
+   * Kept on the object so older clients / playgrounds reading the field do not crash.
+   */
+  density: densityPreferenceSchema.default(DESIGN_SYSTEM_DENSITY),
   /** Missing in older storage → green (POS default accent). */
   primaryColor: primaryColorPreferenceSchema.default("green"),
   /** Missing in older storage → the wash that follows the theme color. */
   backgroundColor: backgroundColorPreferenceSchema.default("theme"),
-  /** Missing in older storage → standard interactive radius. */
+  /** Missing in older storage → standard interactive radius (Button shape). */
   controlShape: controlShapePreferenceSchema.default("standard"),
   /** Missing in older storage → follow OS prefers-reduced-motion. */
   motion: motionPreferenceSchema.default("system"),
@@ -119,7 +126,7 @@ export const CONTROL_SHAPE_OPTIONS = [
 export const defaultUiPreferences: UiPreferences = {
   theme: "system",
   locale: "en",
-  density: "balance",
+  density: DESIGN_SYSTEM_DENSITY,
   primaryColor: "green",
   backgroundColor: "theme",
   controlShape: "standard",
@@ -138,11 +145,15 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
     if (parsedJson.primaryColor === "amber") {
       parsedJson.primaryColor = "orange";
     }
-    if (parsedJson.density === "tight" || parsedJson.density === "relaxed") {
-      parsedJson.density = "balance";
+    // Global density is design-system locked — migrate any saved value to balance.
+    if ("density" in parsedJson) {
+      parsedJson.density = DESIGN_SYSTEM_DENSITY;
     }
     const parsed = uiPreferencesSchema.safeParse(parsedJson);
-    return parsed.success ? parsed.data : defaultUiPreferences;
+    if (!parsed.success) {
+      return defaultUiPreferences;
+    }
+    return { ...parsed.data, density: DESIGN_SYSTEM_DENSITY };
   } catch {
     return defaultUiPreferences;
   }
@@ -152,19 +163,64 @@ export function readUiPreferences(): UiPreferences {
   if (typeof window === "undefined") {
     return defaultUiPreferences;
   }
-  return parseUiPreferences(window.localStorage.getItem(UI_PREFERENCES_STORAGE_KEY));
+  const raw = window.localStorage.getItem(UI_PREFERENCES_STORAGE_KEY);
+  const parsed = parseUiPreferences(raw);
+  // Persist migration so obsolete density values cannot reappear on next load.
+  if (raw) {
+    try {
+      const stored = JSON.parse(raw) as Record<string, unknown>;
+      if (stored.density !== DESIGN_SYSTEM_DENSITY) {
+        writeUiPreferences(parsed);
+      }
+    } catch {
+      writeUiPreferences(parsed);
+    }
+  }
+  return parsed;
 }
 
 export function writeUiPreferences(preferences: UiPreferences): void {
-  window.localStorage.setItem(UI_PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
+  // Never persist a non-default density — structural sizing is design-system owned.
+  const toStore: UiPreferences = { ...preferences, density: DESIGN_SYSTEM_DENSITY };
+  window.localStorage.setItem(UI_PREFERENCES_STORAGE_KEY, JSON.stringify(toStore));
 }
 
+/**
+ * Resolve Light / Dark / System to a concrete appearance.
+ * Shared by Preferences apply + PersonalShell / theme toggler sync.
+ */
+export function resolveThemePreference(theme: ThemePreference): "light" | "dark" {
+  if (theme !== "system") {
+    return theme;
+  }
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return "light";
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+/**
+ * Apply theme preference to the document.
+ * - Keeps `data-theme` as the stored preference (light | dark | system) for Preference UI.
+ * - Syncs Tailwind `.dark` to the *resolved* appearance so surfaces never mix.
+ * - When 2030 design-system is active, mirrors resolved theme onto `data-exs-theme`.
+ */
 export function applyTheme(theme: ThemePreference): void {
-  document.documentElement.dataset.theme = theme;
+  const root = document.documentElement;
+  const resolved = resolveThemePreference(theme);
+  root.dataset.theme = theme;
+  root.classList.toggle("dark", resolved === "dark");
+  if (root.getAttribute("data-exits-design-system") === "shadcn") {
+    root.setAttribute("data-exs-theme", resolved);
+  }
 }
 
-export function applyDensity(density: DensityPreference): void {
-  document.documentElement.dataset.density = density;
+/**
+ * Applies design-system density only. Argument ignored — global user density removed.
+ */
+export function applyDensity(_density?: DensityPreference): void {
+  void _density;
+  document.documentElement.dataset.density = DESIGN_SYSTEM_DENSITY;
 }
 
 export function applyLocale(locale: LocalePreference): void {
@@ -200,7 +256,7 @@ export function applyTabStyle(tabStyle: TabStylePreference): void {
 export function applyUiPreferences(preferences: UiPreferences): void {
   applyTheme(preferences.theme);
   applyLocale(preferences.locale);
-  applyDensity(preferences.density);
+  applyDensity(DESIGN_SYSTEM_DENSITY);
   applyPrimaryColor(preferences.primaryColor);
   applyBackgroundColor(preferences.backgroundColor);
   applyControlShape(preferences.controlShape);

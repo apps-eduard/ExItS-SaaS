@@ -7,6 +7,7 @@ export type PersonalNavItemId =
   | "utang"
   | "todo"
   | "orders"
+  | "uiStandards"
   | "stores"
   | "customerLinks"
   | "people"
@@ -81,9 +82,22 @@ export const PERSONAL_PRIMARY_NAV_ITEMS: readonly PersonalNavItem[] = [
   },
 ] as const;
 
+/** Sidebar-only primary row (not bottom dock) — sits below Orders. */
+export const PERSONAL_SIDEBAR_UI_STANDARDS_ITEM: PersonalNavItem = {
+  id: "uiStandards",
+  to: "/ui-standards/shadcn",
+  labelKey: "uiStandards.topbar",
+  icon: symbol("palette"),
+  testId: "personal-nav-ui-standards",
+  matchPrefixes: ["/ui-standards"],
+};
+
 export function buildPersonalSidebarGroups(): readonly PersonalNavGroup[] {
   return [
-    { id: "primary", items: PERSONAL_PRIMARY_NAV_ITEMS },
+    {
+      id: "primary",
+      items: [...PERSONAL_PRIMARY_NAV_ITEMS, PERSONAL_SIDEBAR_UI_STANDARDS_ITEM],
+    },
     {
       id: "commerce",
       titleKey: "personal.more.group.commerce",

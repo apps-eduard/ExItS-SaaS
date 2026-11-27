@@ -794,7 +794,7 @@ test.describe("RMAP-22H Personal ↔ Business integrated E2E (mock)", () => {
 
     await signInAs(page, "ana@example.com");
     await expect(page.getByTestId("personal-shell")).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId("personal-bottom-nav")).toBeVisible();
+    await expect(page.getByTestId("personal-mobile-bottom-nav")).toBeVisible();
     await expect(page.getByTestId("personal-home-page")).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId("personal-home-kpi-strip")).toBeVisible({ timeout: 15000 });
 

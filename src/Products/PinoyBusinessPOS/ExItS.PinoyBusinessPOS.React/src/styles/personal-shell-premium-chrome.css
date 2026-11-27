@@ -51,7 +51,9 @@
   background-color: var(--personal-atmosphere-canvas);
 }
 
-[data-theme="dark"] .personal-crystal-screen {
+[data-theme="dark"] .personal-crystal-screen,
+.dark .personal-crystal-screen,
+[data-exs-theme="dark"] .personal-crystal-screen {
   --personal-chrome-surface: color-mix(
     in srgb,
     #1e293b 78%,
@@ -129,7 +131,9 @@
     );
 }
 
-[data-theme="dark"] .personal-shell-atmosphere__canvas {
+[data-theme="dark"] .personal-shell-atmosphere__canvas,
+.dark .personal-shell-atmosphere__canvas,
+[data-exs-theme="dark"] .personal-shell-atmosphere__canvas {
   background:
     radial-gradient(
       90% 40% at 16% -6%,
@@ -190,15 +194,21 @@
   fill: var(--personal-atmosphere-wave-c);
 }
 
-[data-theme="dark"] .personal-shell-atmosphere__wave--a {
+[data-theme="dark"] .personal-shell-atmosphere__wave--a,
+.dark .personal-shell-atmosphere__wave--a,
+[data-exs-theme="dark"] .personal-shell-atmosphere__wave--a {
   opacity: 0.34;
 }
 
-[data-theme="dark"] .personal-shell-atmosphere__wave--b {
+[data-theme="dark"] .personal-shell-atmosphere__wave--b,
+.dark .personal-shell-atmosphere__wave--b,
+[data-exs-theme="dark"] .personal-shell-atmosphere__wave--b {
   opacity: 0.28;
 }
 
-[data-theme="dark"] .personal-shell-atmosphere__wave--c {
+[data-theme="dark"] .personal-shell-atmosphere__wave--c,
+.dark .personal-shell-atmosphere__wave--c,
+[data-exs-theme="dark"] .personal-shell-atmosphere__wave--c {
   opacity: 0.2;
 }
 
@@ -210,10 +220,14 @@
 }
 
 /* Keep shell content above atmosphere. */
-.personal-crystal-screen > .personal-shell,
-.personal-crystal-screen > .personal-bottom-nav {
+.personal-crystal-screen > .personal-shell {
   position: relative;
   z-index: 1;
+}
+
+.personal-crystal-screen > .personal-mobile-bottom-slot,
+.personal-shell .personal-mobile-bottom-slot {
+  z-index: 50;
 }
 
 /* Topbar — blend only: transparent fill, no border/elevation/radius (continuous with canvas). */

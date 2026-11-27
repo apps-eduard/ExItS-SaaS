@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
   Calendar,
-  Check,
   CheckCheck,
   ChevronDown,
   CircleX,
@@ -28,6 +27,10 @@ import {
 } from "@/api/platform/personal-todo-client";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/exits/SheetDialog";
+import {
+  ExitsAnimatedTaskCheckbox,
+  ExitsAnimatedTaskTitle,
+} from "@/components/exits/todo";
 import { DropdownMenu, MenuItem, useDismissibleOpen } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
@@ -359,14 +362,16 @@ export function PersonalTodoTaskRow({
   void onExpandedChange;
 
   const titleText = (
-    <span
+    <ExitsAnimatedTaskTitle
+      taskId={item.id}
+      completed={completed || cancelled}
       className={cn(
         "personal-todo-tasklist-row__title",
         (completed || cancelled) && "personal-todo-tasklist-row__title--done",
       )}
     >
       {capitalFirst(item.title)}
-    </span>
+    </ExitsAnimatedTaskTitle>
   );
   const statusLabel = completed
     ? t("personal.todo.reopen")
@@ -387,35 +392,39 @@ export function PersonalTodoTaskRow({
         )}
       >
         <div className="personal-todo-tasklist-row__line">
-          <button
-            type="button"
-            className={cn(
-              "personal-todo-tasklist-row__check",
-              completed && "personal-todo-tasklist-row__check--completed",
-              cancelled && "personal-todo-tasklist-row__check--cancelled",
-            )}
-            aria-pressed={completed}
-            aria-label={statusLabel}
-            data-testid={
-              completed
-                ? `todo-reopen-${item.id}`
-                : cancelled
-                  ? `todo-reactivate-${item.id}`
-                  : `todo-check-${item.id}`
-            }
-            disabled={isActing || offlineBlocked}
-            onClick={open ? onComplete : onReopen}
-          >
-            {isActing ? (
-              <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
-            ) : cancelled ? (
-              <CircleX className="size-4 shrink-0" aria-hidden />
-            ) : completed ? (
-              <Check className="size-3 shrink-0" aria-hidden />
-            ) : (
-              <span className="personal-todo-tasklist-row__check-box" />
-            )}
-          </button>
+          {cancelled ? (
+            <button
+              type="button"
+              className={cn(
+                "personal-todo-tasklist-row__check",
+                "personal-todo-tasklist-row__check--cancelled",
+              )}
+              aria-pressed={false}
+              aria-label={statusLabel}
+              data-testid={`todo-reactivate-${item.id}`}
+              disabled={isActing || offlineBlocked}
+              onClick={onReopen}
+            >
+              {isActing ? (
+                <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+              ) : (
+                <CircleX className="size-4 shrink-0" aria-hidden />
+              )}
+            </button>
+          ) : (
+            <ExitsAnimatedTaskCheckbox
+              taskId={item.id}
+              checked={completed}
+              busy={isActing}
+              disabled={offlineBlocked}
+              label={statusLabel}
+              testId={completed ? `todo-reopen-${item.id}` : `todo-check-${item.id}`}
+              onCheckedChange={(next) => {
+                if (next && open) onComplete();
+                if (!next && completed) onReopen();
+              }}
+            />
+          )}
           <div className="personal-todo-tasklist-row__body min-w-0">
             {peekMode ? (
               <button

@@ -1,9 +1,18 @@
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowLeft, Info } from "lucide-react";
 import { Link } from "react-router-dom";
 import { InfoPopover } from "@/components/exits/InfoPopover";
 import { Button } from "@/components/ui/button";
+import { useOptionalPersonalPageChrome } from "@/features/personal/personal-page-chrome";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/i18n/I18nProvider";
 
@@ -62,13 +71,17 @@ export type PageHeaderProps = {
    */
   variant?: PageHeaderVariant;
   className?: string;
+  /**
+   * When false, always render inline even inside PersonalShell.
+   * Default: host into Personal Top Bar when a chrome provider is present.
+   */
+  hostInShell?: boolean;
 };
 
 /**
- * Canonical ExItS page header. Sits outside content cards.
- * When a description is set, an info icon beside the title opens it in a popover.
+ * Canonical ExItS page header view (no hosting). Used by PageHeader and PersonalTopBar.
  */
-export function PageHeader({
+export function PageHeaderView({
   title,
   titleIcon: TitleIcon,
   titleLeading,
@@ -233,20 +246,20 @@ export function PageHeader({
               </h1>
               {hasDescription ? (
                 <span ref={infoButtonRef} className="inline-flex shrink-0">
-                <Button
-                  type="button"
-                  intent="info"
-                  appearance="ghost"
-                  size="icon"
-                  className="shrink-0"
-                  data-testid="page-header-info-toggle"
-                  aria-label={toggleLabel}
-                  aria-expanded={infoOpen}
-                  aria-controls={descriptionId}
-                  onClick={() => setInfoOpen((open) => !open)}
-                >
-                  <Info className="size-5 shrink-0" aria-hidden />
-                </Button>
+                  <Button
+                    type="button"
+                    intent="info"
+                    appearance="ghost"
+                    size="icon"
+                    className="shrink-0"
+                    data-testid="page-header-info-toggle"
+                    aria-label={toggleLabel}
+                    aria-expanded={infoOpen}
+                    aria-controls={descriptionId}
+                    onClick={() => setInfoOpen((open) => !open)}
+                  >
+                    <Info className="size-5 shrink-0" aria-hidden />
+                  </Button>
                 </span>
               ) : null}
               {titleTrailing}
@@ -289,4 +302,52 @@ export function PageHeader({
       ) : null}
     </header>
   );
+}
+
+/**
+ * Canonical ExItS page header. Sits outside content cards.
+ * Inside PersonalShell, hosts into the shared Top Bar (returns null inline).
+ */
+export function PageHeader(props: PageHeaderProps) {
+  const chrome = useOptionalPersonalPageChrome();
+  const shouldHost = Boolean(chrome?.hostPageHeader) && props.hostInShell !== false;
+
+  const setPageHeader = chrome?.setPageHeader;
+
+  useLayoutEffect(() => {
+    if (!shouldHost || !setPageHeader) return;
+    setPageHeader(props);
+    return () => {
+      setPageHeader(null);
+    };
+    // Host a snapshot of the public header fields pages change most often.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional field list
+  }, [
+    shouldHost,
+    setPageHeader,
+    props.title,
+    props.subtitle,
+    props.description,
+    props.backTo,
+    props.backLabel,
+    props.backTestId,
+    props.variant,
+    props.className,
+    props.titleTestId,
+    props.actions,
+    props.trailing,
+    props.titleIcon,
+    props.titleLeading,
+    props.titleTrailing,
+    props.circleContent,
+    props.onBack,
+    props.infoToggleLabel,
+    props.infoTitle,
+  ]);
+
+  if (shouldHost) {
+    return null;
+  }
+
+  return <PageHeaderView {...props} />;
 }

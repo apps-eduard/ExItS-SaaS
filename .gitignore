@@ -74,6 +74,7 @@ artifacts/
 **/blob-report/
 **/test-results/
 **/playwright/.cache/
+.pw-browsers/
 
 
 # Playwright MCP local session artifacts

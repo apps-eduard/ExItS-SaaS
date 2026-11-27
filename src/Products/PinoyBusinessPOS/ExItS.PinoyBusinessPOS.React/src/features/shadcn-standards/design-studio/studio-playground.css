@@ -1,0 +1,215 @@
+/* Compact component playground — 5178 structure, 2030 tokens */
+
+.studio-cp {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.studio-cp__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.studio-cp__header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.studio-cp__header p {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.studio-cp__meta {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.studio-cp__section-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.studio-cp__gallery {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+}
+
+.studio-cp__gallery-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: var(--exs-radius-card, 0.75rem);
+  background: color-mix(in srgb, var(--card) 88%, var(--background));
+}
+
+.studio-cp__gallery-item[data-span="2"] {
+  grid-column: span 2;
+}
+
+.studio-cp__gallery-caption {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.studio-cp__playground {
+  display: grid;
+  gap: 0.85rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .studio-cp__playground {
+    grid-template-columns: minmax(0, 1.35fr) minmax(13.5rem, 0.85fr);
+  }
+}
+
+.studio-cp__preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: var(--exs-radius-card, 0.75rem);
+  background: var(--card);
+}
+
+.studio-cp__preview[data-align="start"] {
+  justify-content: flex-start;
+}
+
+.studio-cp__preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.studio-cp__preview-field {
+  width: 100%;
+  max-width: 22rem;
+}
+
+.studio-cp__props {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: var(--exs-radius-card, 0.75rem);
+  background: color-mix(in srgb, var(--muted) 35%, var(--card));
+}
+
+.studio-cp__prop-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.studio-cp__prop-group-title {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.studio-cp__prop-grid {
+  display: grid;
+  gap: 0.45rem;
+  grid-template-columns: 1fr;
+}
+
+.studio-cp__prop-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+}
+
+.studio-cp__prop-toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+}
+
+.studio-cp__code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.studio-cp__code-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.studio-cp__code pre {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: var(--exs-radius-field, 0.6875rem);
+  background: color-mix(in srgb, var(--muted) 40%, var(--card));
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+/* Unified pages: light outer padding; keep StudioCard title only when browsing all components */
+.exits-design-studio .studio-card:has(> [data-testid="studio-button-animations"] > .studio-cp),
+.exits-design-studio .studio-card:has(> [data-testid="studio-input-focus-animations"] > .studio-cp),
+.exits-design-studio .studio-card:has(> [data-testid="studio-card-animations"] > .studio-cp) {
+  padding: 0.85rem 1rem 1rem;
+}
+
+/* Focused component pages already use SectionHead — hide nested page H2 */
+.exits-design-studio__grid--component .studio-cp__header h2 {
+  display: none;
+}
+
+.exits-design-studio__grid--component .studio-card > h2,
+.exits-design-studio__grid--component .studio-card > .studio-card__desc {
+  display: none;
+}
+
+.exits-design-studio__grid--component {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .exits-design-studio__grid--component {
+    grid-template-columns: 1fr;
+  }
+}

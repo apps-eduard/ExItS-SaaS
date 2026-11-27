@@ -19,16 +19,8 @@ export function StudioDesignSystemSync() {
         buttonShape: controls.buttonShape,
         fieldShape: controls.fieldShape,
         badgeShape: controls.badgeShape,
-        cardShape: controls.cardShape,
-        overlayShape: controls.overlayShape,
       }),
-    [
-      controls.badgeShape,
-      controls.buttonShape,
-      controls.cardShape,
-      controls.fieldShape,
-      controls.overlayShape,
-    ],
+    [controls.badgeShape, controls.buttonShape, controls.fieldShape],
   );
 
   useEffect(() => {

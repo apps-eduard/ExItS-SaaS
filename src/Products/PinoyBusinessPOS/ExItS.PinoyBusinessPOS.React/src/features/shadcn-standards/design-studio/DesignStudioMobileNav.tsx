@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { House, MoreHorizontal } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -22,6 +22,7 @@ import {
 } from "@/features/shadcn-standards/design-studio/studio-nav";
 import { studioSectionHref } from "@/features/shadcn-standards/design-studio/studio-section-url";
 import { useDesignStudioControls } from "@/features/shadcn-standards/design-studio/studio-controls";
+import { PERSONAL_HOME_HREF } from "@/features/shell/shell-home-href";
 
 type DrawerProps = {
   section: StudioSectionId;
@@ -52,6 +53,13 @@ export function DesignStudioMobileDock({
 
   const items = useMemo<ExitsMobileNavItem[]>(
     () => [
+      {
+        id: "personal-home",
+        label: "Home",
+        ariaLabel: "Personal Home",
+        icon: House,
+        to: PERSONAL_HOME_HREF,
+      },
       ...STUDIO_MOBILE_PRIMARY.map((item) => ({
         id: item.id,
         label: item.label.split(" ")[0] ?? item.label,

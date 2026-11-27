@@ -303,14 +303,6 @@ const PersonalConceptsPage = import.meta.env.DEV
     )
   : null;
 
-/** DEV-only Personal Home V2 layered-sheet preview (authenticated; live APIs). */
-const PersonalHomeV2Page = import.meta.env.DEV
-  ? lazy(() =>
-      import("@/features/personal/home-v2/PersonalHomeV2Page").then((module) => ({
-        default: module.PersonalHomeV2Page,
-      })),
-    )
-  : null;
 
 const uiStandardsDevRoutes = UiStandardsPage
   ? [
@@ -487,7 +479,7 @@ export const appRoutes = [
         ),
         children: [
           { index: true, element: <HomePage /> },
-          { path: "home", element: <Navigate to="/personal" replace /> },
+          { path: "home", element: <Navigate to="/personal/home" replace /> },
           { path: "utang/people/add", element: <Navigate to="/personal/people/add" replace /> },
           { path: "utang/people/:contactId", element: <LegacyUtangPersonRedirect /> },
           { path: "utang/people", element: <Navigate to="/personal/people" replace /> },
@@ -527,19 +519,11 @@ export const appRoutes = [
               </RequirePersonalSession>
             ),
             children: [
-              { index: true, element: <PersonalHomePage /> },
-              ...(PersonalHomeV2Page
-                ? [
-                    {
-                      path: "home-v2",
-                      element: (
-                        <Suspense fallback={null}>
-                          <PersonalHomeV2Page />
-                        </Suspense>
-                      ),
-                    },
-                  ]
-                : []),
+              { index: true, element: <Navigate to="/personal/home" replace /> },
+              { path: "home", element: <PersonalHomePage /> },
+              { path: "home-v3", element: <Navigate to="/personal/home" replace /> },
+              { path: "home-v2", element: <Navigate to="/personal/home" replace /> },
+              { path: "home-fintech", element: <Navigate to="/personal/home" replace /> },
               { path: "utang", element: <PersonalUtangHubPage /> },
               { path: "utang/people", element: <Navigate to="/personal/people" replace /> },
               { path: "people", element: <PeoplePage /> },

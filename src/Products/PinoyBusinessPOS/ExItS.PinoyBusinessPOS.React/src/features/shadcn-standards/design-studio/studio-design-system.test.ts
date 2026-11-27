@@ -2,16 +2,21 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  applyPersonalDesignSystemDocument,
   applyStudioDesignSystemDocument,
+  clearPersonalDesignSystemDocument,
   clearStudioDesignSystemDocument,
   EXITS_DESIGN_SYSTEM_ATTR,
   EXITS_DESIGN_SYSTEM_VALUE,
   EXS_PRIMARY_ATTR,
   EXS_THEME_ATTR,
+  mapPrimaryPreferenceToExs,
+  PERSONAL_DS_OWNER_ATTR,
   resolveExsTheme,
 } from "@/features/shadcn-standards/design-studio/studio-design-system";
 import { buildStudioShapeCssVars } from "@/features/shadcn-standards/design-studio/studio-shapes";
 import {
+  applyTheme,
   applyUiPreferences,
   defaultUiPreferences,
   writeUiPreferences,
@@ -112,5 +117,51 @@ describe("2030 design-system boundary", () => {
     const bridge = read("styles/exits-shadcn.css");
     expect(bridge).toContain('data-exs-theme="dark"');
     expect(bridge).toContain("@custom-variant dark");
+  });
+
+  it("applyTheme syncs resolved .dark with stored preference", () => {
+    applyTheme("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+
+    applyTheme("light");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+  });
+
+  it("maps rose primary into the 2030 palette set", () => {
+    expect(mapPrimaryPreferenceToExs("rose")).toBe("rose");
+    expect(mapPrimaryPreferenceToExs("teal")).toBe("teal");
+  });
+
+  it("keeps PersonalShell DS ownership when Studio tears down", () => {
+    applyPersonalDesignSystemDocument({ theme: "light", primaryColor: "teal" });
+    expect(document.documentElement.getAttribute(PERSONAL_DS_OWNER_ATTR)).toBe("true");
+    expect(document.documentElement.getAttribute(EXS_PRIMARY_ATTR)).toBe("teal");
+
+    applyStudioDesignSystemDocument({
+      theme: "dark",
+      palette: "violet",
+      shapeVars: buildStudioShapeCssVars({
+        buttonShape: "soft",
+        fieldShape: "soft",
+        badgeShape: "pill",
+        cardShape: "soft",
+        overlayShape: "soft",
+      }),
+    });
+    expect(document.documentElement.getAttribute(EXS_THEME_ATTR)).toBe("dark");
+
+    clearStudioDesignSystemDocument();
+    expect(document.documentElement.getAttribute(PERSONAL_DS_OWNER_ATTR)).toBe("true");
+    expect(document.documentElement.getAttribute(EXITS_DESIGN_SYSTEM_ATTR)).toBe(
+      EXITS_DESIGN_SYSTEM_VALUE,
+    );
+    expect(document.documentElement.getAttribute(EXS_THEME_ATTR)).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+
+    clearPersonalDesignSystemDocument();
+    expect(document.documentElement.getAttribute(PERSONAL_DS_OWNER_ATTR)).toBeNull();
+    expect(document.documentElement.getAttribute(EXITS_DESIGN_SYSTEM_ATTR)).toBeNull();
   });
 });

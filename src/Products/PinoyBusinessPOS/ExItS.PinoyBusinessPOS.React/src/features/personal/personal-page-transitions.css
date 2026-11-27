@@ -1,0 +1,117 @@
+/**
+ * PersonalShell page transitions (Phase 5) — native CSS only.
+ * Animate routed content; shell chrome stays mounted.
+ */
+
+.personal-page-transition {
+  --personal-page-travel: 10px;
+  --personal-page-fade-ms: 150ms;
+  --personal-page-detail-ms: var(--exs-motion-normal, var(--exits-motion-normal, 180ms));
+  --personal-page-form-ms: 200ms;
+  --personal-page-ease: var(--exs-ease-out, var(--exits-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)));
+  min-width: 0;
+  min-height: 0;
+}
+
+.personal-page-transition[data-transition="fade"] {
+  animation: personal-page-fade-in var(--personal-page-fade-ms) var(--personal-page-ease) both;
+}
+
+.personal-page-transition[data-transition="forward"] {
+  animation: personal-page-forward-in var(--personal-page-detail-ms) var(--personal-page-ease) both;
+}
+
+.personal-page-transition[data-transition="back"] {
+  animation: personal-page-back-in var(--personal-page-detail-ms) var(--personal-page-ease) both;
+}
+
+.personal-page-transition[data-transition="form"] {
+  animation: personal-page-form-in var(--personal-page-form-ms) var(--personal-page-ease) both;
+}
+
+.personal-page-transition[data-transition="none"] {
+  animation: none;
+}
+
+@keyframes personal-page-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes personal-page-forward-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--personal-page-travel));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes personal-page-back-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--personal-page-travel) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes personal-page-form-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--personal-page-travel));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Header contextual update — hosted PageHeader opacity */
+.personal-top-bar__page-header {
+  transition: opacity var(--exs-motion-fast, var(--exits-motion-fast, 120ms))
+    var(--exs-ease-out, var(--exits-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)));
+}
+
+.personal-shell[data-reduced-motion="true"] .personal-page-transition[data-transition],
+.personal-page-transition[data-reduced-motion="true"][data-transition] {
+  animation: none !important;
+}
+
+.personal-shell[data-reduced-motion="true"] .personal-top-bar__page-header {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .personal-page-transition[data-transition="fade"],
+  .personal-page-transition[data-transition="forward"],
+  .personal-page-transition[data-transition="back"],
+  .personal-page-transition[data-transition="form"] {
+    animation: none !important;
+  }
+
+  .personal-top-bar__page-header {
+    transition: none !important;
+  }
+}
+
+/* Studio replay samples reuse the same keyframes */
+.personal-page-transition-demo {
+  min-height: 4.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--exs-border, var(--border));
+  border-radius: var(--exs-radius-card, var(--radius));
+  background: var(--exs-card, var(--card));
+  color: var(--exs-foreground, var(--foreground));
+  font-size: 0.875rem;
+}

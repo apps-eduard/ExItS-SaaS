@@ -37,6 +37,9 @@ export const cebPH: Record<keyof typeof en, string> = {
   "accessDenied.title": "Gidili ang access sa product",
 
   "account.menu": "Account menu",
+  "account.personalAccount": "Personal account",
+  "account.myProfile": "My profile",
+  "account.settings": "Account settings",
 
   "account.role.admin": "Admin",
 

@@ -15,8 +15,8 @@ describe("shadcn UI Standards is development-only", () => {
     expect(router).toContain('path: "/ui-standards/shadcn"');
     expect(router).toContain('path: "/ui-standards/personal-concepts"');
     expect(router).toContain("...shadcnStandardsDevRoutes,");
-    expect(router).toMatch(/const PersonalHomeV2Page = import\.meta\.env\.DEV/);
-    expect(router).toContain('path: "home-v2"');
+    expect(router).toContain('path: "home", element: <PersonalHomePage />');
+    expect(router).not.toContain("PersonalHomeV2Page");
     expect(router).not.toMatch(
       /\.\.\.uiStandardsDevRoutes[\s\S]*ui-standards\/shadcn/,
     );

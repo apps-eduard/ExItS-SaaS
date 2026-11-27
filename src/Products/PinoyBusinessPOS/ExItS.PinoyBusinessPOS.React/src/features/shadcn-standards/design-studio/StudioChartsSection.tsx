@@ -16,6 +16,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ExitsChartFrame } from "@/components/exits/charts/ExitsChartFrame";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import {
@@ -89,21 +90,14 @@ function ChartFrame({
   empty?: boolean;
 }) {
   return (
-    <div
-      className="studio-chart-frame min-h-[220px] w-full min-w-0"
-      role="img"
-      aria-label={ariaLabel}
-      data-empty={empty ? "true" : undefined}
+    <ExitsChartFrame
+      className="studio-chart-frame"
+      ariaLabel={ariaLabel}
+      summary={summary}
+      empty={empty}
     >
-      <p className="sr-only">{summary}</p>
-      {empty ? (
-        <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 px-4 text-center text-sm text-muted-foreground">
-          No sample data for this chart state.
-        </div>
-      ) : (
-        children
-      )}
-    </div>
+      {children}
+    </ExitsChartFrame>
   );
 }
 

@@ -3,14 +3,25 @@ import {
   useRef,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { Link } from "react-router-dom";
 import {
+  AnimatePresence,
   motion,
   useAnimationControls,
   useReducedMotion,
 } from "motion/react";
-import type { LucideIcon } from "lucide-react";
+import { X, type LucideIcon } from "lucide-react";
+import {
+  BottomNavigation,
+  BottomNavigationAccessory,
+  BottomNavigationHighlight,
+  BottomNavigationHighlightItem,
+  BottomNavigationItem,
+  BottomNavigationLabel,
+} from "@animate-ui/react/primitives/bottom-navigation";
+import { useExitsDockMinimize } from "@/components/exits/mobile-nav/use-exits-dock-minimize";
 import {
   EXITS_EASE_OUT,
   EXITS_NAV_ICON_ACTIVATE_S,
@@ -34,6 +45,12 @@ export type ExitsMobileNavItem = {
   hidden?: boolean;
   /** Accessible name when label is abbreviated */
   ariaLabel?: string;
+  /** Drawer / disclosure expanded state (More → SideNav) */
+  ariaExpanded?: boolean;
+  /** Controls id for the disclosure target */
+  ariaControls?: string;
+  /** Separate circular accessory (More) — not inside the main dock */
+  accessory?: boolean;
 };
 
 export type ExitsMobileBottomNavProps = {
@@ -44,7 +61,7 @@ export type ExitsMobileBottomNavProps = {
    */
   activeId: string | null;
   /**
-   * Isolates Motion `layoutId` per nav instance so multiple docks never collide.
+   * Isolates Motion `layoutId` / Highlight per nav instance so multiple docks never collide.
    */
   layoutId: string;
   ariaLabel?: string;
@@ -58,8 +75,18 @@ export type ExitsMobileBottomNavProps = {
   /**
    * Dock surface. `default` keeps a soft card wash (Studio / general).
    * `solid` forces an opaque `--exs-card` dock (no content bleed-through).
+   * `floating` — premium pill dock + separate accessory (Personal production).
    */
-  surface?: "default" | "solid";
+  surface?: "default" | "solid" | "floating";
+  /**
+   * PersonalShell primary scroll owner — required for floating minimize.
+   * Do not pass window; only the shell content scroller.
+   */
+  scrollContainerRef?: RefObject<HTMLElement | null>;
+  /** Enable scroll minimize (floating only). Default true when floating. */
+  scrollMinimize?: boolean;
+  /** Controlled minimized (Studio preview). When set, overrides scroll-driven state. */
+  minimized?: boolean;
 };
 
 type ItemProps = {
@@ -68,6 +95,7 @@ type ItemProps = {
   layoutId: string;
   reduceMotion: boolean;
   testId?: string;
+  floating: boolean;
 };
 
 function NavIcon({
@@ -111,7 +139,7 @@ function NavIcon({
   );
 }
 
-function NavItem({ item, active, layoutId, reduceMotion, testId }: ItemProps) {
+function ClassicNavItem({ item, active, layoutId, reduceMotion, testId }: ItemProps) {
   const Icon = item.icon;
   const pillTransition = reduceMotion ? exitsReducedMotionTween : exitsTween.nav;
   const whileTap = reduceMotion ? undefined : { scale: 0.96 };
@@ -152,11 +180,7 @@ function NavItem({ item, active, layoutId, reduceMotion, testId }: ItemProps) {
 
   if (item.to) {
     return (
-      <MotionLink
-        to={item.to}
-        onClick={item.onSelect}
-        {...shared}
-      >
+      <MotionLink to={item.to} onClick={item.onSelect} {...shared}>
         {body}
       </MotionLink>
     );
@@ -170,10 +194,151 @@ function NavItem({ item, active, layoutId, reduceMotion, testId }: ItemProps) {
   };
 
   return (
+    <motion.button type="button" onClick={() => item.onSelect?.()} onKeyDown={onKeyDown} {...shared}>
+      {body}
+    </motion.button>
+  );
+}
+
+function FloatingPrimaryItem({
+  item,
+  active,
+  reduceMotion,
+  testId,
+}: {
+  item: ExitsMobileNavItem;
+  active: boolean;
+  reduceMotion: boolean;
+  testId?: string;
+}) {
+  const Icon = item.icon;
+  const whileTap = reduceMotion ? undefined : { scale: 0.96 };
+
+  const inner = (
+    <>
+      <span className="relative inline-flex">
+        <NavIcon Icon={Icon} active={active} reduceMotion={reduceMotion} />
+        {item.badge != null && item.badge !== false ? (
+          <span className="exits-mobile-nav__badge">{item.badge}</span>
+        ) : null}
+      </span>
+      <BottomNavigationLabel
+        show="always"
+        className="exits-mobile-nav__label"
+        transition={reduceMotion ? exitsReducedMotionTween : exitsTween.fast}
+      >
+        {item.label}
+      </BottomNavigationLabel>
+    </>
+  );
+
+  return (
+    <BottomNavigationHighlightItem value={item.id} className="exits-mobile-nav-float__hi-item">
+      <BottomNavigationItem
+        asChild
+        value={item.id}
+        tapScale={reduceMotion ? 1 : 0.96}
+        className="exits-mobile-nav__item"
+        data-active={active ? "true" : "false"}
+        data-nav-id={item.id}
+        data-testid={testId ? `${testId}-item-${item.id}` : undefined}
+        aria-current={active ? "page" : undefined}
+        aria-label={item.ariaLabel ?? item.label}
+      >
+        {item.to ? (
+          <MotionLink to={item.to} onClick={item.onSelect} whileTap={whileTap} transition={exitsTween.fast}>
+            {inner}
+          </MotionLink>
+        ) : (
+          <motion.button
+            type="button"
+            onClick={() => item.onSelect?.()}
+            whileTap={whileTap}
+            transition={exitsTween.fast}
+          >
+            {inner}
+          </motion.button>
+        )}
+      </BottomNavigationItem>
+    </BottomNavigationHighlightItem>
+  );
+}
+
+function FloatingMoreButton({
+  item,
+  active,
+  reduceMotion,
+  testId,
+}: {
+  item: ExitsMobileNavItem;
+  active: boolean;
+  reduceMotion: boolean;
+  testId?: string;
+}) {
+  const Icon = item.icon;
+  const open = Boolean(item.ariaExpanded);
+  const whileTap = reduceMotion ? undefined : { scale: 0.96 };
+  const iconTransition = reduceMotion ? exitsReducedMotionTween : exitsTween.normal;
+
+  const shared = {
+    className: "exits-mobile-nav-float__more-btn",
+    "data-active": active ? "true" : "false",
+    "data-expanded": open ? "true" : "false",
+    "data-nav-id": item.id,
+    "data-testid": testId ? `${testId}-item-${item.id}` : undefined,
+    "aria-label": item.ariaLabel ?? item.label,
+    "aria-expanded": open,
+    "aria-controls": item.ariaControls,
+    "aria-current": (active ? "page" : undefined) as "page" | undefined,
+  };
+
+  const body = (
+    <span className="relative inline-flex exits-mobile-nav-float__more-icon-slot">
+      <AnimatePresence mode="wait" initial={false}>
+        {open ? (
+          <motion.span
+            key="close"
+            className="exits-mobile-nav-float__more-icon"
+            initial={reduceMotion ? false : { opacity: 0, rotate: -45, scale: 0.85 }}
+            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, rotate: 45, scale: 0.85 }}
+            transition={iconTransition}
+          >
+            <X className="exits-mobile-nav__icon" strokeWidth={2} aria-hidden />
+          </motion.span>
+        ) : (
+          <motion.span
+            key="more"
+            className="exits-mobile-nav-float__more-icon"
+            initial={reduceMotion ? false : { opacity: 0, rotate: 45, scale: 0.85 }}
+            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, rotate: -45, scale: 0.85 }}
+            transition={iconTransition}
+          >
+            <Icon className="exits-mobile-nav__icon" strokeWidth={2} aria-hidden />
+          </motion.span>
+        )}
+      </AnimatePresence>
+      {item.badge != null && item.badge !== false ? (
+        <span className="exits-mobile-nav__badge">{item.badge}</span>
+      ) : null}
+    </span>
+  );
+
+  if (item.to) {
+    return (
+      <MotionLink to={item.to} onClick={item.onSelect} whileTap={whileTap} transition={exitsTween.fast} {...shared}>
+        {body}
+      </MotionLink>
+    );
+  }
+
+  return (
     <motion.button
       type="button"
       onClick={() => item.onSelect?.()}
-      onKeyDown={onKeyDown}
+      whileTap={whileTap}
+      transition={exitsTween.fast}
       {...shared}
     >
       {body}
@@ -182,8 +347,8 @@ function NavItem({ item, active, layoutId, reduceMotion, testId }: ItemProps) {
 }
 
 /**
- * Production-reusable mobile bottom navigation with a sliding primary pill.
- * Active selection must come from the router (or host-computed `activeId`).
+ * Production-reusable mobile bottom navigation.
+ * `surface="floating"` — Animate UI Bottom Navigation + ExItS floating pill + separate More.
  */
 export function ExitsMobileBottomNav({
   items,
@@ -196,36 +361,111 @@ export function ExitsMobileBottomNav({
   hideOnDesktop = true,
   density = "comfortable",
   surface = "default",
+  scrollContainerRef,
+  scrollMinimize,
+  minimized: minimizedProp,
 }: ExitsMobileBottomNavProps) {
   const prefersReduced = useReducedMotion();
   const reduceMotion = Boolean(prefersReduced || reduceMotionProp);
+  const floating = surface === "floating";
   const visible = items.filter((item) => !item.hidden);
+  const primary = visible.filter((item) => !item.accessory);
+  const accessory = visible.find((item) => item.accessory);
+  const drawerOpen = Boolean(accessory?.ariaExpanded);
+  const minimizeEnabled =
+    floating &&
+    !drawerOpen &&
+    minimizedProp === undefined &&
+    (scrollMinimize ?? true);
+  const scrollMinimized = useExitsDockMinimize(scrollContainerRef, {
+    enabled: minimizeEnabled,
+    expandKey: activeId,
+  });
+  // Controlled Studio preview still wins; scroll freeze keeps size while drawer is open.
+  const minimized = minimizedProp ?? scrollMinimized;
+
+  if (!floating) {
+    return (
+      <nav
+        className={cn("exits-mobile-nav", className)}
+        aria-label={ariaLabel}
+        data-testid={testId}
+        data-layout-id={layoutId}
+        data-active-id={activeId ?? ""}
+        data-hide-desktop={hideOnDesktop ? "true" : "false"}
+        data-density={density}
+        data-surface={surface}
+        data-reduced-motion={reduceMotion ? "true" : "false"}
+        style={{
+          gridTemplateColumns: `repeat(${Math.max(visible.length, 1)}, minmax(0, 1fr))`,
+        }}
+      >
+        {visible.map((item) => (
+          <ClassicNavItem
+            key={item.id}
+            item={item}
+            active={activeId === item.id}
+            layoutId={layoutId}
+            reduceMotion={reduceMotion}
+            testId={testId}
+            floating={false}
+          />
+        ))}
+      </nav>
+    );
+  }
+
+  const dockValue = activeId && primary.some((i) => i.id === activeId) ? activeId : undefined;
 
   return (
-    <nav
-      className={cn("exits-mobile-nav", className)}
-      aria-label={ariaLabel}
-      data-testid={testId}
-      data-layout-id={layoutId}
-      data-active-id={activeId ?? ""}
+    <div
+      className={cn("exits-mobile-nav-float-host", className)}
+      data-testid={testId ? `${testId}-host` : "exits-mobile-nav-host"}
+      data-minimized={minimized ? "true" : "false"}
+      data-drawer-open={drawerOpen ? "true" : "false"}
       data-hide-desktop={hideOnDesktop ? "true" : "false"}
-      data-density={density}
-      data-surface={surface}
       data-reduced-motion={reduceMotion ? "true" : "false"}
-      style={{
-        gridTemplateColumns: `repeat(${Math.max(visible.length, 1)}, minmax(0, 1fr))`,
-      }}
+      data-layout-id={layoutId}
     >
-      {visible.map((item) => (
-        <NavItem
-          key={item.id}
-          item={item}
-          active={activeId === item.id}
-          layoutId={layoutId}
-          reduceMotion={reduceMotion}
-          testId={testId}
-        />
-      ))}
-    </nav>
+      <BottomNavigation
+        value={dockValue}
+        scrollBehavior="none"
+        aria-label={ariaLabel}
+        data-testid={testId}
+        data-active-id={activeId ?? ""}
+        data-surface="floating"
+        data-minimized={minimized ? "true" : undefined}
+        className="exits-mobile-nav exits-mobile-nav--floating"
+        transition={reduceMotion ? exitsReducedMotionTween : exitsTween.dock}
+      >
+        <div className="exits-mobile-nav-float__dock" data-testid={testId ? `${testId}-dock` : undefined}>
+          <BottomNavigationHighlight
+            className="exits-mobile-nav-float__highlight"
+            transition={reduceMotion ? exitsReducedMotionTween : exitsTween.dockIndicator}
+          >
+            {primary.map((item) => (
+              <FloatingPrimaryItem
+                key={item.id}
+                item={item}
+                active={activeId === item.id}
+                reduceMotion={reduceMotion}
+                testId={testId}
+              />
+            ))}
+          </BottomNavigationHighlight>
+        </div>
+
+        {accessory ? (
+          <BottomNavigationAccessory className="exits-mobile-nav-float__accessory">
+            <FloatingMoreButton
+              item={accessory}
+              active={activeId === accessory.id}
+              reduceMotion={reduceMotion}
+              testId={testId}
+            />
+          </BottomNavigationAccessory>
+        ) : null}
+      </BottomNavigation>
+    </div>
   );
 }

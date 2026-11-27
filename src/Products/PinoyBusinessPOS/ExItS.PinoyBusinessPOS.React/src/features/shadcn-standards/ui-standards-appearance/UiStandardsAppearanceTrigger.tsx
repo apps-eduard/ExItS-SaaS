@@ -15,8 +15,8 @@ type Props = {
 };
 
 /**
- * Shared DEV-only icon trigger for the UI Standards Appearance drawer.
- * Icon: Lucide `sliders-horizontal`. Tooltip: "UI Standards".
+ * Shared DEV-only icon trigger for Appearance Preferences.
+ * Icon: Lucide `sliders-horizontal`. Tooltip: "Preferences".
  */
 export function UiStandardsAppearanceTrigger({ className, floating = false }: Props) {
   const api = useOptionalUiStandardsAppearance();
@@ -34,7 +34,7 @@ export function UiStandardsAppearanceTrigger({ className, floating = false }: Pr
           type="button"
           size="icon"
           variant={floating ? "default" : "outline"}
-          aria-label="UI Standards"
+          aria-label="Preferences"
           aria-haspopup="dialog"
           aria-expanded={open}
           data-testid="ui-standards-appearance-trigger"
@@ -49,7 +49,7 @@ export function UiStandardsAppearanceTrigger({ className, floating = false }: Pr
           <SlidersHorizontal className="size-4" aria-hidden strokeWidth={2.25} />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side={floating ? "left" : "bottom"}>UI Standards</TooltipContent>
+      <TooltipContent side={floating ? "left" : "bottom"}>Preferences</TooltipContent>
     </Tooltip>
   );
 }

@@ -2,7 +2,8 @@ export const PWA_APP_NAME = "Pinoy Business POS";
 export const PWA_SHORT_NAME = "ExItS POS";
 export const PWA_START_URL = "/";
 export const PWA_DISPLAY = "standalone" as const;
-export const PWA_THEME_COLOR = "#166534";
+/** Matches official ExItS mark teal (favicon / app icons). */
+export const PWA_THEME_COLOR = "#0F766E";
 export const PWA_BACKGROUND_COLOR = "#f4f5f7";
 export const PWA_DESCRIPTION = "Pinoy Business POS client. Online-first static application shell.";
 export const PWA_SCOPE = "/";

@@ -1,0 +1,186 @@
+/**
+ * Input focusMotion — reveal / glow / running / underline.
+ * Default (none) keeps shadcn focus ring via component classes.
+ * Validation (aria-invalid) always wins over decorative focus chrome.
+ * No permanent will-change. No continuous loops.
+ */
+
+/* ---- reveal: accent border (same 1px thickness) ---- */
+.exits-input[data-focus-motion="reveal"]:not(:disabled):not([aria-invalid="true"]):focus-visible {
+  border-color: var(--exs-primary);
+  --tw-ring-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-primary) 28%, transparent);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow),
+    var(--tw-shadow, 0 0 #0000);
+}
+
+/* ---- glow: soft illuminated ring ---- */
+.exits-input[data-focus-motion="glow"]:not(:disabled):not([aria-invalid="true"]):focus-visible {
+  border-color: color-mix(in srgb, var(--exs-primary) 55%, var(--exs-input, var(--input)));
+  --tw-ring-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-primary) 32%, transparent);
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow),
+    0 0 0 6px color-mix(in srgb, var(--exs-primary) 14%, transparent),
+    0 0 18px color-mix(in srgb, var(--exs-primary) 22%, transparent);
+}
+
+/* ---- Shell for running / underline (no layout shift: 0 extra box size) ---- */
+.exits-input-shell {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--exs-radius-field, 0.75rem);
+}
+
+.exits-input-shell > .exits-input {
+  width: 100%;
+}
+
+/* ---- underline: scaleX accent bar (transform only) ---- */
+.exits-input-shell[data-focus-motion="underline"]::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--exs-primary);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 220ms var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.exits-input-shell[data-focus-motion="underline"]:has(
+    .exits-input:focus-visible:not(:disabled):not([aria-invalid="true"])
+  )::after {
+  transform: scaleX(1);
+}
+
+.exits-input-shell[data-focus-motion="underline"]
+  .exits-input:not(:disabled):not([aria-invalid="true"]):focus-visible {
+  border-color: var(--exs-input);
+  --tw-ring-shadow: 0 0 #0000;
+  box-shadow: none;
+}
+
+/* ---- running: one-shot conic accent following field radius ---- */
+@property --exits-input-run-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.exits-input-shell[data-focus-motion="running"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: conic-gradient(
+    from var(--exits-input-run-angle, 0deg),
+    transparent 0deg,
+    transparent 300deg,
+    color-mix(in srgb, var(--exs-primary) 15%, transparent) 320deg,
+    var(--exs-primary) 340deg,
+    color-mix(in srgb, var(--exs-primary) 70%, #fff) 350deg,
+    var(--exs-primary) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.exits-input-shell[data-focus-motion="running"][data-running="true"]::before {
+  opacity: 1;
+  animation: exits-input-run-accent 720ms
+    var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)) 1 both;
+}
+
+@keyframes exits-input-run-accent {
+  0% {
+    --exits-input-run-angle: 0deg;
+    opacity: 0.35;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    --exits-input-run-angle: 360deg;
+    opacity: 0;
+  }
+}
+
+.exits-input-shell[data-focus-motion="running"]
+  .exits-input:not(:disabled):not([aria-invalid="true"]):focus-visible {
+  border-color: color-mix(in srgb, var(--exs-primary) 45%, var(--exs-input, var(--input)));
+  --tw-ring-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-primary) 22%, transparent);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow),
+    var(--tw-shadow, 0 0 #0000);
+}
+
+/* Invalid always wins — kill decorative chrome */
+.exits-input[aria-invalid="true"][data-focus-motion]:focus-visible,
+.exits-input-shell:has(.exits-input[aria-invalid="true"])::before,
+.exits-input-shell:has(.exits-input[aria-invalid="true"])::after {
+  animation: none !important;
+  opacity: 0 !important;
+  transform: scaleX(0) !important;
+}
+
+/* Reduced motion — keep default keyboard ring; no decorative travel */
+@media (prefers-reduced-motion: reduce) {
+  .exits-input[data-focus-motion="reveal"]:focus-visible,
+  .exits-input[data-focus-motion="glow"]:focus-visible {
+    /* ring from design-system focus rules still applies via cascade */
+  }
+
+  .exits-input-shell[data-focus-motion="underline"]::after {
+    transition: none;
+  }
+
+  .exits-input-shell[data-focus-motion="running"]::before,
+  .exits-input-shell[data-focus-motion="running"][data-running="true"]::before {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
+[data-reduced-motion="true"] .exits-input[data-focus-motion="glow"]:focus-visible {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000),
+    0 0 0 2px color-mix(in srgb, var(--exs-ring) 45%, transparent),
+    var(--tw-shadow, 0 0 #0000);
+}
+
+[data-reduced-motion="true"] .exits-input-shell[data-focus-motion="underline"]::after {
+  transition: none;
+  transform: scaleX(0);
+}
+
+[data-reduced-motion="true"]
+  .exits-input-shell[data-focus-motion="underline"]:has(.exits-input:focus-visible)::after {
+  /* Instant full underline as non-traveling focus cue is still decorative —
+     prefer default ring: hide bar under reduced motion */
+  transform: scaleX(0) !important;
+}
+
+[data-reduced-motion="true"] .exits-input-shell[data-focus-motion="running"]::before,
+[data-reduced-motion="true"]
+  .exits-input-shell[data-focus-motion="running"][data-running="true"]::before {
+  animation: none !important;
+  opacity: 0 !important;
+}

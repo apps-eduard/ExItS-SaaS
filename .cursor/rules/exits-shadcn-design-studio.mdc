@@ -9,9 +9,11 @@ globs:
 - Route: `/ui-standards/shadcn` (DEV lazy). Shell lives in `features/shadcn-standards/design-studio/`.
 - One nav source: `studio-nav.ts` drives sidebar, drawer, command palette, and mobile dock.
 - Desktop ≥1024: collapsible sidebar + topbar. Tablet/mobile: topbar menu + bottom dock + sheet drawer.
-- Controls: Appearance drawer (Customize) — segmented theme/size/density, color swatches, five Component Shapes (Buttons / Inputs & Selects / Badges / Cards / Dialogs & Sheets → Standard·Soft·Pill), reduce-motion switch; `studio-controls` + `studio-shapes` (`exits.design-studio.v1`). No selects or global radius slider. Do not write production UI prefs keys.
+- Controls: Appearance drawer (Customize) — theme, primary palette swatches, **three** global Component Shapes only (Buttons / Inputs & Selects / Badges → Standard·Soft·Pill), reduce-motion switch; `studio-controls` + `studio-shapes` (`exits.design-studio.v1`). **Do not** expose global Component Size or Density — those are design-system locked (`DESIGN_SYSTEM_STUDIO_SIZE` / `DESIGN_SYSTEM_STUDIO_DENSITY`). Card and Overlay shapes are **not** global — semantic Soft defaults (`--exs-radius-card` / `--exs-radius-overlay`); local playground overrides only. No selects or global radius slider. Do not write production UI prefs keys.
+- Shape rule: **Only Button, Field and Badge shapes are globally configurable. Card, Container, and Overlay shapes are semantic Soft (not user prefs).** Never inherit Button Pill as Card radius. Quick Action icon chips follow Button shape.
+- Sizing rule: **Users personalize; the design system owns structural size and density.** Do not reintroduce global size/density Appearance controls.
 - Design-system scope: `data-exits-design-system="shadcn"` + `data-exs-theme` / `data-exs-primary` + `--exs-*` / `--exs-radius-*`. Restore legacy Preferences on leave (`studio-design-system.ts`).
 - Components: shadcn + Lucide. Tooltips: shadcn `Tooltip`, not Soft Glass.
-- Live preview: Studio demos mount the real shared components (see `exits-shadcn-live-preview.mdc`). Tables → `EnterpriseDataTable` + Footer V3 — no lookalike footers.
+- Live preview: Studio demos mount the real shared components (see `exits-shadcn-live-preview.mdc`). Tables → `EnterpriseDataTable` + Footer V3 — no lookalike footers. Local table density controls stay local — never promote to global prefs.
 - Motion: presets + Animate UI Dialog/Tabs only. Respect reduced-motion preview.
 - Do not replace production Personal Home. Link concepts at `/ui-standards/personal-concepts`.

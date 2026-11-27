@@ -32,6 +32,14 @@ Button · Input · Select · Dialog · Sheet · Popover · Tabs · Checkbox · S
 
 Overlay motion: `components/shadcn/popover.tsx`, `dialog.tsx` use Animate UI + `exitsMenuTransition`.
 
+Optional surface motion:
+
+- Button — `button-motion.ts` / `button-motion.css` (`motion` none/press/ripple/flip/shimmer)
+- Card — `card-motion.ts` / `card-motion.css` (`motion` none/lift/press/reveal/flip/expand); default `none`
+- Input — `input-focus-motion.ts` / `input-focus-motion.css` (`focusMotion` none/reveal/glow/running/underline); default `none`
+
+Inventory: `docs/design/exits-2030-component-inventory.md`.
+
 ## Layer 2 — Composed ExItS components
 
 ### Date / time stack — `components/exits/date/`
@@ -79,11 +87,13 @@ Barrel: `components/exits/enterprise-table/index.ts`.
 | `ExitsBreadcrumb` | `components/exits/ExitsBreadcrumb.tsx` |
 | `ExitsTimeline` | `components/exits/ExitsTimeline.tsx` |
 | `ExitsMobileBottomNav` | `components/exits/mobile-nav/ExitsMobileBottomNav.tsx` |
+| `ExitsSignatureFinancialCarousel` | `components/exits/signature-financial/` |
 | `MoneyDisplay` | `components/exits/MoneyDisplay.tsx` |
 
 **Propagation**
 
 - Change `ExitsMobileBottomNav` → Design Studio mobile dock (and future Personal / POS / Loan / Admin docks that mount it).
+- Change `ExitsSignatureFinancialCarousel` → Personal Home Financial Overview + Studio Signature Financial section.
 
 ## Layer 3 — Design Studio live examples
 
@@ -94,6 +104,7 @@ Barrel: `components/exits/enterprise-table/index.ts`.
 | Tables | `StudioTablesSection.tsx` | `EnterpriseDataTable` |
 | Enterprise Table | `StudioEnterpriseTableSection.tsx` | same `EnterpriseDataTable` |
 | Charts | `StudioChartsSection.tsx` | shared chart wrappers + shadcn chrome |
+| Signature Financial | `StudioSignatureFinancialSection.tsx` | `ExitsSignatureFinancialCarousel` (fixtures only) |
 | Appearance | `AppearanceDrawer.tsx` + `components/shadcn/drawer.tsx` + `studio-controls.tsx` | Animate UI Drawer; preview-only; does not write production Preferences |
 
 ## Layer 4 — Feature consumers
