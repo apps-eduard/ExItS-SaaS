@@ -1,0 +1,463 @@
+/* Full To-do — Clean List visual refinement (approved reference). */
+
+/* ——— Contextual 56px Top Bar: Back circle | centered title | solid Plus ——— */
+.personal-top-bar--contextual {
+  min-height: 56px;
+}
+
+.personal-top-bar--contextual .personal-top-bar__page-header--contextual {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding-inline: 0.65rem;
+  padding-block: 0;
+  border: 0;
+  background: transparent;
+}
+
+.personal-top-bar--contextual .page-header {
+  margin: 0;
+  width: 100%;
+  padding: 0;
+}
+
+.personal-top-bar--contextual .page-header > .flex {
+  display: grid !important;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  gap: 0.35rem;
+}
+
+.personal-top-bar--contextual .page-header > .flex > div:first-child {
+  justify-self: start;
+  height: auto !important;
+}
+
+.personal-top-bar--contextual .page-header a[data-testid="page-header-back-todo-hub"] {
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  min-width: 2.5rem !important;
+  min-height: 2.5rem !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in oklab, var(--exs-outline, var(--border)) 70%, transparent);
+  background: color-mix(in oklab, var(--exs-surface, var(--background)) 88%, transparent) !important;
+  box-shadow: 0 1px 2px color-mix(in oklab, #0f172a 8%, transparent);
+  color: var(--exs-on-surface, var(--foreground));
+}
+
+.personal-top-bar--contextual .page-header a[data-testid="page-header-back-todo-hub"]:hover {
+  background: color-mix(in oklab, var(--exs-surface, var(--background)) 100%, transparent) !important;
+  color: var(--exs-primary, var(--primary));
+}
+
+.personal-top-bar--contextual .page-header__main {
+  display: contents;
+}
+
+.personal-top-bar--contextual .page-header__head {
+  display: contents;
+}
+
+.personal-top-bar--contextual .page-header__title-row {
+  grid-column: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  min-height: auto !important;
+}
+
+.personal-top-bar--contextual .page-header__title {
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.personal-top-bar--contextual .page-header__trailing {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.personal-todo-hub__add {
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  min-width: 2.5rem !important;
+  min-height: 2.5rem !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  box-shadow:
+    0 1px 0 color-mix(in oklab, #fff 28%, transparent) inset,
+    0 4px 12px color-mix(in oklab, var(--exs-primary, var(--primary)) 28%, transparent) !important;
+}
+
+.personal-crystal-screen--silk {
+  background: transparent;
+}
+
+/* ——— Sticky controls: no wrapper chrome; one pill row + scrollable tabs ——— */
+.personal-todo-hub--clean-list {
+  gap: 0;
+  padding-inline: 0.75rem;
+  padding-bottom: 0.35rem;
+}
+
+.personal-todo-clean-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.personal-todo-clean-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block: 0.4rem 0.55rem;
+  margin: 0;
+  padding-inline: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.personal-todo-clean-sticky__controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.personal-todo-clean-sticky__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.personal-todo-clean-sticky__search .ui-standards-qinput__box {
+  min-height: 2.25rem;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in oklab, var(--exs-outline, var(--border)) 65%, transparent) !important;
+  background: color-mix(in oklab, var(--exs-surface, var(--background)) 92%, transparent) !important;
+  box-shadow: 0 1px 3px color-mix(in oklab, #0f172a 7%, transparent) !important;
+}
+
+.personal-todo-clean-sticky__toolbar {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.personal-todo-clean-sticky__tool {
+  min-height: 2.25rem !important;
+  height: 2.25rem !important;
+  padding-inline: 0.7rem !important;
+  gap: 0.3rem;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in oklab, var(--exs-outline, var(--border)) 65%, transparent) !important;
+  background: color-mix(in oklab, var(--exs-surface, var(--background)) 92%, transparent) !important;
+  box-shadow: 0 1px 3px color-mix(in oklab, #0f172a 7%, transparent) !important;
+  color: var(--exs-on-surface, var(--foreground)) !important;
+}
+
+.personal-todo-clean-sticky__tool--on {
+  border-color: color-mix(in oklab, var(--exs-primary, var(--primary)) 45%, transparent) !important;
+  color: var(--exs-primary, var(--primary)) !important;
+}
+
+.personal-todo-clean-sticky__tool-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@media (max-width: 379px) {
+  .personal-todo-clean-sticky__tool-label {
+    display: none;
+  }
+
+  .personal-todo-clean-sticky__tool {
+    padding-inline: 0.55rem !important;
+  }
+}
+
+.personal-todo-filter-tabs {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Genuine horizontal scroller — full available width; scrollbar hidden, scroll kept */
+.personal-todo-filter-tabs__scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.personal-todo-filter-tabs__scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/*
+ * Pill track grows with all seven tabs (max-content) and still fills the
+ * scroller when narrower (min-width 100%). Prevents early track cut-off and
+ * clipped Animate UI indicator from shrink-to-fit.
+ */
+.personal-todo-filter-tabs__list.exits-tabs-list--filled-pill,
+.personal-todo-filter-tabs__list {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+  justify-content: flex-start !important;
+  width: max-content !important;
+  min-width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 2.25rem;
+  padding: 0.18rem !important;
+  gap: 0.12rem !important;
+  border-radius: 999px !important;
+  box-sizing: border-box;
+  overflow: visible !important;
+}
+
+.personal-todo-filter-tabs__trigger {
+  flex: 0 0 auto !important;
+  flex-grow: 0 !important;
+  flex-shrink: 0 !important;
+  flex-basis: auto !important;
+  width: auto !important;
+  min-width: max-content !important;
+  max-width: none !important;
+  gap: 0.28rem !important;
+  padding-inline: 0.65rem !important;
+  white-space: nowrap !important;
+}
+
+.personal-todo-filter-tabs__list [data-slot="tabs-indicator"] {
+  overflow: visible !important;
+}
+
+.personal-todo-filter-tabs__label {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.personal-todo-filter-tabs__count {
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+/* ——— Borderless task list ——— */
+.personal-todo-clean-list {
+  min-width: 0;
+  padding-top: 0.15rem;
+}
+
+.personal-todo-hub--clean-list .personal-todo-board {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-group__toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2rem;
+  margin: 0.35rem 0 0.05rem;
+  padding: 0.2rem 0.1rem;
+  border: 0;
+  background: transparent;
+  color: var(--exs-on-surface, var(--foreground));
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-group__chevron {
+  transition: transform 180ms ease;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-group__chevron--open {
+  transform: rotate(180deg);
+}
+
+.personal-todo-hub--clean-list .personal-todo-board__list > li + li {
+  border-top: 1px solid color-mix(in oklab, var(--exs-outline, var(--border)) 92%, var(--exs-on-surface, #0f172a) 18%);
+}
+
+[data-theme="dark"] .personal-todo-hub--clean-list .personal-todo-board__list > li + li,
+[data-exs-theme="dark"] .personal-todo-hub--clean-list .personal-todo-board__list > li + li {
+  border-top-color: color-mix(in oklab, #94a3b8 55%, transparent);
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row {
+  display: block;
+  margin: 0;
+  padding: 0.4rem 0.05rem;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row::before,
+.personal-todo-hub--clean-list .personal-todo-tasklist-row::after {
+  display: none !important;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__line {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0;
+  min-width: 0;
+}
+
+/* 22px checkbox + 12px gap to title */
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__line > .exits-task-check,
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__line > .personal-todo-tasklist-row__check {
+  align-self: center;
+  margin-inline-end: 12px;
+}
+
+/* Strikethrough only as wide as the title text */
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__title-link,
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__title-button {
+  display: inline !important;
+  width: fit-content !important;
+  max-width: 100%;
+  text-align: start;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__title,
+.personal-todo-hub--clean-list .exits-task-title {
+  display: inline !important;
+  width: fit-content !important;
+  max-width: 100%;
+  align-items: unset;
+  gap: 0;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__title--done {
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+  text-decoration: none !important;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__notes {
+  margin-top: 0.1rem;
+  font-size: 0.75rem;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__dates {
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+
+/* Compact date badges — soft neutral, calendar icon */
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid color-mix(in oklab, var(--exs-outline, var(--border)) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--exs-surface, var(--background)) 88%, transparent);
+  box-shadow: 0 1px 2px color-mix(in oklab, #0f172a 6%, transparent);
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__date-value {
+  color: var(--exs-on-surface, var(--foreground));
+  font-weight: 600;
+}
+
+/* Soft semantic priority badges */
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__priority--soft {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in oklab, currentColor 22%, transparent) !important;
+  font-size: 0.68rem;
+  font-weight: 650;
+  box-shadow: none !important;
+  background: color-mix(in oklab, currentColor 12%, transparent) !important;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__tools {
+  align-self: center;
+  gap: 0;
+}
+
+.personal-todo-hub--clean-list .personal-todo-tasklist-row__icon-btn {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+}
+
+.personal-todo-hub--clean-list .personal-todo-clean-empty {
+  margin-top: 1rem;
+}
+
+[data-theme="dark"] .personal-todo-clean-sticky__search .ui-standards-qinput__box,
+[data-theme="dark"] .personal-todo-clean-sticky__tool,
+[data-exs-theme="dark"] .personal-todo-clean-sticky__search .ui-standards-qinput__box,
+[data-exs-theme="dark"] .personal-todo-clean-sticky__tool {
+  background: color-mix(in oklab, #1e293b 88%, transparent) !important;
+  border-color: color-mix(in oklab, #fff 14%, transparent) !important;
+}
+
+[data-theme="dark"] .personal-todo-hub--clean-list .personal-todo-tasklist-row__date,
+[data-exs-theme="dark"] .personal-todo-hub--clean-list .personal-todo-tasklist-row__date {
+  background: color-mix(in oklab, #1e293b 80%, transparent);
+  border-color: color-mix(in oklab, #fff 14%, transparent);
+}

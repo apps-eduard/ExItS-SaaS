@@ -67,8 +67,6 @@ import {
   PersonalTodoFilterRail,
   PersonalTodoTaskRow,
 } from "@/features/personal/todo/PersonalTodoTasklistUi";
-import { SHELL_DESKTOP_MIN_PX } from "@/features/shell/shell-breakpoints";
-import { useMediaMin } from "@/hooks/useMediaQuery";
 import { personalPageBackNav } from "@/navigation/page-back-nav";
 import { usePersonalOfflineContext } from "@/offline/personal-offline-context";
 import {
@@ -80,6 +78,7 @@ import {
   type CachedPersonalTodo,
 } from "@/offline/personal-todo-cache";
 import { type PersonalTodoTransition } from "@/offline/personal-todo-offline";
+import "@/features/personal/todo/personal-todo-clean-list.css";
 
 function priorityLabelKey(priority: string): MessageKey {
   switch (priority) {
@@ -212,7 +211,6 @@ export function PersonalTodoHubPage() {
   const [exitingIds, setExitingIds] = useState<Set<string>>(() => new Set());
   const [activeTodoId, setActiveTodoId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PersonalTodoDto | null>(null);
-  const isDesktop = useMediaMin(SHELL_DESKTOP_MIN_PX);
 
   useEffect(() => {
     setTab(parseTodoAgendaTab(searchParams.get("tab")));
@@ -498,9 +496,9 @@ export function PersonalTodoHubPage() {
     return (
       <div className="personal-page exits-page flex min-w-0 flex-col gap-3" data-testid="personal-todo-hub-error">
         <PageHeader
-          className="personal-page-header--glass"
+          variant="compact"
+          contextual
           title={t("personal.todo.title")}
-          description={t("personal.todo.lede")}
           backTo={personalPageBackNav.home.to}
           backLabel={t(personalPageBackNav.home.labelKey)}
           backTestId="page-header-back-todo-hub"
@@ -551,16 +549,32 @@ export function PersonalTodoHubPage() {
 
   return (
     <div
-      className="personal-page personal-todo-hub exits-page flex min-h-0 min-w-0 flex-1 flex-col"
+      className="personal-page personal-todo-hub personal-todo-hub--clean-list exits-page flex min-h-0 min-w-0 flex-1 flex-col"
       data-testid="personal-todo-hub"
+      data-design="clean-list"
     >
       <PageHeader
-        className="personal-page-header--glass"
+        variant="compact"
+        contextual
         title={t("personal.todo.title")}
-        description={t("personal.todo.lede")}
         backTo={personalPageBackNav.home.to}
         backLabel={t(personalPageBackNav.home.labelKey)}
         backTestId="page-header-back-todo-hub"
+        actions={
+          <Button
+            type="button"
+            intent="primary"
+            appearance="solid"
+            size="sm"
+            className="personal-todo-hub__add"
+            data-testid="todo-new-todo"
+            aria-label={t("personal.todo.newTask")}
+            aria-pressed={createFormOpen}
+            onClick={() => setCreateFormOpen(true)}
+          >
+            <Plus className="size-5 shrink-0" aria-hidden strokeWidth={2.5} />
+          </Button>
+        }
       />
 
       {usingCache ? <OfflineNotice message={t("offline.todoCachedNotice")} /> : null}
@@ -574,42 +588,10 @@ export function PersonalTodoHubPage() {
         />
       ) : null}
 
-      <div
-        className={cn(
-          "personal-todo-tasklist-layout",
-          isDesktop && "personal-todo-tasklist-layout--desktop",
-        )}
-        data-testid="personal-todo-tasklist-layout"
-      >
-        <aside
-          className="personal-todo-tasklist-rail catalog-form-section exits-animate-panel"
-          data-testid="personal-todo-tasklist-rail"
-        >
-          <Button
-            type="button"
-            intent="primary"
-            appearance="glossy"
-            className={cn(
-              "personal-todo-tasklist-rail__new w-full",
-              createFormOpen && "personal-todo-tasklist-rail__new--active",
-            )}
-            data-testid="todo-new-todo"
-            aria-pressed={createFormOpen}
-            onClick={() => setCreateFormOpen(true)}
-          >
-            <Plus className="size-4 shrink-0" aria-hidden />
-            {t("personal.todo.newTask")}
-          </Button>
-          <PersonalTodoFilterRail activeTab={tab} counts={counts} onChange={changeTab} />
-        </aside>
-
-        <section
-          className="personal-todo-tasklist-card catalog-form-section exits-animate-panel"
-          data-testid="personal-todo-tasklist-card"
-          aria-label={t("personal.todo.cardTitle")}
-        >
-          <div className="personal-todo-tasklist-card__search-row">
-            <div className="personal-todo-tasklist-card__search min-w-0">
+      <div className="personal-todo-clean-layout" data-testid="personal-todo-tasklist-layout">
+        <div className="personal-todo-clean-sticky" data-testid="personal-todo-sticky-header">
+          <div className="personal-todo-clean-sticky__controls">
+            <div className="personal-todo-clean-sticky__search min-w-0">
               <ExitsOutlineInput
                 label={t("personal.todo.searchLabel")}
                 placeholder={t("personal.todo.searchPlaceholder")}
@@ -623,14 +605,15 @@ export function PersonalTodoHubPage() {
               />
             </div>
             {tab === "all" || tab === "open" ? (
-              <div className="personal-todo-tasklist-card__toolbar">
+              <div className="personal-todo-clean-sticky__toolbar">
                 <Button
                   type="button"
                   intent="primary"
-                  appearance="glossy"
+                  appearance="ghost"
+                  size="sm"
                   className={cn(
-                    "personal-todo-tasklist-card__toolbar-btn",
-                    grouped && "personal-todo-tasklist-card__sort--on",
+                    "personal-todo-clean-sticky__tool",
+                    grouped && "personal-todo-clean-sticky__tool--on",
                   )}
                   data-testid="todo-group"
                   aria-pressed={grouped}
@@ -641,13 +624,16 @@ export function PersonalTodoHubPage() {
                   ) : (
                     <Group className="size-4 shrink-0" aria-hidden />
                   )}
-                  {grouped ? t("personal.todo.ungroupButton") : t("personal.todo.groupButton")}
+                  <span className="personal-todo-clean-sticky__tool-label">
+                    {grouped ? t("personal.todo.ungroupButton") : t("personal.todo.groupButton")}
+                  </span>
                 </Button>
                 <Button
                   type="button"
                   intent="primary"
-                  appearance="glossy"
-                  className="personal-todo-tasklist-card__toolbar-btn"
+                  appearance="ghost"
+                  size="sm"
+                  className="personal-todo-clean-sticky__tool"
                   data-testid="todo-sort-created"
                   aria-pressed={createdNewestFirst}
                   aria-label={
@@ -662,18 +648,29 @@ export function PersonalTodoHubPage() {
                   ) : (
                     <CalendarArrowUp className="size-4 shrink-0" aria-hidden />
                   )}
-                  {t("personal.todo.dateCreated")}
+                  <span className="personal-todo-clean-sticky__tool-label">
+                    {t("personal.todo.dateCreated")}
+                  </span>
                 </Button>
               </div>
             ) : null}
           </div>
+          <PersonalTodoFilterRail activeTab={tab} counts={counts} onChange={changeTab} />
+        </div>
 
+        <section
+          className="personal-todo-clean-list"
+          data-testid="personal-todo-tasklist-card"
+          aria-label={t("personal.todo.cardTitle")}
+        >
           {filtered.length === 0 ? (
             <EmptyState
               align="center"
+              shell="soft-glass"
               icon={<Users className="size-5" strokeWidth={1.75} />}
               title={t(emptyState.titleKey)}
               detail={t(emptyState.detailKey)}
+              className="personal-todo-clean-empty"
             />
           ) : (
             <PersonalTodoBoard

@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
   Calendar,
+  CalendarDays,
   CheckCheck,
   ChevronDown,
   CircleX,
@@ -11,7 +12,6 @@ import {
   Ellipsis,
   ListTodo,
   Loader2,
-  MoreVertical,
   Pencil,
   RotateCcw,
   Trash2,
@@ -31,7 +31,7 @@ import {
   ExitsAnimatedTaskCheckbox,
   ExitsAnimatedTaskTitle,
 } from "@/components/exits/todo";
-import { DropdownMenu, MenuItem, useDismissibleOpen } from "@/components/ui/dropdown-menu";
+import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
 import { cn } from "@/lib/cn";
@@ -69,6 +69,10 @@ function countForTab(counts: PersonalTodoCounts | null, id: TodoAgendaTab): numb
   return counts[id];
 }
 
+/**
+ * Horizontally scrollable Animate UI filter tabs — all seven filters with counts.
+ * Selected tab auto-scrolls into the strip only (no page scroll). No filter More dropdown.
+ */
 export function PersonalTodoFilterRail({
   activeTab,
   counts,
@@ -79,92 +83,77 @@ export function PersonalTodoFilterRail({
   onChange: (tab: TodoAgendaTab) => void;
 }) {
   const { t } = useI18n();
-  const moreMenu = useDismissibleOpen(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root) return;
+
+    // Default All stays flush start so the full track opens on "All to-dos".
+    if (activeTab === "all") {
+      root.scrollTo({ left: 0, behavior: "smooth" });
+      return;
+    }
+
+    const active = root.querySelector<HTMLElement>(`[data-testid="todo-tab-${activeTab}"]`);
+    if (!active) return;
+
+    const pad = 10;
+    const rootLeft = root.scrollLeft;
+    const viewStart = rootLeft;
+    const viewEnd = rootLeft + root.clientWidth;
+    const tabStart = active.offsetLeft;
+    const tabEnd = tabStart + active.offsetWidth;
+
+    let next = rootLeft;
+    if (tabStart < viewStart + pad) {
+      next = Math.max(0, tabStart - pad);
+    } else if (tabEnd > viewEnd - pad) {
+      next = Math.min(root.scrollWidth - root.clientWidth, tabEnd - root.clientWidth + pad);
+    }
+    if (Math.abs(next - rootLeft) > 1) {
+      root.scrollTo({ left: next, behavior: "smooth" });
+    }
+  }, [activeTab]);
 
   return (
-    <nav
-      className="personal-todo-tasklist-rail__nav personal-todo-tasklist-rail__nav--scroll-more"
-      aria-label={t("personal.todo.filters")}
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => onChange(value as TodoAgendaTab)}
+      className="personal-todo-filter-tabs"
       data-testid="personal-todo-filters"
     >
-      <p className="personal-todo-tasklist-rail__section m-0">{t("personal.todo.railSection")}</p>
-      <ul className="personal-todo-tasklist-rail__list m-0 list-none p-0">
-        {PERSONAL_TODO_FILTER_TABS.map((item) => {
-          const Icon = item.icon;
-          const count = countForTab(counts, item.id);
-          const active = activeTab === item.id;
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={cn(
-                  "personal-todo-tasklist-rail__item",
-                  active && "personal-todo-tasklist-rail__item--active",
-                )}
-                data-testid={`todo-tab-${item.id}`}
-                aria-current={active ? "page" : undefined}
-                onClick={() => onChange(item.id)}
-              >
-                <Icon className="personal-todo-tasklist-rail__icon size-4 shrink-0" aria-hidden />
-                <span className="personal-todo-tasklist-rail__label min-w-0 truncate">
-                  {t(item.labelKey)}
-                </span>
-                {count != null ? (
-                  <span className="personal-todo-tasklist-rail__count">{count}</span>
-                ) : null}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {/* Mobile: scrollable row + vertical more (ext-tabs-basic-scrollable-more). Hidden on desktop rail. */}
-      <DropdownMenu
-        align="end"
-        open={moreMenu.open}
-        onOpenChange={moreMenu.setOpen}
-        menuLabel={t("personal.todo.filters")}
-        menuClassName="personal-todo-tasklist-rail__more-menu"
-        trigger={({ id, expanded, controls, onClick, onKeyDown }) => (
-          <button
-            id={id}
-            type="button"
-            className="personal-todo-tasklist-rail__more"
-            aria-label={t("personal.todo.filtersMore")}
-            aria-haspopup="menu"
-            aria-expanded={expanded}
-            aria-controls={controls}
-            data-testid="todo-tab-more"
-            onClick={onClick}
-            onKeyDown={onKeyDown}
-          >
-            <MoreVertical className="personal-todo-tasklist-rail__more-icon size-5" aria-hidden />
-          </button>
-        )}
+      <div
+        ref={scrollRef}
+        className="personal-todo-filter-tabs__scroll"
+        data-testid="personal-todo-filter-scroll"
       >
-        {PERSONAL_TODO_FILTER_TABS.map((item) => {
-          const Icon = item.icon;
-          const count = countForTab(counts, item.id);
-          const active = activeTab === item.id;
-          return (
-            <MenuItem
-              key={item.id}
-              data-testid={`todo-tab-more-item-${item.id}`}
-              className={cn(active && "personal-todo-tasklist-rail__more-item--active")}
-              onSelect={() => {
-                onChange(item.id);
-                moreMenu.close();
-              }}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{t(item.labelKey)}</span>
-              {count != null ? (
-                <span className="personal-todo-tasklist-rail__more-count tabular-nums">{count}</span>
-              ) : null}
-            </MenuItem>
-          );
-        })}
-      </DropdownMenu>
-    </nav>
+        <TabsList
+          appearance="filled-pill"
+          aria-label={t("personal.todo.filters")}
+          className="personal-todo-filter-tabs__list"
+        >
+          {PERSONAL_TODO_FILTER_TABS.map((item) => {
+            const Icon = item.icon;
+            const count = countForTab(counts, item.id);
+            return (
+              <TabsTrigger
+                key={item.id}
+                value={item.id}
+                data-testid={`todo-tab-${item.id}`}
+                className="personal-todo-filter-tabs__trigger"
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden />
+                <span className="personal-todo-filter-tabs__label">{t(item.labelKey)}</span>
+                {count != null ? (
+                  <span className="personal-todo-filter-tabs__count tabular-nums">{count}</span>
+                ) : null}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </div>
+    </Tabs>
   );
 }
 
@@ -450,16 +439,24 @@ export function PersonalTodoTaskRow({
             ) : null}
             <div className="personal-todo-tasklist-row__dates">
               <span className="personal-todo-tasklist-row__date">
-                {t("personal.todo.startLabel")}
-                <span className="personal-todo-tasklist-row__date-value">{createdLabel}</span>
+                <CalendarDays className="size-3 shrink-0" aria-hidden strokeWidth={2} />
+                <span className="personal-todo-tasklist-row__date-value">
+                  {createdLabel ?? "—"}
+                </span>
               </span>
               <span className="personal-todo-tasklist-row__date">
-                {t("personal.todo.dueLabel")}
+                <CalendarDays className="size-3 shrink-0" aria-hidden strokeWidth={2} />
                 <span className="personal-todo-tasklist-row__date-value">
                   {dueLabel ?? t("personal.todo.noDue")}
                 </span>
               </span>
-              <span className={cn("personal-todo-tasklist-row__priority", priorityTextToneClass(item.priority))}>
+              <span
+                className={cn(
+                  "personal-todo-tasklist-row__priority",
+                  "personal-todo-tasklist-row__priority--soft",
+                  priorityTextToneClass(item.priority),
+                )}
+              >
                 {t(priorityLabelKey(item.priority))}
               </span>
               {hasExtra ? (

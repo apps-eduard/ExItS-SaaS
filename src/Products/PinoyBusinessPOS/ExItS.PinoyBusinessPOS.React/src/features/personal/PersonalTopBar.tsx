@@ -47,6 +47,7 @@ export function PersonalTopBar({
   const { t } = useI18n();
   const { state } = usePersonalPageChrome();
   const isHomeGreeting = state.variant === "home-greeting";
+  const isContextual = Boolean(state.pageHeader?.contextual);
 
   return (
     <div
@@ -54,9 +55,10 @@ export function PersonalTopBar({
         "personal-top-bar shrink-0",
         isHomeGreeting && "personal-top-bar--home",
         !isHomeGreeting && "personal-top-bar--page",
+        isContextual && "personal-top-bar--contextual",
       )}
       data-testid="personal-top-bar"
-      data-variant={state.variant}
+      data-variant={isContextual ? "contextual" : state.variant}
     >
       {isHomeGreeting ? (
         state.homeGreeting ? (
@@ -70,6 +72,7 @@ export function PersonalTopBar({
         )
       ) : (
         <>
+          {isContextual ? null : (
           <header
             className={cn(
               "app-top-bar app-top-bar--personal",
@@ -140,9 +143,16 @@ export function PersonalTopBar({
               </div>
             </div>
           </header>
+          )}
 
           {state.pageHeader ? (
-            <div className="personal-top-bar__page-header" data-testid="personal-top-bar-page-header">
+            <div
+              className={cn(
+                "personal-top-bar__page-header",
+                isContextual && "personal-top-bar__page-header--contextual",
+              )}
+              data-testid="personal-top-bar-page-header"
+            >
               <PageHeaderView {...state.pageHeader} hostInShell={false} />
             </div>
           ) : null}

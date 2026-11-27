@@ -76,6 +76,11 @@ export type PageHeaderProps = {
    * Default: host into Personal Top Bar when a chrome provider is present.
    */
   hostInShell?: boolean;
+  /**
+   * Contextual shell Top Bar — Back | Title | actions only (no global Home/theme/bell row).
+   * Used by full To-do and similar focused list pages.
+   */
+  contextual?: boolean;
 };
 
 /**
@@ -343,6 +348,7 @@ export function PageHeader(props: PageHeaderProps) {
     props.onBack,
     props.infoToggleLabel,
     props.infoTitle,
+    props.contextual,
   ]);
 
   if (shouldHost) {

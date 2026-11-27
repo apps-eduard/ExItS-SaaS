@@ -131,7 +131,9 @@
 
 .personal-crystal-screen[data-signature-silk="true"] .personal-top-bar--home,
 .personal-crystal-screen[data-signature-silk="true"] .personal-top-bar__home-greeting,
-.personal-crystal-screen[data-signature-silk="true"] .home-v3-page__header {
+.personal-crystal-screen[data-signature-silk="true"] .home-v3-page__header,
+.personal-crystal-screen[data-signature-silk="true"] .personal-top-bar--contextual,
+.personal-crystal-screen[data-signature-silk="true"] .personal-top-bar__page-header--contextual {
   background: transparent !important;
   background-color: transparent !important;
   border: 0 !important;

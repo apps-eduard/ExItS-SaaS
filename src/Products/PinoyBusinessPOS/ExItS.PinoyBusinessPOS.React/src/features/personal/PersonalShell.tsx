@@ -91,6 +91,8 @@ export function PersonalShell() {
   const unreadCount = unreadQuery.data ?? 0;
   const badge = formatUnreadNotificationBadge(unreadCount);
   const isHomeV3 = isPersonalHomePath(location.pathname);
+  const showSignatureSilk =
+    isHomeV3 || location.pathname === "/personal/todo" || location.pathname.startsWith("/personal/todo/");
   const hideDockForHomeTablet = isHomeV3 && isTabletOrDesktop;
   const hideBottomNav = layout.hideBottomNav || hideDockForHomeTablet;
   const reserveMobileDockSpace = !isDesktop && !hideBottomNav;
@@ -123,11 +125,12 @@ export function PersonalShell() {
             className={cn(
               "personal-crystal-screen",
               isHomeV3 && "personal-crystal-screen--home-v3",
+              showSignatureSilk && !isHomeV3 && "personal-crystal-screen--silk",
             )}
             data-testid="personal-crystal-screen"
-            data-signature-silk={isHomeV3 ? "true" : undefined}
+            data-signature-silk={showSignatureSilk ? "true" : undefined}
           >
-            {isHomeV3 ? <ExitsSignatureBackground /> : null}
+            {showSignatureSilk ? <ExitsSignatureBackground /> : null}
             <div
               className="personal-shell-atmosphere"
               aria-hidden="true"
