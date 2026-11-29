@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
 import { Input } from "@/components/shadcn/input";
 import {
+  INPUT_FOCUS_MOTION_DEFAULT,
+  INPUT_FOCUS_MOTION_LABELS,
   INPUT_FOCUS_MOTION_PRESETS,
   type InputFocusMotion,
 } from "@/components/shadcn/input-focus-motion";
 import { Label } from "@/components/shadcn/label";
+import { ExitsExpandableSearch } from "@/components/exits/ExitsExpandableSearch";
+import { ExitsSearchInput } from "@/components/exits/ExitsSearchInput";
 import {
   Select,
   SelectContent,
@@ -40,18 +43,43 @@ const SIZE_OPTIONS: { value: ExitsSizeToken; label: string }[] = [
   { value: "lg", label: "Large" },
 ];
 
+/** Live production expandable search — Motion shared-layout morph. */
+function StudioExpandableSearchSample() {
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div className="w-full max-w-sm">
+      <ExitsExpandableSearch
+        layoutGroupId="studio-input-expandable"
+        shape="pill"
+        value={query}
+        onValueChange={setQuery}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
+        label="Search"
+        placeholder="Search tasks…"
+        data-testid="studio-expandable-search"
+      />
+    </div>
+  );
+}
+
 export function StudioInputPlaygroundPage({
   panel,
 }: {
   panel?: StudioComponentPanel | null;
 }) {
   const controls = useDesignStudioControls();
-  const [focusMotion, setFocusMotion] =
-    useState<InputFocusMotion>("reveal");
+  const [focusSource, setFocusSource] = useState<InheritSource>("auto");
+  const [customFocusMotion, setCustomFocusMotion] = useState<InputFocusMotion>(
+    INPUT_FOCUS_MOTION_DEFAULT,
+  );
   const [type, setType] = useState<(typeof TYPES)[number]>("text");
   const [invalid, setInvalid] = useState(false);
   const [disabled, setDisabled] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
+  const [required, setRequired] = useState(false);
   const [value, setValue] = useState("");
   const [shapeSource, setShapeSource] = useState<InheritSource>("auto");
   const [customShape, setCustomShape] = useState<StudioShape>("soft");
@@ -60,33 +88,49 @@ export function StudioInputPlaygroundPage({
 
   const shape = shapeSource === "auto" ? ("auto" as const) : customShape;
   const size = sizeSource === "auto" ? ("auto" as const) : customSize;
+  const focusMotion =
+    focusSource === "auto" ? ("auto" as const) : customFocusMotion;
   const resolvedGlobalSize = mapAppearanceToControlSize({
     size: controls.size,
     density: controls.density,
   });
+  const resolvedGlobalFocus = controls.fieldFocusMotion;
 
   const jsx = useMemo(() => {
     const props = formatJsxProps({
       type: type === "text" ? undefined : type,
       size: sizeSource === "auto" ? undefined : customSize === "default" ? undefined : customSize,
       shape: shapeSource === "auto" ? undefined : customShape,
-      focusMotion: focusMotion === "none" ? undefined : focusMotion,
+      focusMotion: focusSource === "auto" ? undefined : customFocusMotion,
       disabled: disabled || undefined,
       readOnly: readOnly || undefined,
+      required: required || undefined,
       "aria-invalid": invalid || undefined,
       placeholder: "Jordan Reyes",
     });
     if (!props) return `<Input placeholder="Jordan Reyes" />`;
     return `<Input\n${props}\n/>`;
-  }, [customShape, customSize, disabled, focusMotion, invalid, readOnly, shapeSource, sizeSource, type]);
+  }, [
+    customFocusMotion,
+    customShape,
+    customSize,
+    disabled,
+    focusSource,
+    invalid,
+    readOnly,
+    required,
+    shapeSource,
+    sizeSource,
+    type,
+  ]);
 
   return (
     <StudioComponentPlayground
       testId="studio-input-page"
       usageTestId="studio-input-focus-animations-usage"
       title="Input"
-      description="Shared shadcn Input — Auto inherits Field shape/size; Custom overrides only those properties."
-      meta="components/shadcn/input"
+      description="Unified Field Foundation — Auto inherits shape · size · focus (Signature Accent Edge). Custom overrides one property. Required * uses Label required."
+      meta="ext field appearance global-default · ext field focus signature-accent-edge · components/shadcn/input"
       panel={panel}
       previewAlign="start"
       gallery={[
@@ -103,17 +147,38 @@ export function StudioInputPlaygroundPage({
           caption: "Search",
           span: 2,
           node: (
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
+            <ExitsSearchInput
+              size={size}
+              shape={shape}
+              placeholder="Search…"
+              aria-label="Search sample"
+              data-testid="studio-input-search"
+              clearable={false}
+            />
+          ),
+        },
+        {
+          id: "expandable-search",
+          caption: "Expandable Search (shared)",
+          span: 2,
+          node: <StudioExpandableSearchSample />,
+        },
+        {
+          id: "required",
+          caption: "Required *",
+          node: (
+            <div className="studio-cp__preview-field space-y-1.5">
+              <Label htmlFor="studio-input-gallery-required" required>
+                Display name
+              </Label>
               <Input
+                id="studio-input-gallery-required"
                 size={size}
                 shape={shape}
-                className="ps-9"
-                placeholder="Search…"
-                aria-label="Search sample"
+                required
+                aria-required
+                placeholder="Jordan Reyes"
+                data-testid="studio-input-required"
               />
             </div>
           ),
@@ -154,7 +219,9 @@ export function StudioInputPlaygroundPage({
       ]}
       preview={
         <div className="studio-cp__preview-field space-y-1.5">
-          <Label htmlFor="studio-input-focus-live">Display name</Label>
+          <Label htmlFor="studio-input-focus-live" required={required}>
+            Display name
+          </Label>
           <Input
             id="studio-input-focus-live"
             size={size}
@@ -166,6 +233,8 @@ export function StudioInputPlaygroundPage({
             onChange={(e) => setValue(e.target.value)}
             disabled={disabled}
             readOnly={readOnly}
+            required={required || undefined}
+            aria-required={required || undefined}
             aria-invalid={invalid || undefined}
             data-testid="studio-input-focus-animations-live"
           />
@@ -174,6 +243,7 @@ export function StudioInputPlaygroundPage({
           ) : (
             <p className="m-0 text-xs text-muted-foreground">
               focusMotion=&quot;{focusMotion}&quot; · shape {shapeSource}
+              {required ? " · required" : ""}
             </p>
           )}
         </div>
@@ -201,6 +271,19 @@ export function StudioInputPlaygroundPage({
               options={SIZE_OPTIONS}
               testId="studio-input-size-inherit"
             />
+            <StudioInheritControl
+              title="Focus"
+              source={focusSource}
+              onSourceChange={setFocusSource}
+              resolvedLabel={INPUT_FOCUS_MOTION_LABELS[resolvedGlobalFocus]}
+              customValue={customFocusMotion}
+              onCustomValueChange={setCustomFocusMotion}
+              options={INPUT_FOCUS_MOTION_PRESETS.map((value) => ({
+                value,
+                label: INPUT_FOCUS_MOTION_LABELS[value],
+              }))}
+              testId="studio-input-focus-inherit"
+            />
           </StudioPropGroup>
           <StudioPropGroup title="Appearance">
             <div className="studio-cp__prop-grid">
@@ -224,12 +307,21 @@ export function StudioInputPlaygroundPage({
               </div>
             </div>
           </StudioPropGroup>
-          <StudioPropGroup title="Motion">
+          <StudioPropGroup title="Motion (legacy preset control)">
             <div className="space-y-1">
-              <Label htmlFor="studio-input-focus-preset">Focus animation</Label>
+              <Label htmlFor="studio-input-focus-preset">
+                Focus animation (Custom shortcut)
+              </Label>
               <Select
-                value={focusMotion}
-                onValueChange={(v) => setFocusMotion(v as InputFocusMotion)}
+                value={
+                  focusSource === "auto"
+                    ? resolvedGlobalFocus
+                    : customFocusMotion
+                }
+                onValueChange={(v) => {
+                  setFocusSource("custom");
+                  setCustomFocusMotion(v as InputFocusMotion);
+                }}
               >
                 <SelectTrigger
                   id="studio-input-focus-preset"
@@ -241,7 +333,7 @@ export function StudioInputPlaygroundPage({
                 <SelectContent>
                   {INPUT_FOCUS_MOTION_PRESETS.map((item) => (
                     <SelectItem key={item} value={item}>
-                      {item}
+                      {INPUT_FOCUS_MOTION_LABELS[item]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -250,6 +342,15 @@ export function StudioInputPlaygroundPage({
           </StudioPropGroup>
           <StudioPropGroup title="States">
             <div className="studio-cp__prop-toggles">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={required}
+                  onChange={(e) => setRequired(e.target.checked)}
+                  data-testid="studio-input-focus-animations-required"
+                />
+                Required *
+              </label>
               <label>
                 <input
                   type="checkbox"

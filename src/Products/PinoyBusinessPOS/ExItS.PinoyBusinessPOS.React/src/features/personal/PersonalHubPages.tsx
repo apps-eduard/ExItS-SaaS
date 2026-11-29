@@ -2,20 +2,20 @@ import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
-  ArrowDown,
+  ArrowDownLeft,
   ArrowLeftRight,
   ArrowRight,
-  ArrowUp,
-  ChevronRight,
+  ArrowUpRight,
   Bell,
   BriefcaseBusiness,
   Building2,
   CircleAlert,
   Compass,
+  FileText,
   HandCoins,
   List,
+  Plus,
   QrCode,
-  Search,
   Settings,
   Share2,
   User,
@@ -34,19 +34,22 @@ import {
 import { ActionTileGrid } from "@/components/exits/ActionTileGrid";
 import { ExitsResponsiveDataView } from "@/components/exits/ExitsResponsiveDataView";
 import { PersonalInstallMoreEntry } from "@/features/personal/PersonalInstallOffer";
-import { UnderlineTabBar } from "@/components/exits/UnderlineTabBar";
 import { EmptyState } from "@/components/exits/EmptyState";
-import { ExitsOutlineInput } from "@/components/exits/ExitsOutlineField";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
 import { PageHeader } from "@/components/exits/PageHeader";
+import {
+  ExitsSignatureOwnershipCarousel,
+  buildOwnershipFinancialFromDashboard,
+} from "@/components/exits/signature-financial/ExitsSignatureOwnershipCarousel";
+import { ExitsExpandableSearch } from "@/components/exits/ExitsExpandableSearch";
 import { useResponsiveDataLayout } from "@/components/exits/useResponsiveDataLayout";
+import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { PersonalCommerceNav } from "@/features/customer-ordering/PersonalCommerceNav";
 import { PERSONAL_OWNERSHIP_TRANSFERS_QUERY_KEY } from "@/features/personal/ownership/PersonalOwnershipTransfersPage";
 import { UtangAccountCard } from "@/features/personal/utang/UtangAccountCard";
 import { UtangActiveAccountsTable } from "@/features/personal/utang/UtangActiveAccountsTable";
-import { PersonalTrackerCard, type PersonalTrackerTestIds } from "@/features/personal/PersonalTrackerCard";
-import { ORG_EHG_QA_GLASS_CLASS_NAME } from "@/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-qa-glass-global-default";
-import { cn } from "@/lib/cn";
+import { exitsTween } from "@/lib/motion/exits-motion-presets";
+import { useReducedMotion } from "motion/react";
 
 import { usePreferencesOverlay } from "@/features/preferences/PreferencesOverlay";
 import { PREFERENCES_DEFAULT_SECTION } from "@/features/preferences/preferences-sections";
@@ -63,6 +66,8 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { personalPageBackNav } from "@/navigation/page-back-nav";
 import { useBrowserOnline } from "@/connectivity/browser-online";
 import { useSwitchToBusiness } from "@/workspace/use-switch-to-business";
+import "@/features/personal/home-v3/personal-home-v3-page.css";
+import "@/features/personal/utang/personal-utang-hub.css";
 
 function parseSegment(raw: string | null): UtangAccountSegment {
   if (
@@ -78,33 +83,36 @@ function parseSegment(raw: string | null): UtangAccountSegment {
   return "all";
 }
 
-const UTANG_HUB_TRACKER_TEST_IDS: PersonalTrackerTestIds = {
-  section: "utang-hub-summary",
-  ribbon: "utang-hub-tracker-ribbon",
-  pennant: "utang-hub-tracker-pennant",
-  myLedger: "utang-hub-owed-to-me",
-  myLedgerOwe: "utang-hub-i-owe-mine",
-  myLedgerOweLabel: "utang-hub-i-owe-mine-label",
-  myLedgerLent: "utang-hub-owed-to-me-mine",
-  myLedgerLentLabel: "utang-hub-owed-to-me-mine-label",
-  sharedLedger: "utang-hub-i-owe",
-  sharedLedgerOwe: "utang-hub-i-owe-shared",
-  sharedLedgerOweLabel: "utang-hub-i-owe-shared-label",
-  sharedLedgerLent: "utang-hub-owed-to-me-shared",
-  sharedLedgerLentLabel: "utang-hub-owed-to-me-shared-label",
-  meta: "utang-hub-meta",
-  people: "utang-hub-stat-people",
-  activeMine: "utang-hub-stat-active",
-  activeShared: "utang-hub-stat-active-shared",
-};
+const UTANG_FILTER_TABS: {
+  key: UtangAccountSegment;
+  labelKey:
+    | "personal.utang.filterAll"
+    | "personal.utang.filterDirection"
+    | "personal.utang.filterOwedToMe"
+    | "personal.utang.filterIOwe"
+    | "personal.utang.filterLedgers"
+    | "personal.utang.ownershipMine"
+    | "personal.utang.ownershipSharedWithMe";
+  icon: typeof List;
+}[] = [
+  { key: "all", labelKey: "personal.utang.filterAll", icon: List },
+  { key: "split", labelKey: "personal.utang.filterDirection", icon: ArrowLeftRight },
+  { key: "lent", labelKey: "personal.utang.filterOwedToMe", icon: HandCoins },
+  { key: "owe", labelKey: "personal.utang.filterIOwe", icon: Wallet },
+  { key: "ledgers", labelKey: "personal.utang.filterLedgers", icon: Users },
+  { key: "mine", labelKey: "personal.utang.ownershipMine", icon: User },
+  { key: "shared", labelKey: "personal.utang.ownershipSharedWithMe", icon: Share2 },
+];
 
 export function PersonalUtangHubPage() {
   const { t } = useI18n();
   const online = useBrowserOnline();
-  const { layout, isTable } = useResponsiveDataLayout();
+  const reduceMotion = useReducedMotion();
+  const { layout } = useResponsiveDataLayout();
   const [searchParams, setSearchParams] = useSearchParams();
   const segment = parseSegment(searchParams.get("segment"));
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const dashboardQuery = useQuery({
     queryKey: ["personal", "dashboard"],
@@ -150,6 +158,13 @@ export function PersonalUtangHubPage() {
   const dashboard = dashboardQuery.data;
   const pendingCount = dashboard?.pendingConfirmationCount ?? 0;
   const showSearch = allActive.length > 0 || search.trim().length > 0;
+  const peopleCount = dashboard?.contactCount ?? 0;
+  const mineCount = allActive.filter((row) => row.isLedgerOwner).length;
+  const lentCount = countSegment(allActive, "lent");
+  const oweCount = countSegment(allActive, "owe");
+  const ownership = dashboard
+    ? buildOwnershipFinancialFromDashboard(dashboard)
+    : { mine: { total: 0, lent: 0, owe: 0 }, shared: { total: 0, lent: 0, owe: 0 } };
 
   function setSegment(next: UtangAccountSegment) {
     const params = new URLSearchParams(searchParams);
@@ -159,10 +174,6 @@ export function PersonalUtangHubPage() {
       params.set("segment", next);
     }
     setSearchParams(params, { replace: true });
-  }
-
-  if (dashboardQuery.isPending) {
-    return <LoadingSkeleton />;
   }
 
   const emptyWorkspace =
@@ -175,57 +186,16 @@ export function PersonalUtangHubPage() {
     (dashboard?.sharedWithMeBorrowedBalance ?? 0) === 0 &&
     pendingCount === 0;
 
-  const hubActions = (
-    <div className="personal-home-metrics utang-hub-actions" data-testid="utang-hub-actions">
-      <Link
-        to="/personal/utang/lent"
-        className={cn("personal-qa-glass personal-qa-glass--lent", ORG_EHG_QA_GLASS_CLASS_NAME)}
-        data-testid="utang-open-lent"
-        data-shell="org-ehg"
-        data-recipe="ext org-ehg qa-glass lent md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
-      >
-        <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-          <ArrowUp className="size-[0.95rem] shrink-0" aria-hidden />
-        </span>
-        <span className="personal-qa-glass__label">{t("personal.utang.lent")}</span>
-        <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
-      </Link>
-      <Link
-        to="/personal/utang/owe"
-        className={cn("personal-qa-glass personal-qa-glass--owe", ORG_EHG_QA_GLASS_CLASS_NAME)}
-        data-testid="utang-open-owe"
-        data-shell="org-ehg"
-        data-recipe="ext org-ehg qa-glass owe md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
-      >
-        <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-          <ArrowDown className="size-[0.95rem] shrink-0" aria-hidden />
-        </span>
-        <span className="personal-qa-glass__label">{t("personal.utang.owe")}</span>
-        <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
-      </Link>
-      <Link
-        to="/personal/people/add"
-        className={cn("personal-qa-glass personal-qa-glass--people", ORG_EHG_QA_GLASS_CLASS_NAME)}
-        data-testid="utang-open-people"
-        data-shell="org-ehg"
-        data-recipe="ext org-ehg qa-glass people md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
-      >
-        <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-          <UserPlus className="size-[0.95rem] shrink-0" aria-hidden />
-        </span>
-        <span className="personal-qa-glass__label">{t("personal.utang.addPeople")}</span>
-        <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
-      </Link>
-    </div>
-  );
-
   return (
     <div
-      className="personal-page exits-page flex min-w-0 flex-col gap-3"
+      className="personal-page personal-utang-hub home-v3-page exits-page flex min-w-0 flex-col"
       data-testid="personal-utang-hub"
+      data-design="premium-balanced"
     >
+      {/* Always register contextual chrome — avoid global TopBar flash while dashboard loads */}
       <PageHeader
-        className="personal-page-header--glass"
+        variant="compact"
+        contextual
         title={t("personal.utang.title")}
         description={t("personal.utang.workspaceLede")}
         backTo={personalPageBackNav.home.to}
@@ -233,40 +203,141 @@ export function PersonalUtangHubPage() {
         backTestId="page-header-back-utang-hub"
       />
 
-      {dashboard ? (
-        <div className="personal-home-page">
-          <PersonalTrackerCard
-            dashboard={dashboard}
-            testIds={UTANG_HUB_TRACKER_TEST_IDS}
-            footer={hubActions}
-          />
-        </div>
+      {dashboardQuery.isPending ? (
+        <LoadingSkeleton />
       ) : (
-        hubActions
-      )}
+        <>
+      <div className="personal-utang-hub__finance" data-testid="utang-hub-summary">
+        <ExitsSignatureOwnershipCarousel
+          mine={ownership.mine}
+          shared={ownership.shared}
+          loading={dashboardQuery.isFetching && !dashboard}
+          title={t("personal.home.financialOverview")}
+          mineLabel={t("personal.utang.ownershipMine")}
+          sharedLabel={t("personal.utang.ownershipShared")}
+          totalMineLabel={t("personal.home.yourRecordsMyRecords")}
+          totalSharedLabel={t("personal.utang.ownershipSharedWithMe")}
+          netBalanceLabel={t("personal.utang.netBalance")}
+          lentLabel={t("personal.utang.filterOwedToMe")}
+          oweLabel={t("personal.utang.filterIOwe")}
+          mineEmptyTitle={t("personal.utang.mineEmptyTitle")}
+          mineEmptyDetail={t("personal.utang.mineEmptyDetail")}
+          sharedEmptyTitle={t("personal.utang.sharedEmptyTitle")}
+          sharedEmptyDetail={t("personal.utang.sharedEmptyDetail")}
+          unavailableTitle={t("personal.home.financialUnavailableTitle")}
+          unavailableDetail={t("personal.home.financialUnavailableDetail")}
+          segmentAriaLabel={t("personal.utang.ownershipFilter")}
+          mineDotLabel={t("personal.utang.showMineCard")}
+          sharedDotLabel={t("personal.utang.showSharedCard")}
+          forceReducedMotion={Boolean(reduceMotion)}
+          testId="utang-hub-finance"
+        />
+      </div>
+
+      <nav
+        className="home-v3-qa personal-utang-hub__qa"
+        aria-label={t("personal.home.quickActions")}
+        data-testid="utang-hub-actions"
+      >
+        <Link
+          to="/personal/people"
+          className="home-v3-qa__item home-v3-qa__item--people"
+          data-testid="utang-open-people-list"
+          aria-label={`${t("personal.utang.people")}, ${peopleCount}`}
+        >
+          <span className="home-v3-qa__icon">
+            <Users className="size-6" strokeWidth={2.1} aria-hidden />
+            {peopleCount > 0 ? (
+              <strong className="home-v3-qa__badge" aria-hidden>
+                {peopleCount}
+              </strong>
+            ) : null}
+          </span>
+          <span className="home-v3-qa__label">{t("personal.utang.qaPeopleShort")}</span>
+        </Link>
+        <Link
+          to="/personal/utang?segment=mine"
+          className="home-v3-qa__item home-v3-qa__item--records"
+          data-testid="utang-open-my-records"
+          aria-label={`${t("personal.home.yourRecordsMyRecords")}, ${mineCount}`}
+        >
+          <span className="home-v3-qa__icon">
+            <FileText className="size-6" strokeWidth={2.1} aria-hidden />
+            {mineCount > 0 ? (
+              <strong className="home-v3-qa__badge" aria-hidden>
+                {mineCount}
+              </strong>
+            ) : null}
+          </span>
+          <span className="home-v3-qa__label">{t("personal.utang.qaRecordsShort")}</span>
+        </Link>
+        <Link
+          to="/personal/utang/lent"
+          className="home-v3-qa__item home-v3-qa__item--lent"
+          data-testid="utang-open-lent"
+          aria-label={`${t("personal.utang.lent")}, ${lentCount}`}
+        >
+          <span className="home-v3-qa__icon">
+            <ArrowUpRight className="size-6" strokeWidth={2.1} aria-hidden />
+            {lentCount > 0 ? (
+              <strong className="home-v3-qa__badge" aria-hidden>
+                {lentCount}
+              </strong>
+            ) : null}
+          </span>
+          <span className="home-v3-qa__label">{t("personal.utang.qaLentShort")}</span>
+        </Link>
+        <Link
+          to="/personal/utang/owe"
+          className="home-v3-qa__item home-v3-qa__item--owe"
+          data-testid="utang-open-owe"
+          aria-label={`${t("personal.utang.owe")}, ${oweCount}`}
+        >
+          <span className="home-v3-qa__icon">
+            <ArrowDownLeft className="size-6" strokeWidth={2.1} aria-hidden />
+            {oweCount > 0 ? (
+              <strong className="home-v3-qa__badge" aria-hidden>
+                {oweCount}
+              </strong>
+            ) : null}
+          </span>
+          <span className="home-v3-qa__label">{t("personal.utang.qaOweShort")}</span>
+        </Link>
+        <Link
+          to="/personal/people/add"
+          className="home-v3-qa__item home-v3-qa__item--add"
+          data-testid="utang-open-people"
+          aria-label={t("personal.utang.addPeople")}
+        >
+          <span className="home-v3-qa__icon" aria-hidden>
+            <Plus className="size-6" strokeWidth={2.1} />
+          </span>
+          <span className="home-v3-qa__label">{t("personal.utang.qaAddShort")}</span>
+        </Link>
+      </nav>
 
       {pendingCount > 0 ? (
         <section
-          className="catalog-form-section exits-animate-panel personal-section gap-2"
+          className="personal-utang-hub__pending exits-animate-panel"
           data-testid="utang-hub-pending"
           aria-label={t("personal.utang.pendingConfirmations").replace(
             "{count}",
             String(pendingCount),
           )}
         >
-          <h2 className="catalog-form-section__title m-0 flex items-center gap-2">
+          <h2 className="personal-utang-hub__pending-title">
             <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
             {t("personal.utang.needsConfirmation")}
           </h2>
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+          <p className="m-0 text-sm text-muted-foreground">
             {t("personal.utang.pendingConfirmations").replace("{count}", String(pendingCount))}
           </p>
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+          <p className="m-0 text-sm text-muted-foreground">
             {t("personal.utang.pendingConfirmationsLede")}
           </p>
           <Link
             to="/personal/utang/lent"
-            className="inline-flex items-center gap-1.5 text-[length:var(--exits-text-sm)] font-semibold text-[var(--exits-primary)] no-underline"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary no-underline"
             data-testid="utang-hub-pending-review"
           >
             {t("personal.utang.reviewAccounts")}
@@ -278,214 +349,185 @@ export function PersonalUtangHubPage() {
       {emptyWorkspace ? (
         <div className="exits-animate-panel" data-testid="utang-hub-empty">
           <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
+            align="center"
+            icon={<Users className="size-5" strokeWidth={1.75} />}
             title={t("personal.utang.workspaceEmptyTitle")}
             detail={t("personal.utang.workspaceEmptyDetail")}
           />
         </div>
       ) : (
-        <div className="personal-home-page">
-          <section
-            className="catalog-form-section exits-animate-panel personal-section personal-tracker-card gap-3 utang-hub-accounts"
-            data-testid="utang-hub-accounts"
-            aria-label={t("personal.utang.activeAccounts")}
+        <section
+          className="personal-utang-hub__accounts exits-animate-panel"
+          data-testid="utang-hub-accounts"
+          aria-label={t("personal.utang.activeAccounts")}
+        >
+          <div className="personal-utang-hub__accounts-head">
+            <h2 className="personal-utang-hub__accounts-title" data-testid="utang-hub-accounts-ribbon">
+              {t("personal.utang.activeAccounts")}
+            </h2>
+            {showSearch ? (
+              <div className="personal-utang-hub__search">
+                <ExitsExpandableSearch
+                  layoutGroupId="personal-utang-hub"
+                  shape="pill"
+                  value={search}
+                  onValueChange={setSearch}
+                  expanded={searchOpen}
+                  onExpandedChange={setSearchOpen}
+                  label={t("personal.utang.searchShort")}
+                  placeholder={t("personal.utang.searchPlaceholder")}
+                  searchAriaLabel={t("personal.utang.searchLabel")}
+                  clearAriaLabel={t("personal.utang.searchClear")}
+                  closeAriaLabel={t("personal.utang.searchClose")}
+                  data-testid="utang-hub-search"
+                />
+              </div>
+            ) : null}
+          </div>
+
+          <Tabs
+            value={segment}
+            onValueChange={(value) => setSegment(parseSegment(value))}
+            className="personal-utang-hub__filters"
           >
-            <div className="personal-tracker-card__header">
-              <h2 className="personal-tracker-card__title" data-testid="utang-hub-accounts-ribbon">
-                <span className="personal-tracker-card__pennant" aria-hidden>
-                  <Users className="personal-tracker-card__pennant-icon size-[1.05rem] shrink-0" />
-                </span>
-                {t("personal.utang.activeAccounts")}
-              </h2>
-              {showSearch && !isTable ? (
-                <div className="utang-search">
-                  <ExitsOutlineInput
-                    label={t("personal.utang.searchLabel")}
-                    placeholder={t("personal.utang.searchPlaceholder")}
-                    placeholderOnly
-                    icon={Search}
-                    type="search"
-                    value={search}
-                    onChange={setSearch}
-                    testId="utang-hub-search"
-                  />
-                </div>
-              ) : null}
-            </div>
-            <div className="utang-hub-accounts__panel">
+            <TabsList
+              appearance="filled-pill"
+              scrollable
+              aria-label={t("personal.utang.filterLabel")}
+              data-testid="utang-hub-segments"
+              transition={reduceMotion ? { duration: 0 } : exitsTween.nav}
+            >
+              {UTANG_FILTER_TABS.map((item) => {
+                const Icon = item.icon;
+                const count = allActive.length > 0 ? countSegment(allActive, item.key) : undefined;
+                return (
+                  <TabsTrigger
+                    key={item.key}
+                    value={item.key}
+                    data-testid={`utang-segment-${item.key}`}
+                  >
+                    <Icon className="size-3.5 shrink-0" aria-hidden />
+                    <span>{t(item.labelKey)}</span>
+                    {count != null ? (
+                      <span className="tabular-nums opacity-80">({count})</span>
+                    ) : null}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </Tabs>
 
-            <UnderlineTabBar
-              ariaLabel={t("personal.utang.filterLabel")}
-              testId="utang-hub-segments"
-              className="exits-chip-bar--scroll utang-hub-filters"
-              activeKey={segment}
-              onChange={(key) => setSegment(parseSegment(key))}
-              items={([
-                {
-                  key: "all",
-                  label: t("personal.utang.filterAll"),
-                  icon: List,
-                },
-                {
-                  key: "split",
-                  label: (
-                    <span className="utang-hub-filters__split">
-                      {t("personal.utang.filterOwedToMe")}
-                      <span className="utang-hub-filters__divider" aria-hidden />
-                      {t("personal.utang.filterIOwe")}
-                    </span>
-                  ),
-                  icon: ArrowLeftRight,
-                },
-                {
-                  key: "lent",
-                  label: t("personal.utang.filterOwedToMe"),
-                  icon: HandCoins,
-                },
-                {
-                  key: "owe",
-                  label: t("personal.utang.filterIOwe"),
-                  icon: Wallet,
-                },
-                {
-                  key: "ledgers",
-                  label: (
-                    <span className="utang-hub-filters__split">
-                      {t("personal.utang.ownershipMine")}
-                      <span className="utang-hub-filters__divider" aria-hidden />
-                      {t("personal.utang.ownershipSharedWithMe")}
-                    </span>
-                  ),
-                  icon: Users,
-                },
-                {
-                  key: "mine",
-                  label: t("personal.utang.ownershipMine"),
-                  icon: User,
-                },
-                {
-                  key: "shared",
-                  label: t("personal.utang.ownershipSharedWithMe"),
-                  icon: Share2,
-                },
-              ] as const).map((item) => ({
-                ...item,
-                count: allActive.length > 0 ? countSegment(allActive, item.key) : undefined,
-                testId: `utang-segment-${item.key}`,
-              }))}
+          {accountsLoading ? (
+            <p className="m-0 text-sm text-muted-foreground">{t("personal.utang.accountsLoading")}</p>
+          ) : accountsError ? (
+            <p
+              className="m-0 text-sm text-muted-foreground"
+              data-testid="utang-hub-accounts-error"
+            >
+              {t("personal.utang.accountsUnavailable")}
+            </p>
+          ) : (
+            <ExitsResponsiveDataView
+              layout={layout}
+              testId="utang-hub-accounts-responsive"
+              className="utang-hub-accounts-responsive"
+              table={
+                <UtangActiveAccountsTable
+                  rows={visibleAccounts}
+                  search={search}
+                  onSearch={setSearch}
+                  showSearch={false}
+                />
+              }
+              list={
+                visibleAccounts.length === 0 ? (
+                  <EmptyState
+                    variant="filtered"
+                    align="center"
+                    icon={<Users className="size-5" strokeWidth={1.75} />}
+                    title={t("personal.utang.accountsFilterEmptyTitle")}
+                    detail={t("personal.utang.accountsFilterEmptyDetail")}
+                  />
+                ) : segment === "split" || segment === "ledgers" ? (
+                  <div
+                    className="personal-utang-hub__split"
+                    data-testid={`utang-hub-split-${segment}`}
+                  >
+                    {(segment === "split"
+                      ? [
+                          {
+                            key: "lent",
+                            label: t("personal.utang.filterOwedToMe"),
+                            match: (row: (typeof visibleAccounts)[number]) =>
+                              row.perspective === "lent",
+                          },
+                          {
+                            key: "owe",
+                            label: t("personal.utang.filterIOwe"),
+                            match: (row: (typeof visibleAccounts)[number]) =>
+                              row.perspective === "owe",
+                          },
+                        ]
+                      : [
+                          {
+                            key: "mine",
+                            label: t("personal.utang.ownershipMine"),
+                            match: (row: (typeof visibleAccounts)[number]) => row.isLedgerOwner,
+                          },
+                          {
+                            key: "shared",
+                            label: t("personal.utang.ownershipSharedWithMe"),
+                            match: (row: (typeof visibleAccounts)[number]) => !row.isLedgerOwner,
+                          },
+                        ]
+                    ).map((column, index) => {
+                      const columnRows = visibleAccounts.filter(column.match);
+                      return (
+                        <Fragment key={column.key}>
+                          {index > 0 ? (
+                            <span className="personal-utang-hub__split-divider" aria-hidden />
+                          ) : null}
+                          <section
+                            className="personal-utang-hub__split-column"
+                            data-testid={`utang-hub-split-${column.key}`}
+                          >
+                            <h3 className="personal-utang-hub__split-title">
+                              {column.label}{" "}
+                              <span className="tabular-nums">({columnRows.length})</span>
+                            </h3>
+                            {columnRows.length === 0 ? (
+                              <p className="m-0 text-sm text-muted-foreground">
+                                {t("personal.utang.accountsFilterEmptyTitle")}
+                              </p>
+                            ) : (
+                              <ul className="personal-utang-hub__list">
+                                {columnRows.map((row) => (
+                                  <li key={row.relationshipId}>
+                                    <UtangAccountCard row={row} />
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </section>
+                        </Fragment>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <ul className="personal-utang-hub__list" data-testid="utang-hub-account-list">
+                    {visibleAccounts.map((row) => (
+                      <li key={row.relationshipId}>
+                        <UtangAccountCard row={row} />
+                      </li>
+                    ))}
+                  </ul>
+                )
+              }
             />
-
-            {accountsLoading ? (
-              <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-                {t("personal.utang.accountsLoading")}
-              </p>
-            ) : accountsError ? (
-              <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="utang-hub-accounts-error">
-                {t("personal.utang.accountsUnavailable")}
-              </p>
-            ) : (
-              <ExitsResponsiveDataView
-                layout={layout}
-                testId="utang-hub-accounts-responsive"
-                className="utang-hub-accounts-responsive"
-                table={
-                  <UtangActiveAccountsTable
-                    rows={visibleAccounts}
-                    search={search}
-                    onSearch={setSearch}
-                    showSearch={showSearch}
-                  />
-                }
-                list={
-                  visibleAccounts.length === 0 ? (
-                    <EmptyState
-                      variant="filtered"
-                      align="center"
-                      icon={<Users className="size-5" strokeWidth={1.75} />}
-                      title={t("personal.utang.accountsFilterEmptyTitle")}
-                      detail={t("personal.utang.accountsFilterEmptyDetail")}
-                    />
-                  ) : segment === "split" || segment === "ledgers" ? (
-                    <div className="utang-hub-split" data-testid={`utang-hub-split-${segment}`}>
-                      {(segment === "split"
-                        ? [
-                            {
-                              key: "lent",
-                              label: t("personal.utang.filterOwedToMe"),
-                              match: (row: (typeof visibleAccounts)[number]) =>
-                                row.perspective === "lent",
-                            },
-                            {
-                              key: "owe",
-                              label: t("personal.utang.filterIOwe"),
-                              match: (row: (typeof visibleAccounts)[number]) =>
-                                row.perspective === "owe",
-                            },
-                          ]
-                        : [
-                            {
-                              key: "mine",
-                              label: t("personal.utang.ownershipMine"),
-                              match: (row: (typeof visibleAccounts)[number]) => row.isLedgerOwner,
-                            },
-                            {
-                              key: "shared",
-                              label: t("personal.utang.ownershipSharedWithMe"),
-                              match: (row: (typeof visibleAccounts)[number]) => !row.isLedgerOwner,
-                            },
-                          ]
-                      ).map((column, index) => {
-                        const columnRows = visibleAccounts.filter(column.match);
-                        return (
-                          <Fragment key={column.key}>
-                            {index > 0 ? (
-                              <span className="utang-hub-split__divider" aria-hidden />
-                            ) : null}
-                            <section
-                              className="utang-hub-split__column"
-                              data-testid={`utang-hub-split-${column.key}`}
-                            >
-                              <h3 className="utang-hub-split__title">
-                                {column.label}{" "}
-                                <span className="tabular-nums">({columnRows.length})</span>
-                              </h3>
-                              {columnRows.length === 0 ? (
-                                <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-                                  {t("personal.utang.accountsFilterEmptyTitle")}
-                                </p>
-                              ) : (
-                                <ul className="utang-settings-list utang-settings-list--single m-0 grid list-none gap-4 p-0">
-                                  {columnRows.map((row) => (
-                                    <li key={row.relationshipId}>
-                                      <UtangAccountCard row={row} />
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </section>
-                          </Fragment>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <ul
-                      className="utang-settings-list m-0 grid list-none gap-4 p-0"
-                      data-testid="utang-hub-account-list"
-                    >
-                      {visibleAccounts.map((row) => (
-                        <li key={row.relationshipId}>
-                          <UtangAccountCard row={row} />
-                        </li>
-                      ))}
-                    </ul>
-                  )
-                }
-              />
-            )}
-            </div>
-          </section>
-        </div>
+          )}
+        </section>
+      )}
+        </>
       )}
     </div>
   );

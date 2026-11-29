@@ -1,95 +1,38 @@
 /* Full To-do — Clean List visual refinement (approved reference). */
 
-/* ——— Contextual 56px Top Bar: Back circle | centered title | solid Plus ——— */
-.personal-top-bar--contextual {
-  min-height: 56px;
+/*
+ * One chrome inset (12px) for Top Bar (Back/Plus) and sticky controls/tabs —
+ * aligns Search / tools / filter track with outer Back left / Plus right.
+ *
+ * Top Bar sits OUTSIDE `.personal-shell__body`. On mobile the body still applies
+ * `--exits-page-gutter-inline`, which stacked with hub padding and pushed Search
+ * inward past Back/Plus. Drop that body gutter for Clean List (same pattern as
+ * people-page) so only `--personal-todo-chrome-inline` remains on both bands.
+ */
+/*
+ * Clean List chrome inset — aliases shell `--personal-chrome-inline`
+ * (see personal-top-bar-contextual.css). Contextual Top Bar layout lives there.
+ */
+.personal-todo-hub--clean-list,
+.personal-crystal-screen:has(.personal-todo-hub--clean-list) {
+  --personal-todo-chrome-inline: var(--personal-chrome-inline, 12px);
+  --personal-chrome-inline: 12px;
 }
 
-.personal-top-bar--contextual .personal-top-bar__page-header--contextual {
-  display: flex;
-  align-items: center;
-  min-height: 56px;
-  padding-inline: 0.65rem;
-  padding-block: 0;
-  border: 0;
-  background: transparent;
+@media (max-width: 1023.98px) {
+  .personal-shell .personal-shell__body:has(.personal-todo-hub--clean-list) {
+    padding-inline: max(0px, env(safe-area-inset-left))
+      max(0px, env(safe-area-inset-right));
+  }
 }
 
-.personal-top-bar--contextual .page-header {
-  margin: 0;
-  width: 100%;
-  padding: 0;
-}
-
-.personal-top-bar--contextual .page-header > .flex {
-  display: grid !important;
-  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
-  align-items: center;
-  width: 100%;
-  min-height: 56px;
-  gap: 0.35rem;
-}
-
-.personal-top-bar--contextual .page-header > .flex > div:first-child {
-  justify-self: start;
-  height: auto !important;
-}
-
-.personal-top-bar--contextual .page-header a[data-testid="page-header-back-todo-hub"] {
+.personal-todo-hub__add {
+  box-sizing: border-box;
   width: 2.5rem !important;
   height: 2.5rem !important;
   min-width: 2.5rem !important;
   min-height: 2.5rem !important;
   margin: 0 !important;
-  border-radius: 999px !important;
-  border: 1px solid color-mix(in oklab, var(--exs-outline, var(--border)) 70%, transparent);
-  background: color-mix(in oklab, var(--exs-surface, var(--background)) 88%, transparent) !important;
-  box-shadow: 0 1px 2px color-mix(in oklab, #0f172a 8%, transparent);
-  color: var(--exs-on-surface, var(--foreground));
-}
-
-.personal-top-bar--contextual .page-header a[data-testid="page-header-back-todo-hub"]:hover {
-  background: color-mix(in oklab, var(--exs-surface, var(--background)) 100%, transparent) !important;
-  color: var(--exs-primary, var(--primary));
-}
-
-.personal-top-bar--contextual .page-header__main {
-  display: contents;
-}
-
-.personal-top-bar--contextual .page-header__head {
-  display: contents;
-}
-
-.personal-top-bar--contextual .page-header__title-row {
-  grid-column: 2;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-width: 0;
-  width: 100%;
-  min-height: auto !important;
-}
-
-.personal-top-bar--contextual .page-header__title {
-  text-align: center;
-  font-size: 1.05rem;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-}
-
-.personal-top-bar--contextual .page-header__trailing {
-  grid-column: 3;
-  justify-self: end;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.personal-todo-hub__add {
-  width: 2.5rem !important;
-  height: 2.5rem !important;
-  min-width: 2.5rem !important;
-  min-height: 2.5rem !important;
   padding: 0 !important;
   border-radius: 999px !important;
   box-shadow:
@@ -101,20 +44,76 @@
   background: transparent;
 }
 
-/* ——— Sticky controls: no wrapper chrome; one pill row + scrollable tabs ——— */
+/*
+ * Scroll architecture (parity with Personal Home):
+ * PersonalShell `[data-primary-scroll]` owns vertical scroll + dock minimize.
+ * Clean List must NOT nest a second vertical scrollport or lock the shell with
+ * height:100% / overflow:hidden (legacy tasklist-card rules in globals.css).
+ * Sticky search/tools/filters pin inside the shell scroller; filter X-scroll stays local.
+ */
 .personal-todo-hub--clean-list {
   gap: 0;
-  padding-inline: 0.75rem;
+  padding-inline: var(--personal-todo-chrome-inline, 12px);
   padding-bottom: 0.35rem;
+}
+
+.personal-shell .personal-todo-hub.personal-todo-hub--clean-list {
+  display: flex;
+  flex: 0 0 auto !important;
+  flex-direction: column;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0;
+  overflow: visible !important;
+}
+
+.personal-shell .personal-todo-hub.personal-todo-hub--clean-list > :not(.personal-todo-clean-layout) {
+  flex-shrink: 0;
+}
+
+/* Beat globals `:has(.personal-todo-hub)` overflow:hidden — shell stays sole scroller.
+   Dock clearance is the PersonalShell ::after spacer (do not duplicate padding). */
+@media (max-width: 1023.98px) {
+  .personal-shell .admin-shell__content.personal-shell__content:has(.personal-todo-hub--clean-list) {
+    display: block !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    padding-block-end: 0;
+  }
+
+  .personal-shell
+    .admin-shell__content.personal-shell__content.personal-shell__content--dock-clearance:has(
+      .personal-todo-hub--clean-list
+    ) {
+    padding-bottom: 0 !important;
+  }
+
+  .personal-shell .personal-todo-hub.personal-todo-hub--clean-list {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .personal-shell .personal-todo-hub.personal-todo-hub--clean-list .personal-todo-clean-layout,
+  .personal-shell .personal-todo-hub.personal-todo-hub--clean-list .personal-todo-clean-list,
+  .personal-shell .personal-todo-hub.personal-todo-hub--clean-list .personal-todo-board {
+    flex: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
 }
 
 .personal-todo-clean-layout {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 0;
   min-width: 0;
   min-height: 0;
-  flex: 1 1 auto;
+  overflow: visible;
 }
 
 .personal-todo-clean-sticky {
@@ -122,6 +121,7 @@
   top: 0;
   z-index: 6;
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 0.5rem;
   padding-block: 0.4rem 0.55rem;
@@ -132,67 +132,134 @@
   box-shadow: none;
 }
 
+/* Premium Balanced sticky controls — 40px pills, 8px gap, equal full-width slots */
 .personal-todo-clean-sticky__controls {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem; /* 8px */
+  width: 100%;
   min-width: 0;
+  min-height: 2.5rem; /* 40px */
 }
 
 .personal-todo-clean-sticky__search {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 0;
+  /* Expandable search chrome lives in ExitsExpandableSearch — host is layout only */
+}
+
+.personal-todo-clean-sticky__search .exits-expandable-search {
+  width: 100%;
+}
+
+/*
+ * Equal full-width slots for visible controls (Motion layout + AnimatePresence):
+ * Search · Ungroup · Created. Search open → Group/Created exit; Search expands.
+ */
+.personal-todo-clean-sticky__controls:has(.personal-todo-clean-sticky__toolbar)
+  .personal-todo-clean-sticky__search,
+.personal-todo-clean-sticky__controls:has(.personal-todo-clean-sticky__toolbar)
+  .personal-todo-clean-sticky__toolbar,
+.personal-todo-clean-sticky__controls:has(.personal-todo-clean-sticky__created)
+  .personal-todo-clean-sticky__search,
+.personal-todo-clean-sticky__controls:has(.personal-todo-clean-sticky__created)
+  .personal-todo-clean-sticky__created {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.personal-todo-clean-sticky__controls--search-open .personal-todo-clean-sticky__search {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.personal-todo-clean-sticky__search .ui-standards-qinput__box {
-  min-height: 2.25rem;
-  border-radius: 999px !important;
-  border: 1px solid color-mix(in oklab, var(--exs-outline, var(--border)) 65%, transparent) !important;
-  background: color-mix(in oklab, var(--exs-surface, var(--background)) 92%, transparent) !important;
-  box-shadow: 0 1px 3px color-mix(in oklab, #0f172a 7%, transparent) !important;
+.personal-todo-clean-sticky__toolbar > .personal-todo-clean-sticky__tool,
+.personal-todo-clean-sticky__created > .personal-todo-clean-sticky__tool {
+  width: 100%;
 }
 
-.personal-todo-clean-sticky__toolbar {
-  display: inline-flex;
+.personal-todo-clean-sticky__toolbar,
+.personal-todo-clean-sticky__created {
+  display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.35rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.personal-todo-clean-sticky__icon {
+  width: 1rem; /* 16px */
+  height: 1rem;
   flex-shrink: 0;
 }
 
 .personal-todo-clean-sticky__tool {
-  min-height: 2.25rem !important;
-  height: 2.25rem !important;
-  padding-inline: 0.7rem !important;
-  gap: 0.3rem;
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 2.5rem !important; /* 40px */
+  height: 2.5rem !important;
+  max-height: 2.5rem !important;
+  padding-block: 0 !important;
+  padding-inline: 0.875rem !important;
+  gap: 0.375rem !important;
   border-radius: 999px !important;
-  border: 1px solid color-mix(in oklab, var(--exs-outline, var(--border)) 65%, transparent) !important;
-  background: color-mix(in oklab, var(--exs-surface, var(--background)) 92%, transparent) !important;
-  box-shadow: 0 1px 3px color-mix(in oklab, #0f172a 7%, transparent) !important;
-  color: var(--exs-on-surface, var(--foreground)) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--exs-card, #fff) !important;
+  /* Ungroup/Group · Created — same neutral ink (no primary “on” tint) */
+  color: var(--exs-muted-foreground, var(--muted-foreground)) !important;
+  font-size: var(--exs-type-caption-size, 0.8125rem) !important; /* 13px */
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transform: none !important;
 }
 
-.personal-todo-clean-sticky__tool--on {
-  border-color: color-mix(in oklab, var(--exs-primary, var(--primary)) 45%, transparent) !important;
-  color: var(--exs-primary, var(--primary)) !important;
+.personal-todo-clean-sticky__tool:hover {
+  background: var(--exs-surface-hover, color-mix(in srgb, var(--exs-foreground) 5%, var(--exs-card))) !important;
+  color: var(--exs-foreground, var(--foreground)) !important;
 }
 
 .personal-todo-clean-sticky__tool-label {
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--exs-type-caption-size, 0.8125rem); /* 13px */
+  font-weight: 500;
+  line-height: 1;
+  opacity: 1;
 }
 
-@media (max-width: 379px) {
-  .personal-todo-clean-sticky__tool-label {
+[data-theme="dark"] .personal-todo-clean-sticky__tool,
+[data-exs-theme="dark"] .personal-todo-clean-sticky__tool {
+  background: var(--exs-control-surface, var(--exs-card)) !important;
+  color: var(--exs-muted-foreground, var(--muted-foreground)) !important;
+}
+
+@media (max-width: 359px) {
+  .personal-todo-clean-sticky__controls:not(.personal-todo-clean-sticky__controls--search-open)
+    .personal-todo-clean-sticky__tool-label {
     display: none;
   }
 
-  .personal-todo-clean-sticky__tool {
-    padding-inline: 0.55rem !important;
+  .personal-todo-clean-sticky__controls:not(.personal-todo-clean-sticky__controls--search-open)
+    .personal-todo-clean-sticky__tool {
+    padding-inline: 0.65rem !important;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .personal-todo-clean-sticky__search,
+  .personal-todo-clean-sticky__toolbar {
+    transition: none !important;
+  }
+}
+
+/* Filter tabs: shared scrollable track+viewport — no local overflow/width fights */
 .personal-todo-filter-tabs {
   display: block;
   min-width: 0;
@@ -200,65 +267,17 @@
   max-width: 100%;
 }
 
-/* Genuine horizontal scroller — full available width; scrollbar hidden, scroll kept */
-.personal-todo-filter-tabs__scroll {
-  display: block;
+.personal-todo-filter-tabs [data-slot="tabs-scroll-track"],
+.personal-todo-filter-tabs__list {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  overscroll-behavior-y: none;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
-.personal-todo-filter-tabs__scroll::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-  display: none;
-}
-
-/*
- * Pill track grows with all seven tabs (max-content) and still fills the
- * scroller when narrower (min-width 100%). Prevents early track cut-off and
- * clipped Animate UI indicator from shrink-to-fit.
- */
-.personal-todo-filter-tabs__list.exits-tabs-list--filled-pill,
-.personal-todo-filter-tabs__list {
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
-  align-items: stretch;
-  justify-content: flex-start !important;
-  width: max-content !important;
-  min-width: 100% !important;
-  max-width: none !important;
-  height: auto !important;
-  min-height: 2.25rem;
-  padding: 0.18rem !important;
-  gap: 0.12rem !important;
-  border-radius: 999px !important;
-  box-sizing: border-box;
-  overflow: visible !important;
-}
-
-.personal-todo-filter-tabs__trigger {
-  flex: 0 0 auto !important;
-  flex-grow: 0 !important;
-  flex-shrink: 0 !important;
-  flex-basis: auto !important;
-  width: auto !important;
-  min-width: max-content !important;
-  max-width: none !important;
-  gap: 0.28rem !important;
-  padding-inline: 0.65rem !important;
-  white-space: nowrap !important;
-}
-
-.personal-todo-filter-tabs__list [data-slot="tabs-indicator"] {
-  overflow: visible !important;
+/* Beat DS scrollable trigger pad (0.875rem) — wider filter pills on To-do only */
+.personal-todo-filter-tabs [data-slot="tabs-list"][data-scrollable="true"] > [data-slot="tabs-trigger"].personal-todo-filter-tabs__trigger {
+  gap: 0.4rem !important;
+  padding-inline: 1.125rem !important;
 }
 
 .personal-todo-filter-tabs__label {
@@ -273,10 +292,15 @@
   white-space: nowrap;
 }
 
-/* ——— Borderless task list ——— */
+/* ——— Borderless task list — grows with content; shell scrolls (not this node) ——— */
 .personal-todo-clean-list {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   padding-top: 0.15rem;
+  overflow: visible;
 }
 
 .personal-todo-hub--clean-list .personal-todo-board {
@@ -446,14 +470,6 @@
 
 .personal-todo-hub--clean-list .personal-todo-clean-empty {
   margin-top: 1rem;
-}
-
-[data-theme="dark"] .personal-todo-clean-sticky__search .ui-standards-qinput__box,
-[data-theme="dark"] .personal-todo-clean-sticky__tool,
-[data-exs-theme="dark"] .personal-todo-clean-sticky__search .ui-standards-qinput__box,
-[data-exs-theme="dark"] .personal-todo-clean-sticky__tool {
-  background: color-mix(in oklab, #1e293b 88%, transparent) !important;
-  border-color: color-mix(in oklab, #fff 14%, transparent) !important;
 }
 
 [data-theme="dark"] .personal-todo-hub--clean-list .personal-todo-tasklist-row__date,

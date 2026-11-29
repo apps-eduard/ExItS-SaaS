@@ -44,23 +44,30 @@ Inventory: `docs/design/exits-2030-component-inventory.md`.
 
 ### Date / time stack — `components/exits/date/`
 
+**Foundation lock:** `features/ui-standards/picker-foundation-global-default.ts` (`ext picker foundation global-default`). Cursor: `exits-shadcn-shared-ui.mdc` RULE 13.
+
 | Component | File | Depends on |
 | --- | --- | --- |
 | `ExitsCalendar` | `ExitsCalendar.tsx` | date utils, shadcn `Button` |
 | `ExitsTimeWheel` | `ExitsTimeWheel.tsx` | date utils (hour/minute/meridiem helpers) |
-| `ExitsDatePicker` | `ExitsDatePicker.tsx` | `ExitsCalendar`, Popover, Sheet |
-| `ExitsDateRangePicker` | `ExitsDateRangePicker.tsx` | `ExitsCalendar`, Popover, Sheet |
-| `ExitsTimePicker` | `ExitsTimePicker.tsx` | `ExitsTimeWheel`, Popover, Sheet, Input (type mode) |
-| `ExitsDateTimePicker` | `ExitsDateTimePicker.tsx` | `ExitsCalendar` + `ExitsTimeWheel`, Popover, Sheet |
+| `ExitsPickerCloseButton` | `ExitsPickerCloseButton.tsx` | Button Foundation; desktop 12px inset tokens in CSS |
+| `ExitsDatePicker` | `ExitsDatePicker.tsx` | `ExitsCalendar`, Popover, Sheet, Dialog; provisional draft + selected-date header + Clear/Today/Set date |
+| `ExitsTimePicker` | `ExitsTimePicker.tsx` | `ExitsTimeWheel`, Popover, Sheet, Dialog, Input (type mode); selected-time header + Clear/Now/Set time; compact 5×32/5×44 wheel |
+| `ExitsDateRangePicker` | `ExitsDateRangePicker.tsx` | `ExitsCalendar`, Popover, Sheet, Dialog |
+| `ExitsDateTimePicker` | `ExitsDateTimePicker.tsx` | `ExitsCalendar` + `ExitsTimeWheel` + Animate UI Tabs, Popover, Sheet, Dialog |
+
 | Utils | `exits-date-utils.ts` | local wall-clock helpers only |
-| Styles | `exits-date-field.css` | `--exs-*` |
+| Styles | `exits-date-field.css` | `--exs-*` · `--exits-picker-close-*` |
 
 Barrel: `components/exits/date/index.ts`.
+
+**Purpose → component:** date → `ExitsDatePicker` · time → `ExitsTimePicker` · date-range → `ExitsDateRangePicker` · datetime → `ExitsDateTimePicker`.
 
 **Propagation**
 
 - Change `ExitsCalendar` → Date Picker, Date Range Picker, DateTime Picker.
 - Change `ExitsTimeWheel` → Time Picker, DateTime Picker (+ Studio wheel demo).
+- Change Close / surface chrome in `exits-date-field.css` → all four pickers.
 
 ### Enterprise table — `components/exits/enterprise-table/`
 
@@ -86,12 +93,14 @@ Barrel: `components/exits/enterprise-table/index.ts`.
 | --- | --- |
 | `ExitsBreadcrumb` | `components/exits/ExitsBreadcrumb.tsx` |
 | `ExitsTimeline` | `components/exits/ExitsTimeline.tsx` |
+| `ExitsExpandableSearch` | `components/exits/ExitsExpandableSearch.tsx` |
 | `ExitsMobileBottomNav` | `components/exits/mobile-nav/ExitsMobileBottomNav.tsx` |
 | `ExitsSignatureFinancialCarousel` | `components/exits/signature-financial/` |
 | `MoneyDisplay` | `components/exits/MoneyDisplay.tsx` |
 
 **Propagation**
 
+- Change `ExitsExpandableSearch` → Personal To-do sticky search + Design Studio Input → Expandable Search (and every future expandable toolbar search).
 - Change `ExitsMobileBottomNav` → Design Studio mobile dock (and future Personal / POS / Loan / Admin docks that mount it).
 - Change `ExitsSignatureFinancialCarousel` → Personal Home Financial Overview + Studio Signature Financial section.
 

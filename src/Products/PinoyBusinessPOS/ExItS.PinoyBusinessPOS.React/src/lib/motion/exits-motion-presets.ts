@@ -25,6 +25,10 @@ export const EXITS_MOTION_MS = {
   dock: 240,
   /** Floating dock active indicator glide */
   dockIndicator: 200,
+  /** Expandable search surface expand */
+  expandableSearchExpand: 240,
+  /** Expandable search surface collapse */
+  expandableSearchCollapse: 200,
 } as const;
 
 export const EXITS_MOTION_S = {
@@ -51,6 +55,16 @@ export const exitsTween = {
   dock: { duration: EXITS_MOTION_MS.dock / 1000, ease: EXITS_EASE_OUT },
   /** Floating dock active indicator — 200ms */
   dockIndicator: { duration: EXITS_MOTION_MS.dockIndicator / 1000, ease: EXITS_EASE_OUT },
+  /** Expandable search morph expand — 240ms, no bounce */
+  expandableSearchExpand: {
+    duration: EXITS_MOTION_MS.expandableSearchExpand / 1000,
+    ease: EXITS_EASE_OUT,
+  },
+  /** Expandable search morph collapse — 200ms */
+  expandableSearchCollapse: {
+    duration: EXITS_MOTION_MS.expandableSearchCollapse / 1000,
+    ease: EXITS_EASE_OUT,
+  },
   expressive: { duration: EXITS_MOTION_S.expressive, ease: EXITS_EASE_OUT },
   exit: { duration: 0.2, ease: EXITS_EASE_EXIT },
 } as const;

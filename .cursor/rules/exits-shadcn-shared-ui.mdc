@@ -26,9 +26,22 @@ Every reusable UI component has **one** authoritative implementation under:
 
 Never create another implementation because a feature is Personal, POS, Loan Manager, or Admin.
 
-Covered families include: Button, Input, Select, Dialog, Sheet, Popover, Calendar, Date / Date Range / Time / Time Wheel / DateTime pickers, Breadcrumb, Timeline, Enterprise Table (+ toolbar, footer, pagination, print/export), Charts wrappers, `ExitsMobileBottomNav`, and shared navigation primitives.
+Covered families include: Button, Input, Select, Dialog, Sheet, Popover, Calendar, Date / Date Range / Time / Time Wheel / DateTime pickers, Expandable Search (`ExitsExpandableSearch`), Breadcrumb, Timeline, Enterprise Table (+ toolbar, footer, pagination, print/export), Charts wrappers, `ExitsMobileBottomNav`, and shared navigation primitives.
 
 **Personal navigation chrome:** `PersonalShell` is the single production owner of Personal Top Bar (`PersonalTopBar`), desktop sidebar (`PersonalHomeV3Sidebar`), mobile dock (`PersonalMobileBottomNav` / `ExitsMobileBottomNav`), primary content scrolling, viewport sizing, safe-area management, and page transitions (`PersonalPageTransition`). Pages and `PersonalHomeV3Shell` must not mount a second top bar, sidebar, bottom navigation, competing primary vertical scroller, or global route-transition wrapper. Native CSS is the default for simple route enters; third-party animation libraries require a justified technical need.
+
+### Personal Top Bar contract (LOCKED)
+
+Command: `ext personal-topbar shell greeting|contextual|standard` (`personal-top-bar-contract.ts`).
+
+- **Owner:** one `PersonalTopBar` in `PersonalShell` (+ `PersonalPageChromeProvider`).
+- **Pages declare only:** visibility, mode, title, back, and actions via `PageHeader` / `setHomeGreeting` — never a page-level Top Bar component.
+- **Modes:** `greeting` (Home) · `contextual` (Back | centered title | trailing; To-do / Utang hub) · `standard` (global actions row + hosted PageHeader).
+- **Visibility:** route `hideTopBar` or `PageHeader topBarVisible={false}`.
+- **Actions:** pass `actions` / `trailing` React nodes (icons, tooltips, `disabled`, loading on shared Button). Top Bar owns layout.
+- **Styles:** `personal-top-bar-contextual.css` imported by `PersonalTopBar` only — no shared Top Bar height / back-circle / title rules in page CSS.
+- **Reset:** `PageHeader` unmount clears chrome; do not clear `pageHeader` in a pathname `useEffect` (avoids global-row flash). Dev and production must behave identically.
+- **Studio:** Design Studio Home V3 nav preview mounts real `PersonalHomeGreetingBar` + `PageHeaderView` contextual samples.
 
 ## RULE 2 — Design Studio uses real components
 
@@ -50,8 +63,15 @@ Examples:
 - `ExitsCalendar` → Date Picker + Date Range Picker + DateTime Picker
 - Shared button / radius tokens → every consumer of those tokens
 - `EnterpriseTablePagination` → every table using shared pagination
+- `ExitsExpandableSearch` → every expandable toolbar search (To-do and future)
 
 Do not keep parallel copies that need manual sync.
+
+Picker detail (widths, headers, footers, Close inset, grids, wheel) lives in `components/exits/date/` + `picker-foundation-global-default.ts` — see **RULE 13**. Do not duplicate full picker tables here.
+
+### Sheet Floating appearance (LOCKED — opt-in)
+
+`SheetContent` `appearance="standard" | "floating"`. Default remains **standard**. Floating Bottom Sheet: 12px margins · 12px + safe-area bottom · 24px radius · max 420px · no backdrop blur · Motion spring + swipe/escape. Used by shared pickers on mobile Auto.
 
 ## RULE 4 — Supported local customization
 
@@ -118,10 +138,80 @@ Do not rewrite or migrate legacy screens without explicit authorization.
 
 When a feature is migrated, replace legacy UI with shared 2030 implementations — do not keep both indefinitely inside that feature.
 
+## RULE 11 — Button creation (LOCKED)
+
+When creating or restyling a button on 2030:
+
+1. Use the shared Button Foundation only: `components/shadcn/button` (`ext button appearance global-default`).
+2. Resolve appearance, semantic tone, and icon from the **Action Preset Registry** — `src/lib/design-system/exits-button-action-presets.ts` (`resolveButtonActionPreset` / `buttonPropsFromActionPreset`). Do **not** copy the full preset table into Cursor rules.
+3. Inherit locked globals: Solid · Dynamic Primary · Soft|Pill Auto · MD 40px · 14px/500 · px-16 · icon 18px/gap-8 · elevation none · motion Press · gradient 135° · white FG on Solid/Raised/Gradient/Vibrant (accessible solid-action fills).
+4. Never invent independent button styling, arbitrary hex colors, radii, heights, or a second button system.
+5. Explicit prop overrides only when context requires (e.g. Cancel → Outline Neutral; Confirm deletion → Solid Danger).
+6. UI Standards / Design Studio Button playground is the implementation authority for live verification.
+
+Icon ladder: 14/16/18/20/24 ↔ heights 28/32/40/48/56. Form/dialog footers are normally text-only. Icon-only buttons need accessible labels (+ Soft Glass / ExitsTooltip where applicable).
+
+## RULE 12 — Field creation (LOCKED)
+
+When creating or restyling a field on 2030 (Input · Select · Searchable Select · Multi · Combobox · Date/Time · Textarea):
+
+1. Use the Unified Field Foundation only — shared surface / trigger (`exits-field-appearance` / `exits-field-trigger`) and `components/shadcn/*` / `components/exits/*` wrappers (`ext field appearance global-default`).
+2. Inherit locked globals: neutral outlined · MD **40px** (Button-aligned) · **14px/400** · **px-12** · **1px** border · Soft|Pill Auto · icon **18px**/gap-8 · elevation none · shared theme field surface.
+3. Focus: `focusMotion="auto"` inherits the global preset from `field-focus-global-default.ts` (**Signature Accent Edge**). Change the global / Studio Appearance control once — never hardcode focus presets per page. Custom overrides only when context requires.
+4. Required: `<Label required>` (red `*` · 3px gap · 12px). Descriptive placeholders — never `"Required"`. Danger border + 12px error message only after validation fails. Support `required` / `aria-required` / accessible error associations.
+5. Functional icons: resolve from `exits-field-icon-defaults.ts` (Search leading · Select chevron trailing · Date/Time calendar/clock trailing · …). Approved exceptions: multiline Textarea height; minimal embedded dropdown search.
+6. **Date / time fields:** use RULE 13 shared pickers — never a native `<input type="date|time|datetime-local">` or a one-off calendar/wheel when a shared picker fits.
+7. UI Standards / Design Studio field playgrounds are the implementation authority.
+
+Detail stays in design-system / ui-standards source — do not duplicate full tables in Cursor rules.
+
+## RULE 13 — Picker creation (LOCKED)
+
+When creating or restyling a date / time / range / datetime field on 2030:
+
+1. Use the Shared Picker Foundation only — `ext picker foundation global-default` (`picker-foundation-global-default.ts`).
+2. Select by purpose (never invent a parallel picker):
+
+| Purpose | Use |
+| --- | --- |
+| Birth / due / transaction date | `ExitsDatePicker` |
+| Appointment / reminder time | `ExitsTimePicker` |
+| Report / transaction period | `ExitsDateRangePicker` |
+| Scheduled date & time | `ExitsDateTimePicker` |
+
+3. Compose only shared primitives: `ExitsCalendar` · `ExitsTimeWheel` · `ExitsPickerCloseButton`. Import from `@/components/exits/date`.
+4. Inherit: Unified Field Foundation (40px) · Soft|Pill · `focusMotion="auto"` (Signature Accent Edge) · required/validation · dynamic primary · Button Action Presets for footer actions.
+5. Presentation defaults: mobile Floating Bottom Sheet (12px / 24px / safe-area) · desktop popover Date **336** · Time **300** · Range/DateTime **360** · Auto / `floating` / `sheet` / `dialog` / `popover`. Close: sheet handle-row · desktop **12px** panel inset (32×32 / 16px X).
+6. Shared behavior: month **3×4** · year **4×4** · wheel max **220px** · DateTime Animate UI Date|Time tabs · provisional until Set/Apply · dismiss discards draft · equal-width Soft/Pill footers · a11y / reduced motion / localization / min·max.
+7. Change appearance or behavior only in `components/exits/date/` (+ foundation lock). Product pages and Design Studio Pickers inherit automatically — no per-page forks.
+8. Live authority: Design Studio → Pickers (`StudioPickersSection`).
+
+Detail stays in `picker-foundation-global-default.ts`, `exits-date-field.css`, and the date stack — do not duplicate full picker tables in Cursor rules.
+
+## RULE 14 — Expandable Search (LOCKED)
+
+When creating or restyling an **expandable** search (collapsed icon+label → expanded field+clear):
+
+1. Use **only** `ExitsExpandableSearch` (`components/exits/ExitsExpandableSearch.tsx` + `exits-expandable-search.css`). Locked command: `ext expandable-search shared-layout morph pill` (`expandable-search-global-default.ts`).
+2. Do **not** recreate expansion chrome, Motion layout morph, or clear/close behavior inside a page or toolbar.
+3. **Global default = To-do recipe:** pill · height **40px** · type **14px** · icons **18px** · collapsed **content-sized** (`width: auto`) · expanded **100%** of host · opens on **click or focus** · clear mark locked primary **X** stroke 3. Theme / light-dark tokens. Override `shape` only when Soft / Field-auto is explicitly required.
+4. Motion: Shared Layout Morph via `layout` / `layoutId` — expand **240ms** · collapse **200ms** · decelerated ease (no spring bounce). Reduced motion → duration 0. Rapid expand/collapse must stay stable (no blur / flicker / height jump).
+5. Contract: controlled `value` / `onValueChange`, `expanded` / `onExpandedChange` (or `defaultExpanded`), `placeholder`, `label`, debounce, `expandedWidth`, `layoutGroupId`. Autofocus after expand, Escape, clear-or-close, and focus restoration are owned by the shared component.
+6. Toolbars stay page-specific: Group / Sort / Filter (and other actions) respond to `expanded` independently — do not fold the whole toolbar into this component.
+7. Standard non-expandable search remains `ExitsSearchInput` / Org EHG Search glass. Do not replace PersonalShell or floating Bottom Nav.
+8. Live authority: Design Studio → Input → **Expandable Search (shared)** mounts the production component.
+
 ## Paths (authoritative)
 
 - Tokens: `src/styles/exits-2030-design-system.css`
-- Motion: `src/lib/motion/exits-motion-presets.ts`
-- Date stack: `src/components/exits/date/`
+- Button foundation: `src/components/shadcn/button.tsx` + `button-foundation.ts` / `.css`
+- Action presets: `src/lib/design-system/exits-button-action-presets.ts`
+- Field appearance: `src/features/ui-standards/field-appearance-global-default.ts`
+- Field focus: `src/features/ui-standards/field-focus-global-default.ts` + `input-focus-motion`
+- Field icons: `src/lib/design-system/exits-field-icon-defaults.ts`
+- Picker foundation: `src/features/ui-standards/picker-foundation-global-default.ts`
+- Motion: `src/lib/motion/exits-motion-presets.ts` (includes expandable search expand/collapse tweens)
+- Expandable search: `src/components/exits/ExitsExpandableSearch.tsx` + `exits-expandable-search.css` + `expandable-search-global-default.ts`
+- Date stack: `src/components/exits/date/` (`ExitsDatePicker` · `ExitsTimePicker` · `ExitsDateRangePicker` · `ExitsDateTimePicker` · `ExitsCalendar` · `ExitsTimeWheel` · `ExitsPickerCloseButton` · `exits-date-field.css`)
 - Enterprise table: `src/components/exits/enterprise-table/`
 - Studio: `src/features/shadcn-standards/design-studio/`

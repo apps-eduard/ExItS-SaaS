@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { exitsTween } from "@/lib/motion/exits-motion-presets";
 import {
   ArrowLeft,
   CalendarArrowDown,
   CalendarArrowUp,
+  CalendarDays,
   Check,
   Group,
   Loader2,
@@ -13,7 +16,6 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
-  Search,
   Trash2,
   Ungroup,
   Users,
@@ -52,10 +54,10 @@ import { PlatformApiError } from "@/api/platform/platform-http";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
-import { ExitsOutlineInput } from "@/components/exits/ExitsOutlineField";
 import { ExitsModal } from "@/components/exits/ExitsModal";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
 import { Notice } from "@/components/exits/Notice";
+import { ExitsExpandableSearch } from "@/components/exits/ExitsExpandableSearch";
 import { PageHeader } from "@/components/exits/PageHeader";
 import { ConfirmationDialog } from "@/components/exits/SheetDialog";
 import { useBrowserOnline } from "@/connectivity/browser-online";
@@ -67,6 +69,7 @@ import {
   PersonalTodoFilterRail,
   PersonalTodoTaskRow,
 } from "@/features/personal/todo/PersonalTodoTasklistUi";
+import { useExitsTodoPresentation } from "@/components/exits/todo";
 import { personalPageBackNav } from "@/navigation/page-back-nav";
 import { usePersonalOfflineContext } from "@/offline/personal-offline-context";
 import {
@@ -193,24 +196,38 @@ function OfflineNotice({ message }: { message: string }) {
   );
 }
 
+function todoLeavesListOnComplete(tab: TodoAgendaTab): boolean {
+  return tab !== "all" && tab !== "completed";
+}
+
+function todoLeavesListOnReopen(tab: TodoAgendaTab): boolean {
+  return tab === "completed" || tab === "cancelled";
+}
+
 export function PersonalTodoHubPage() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
+  const reduceMotion = useReducedMotion();
   const online = useBrowserOnline();
   const offline = usePersonalOfflineContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState<TodoAgendaTab>(() => parseTodoAgendaTab(searchParams.get("tab")));
   const [createFormOpen, setCreateFormOpen] = useState(() => searchParams.get("add") === "1");
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [grouped, setGrouped] = useState(true);
-  const [createdNewestFirst, setCreatedNewestFirst] = useState(true);
+  const [createdSort, setCreatedSort] = useState<"newest" | "oldest" | "none">(
+    "newest",
+  );
   const [conflictBanner, setConflictBanner] = useState(false);
   const [form, setForm] = useState<TodoFormState>(emptyTodoForm);
   const [formError, setFormError] = useState<string | null>(null);
   const [cachedTodos, setCachedTodos] = useState<CachedPersonalTodo[]>([]);
-  const [exitingIds, setExitingIds] = useState<Set<string>>(() => new Set());
   const [activeTodoId, setActiveTodoId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PersonalTodoDto | null>(null);
+  const todoPresentation = useExitsTodoPresentation({
+    reduceMotion: Boolean(reduceMotion),
+  });
 
   useEffect(() => {
     setTab(parseTodoAgendaTab(searchParams.get("tab")));
@@ -253,7 +270,8 @@ export function PersonalTodoHubPage() {
   function changeTab(next: TodoAgendaTab) {
     setTab(next);
     setGrouped(true);
-    setCreatedNewestFirst(true);
+    setCreatedSort("newest");
+    setSearchOpen(false);
     setSearchParams(
       (prev) => {
         const nextParams = new URLSearchParams(prev);
@@ -363,21 +381,26 @@ export function PersonalTodoHubPage() {
     },
     onMutate: (variables) => {
       setActiveTodoId(variables.todo.id);
-      if (
-        variables.action === "reopen" &&
-        variables.todo.status === "Cancelled" &&
-        tab === "cancelled"
-      ) {
-        setExitingIds((prev) => new Set(prev).add(variables.todo.id));
-      }
-      if (variables.action === "complete" || variables.action === "cancel") {
-        setExitingIds((prev) => new Set(prev).add(variables.todo.id));
+      if (variables.action === "complete") {
+        todoPresentation.beginComplete(variables.todo.id, {
+          willLeaveList: todoLeavesListOnComplete(tab),
+          snapshot: variables.todo,
+        });
+      } else if (variables.action === "reopen") {
+        todoPresentation.beginReopen(variables.todo.id, {
+          willLeaveList: todoLeavesListOnReopen(tab),
+          snapshot: variables.todo,
+        });
+      } else if (variables.action === "cancel") {
+        if (tab !== "all" && tab !== "cancelled") {
+          todoPresentation.beginExit(variables.todo.id, {
+            completed: false,
+            snapshot: variables.todo,
+          });
+        }
       }
     },
     onSuccess: async (_data, variables) => {
-      const delay =
-        variables.action === "reopen" && variables.todo.status === "Cancelled" ? 280 : 180;
-      await new Promise((resolve) => window.setTimeout(resolve, delay));
       await queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
       if (variables.action === "cancel") {
         setTab("cancelled");
@@ -385,19 +408,14 @@ export function PersonalTodoHubPage() {
         setTab("open");
       }
     },
-    onSettled: (_data, _error, variables) => {
+    onSettled: () => {
       setActiveTodoId(null);
-      if (variables) {
-        window.setTimeout(() => {
-          setExitingIds((prev) => {
-            const next = new Set(prev);
-            next.delete(variables.todo.id);
-            return next;
-          });
-        }, 320);
-      }
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      todoPresentation.rollback(
+        variables.todo.id,
+        variables.todo.status === "Completed",
+      );
       if (error instanceof Error && error.message === "online-required") {
         setFormError(t("offline.requiredPersonalTodo"));
         return;
@@ -418,7 +436,10 @@ export function PersonalTodoHubPage() {
     },
     onMutate: (todo) => {
       setActiveTodoId(todo.id);
-      setExitingIds((prev) => new Set(prev).add(todo.id));
+      todoPresentation.beginExit(todo.id, {
+        completed: todo.status === "Completed",
+        snapshot: todo,
+      });
     },
     onSuccess: async (_data, todo) => {
       setPendingDelete(null);
@@ -426,28 +447,13 @@ export function PersonalTodoHubPage() {
         await removeCachedPersonalTodo(offline.db, todo.id);
         setCachedTodos((prev) => prev.filter((row) => row.id !== todo.id));
       }
-      await new Promise((resolve) => window.setTimeout(resolve, 180));
       await queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
     },
-    onSettled: (_data, _error, todo) => {
+    onSettled: () => {
       setActiveTodoId(null);
-      if (todo) {
-        window.setTimeout(() => {
-          setExitingIds((prev) => {
-            const next = new Set(prev);
-            next.delete(todo.id);
-            return next;
-          });
-        }, 320);
-      }
     },
-    onError: (error) => {
-      setExitingIds((prev) => {
-        if (!pendingDelete) return prev;
-        const next = new Set(prev);
-        next.delete(pendingDelete.id);
-        return next;
-      });
+    onError: (error, todo) => {
+      todoPresentation.rollback(todo.id, todo.status === "Completed");
       if (error instanceof Error && error.message === "online-required") {
         setFormError(t("offline.requiredPersonalTodo"));
         return;
@@ -469,17 +475,23 @@ export function PersonalTodoHubPage() {
     () => filterAndSortTodosForTab([...todos], tab, { search: searchQuery }),
     [todos, tab, searchQuery],
   );
-  const canSort = tab === "all" || tab === "open";
-  const listed = useMemo(() => {
-    if (!canSort) {
+  const canGroup = tab === "all" || tab === "open";
+  /** Created sort on any tab with 2+ rows (All, Completed, etc.). */
+  const showCreatedSort = filtered.length > 1;
+  const listedSorted = useMemo(() => {
+    if (!showCreatedSort || createdSort === "none") {
       return filtered;
     }
     return [...filtered].sort((left, right) => {
       const newestFirst =
         new Date(right.createdAtUtc).getTime() - new Date(left.createdAtUtc).getTime();
-      return createdNewestFirst ? newestFirst : -newestFirst;
+      return createdSort === "newest" ? newestFirst : -newestFirst;
     });
-  }, [filtered, canSort, createdNewestFirst]);
+  }, [filtered, showCreatedSort, createdSort]);
+  const listed = useMemo(
+    () => todoPresentation.mergeVisible(listedSorted, [...todos]),
+    [listedSorted, todoPresentation, todos],
+  );
   const emptyState = todoEmptyStateKeys(tab, searchQuery.trim().length > 0);
   const counts = useMemo(() => summarizeTodoCounts([...todos]), [todos]);
   const pendingById = useMemo(
@@ -527,17 +539,20 @@ export function PersonalTodoHubPage() {
   function renderTodoRow(item: PersonalTodoDto) {
     const isActing =
       (actionMutation.isPending || deleteMutation.isPending) && activeTodoId === item.id;
-    const isExiting = exitingIds.has(item.id);
     return (
       <PersonalTodoTaskRow
         key={item.id}
         item={item}
         isActing={isActing}
-        isExiting={isExiting}
         pendingLocal={pendingById.has(item.id)}
         offlineBlocked={offlineBlocked}
         peekMode={false}
         selected={false}
+        visualCompleted={todoPresentation.visualCompleted(
+          item.id,
+          item.status === "Completed",
+        )}
+        onExited={todoPresentation.onExited}
         onSelect={() => undefined}
         onComplete={() => actionMutation.mutate({ action: "complete", todo: item })}
         onCancel={() => actionMutation.mutate({ action: "cancel", todo: item })}
@@ -549,7 +564,7 @@ export function PersonalTodoHubPage() {
 
   return (
     <div
-      className="personal-page personal-todo-hub personal-todo-hub--clean-list exits-page flex min-h-0 min-w-0 flex-1 flex-col"
+      className="personal-page personal-todo-hub personal-todo-hub--clean-list exits-page flex min-w-0 flex-col"
       data-testid="personal-todo-hub"
       data-design="clean-list"
     >
@@ -590,70 +605,134 @@ export function PersonalTodoHubPage() {
 
       <div className="personal-todo-clean-layout" data-testid="personal-todo-tasklist-layout">
         <div className="personal-todo-clean-sticky" data-testid="personal-todo-sticky-header">
-          <div className="personal-todo-clean-sticky__controls">
+          <div
+            className={cn(
+              "personal-todo-clean-sticky__controls",
+              searchOpen && "personal-todo-clean-sticky__controls--search-open",
+            )}
+          >
             <div className="personal-todo-clean-sticky__search min-w-0">
-              <ExitsOutlineInput
-                label={t("personal.todo.searchLabel")}
-                placeholder={t("personal.todo.searchPlaceholder")}
-                placeholderOnly
-                icon={Search}
-                type="search"
+              <ExitsExpandableSearch
+                layoutGroupId="personal-todo-hub"
+                shape="pill"
                 value={searchQuery}
-                onChange={setSearchQuery}
-                clearable
-                testId="todo-search"
+                onValueChange={setSearchQuery}
+                expanded={searchOpen}
+                onExpandedChange={setSearchOpen}
+                label={t("personal.todo.searchShort")}
+                placeholder={t("personal.todo.searchPlaceholder")}
+                searchAriaLabel={t("personal.todo.searchLabel")}
+                clearAriaLabel={t("personal.todo.searchClear")}
+                closeAriaLabel={t("personal.todo.searchClose")}
+                data-testid="todo-search"
               />
             </div>
-            {tab === "all" || tab === "open" ? (
-              <div className="personal-todo-clean-sticky__toolbar">
-                <Button
-                  type="button"
-                  intent="primary"
-                  appearance="ghost"
-                  size="sm"
-                  className={cn(
-                    "personal-todo-clean-sticky__tool",
-                    grouped && "personal-todo-clean-sticky__tool--on",
-                  )}
-                  data-testid="todo-group"
-                  aria-pressed={grouped}
-                  onClick={() => setGrouped((current) => !current)}
-                >
-                  {grouped ? (
-                    <Ungroup className="size-4 shrink-0" aria-hidden />
-                  ) : (
-                    <Group className="size-4 shrink-0" aria-hidden />
-                  )}
-                  <span className="personal-todo-clean-sticky__tool-label">
-                    {grouped ? t("personal.todo.ungroupButton") : t("personal.todo.groupButton")}
-                  </span>
-                </Button>
-                <Button
-                  type="button"
-                  intent="primary"
-                  appearance="ghost"
-                  size="sm"
-                  className="personal-todo-clean-sticky__tool"
-                  data-testid="todo-sort-created"
-                  aria-pressed={createdNewestFirst}
-                  aria-label={
-                    createdNewestFirst
-                      ? t("personal.todo.dateCreatedNew")
-                      : t("personal.todo.dateCreatedOld")
+            <AnimatePresence mode="popLayout" initial={false}>
+              {canGroup && !searchOpen ? (
+                <motion.div
+                  key="todo-group-slot"
+                  className="personal-todo-clean-sticky__toolbar"
+                  layout={!reduceMotion}
+                  initial={
+                    reduceMotion ? false : { opacity: 0, scale: 0.96 }
                   }
-                  onClick={() => setCreatedNewestFirst((newest) => !newest)}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={
+                    reduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.96 }
+                  }
+                  transition={reduceMotion ? { duration: 0 } : exitsTween.normal}
                 >
-                  {createdNewestFirst ? (
-                    <CalendarArrowDown className="size-4 shrink-0" aria-hidden />
-                  ) : (
-                    <CalendarArrowUp className="size-4 shrink-0" aria-hidden />
-                  )}
-                  <span className="personal-todo-clean-sticky__tool-label">
-                    {t("personal.todo.dateCreated")}
-                  </span>
-                </Button>
-              </div>
-            ) : null}
+                  <Button
+                    type="button"
+                    intent="primary"
+                    appearance="ghost"
+                    size="sm"
+                    className="personal-todo-clean-sticky__tool"
+                    data-testid="todo-group"
+                    aria-pressed={grouped}
+                    onClick={() => setGrouped((current) => !current)}
+                  >
+                    {grouped ? (
+                      <Ungroup className="personal-todo-clean-sticky__icon" aria-hidden strokeWidth={2} />
+                    ) : (
+                      <Group className="personal-todo-clean-sticky__icon" aria-hidden strokeWidth={2} />
+                    )}
+                    <span className="personal-todo-clean-sticky__tool-label">
+                      {grouped ? t("personal.todo.ungroupButton") : t("personal.todo.groupButton")}
+                    </span>
+                  </Button>
+                </motion.div>
+              ) : null}
+              {showCreatedSort && !searchOpen ? (
+                <motion.div
+                  key="todo-created-slot"
+                  className="personal-todo-clean-sticky__created"
+                  layout={!reduceMotion}
+                  initial={
+                    reduceMotion ? false : { opacity: 0, scale: 0.96 }
+                  }
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={
+                    reduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.96 }
+                  }
+                  transition={reduceMotion ? { duration: 0 } : exitsTween.normal}
+                >
+                  <Button
+                    type="button"
+                    intent="primary"
+                    appearance="ghost"
+                    size="sm"
+                    className="personal-todo-clean-sticky__tool"
+                    data-testid="todo-sort-created"
+                    aria-pressed={createdSort !== "none"}
+                    data-sort={createdSort}
+                    aria-label={
+                      createdSort === "newest"
+                        ? t("personal.todo.dateCreatedNew")
+                        : createdSort === "oldest"
+                          ? t("personal.todo.dateCreatedOld")
+                          : t("personal.todo.dateCreatedNone")
+                    }
+                    onClick={() =>
+                      setCreatedSort((current) =>
+                        current === "newest"
+                          ? "oldest"
+                          : current === "oldest"
+                            ? "none"
+                            : "newest",
+                      )
+                    }
+                  >
+                    {createdSort === "newest" ? (
+                      <CalendarArrowDown
+                        className="personal-todo-clean-sticky__icon"
+                        aria-hidden
+                        strokeWidth={2}
+                      />
+                    ) : createdSort === "oldest" ? (
+                      <CalendarArrowUp
+                        className="personal-todo-clean-sticky__icon"
+                        aria-hidden
+                        strokeWidth={2}
+                      />
+                    ) : (
+                      <CalendarDays
+                        className="personal-todo-clean-sticky__icon"
+                        aria-hidden
+                        strokeWidth={2}
+                      />
+                    )}
+                    <span className="personal-todo-clean-sticky__tool-label">
+                      {t("personal.todo.createdShort")}
+                    </span>
+                  </Button>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
           <PersonalTodoFilterRail activeTab={tab} counts={counts} onChange={changeTab} />
         </div>
@@ -663,7 +742,7 @@ export function PersonalTodoHubPage() {
           data-testid="personal-todo-tasklist-card"
           aria-label={t("personal.todo.cardTitle")}
         >
-          {filtered.length === 0 ? (
+          {listed.length === 0 ? (
             <EmptyState
               align="center"
               shell="soft-glass"
@@ -675,7 +754,7 @@ export function PersonalTodoHubPage() {
           ) : (
             <PersonalTodoBoard
               items={listed}
-              grouped={canSort && grouped}
+              grouped={canGroup && grouped}
               renderItem={renderTodoRow}
             />
           )}

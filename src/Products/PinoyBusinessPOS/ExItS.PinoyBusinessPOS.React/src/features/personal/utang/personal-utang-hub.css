@@ -1,0 +1,321 @@
+/* Premium Utang hub — Personal scoped; reuses Home V3 QA Vibrant Solid tokens */
+
+.personal-utang-hub,
+.personal-crystal-screen:has(.personal-utang-hub) {
+  /* Same chrome inset as contextual Top Bar / To-do Clean List */
+  --personal-chrome-inline: 12px;
+}
+
+.personal-utang-hub {
+  --utang-receivable: var(--exs-ct-teal-vibrant-solid-bg, #0d9488);
+  --utang-payable: var(--exs-ct-rose-vibrant-solid-bg, #f43f5e);
+  /* Ordinary QA counts — neutral (not attention red) */
+  --hv3-qa-badge-bg: color-mix(in srgb, var(--exs-foreground, #0f172a) 52%, transparent);
+  --hv3-qa-badge-fg: var(--exs-card, #ffffff);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem; /* 12px between hub sections */
+}
+
+.personal-utang-hub[data-exs-theme="dark"],
+.dark .personal-utang-hub {
+  --hv3-qa-badge-bg: color-mix(in srgb, #f8fafc 55%, transparent);
+  --hv3-qa-badge-fg: #0f172a;
+}
+
+.personal-utang-hub__finance {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Indicator → Quick Actions: hub gap 12px; strip home-v3-qa margin stack */
+.personal-utang-hub__qa.home-v3-qa {
+  margin-block: 0;
+  margin-inline: 0;
+  /* Keep badge room without adding gap above the strip */
+  padding-block: 0.25rem 0.15rem;
+  padding-inline: 0.15rem;
+}
+
+/* Tighten ownership pager bottom so hub 12px gap reads as indicator→QA */
+.personal-utang-hub .exits-sig-fin--ownership .exits-sig-fin__pager {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* Extra QA identities for Utang (records teal · add indigo) */
+.home-v3-qa__item--records .home-v3-qa__icon {
+  background: var(--hv3-qa-lent-bg);
+  color: var(--hv3-qa-lent-fg);
+}
+
+.home-v3-qa__item--add .home-v3-qa__icon {
+  background: var(--hv3-qa-business-bg);
+  color: var(--hv3-qa-business-fg);
+}
+
+.personal-utang-hub__pending {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--exs-warning, #ff5722) 28%, transparent);
+  border-radius: var(--exs-radius-container, 0.75rem);
+  background: color-mix(in srgb, var(--exs-warning, #ff5722) 8%, transparent);
+}
+
+.personal-utang-hub__pending-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.personal-utang-hub__accounts {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.personal-utang-hub__accounts-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.personal-utang-hub__accounts-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+/* Expandable search host — collapsed min/content; expands full on focus */
+.personal-utang-hub__search {
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  align-self: start;
+}
+
+.personal-utang-hub__search:has(.exits-expandable-search--expanded) {
+  width: 100%;
+  align-self: stretch;
+}
+
+.personal-utang-hub__search .exits-expandable-search {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.personal-utang-hub__search .exits-expandable-search--expanded {
+  width: 100%;
+}
+
+.personal-utang-hub__filters {
+  min-width: 0;
+}
+
+.personal-utang-hub__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.personal-utang-hub__split {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .personal-utang-hub__split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .personal-utang-hub__split-divider {
+    display: none;
+  }
+}
+
+.personal-utang-hub__split-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.personal-utang-hub__split-divider {
+  display: block;
+  height: 1px;
+  background: color-mix(in srgb, var(--exs-border, var(--border)) 80%, transparent);
+}
+
+/* Clean financial account rows — clearly visible separators */
+.utang-account-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.8rem 0.15rem;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 55%, var(--exs-foreground) 45%);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--exs-motion-fast, 120ms) var(--exs-ease-out, ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.utang-account-row:last-child {
+  border-bottom-color: color-mix(in srgb, var(--exs-border, var(--border)) 62%, var(--exs-foreground) 38%);
+}
+
+.utang-account-row:hover {
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 45%, transparent);
+}
+
+.utang-account-row:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--exs-state-focus-ring, color-mix(in srgb, var(--exs-ring) 45%, transparent));
+  border-radius: var(--exs-radius-container, 0.75rem);
+}
+
+.utang-account-row__avatar {
+  width: 2.5rem; /* 40px */
+  height: 2.5rem;
+  margin-top: 0.05rem;
+}
+
+.utang-account-row__avatar-fallback {
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--exs-primary, var(--primary)) 16%, transparent);
+  color: var(--exs-primary, var(--primary));
+}
+
+.utang-account-row__body {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.utang-account-row__headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.utang-account-row__name {
+  min-width: 0;
+  font-size: 0.875rem; /* 14px */
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.utang-account-row__amount {
+  flex-shrink: 0;
+  max-width: 48%;
+  font-size: 1rem; /* 16px */
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-align: end;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.utang-account-row__amount--receivable,
+.utang-account-row--receivable .utang-account-row__amount {
+  color: var(--utang-receivable);
+}
+
+.utang-account-row__amount--payable,
+.utang-account-row--payable .utang-account-row__amount {
+  color: var(--utang-payable);
+}
+
+.utang-account-row__amount-value,
+.utang-account-row__amount .tabular-nums,
+.utang-account-row__amount [data-slot="money-display"] {
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+/* Ownership + soft badges stacked under account details */
+.utang-account-row__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.utang-account-row__ownership {
+  font-size: 0.75rem; /* 12px */
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.utang-account-row__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.utang-account-row__badge {
+  max-width: 100%;
+  font-size: 0.6875rem; /* 11px — soft-filled semantic */
+  font-weight: 500;
+  line-height: 1.25;
+  border-width: 0;
+}
+
+.utang-account-row__due {
+  color: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+}
+
+/* Flat mobile — no outer card chrome around accounts */
+@media (max-width: 1023px) {
+  .personal-utang-hub__accounts {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
