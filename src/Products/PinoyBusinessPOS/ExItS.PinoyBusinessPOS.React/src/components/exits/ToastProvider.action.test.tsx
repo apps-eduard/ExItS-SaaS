@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ToastNavigateBridge } from "@/components/exits/ToastNavigateBridge";
@@ -29,6 +29,31 @@ function ToastActionProbe() {
 function LocationProbe() {
   const location = useLocation();
   return <div data-testid="location">{location.pathname}</div>;
+}
+
+function ToastUndoProbe() {
+  const { showToast } = useToast();
+  return (
+    <button
+      type="button"
+      data-testid="show-undo-toast"
+      onClick={() =>
+        showToast({
+          title: "Task completed",
+          tone: "success",
+          durationMs: 5000,
+          action: {
+            label: "Undo",
+            onClick: () => {
+              showToast({ title: "Undone", tone: "info" });
+            },
+          },
+        })
+      }
+    >
+      Show undo
+    </button>
+  );
 }
 
 describe("ToastProvider action links", () => {
@@ -64,7 +89,9 @@ describe("ToastProvider action links", () => {
     await user.click(screen.getByTestId("show-action-toast"));
     expect(await screen.findByTestId("exits-toast")).toBeInTheDocument();
     await user.click(screen.getByTestId("exits-toast-close"));
-    expect(screen.queryByTestId("exits-toast")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId("exits-toast")).not.toBeInTheDocument();
+    });
   });
 
   it("SPA-navigates toast action when ToastNavigateBridge is mounted", async () => {
@@ -93,5 +120,23 @@ describe("ToastProvider action links", () => {
     await user.click(screen.getByTestId("show-action-toast"));
     await user.click(await screen.findByTestId("exits-toast-action"));
     expect(screen.getByTestId("location")).toHaveTextContent("/org/branches");
+  });
+
+  it("runs Undo onClick and dismisses the toast", async () => {
+    const user = userEvent.setup();
+    setToastNavigate(null);
+
+    render(
+      <ToastProvider>
+        <ToastUndoProbe />
+      </ToastProvider>,
+    );
+
+    await user.click(screen.getByTestId("show-undo-toast"));
+    const action = await screen.findByTestId("exits-toast-action");
+    expect(action.tagName).toBe("BUTTON");
+    expect(action).toHaveTextContent("Undo");
+    await user.click(action);
+    expect(await screen.findByText("Undone")).toBeInTheDocument();
   });
 });

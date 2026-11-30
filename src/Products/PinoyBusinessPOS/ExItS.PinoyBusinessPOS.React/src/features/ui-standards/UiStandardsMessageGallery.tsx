@@ -10,6 +10,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { useExitsToast } from "@/components/exits/ToastProvider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { PlaygroundLabel } from "@/features/ui-standards/UiStandardsSnippetBlock";
@@ -344,6 +345,7 @@ function DemoToastStack({
  */
 export function UiStandardsMessageGallery() {
   const [toasts, setToasts] = useState<DemoToast[]>([]);
+  const exitsToast = useExitsToast();
 
   const pushToast = useCallback((toast: Omit<DemoToast, "id">) => {
     const id =
@@ -392,13 +394,7 @@ export function UiStandardsMessageGallery() {
               appearance="outline"
               className={outlineBtn}
               data-testid="ui-standard-msg-create-toast"
-              onClick={() =>
-                pushToast({
-                  severity: "info",
-                  title: "Message Summary",
-                  detail: "Message Detail",
-                })
-              }
+              onClick={() => exitsToast.info("Message Summary", "Message Detail")}
             >
               Create toast
             </Button>
@@ -500,6 +496,26 @@ export function UiStandardsMessageGallery() {
               }
             >
               Create toast with action
+            </Button>
+            <Button
+              type="button"
+              appearance="outline"
+              className={outlineBtn}
+              data-testid="ui-standard-msg-undo-toast"
+              onClick={() =>
+                exitsToast.show({
+                  title: "Task completed",
+                  tone: "success",
+                  durationMs: 5000,
+                  action: {
+                    label: "Undo",
+                    onClick: () =>
+                      exitsToast.info("Undone", "Demo only — no data changed."),
+                  },
+                })
+              }
+            >
+              Show Undo toast
             </Button>
           </div>
         </GallerySection>

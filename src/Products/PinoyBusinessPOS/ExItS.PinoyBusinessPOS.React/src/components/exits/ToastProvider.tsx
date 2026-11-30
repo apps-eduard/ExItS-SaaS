@@ -3,19 +3,35 @@ import {
   useCallback,
   useContext,
   useMemo,
-  useState,
+  useRef,
   type MouseEvent,
   type ReactNode,
 } from "react";
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { Toast } from "@animate-ui/react/primitives/base-ui/toast";
+
+const { createToastManager, useToastManager } = Toast;
 import { getToastNavigate } from "@/components/exits/toast-navigation";
 import { cn } from "@/lib/cn";
+import {
+  TOAST_GLOBAL_ERROR_MS,
+  TOAST_GLOBAL_LIMIT,
+  TOAST_GLOBAL_SUCCESS_MS,
+  TOAST_GLOBAL_UNDO_MS,
+  TOAST_GLOBAL_WARNING_ACTION_MS,
+} from "@/features/ui-standards/toast-global-default";
+import "@/components/exits/exits-toast.css";
 
 export type ToastTone = "success" | "info" | "warning" | "error";
 
+/**
+ * Toast action — link (`href`) and/or callback (`onClick`).
+ * Prefer `onClick` for Undo / in-place actions; `href` for navigation.
+ */
 export type ToastAction = {
   label: string;
-  href: string;
+  href?: string;
+  onClick?: () => void;
 };
 
 export type ToastPlacement = "corner" | "top" | "center";
@@ -26,16 +42,18 @@ export type ToastPayload = {
   tone?: ToastTone;
   action?: ToastAction;
   placement?: ToastPlacement;
+  /** Auto-dismiss duration. Defaults by tone / action (see toast-global-default). */
+  durationMs?: number;
 };
 
-type ToastItem = {
-  id: string;
-  title: string;
-  description?: string;
+type ExitsToastData = {
   tone: ToastTone;
   action?: ToastAction;
   placement: ToastPlacement;
 };
+
+/** @deprecated Prefer TOAST_GLOBAL_UNDO_MS — kept for existing imports. */
+export const TOAST_UNDO_DISMISS_MS = TOAST_GLOBAL_UNDO_MS;
 
 export type ExitsToastApi = {
   success: (title: string, description?: string) => void;
@@ -57,10 +75,9 @@ type ToastContextValue = {
   toast: ExitsToastApi;
 };
 
-const ToastContext = createContext<ToastContextValue | null>(null);
+type PlacementManagers = Record<ToastPlacement, ReturnType<typeof createToastManager>>;
 
-const AUTO_DISMISS_MS = 4200;
-const WARNING_ACTION_DISMISS_MS = 10000;
+const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TOAST_ICONS = {
   success: CircleCheck,
@@ -73,13 +90,39 @@ function isToastPayload(value: string | ToastPayload): value is ToastPayload {
   return typeof value === "object" && value !== null && "title" in value;
 }
 
+function resolveTimeout(item: {
+  tone: ToastTone;
+  action?: ToastAction;
+  durationMs?: number;
+}): number {
+  if (item.durationMs != null) {
+    return item.durationMs;
+  }
+  if (item.tone === "warning" && item.action) {
+    return TOAST_GLOBAL_WARNING_ACTION_MS;
+  }
+  if (item.action?.onClick) {
+    return TOAST_GLOBAL_UNDO_MS;
+  }
+  if (item.tone === "error") {
+    return TOAST_GLOBAL_ERROR_MS;
+  }
+  return TOAST_GLOBAL_SUCCESS_MS;
+}
+
 /**
  * Toast UI lives in ToastProvider, which wraps RouterProvider in AppProviders.
  * react-router `Link` requires Router context and crashes there — use a plain
  * anchor and SPA-navigate via ToastNavigateBridge when the router is mounted.
  */
-function ToastActionLink({ href, label }: { href: string; label: string }) {
-  function onClick(event: MouseEvent<HTMLAnchorElement>) {
+function ToastActionControl({
+  action,
+  onActivate,
+}: {
+  action: ToastAction;
+  onActivate: () => void;
+}) {
+  function onLinkClick(event: MouseEvent<HTMLAnchorElement>) {
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -90,62 +133,197 @@ function ToastActionLink({ href, label }: { href: string; label: string }) {
     ) {
       return;
     }
+    action.onClick?.();
+    onActivate();
+    if (!action.href) {
+      event.preventDefault();
+      return;
+    }
     const navigate = getToastNavigate();
     if (!navigate) {
       return;
     }
     event.preventDefault();
-    void navigate(href);
+    void navigate(action.href);
+  }
+
+  if (action.onClick && !action.href) {
+    return (
+      <button
+        type="button"
+        className="exits-toast__action"
+        data-testid="exits-toast-action"
+        onClick={() => {
+          action.onClick?.();
+          onActivate();
+        }}
+      >
+        {action.label}
+      </button>
+    );
+  }
+
+  if (!action.href) {
+    return null;
   }
 
   return (
     <a
-      href={href}
+      href={action.href}
       className="exits-toast__action"
       data-testid="exits-toast-action"
-      onClick={onClick}
+      onClick={onLinkClick}
     >
-      {label}
+      {action.label}
     </a>
   );
 }
 
+function ExitsToastList({ placement }: { placement: ToastPlacement }) {
+  const { toasts, close } = useToastManager<ExitsToastData>();
+  const swipeDirection =
+    placement === "top" ? ("up" as const) : ("down" as const);
+
+  return (
+    <>
+      {toasts.map((toast) => {
+        const tone = toast.data?.tone ?? (toast.type as ToastTone) ?? "success";
+        const Icon = TOAST_ICONS[tone] ?? CircleCheck;
+        const action = toast.data?.action;
+        const useNativeAction = Boolean(action?.onClick && !action.href);
+
+        return (
+          <Toast.Root
+            key={toast.id}
+            toast={toast}
+            swipeDirection={swipeDirection}
+            className={cn(
+              "exits-toast",
+              tone === "success" && "exits-toast--success",
+              tone === "info" && "exits-toast--info",
+              tone === "error" && "exits-toast--error",
+              tone === "warning" && "exits-toast--warning",
+            )}
+            data-testid="exits-toast"
+            data-tone={tone}
+            data-placement={placement}
+          >
+            <Toast.Content className="exits-toast__chrome">
+              <span className="exits-toast__icon" data-slot="toast-icon" aria-hidden="true">
+                <Icon className="exits-toast__glyph" strokeWidth={2} />
+              </span>
+              <div className="exits-toast__body">
+                <Toast.Title className="exits-toast__title" />
+                {toast.description ? (
+                  <Toast.Description className="exits-toast__description" />
+                ) : null}
+                {action && !useNativeAction ? (
+                  <ToastActionControl action={action} onActivate={() => close(toast.id)} />
+                ) : null}
+                {useNativeAction ? (
+                  <Toast.Action
+                    className="exits-toast__action"
+                    data-testid="exits-toast-action"
+                  />
+                ) : null}
+              </div>
+              <Toast.Close
+                className="exits-toast__close"
+                data-testid="exits-toast-close"
+                aria-label="Close"
+              >
+                <X className="exits-toast__close-glyph" aria-hidden="true" strokeWidth={2} />
+              </Toast.Close>
+            </Toast.Content>
+          </Toast.Root>
+        );
+      })}
+    </>
+  );
+}
+
+function ToastStack({
+  manager,
+  placement,
+  testId,
+}: {
+  manager: ReturnType<typeof createToastManager>;
+  placement: ToastPlacement;
+  testId: string;
+}) {
+  return (
+    <Toast.Provider
+      toastManager={manager}
+      timeout={TOAST_GLOBAL_SUCCESS_MS}
+      limit={TOAST_GLOBAL_LIMIT}
+      progressBar
+    >
+      <Toast.Portal>
+        <Toast.Viewport
+          className={cn("exits-toast-viewport", `exits-toast-viewport--${placement}`)}
+          data-testid={testId}
+        >
+          <ExitsToastList placement={placement} />
+        </Toast.Viewport>
+      </Toast.Portal>
+    </Toast.Provider>
+  );
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const managersRef = useRef<PlacementManagers | null>(null);
+  if (!managersRef.current) {
+    managersRef.current = {
+      corner: createToastManager(),
+      top: createToastManager(),
+      center: createToastManager(),
+    };
+  }
+  const managers = managersRef.current;
 
-  const dismissToast = useCallback((id: string) => {
-    setToasts((current) => current.filter((toast) => toast.id !== id));
-  }, []);
+  const showToast = useCallback(
+    (messageOrPayload: string | ToastPayload, tone: ToastTone = "success") => {
+      const payload = isToastPayload(messageOrPayload)
+        ? messageOrPayload
+        : { title: messageOrPayload, tone };
 
-  const showToast = useCallback((messageOrPayload: string | ToastPayload, tone: ToastTone = "success") => {
-    const id =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `toast-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const resolvedTone = payload.tone ?? tone;
+      const placement = payload.placement ?? "corner";
+      const action = payload.action;
+      const timeout = resolveTimeout({
+        tone: resolvedTone,
+        action,
+        durationMs: payload.durationMs,
+      });
 
-    const item: ToastItem = isToastPayload(messageOrPayload)
-      ? {
-          id,
-          title: messageOrPayload.title,
-          description: messageOrPayload.description,
-          tone: messageOrPayload.tone ?? "success",
-          action: messageOrPayload.action,
-          placement: messageOrPayload.placement ?? "corner",
-        }
-      : {
-          id,
-          title: messageOrPayload,
-          tone,
-          placement: "corner",
-        };
-
-    setToasts((current) => [...current, item]);
-    const dismissMs =
-      item.tone === "warning" && item.action ? WARNING_ACTION_DISMISS_MS : AUTO_DISMISS_MS;
-    window.setTimeout(() => {
-      setToasts((current) => current.filter((toast) => toast.id !== id));
-    }, dismissMs);
-  }, []);
+      const manager = managers[placement];
+      let toastId = "";
+      toastId = manager.add({
+        title: payload.title,
+        description: payload.description,
+        type: resolvedTone,
+        timeout,
+        priority: resolvedTone === "error" ? "high" : "low",
+        data: {
+          tone: resolvedTone,
+          action,
+          placement,
+        } satisfies ExitsToastData,
+        ...(action?.onClick && !action.href
+          ? {
+              actionProps: {
+                children: action.label,
+                onClick: () => {
+                  action.onClick?.();
+                  manager.close(toastId);
+                },
+              },
+            }
+          : {}),
+      });
+    },
+    [managers],
+  );
 
   const toastApi = useMemo<ExitsToastApi>(
     () => ({
@@ -160,80 +338,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ showToast, toast: toastApi }), [showToast, toastApi]);
 
-  const cornerToasts = toasts.filter((toast) => toast.placement === "corner");
-  const topToasts = toasts.filter((toast) => toast.placement === "top");
-  const centerToasts = toasts.filter((toast) => toast.placement === "center");
-
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="exits-toast-region" aria-live="polite" aria-relevant="additions" data-testid="exits-toast-region">
-        {cornerToasts.map((toast) => (
-          <ToastCard key={toast.id} toast={toast} onDismiss={dismissToast} />
-        ))}
-      </div>
-      <div
-        className="exits-toast-region exits-toast-region--top"
-        aria-live="polite"
-        aria-relevant="additions"
-        data-testid="exits-toast-region-top"
-      >
-        {topToasts.map((toast) => (
-          <ToastCard key={toast.id} toast={toast} onDismiss={dismissToast} />
-        ))}
-      </div>
-      <div
-        className="exits-toast-region exits-toast-region--center"
-        aria-live="polite"
-        aria-relevant="additions"
-        data-testid="exits-toast-region-center"
-      >
-        {centerToasts.map((toast) => (
-          <ToastCard key={toast.id} toast={toast} onDismiss={dismissToast} />
-        ))}
-      </div>
+      <ToastStack manager={managers.corner} placement="corner" testId="exits-toast-region" />
+      <ToastStack manager={managers.top} placement="top" testId="exits-toast-region-top" />
+      <ToastStack
+        manager={managers.center}
+        placement="center"
+        testId="exits-toast-region-center"
+      />
     </ToastContext.Provider>
-  );
-}
-
-function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: string) => void }) {
-  const Icon = TOAST_ICONS[toast.tone];
-  return (
-    <div
-      className={cn(
-        "exits-toast",
-        toast.tone === "success" && "exits-toast--success",
-        toast.tone === "info" && "exits-toast--info",
-        toast.tone === "error" && "exits-toast--error",
-        toast.tone === "warning" && "exits-toast--warning",
-      )}
-      role="status"
-      data-testid="exits-toast"
-      data-tone={toast.tone}
-      data-placement={toast.placement}
-    >
-      <span className="exits-toast__icon" aria-hidden="true">
-        <Icon className="exits-toast__glyph" strokeWidth={2} />
-      </span>
-      <div className="exits-toast__body">
-        <div className="exits-toast__title">{toast.title}</div>
-        {toast.description ? (
-          <div className="exits-toast__description">{toast.description}</div>
-        ) : null}
-        {toast.action ? (
-          <ToastActionLink href={toast.action.href} label={toast.action.label} />
-        ) : null}
-      </div>
-      <button
-        type="button"
-        className="exits-toast__close"
-        data-testid="exits-toast-close"
-        aria-label="Close"
-        onClick={() => onDismiss(toast.id)}
-      >
-        <X className="exits-toast__close-glyph" aria-hidden="true" strokeWidth={2} />
-      </button>
-    </div>
   );
 }
 

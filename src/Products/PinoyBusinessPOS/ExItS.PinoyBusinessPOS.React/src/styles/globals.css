@@ -12050,89 +12050,8 @@ html[data-exs-theme="dark"] #root:has(.personal-crystal-screen) {
 }
 
 /* Title text box: less space above (float-label reserve) and below (to next field). */
-.exits-form-drawer__body:has(.personal-todo-create-form),
-.todo-create-dialog--soft-glass .todo-create-dialog__body {
+.exits-form-drawer__body:has(.personal-todo-create-form){
   padding-top: 0.5rem;
-}
-
-.personal-todo-form__title-field .ui-standards-qinput {
-  padding-top: 0.65rem;
-  margin-bottom: 0;
-}
-
-/* Clear float-label space between title and Notes (no negative pull-up). */
-.personal-todo-form__title-field {
-  margin-bottom: 0;
-}
-
-/* To-do form fields — room for raised labels between stacked inputs. */
-.personal-todo-form-fields {
-  gap: 1rem;
-}
-
-.personal-todo-form-fields > .ui-standards-qinput,
-.personal-todo-form-fields > .ui-standards-qdropdown,
-.personal-todo-form-fields > .exits-locked-field,
-.personal-todo-form-fields > .ui-standards-textarea,
-.personal-todo-form-fields > .exits-sg-datetime,
-.personal-todo-form-fields > .org-ehg-date-glass-field,
-.personal-todo-form-fields > .personal-todo-form__datetime-row,
-.personal-todo-form-fields > .personal-todo-quick-due {
-  margin-top: 0.1rem;
-}
-
-/* New to-do — Due and Reminder on one row, equal width. */
-.personal-todo-form__datetime-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.65rem;
-  align-items: start;
-  width: 100%;
-  min-width: 0;
-}
-
-.personal-todo-form__datetime-row > .exits-sg-datetime,
-.personal-todo-form__datetime-row > .org-ehg-date-glass-field,
-.personal-todo-form__reminder {
-  width: 100%;
-  min-width: 0;
-}
-
-.personal-todo-form__reminder > .org-ehg-date-glass-field {
-  width: 100%;
-  min-width: 0;
-}
-
-.personal-todo-form__reminder {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.personal-todo-form__reminder-hint {
-  line-height: 1.35;
-}
-
-@media (max-width: 22.5rem) {
-  .personal-todo-form__datetime-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.personal-todo-form__title-field .ui-standards-qinput:focus-within .ui-standards-qinput__label,
-.personal-todo-form__title-field
-  .ui-standards-qinput:has(.ui-standards-qinput__control:not(:placeholder-shown))
-  .ui-standards-qinput__label {
-  transform: translateY(calc(-50% - 0.65rem)) scale(var(--qinput-float-scale));
-}
-
-.personal-todo-form__title-field
-  .ui-standards-qinput--outlined:focus-within
-  .ui-standards-qinput__label,
-.personal-todo-form__title-field
-  .ui-standards-qinput--outlined:has(.ui-standards-qinput__control:not(:placeholder-shown))
-  .ui-standards-qinput__label {
-  transform: translateY(calc(-50% - 3px)) scale(var(--qinput-float-scale));
 }
 
 .personal-todo-create-shell {
@@ -12306,18 +12225,6 @@ html[data-exs-theme="dark"] #root:has(.personal-crystal-screen) {
   line-height: 1.2;
   white-space: normal;
   text-align: center;
-}
-
-.personal-todo-edit-form__actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  align-items: stretch;
-}
-
-.personal-todo-edit-form__action {
-  width: 100%;
-  min-width: 0;
 }
 
 .personal-todo-row__nav {
@@ -18880,297 +18787,7 @@ a.dashboard-metric-card:focus-visible {
   color: var(--exits-danger, var(--destructive));
 }
 
-/* Ephemeral toast (Today's Prices + shared) — premium soft elevated surface */
-.exits-toast-region {
-  --exits-toast-max-width: 26rem; /* 416px within 360–420px desktop band */
-  --exits-toast-gap: 0.5rem;
-  --exits-toast-pad: 0.8125rem; /* 13px */
-  --exits-toast-radius: 0.75rem; /* 12px */
-  --exits-toast-accent: 0.21875rem; /* 3.5px */
-  --exits-toast-motion: 200ms;
-  --exits-toast-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  position: fixed;
-  z-index: 80;
-  left: 1rem;
-  right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  flex-direction: column;
-  gap: var(--exits-toast-gap);
-  width: auto;
-  max-width: var(--exits-toast-max-width);
-  margin-inline: auto;
-  pointer-events: none;
-}
-
-@media (min-width: 768px) {
-  .exits-toast-region {
-    left: auto;
-    right: 1rem;
-    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-    width: min(var(--exits-toast-max-width), calc(100vw - 2rem));
-    margin-inline: 0;
-  }
-}
-
-.exits-toast-region.exits-toast-region--top {
-  top: calc(1rem + env(safe-area-inset-top, 0px));
-  right: 1rem;
-  bottom: auto;
-  left: auto;
-  width: min(var(--exits-toast-max-width), calc(100vw - 2rem));
-  margin-inline: 0;
-}
-
-@media (min-width: 768px) {
-  .exits-toast-region.exits-toast-region--top {
-    top: calc(1rem + env(safe-area-inset-top, 0px));
-    right: 1rem;
-  }
-}
-
-.exits-toast-region.exits-toast-region--center {
-  top: 50%;
-  bottom: auto;
-  left: 50%;
-  right: auto;
-  width: min(var(--exits-toast-max-width), calc(100vw - 2rem));
-  margin-inline: 0;
-  transform: translate(-50%, -50%);
-  z-index: 90;
-}
-
-.exits-toast {
-  --exits-toast-ink: var(--exits-text);
-  --exits-toast-muted: var(--exits-muted, var(--muted-foreground));
-  --exits-toast-tone: var(--exits-text-secondary, var(--exits-muted));
-  --exits-toast-wash: 8%;
-  --exits-toast-border-mix: 22%;
-  --exits-toast-icon-mix: 14%;
-  position: relative;
-  pointer-events: auto;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  padding: var(--exits-toast-pad) 0.55rem var(--exits-toast-pad) 0.9rem;
-  border-radius: var(--exits-toast-radius);
-  border: 1px solid color-mix(in srgb, var(--exits-toast-tone) var(--exits-toast-border-mix), var(--exits-border));
-  background: color-mix(in srgb, var(--exits-toast-tone) var(--exits-toast-wash), var(--exits-surface-elevated, var(--exits-surface)));
-  color: var(--exits-toast-ink);
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 55%, transparent),
-    0 6px 18px color-mix(in srgb, #0f172a 10%, transparent);
-  font-family: inherit;
-  font-size: 0.875rem; /* 14px title band; description overrides */
-  line-height: 1.45;
-  overflow: hidden;
-  animation: exits-toast-in-up var(--exits-toast-motion) var(--exits-toast-ease) both;
-}
-
-.exits-toast::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--exits-toast-accent);
-  background: var(--exits-toast-tone);
-  border-radius: var(--exits-toast-radius) 0 0 var(--exits-toast-radius);
-}
-
-.exits-toast-region--top .exits-toast {
-  animation-name: exits-toast-in-down;
-}
-
-.exits-toast-region--center .exits-toast {
-  animation-name: exits-toast-in-fade;
-}
-
-.exits-toast__icon {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  margin-top: 0.05rem;
-  border-radius: 0.55rem;
-  background: color-mix(in srgb, var(--exits-toast-tone) var(--exits-toast-icon-mix), var(--exits-surface-elevated, var(--exits-surface)));
-  color: var(--exits-toast-tone);
-}
-
-.exits-toast__glyph {
-  width: 1.125rem; /* 18px */
-  height: 1.125rem;
-}
-
-.exits-toast__body {
-  min-width: 0;
-  flex: 1 1 auto;
-  padding-top: 0.1rem;
-}
-
-.exits-toast__title {
-  font-size: 0.875rem; /* 14px */
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: 0.01em;
-  color: var(--exits-toast-ink);
-  padding-right: 0.15rem;
-  overflow-wrap: anywhere;
-}
-
-.exits-toast__description {
-  margin-top: 0.2rem;
-  font-size: 0.8125rem; /* 13px */
-  font-weight: 400;
-  line-height: 1.45;
-  color: var(--exits-toast-muted);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.exits-toast__action {
-  display: inline-flex;
-  margin-top: 0.45rem;
-  min-height: 1.75rem;
-  align-items: center;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--exits-toast-tone);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.exits-toast__close {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.125rem; /* 34px */
-  height: 2.125rem;
-  margin: -0.2rem -0.05rem 0 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--exits-toast-muted);
-  cursor: pointer;
-}
-
-.exits-toast__close-glyph {
-  width: 1rem;
-  height: 1rem;
-}
-
-.exits-toast__close:hover {
-  background: color-mix(in srgb, var(--exits-text) 6%, transparent);
-  color: var(--exits-toast-ink);
-}
-
-.exits-toast__close:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exits-ring, var(--exits-primary)) 55%, transparent);
-}
-
-.exits-toast--interactive {
-  pointer-events: auto;
-}
-
-.exits-toast--info {
-  --exits-toast-tone: var(--exits-info);
-  --exits-toast-wash: 9%;
-  --exits-toast-border-mix: 28%;
-  --exits-toast-icon-mix: 16%;
-}
-
-.exits-toast--success {
-  --exits-toast-tone: var(--exits-success);
-  --exits-toast-wash: 9%;
-  --exits-toast-border-mix: 28%;
-  --exits-toast-icon-mix: 16%;
-}
-
-.exits-toast--error {
-  --exits-toast-tone: var(--exits-danger);
-  --exits-toast-wash: 9%;
-  --exits-toast-border-mix: 28%;
-  --exits-toast-icon-mix: 16%;
-}
-
-.exits-toast--warning {
-  --exits-toast-tone: var(--exits-warning); /* #ff5722 light */
-  --exits-toast-wash: 10%;
-  --exits-toast-border-mix: 30%;
-  --exits-toast-icon-mix: 16%;
-}
-
-.exits-toast--neutral {
-  --exits-toast-tone: var(--exits-text-secondary, var(--exits-muted));
-  --exits-toast-wash: 4%;
-  --exits-toast-border-mix: 18%;
-  --exits-toast-icon-mix: 10%;
-}
-
-[data-theme="dark"] .exits-toast {
-  --exits-toast-wash: 14%;
-  --exits-toast-border-mix: 34%;
-  --exits-toast-icon-mix: 20%;
-  --exits-toast-muted: color-mix(in srgb, var(--exits-text) 68%, transparent);
-  background: color-mix(in srgb, var(--exits-toast-tone) var(--exits-toast-wash), var(--exits-surface-elevated, #1d222b));
-  border-color: color-mix(in srgb, var(--exits-toast-tone) var(--exits-toast-border-mix), var(--exits-border));
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 6%, transparent),
-    0 10px 28px color-mix(in srgb, #000 42%, transparent);
-}
-
-[data-theme="dark"] .exits-toast__icon {
-  background: color-mix(in srgb, var(--exits-toast-tone) var(--exits-toast-icon-mix), var(--exits-surface-elevated, #1d222b));
-}
-
-[data-theme="dark"] .exits-toast__close:hover {
-  background: color-mix(in srgb, #fff 8%, transparent);
-}
-
-@keyframes exits-toast-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(0.45rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes exits-toast-in-down {
-  from {
-    opacity: 0;
-    transform: translateY(-0.45rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes exits-toast-in-fade {
-  from {
-    opacity: 0;
-    transform: translateY(0.2rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .exits-toast {
-    animation: none;
-  }
-}
+/* Toast chrome moved to components/exits/exits-toast.css (Animate UI Base UI Toast). */
 
 /* Open shift */
 .shift-open-page > header {
@@ -20998,7 +20615,6 @@ a.dashboard-metric-card:focus-visible {
   border: 1px solid var(--exits-border);
   border-radius: var(--exits-field-radius, var(--exits-radius-md));
   background: var(--exits-surface);
-  padding: 0.55rem 0.75rem;
   font: inherit;
   font-size: var(--exits-text-md);
   font-weight: 400;
@@ -21008,6 +20624,14 @@ a.dashboard-metric-card:focus-visible {
   transition:
     border-color var(--exits-motion-fast) ease,
     box-shadow var(--exits-motion-fast) ease;
+}
+
+/*
+ * Legacy padding only — 2030 shadcn Input (`data-slot="input"`) uses Tailwind
+ * ps/pe/py so leading icons (Search ps-9) are not crushed by this shorthand.
+ */
+.exits-input:not([data-slot="input"]):not([data-slot="large-currency-input"]) {
+  padding: 0.55rem 0.75rem;
 }
 
 textarea.exits-input {
@@ -28328,12 +27952,27 @@ html:has(.operations-shell) #root,
 }
 
 /* Small screens: stretch the task card flush to the fixed bottom menu.
-   Shell already reserves bottom-nav height via pb; do not add a second pad. */
+   When dock clearance is active, PersonalShell remains the sole scroller
+   (::after spacer) — do not kill overflow or invent a second pad. */
 @media (max-width: 1023.98px) {
-  .personal-shell .admin-shell__content.personal-shell__content:has(.personal-todo-hub) {
+  .personal-shell
+    .admin-shell__content.personal-shell__content:has(.personal-todo-hub):not(
+      .personal-shell__content--dock-clearance
+    ) {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    padding-block-end: 0;
+  }
+
+  .personal-shell
+    .admin-shell__content.personal-shell__content.personal-shell__content--dock-clearance:has(
+      .personal-todo-hub
+    ) {
+    display: block;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
     padding-block-end: 0;
   }
 
@@ -37997,7 +37636,7 @@ button.branch-mgmt-overview__item--action:focus-visible {
   gap: 0.75rem;
 }
 
-/* People: compact rows on small screens; Soft Glass table from lg (1024px). */
+/* Legacy Soft Glass people table swap (directory list no longer uses .people-mobile-list). */
 @media (min-width: 1024px) {
   ul.people-list-cards.exits-list,
   .people-mobile-list {
@@ -38724,139 +38363,11 @@ html[data-navigation-mode="hidden"] {
   --exits-sidebar-label-slide: 0.25rem;
 }
 
-/* Portaled Soft Glass tooltip (escapes table / sidebar overflow). Lock: tooltip-global-default. */
-.exits-tooltip {
-  --exits-tooltip-chip: var(--exits-primary);
-  --exits-tooltip-fill: var(--exits-surface-elevated);
-  --exits-tooltip-edge: color-mix(in srgb, #64748b 55%, var(--exits-tooltip-chip));
-  --exits-tooltip-arrow: 0.5rem;
-  /* Soft Glass tip type lock — regular weight, compact size. */
-  --exits-tooltip-font-size: 0.75rem;
-  --exits-tooltip-font-weight: 400;
-  position: fixed;
-  max-width: min(16rem, calc(100vw - 1rem));
-  padding: 0.35rem 0.65rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--exits-tooltip-edge);
-  background:
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--exits-tooltip-chip) 14%, transparent) 0%,
-      color-mix(in srgb, var(--exits-tooltip-fill) 92%, transparent) 55%,
-      color-mix(in srgb, var(--exits-tooltip-fill) 96%, transparent) 100%
-    ),
-    var(--exits-tooltip-fill);
-  color: var(--exits-text);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
-    0 1px 2px color-mix(in srgb, #0f172a 6%, transparent),
-    0 6px 16px color-mix(in srgb, var(--exits-tooltip-chip) 12%, transparent);
-  font-size: var(--exits-tooltip-font-size);
-  font-weight: var(--exits-tooltip-font-weight);
-  line-height: 1.25;
-  letter-spacing: var(--exits-tracking-normal);
-  white-space: nowrap;
-  pointer-events: none;
-  animation: exits-tooltip-in var(--exits-motion-fast) var(--exits-ease-standard) both;
-}
-
-.exits-tooltip__arrow {
-  position: absolute;
-  width: var(--exits-tooltip-arrow);
-  height: var(--exits-tooltip-arrow);
-  background: var(--exits-tooltip-fill);
-  border: 1px solid var(--exits-tooltip-edge);
-  transform: rotate(45deg);
-  box-sizing: border-box;
-}
-
-/* Tip above trigger → caret points down. */
-.exits-tooltip[data-placement="top"] .exits-tooltip__arrow {
-  bottom: calc(var(--exits-tooltip-arrow) / -2);
-  left: 50%;
-  margin-left: calc(var(--exits-tooltip-arrow) / -2);
-  border-top: none;
-  border-left: none;
-  box-shadow: 1px 1px 2px color-mix(in srgb, #0f172a 5%, transparent);
-}
-
-/* Tip below trigger → caret points up. */
-.exits-tooltip[data-placement="bottom"] .exits-tooltip__arrow {
-  top: calc(var(--exits-tooltip-arrow) / -2);
-  left: 50%;
-  margin-left: calc(var(--exits-tooltip-arrow) / -2);
-  border-bottom: none;
-  border-right: none;
-  box-shadow: -1px -1px 1px color-mix(in srgb, #fff 40%, transparent);
-}
-
-/* Tip to the end (right in LTR) → caret points toward trigger (start). */
-.exits-tooltip[data-placement="end"] .exits-tooltip__arrow {
-  left: calc(var(--exits-tooltip-arrow) / -2);
-  top: 50%;
-  margin-top: calc(var(--exits-tooltip-arrow) / -2);
-  border-top: none;
-  border-right: none;
-  box-shadow: -1px 1px 2px color-mix(in srgb, #0f172a 5%, transparent);
-}
-
-/* Tip to the start (left in LTR) → caret points toward trigger (end). */
-.exits-tooltip[data-placement="start"] .exits-tooltip__arrow {
-  right: calc(var(--exits-tooltip-arrow) / -2);
-  top: 50%;
-  margin-top: calc(var(--exits-tooltip-arrow) / -2);
-  border-bottom: none;
-  border-left: none;
-  box-shadow: 1px -1px 2px color-mix(in srgb, #0f172a 5%, transparent);
-}
-
-[data-theme="dark"] .exits-tooltip {
-  --exits-tooltip-fill: #1e293b;
-  --exits-tooltip-edge: color-mix(in srgb, #94a3b8 40%, var(--exits-tooltip-chip));
-  background:
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--exits-tooltip-chip) 18%, transparent) 0%,
-      color-mix(in srgb, #1e293b 88%, transparent) 55%,
-      color-mix(in srgb, #0f172a 94%, transparent) 100%
-    ),
-    var(--exits-tooltip-fill);
-  color: #e2e8f0;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent),
-    0 1px 2px color-mix(in srgb, #000 35%, transparent),
-    0 8px 18px color-mix(in srgb, var(--exits-tooltip-chip) 16%, transparent);
-}
-
-[data-theme="dark"] .exits-tooltip[data-placement="top"] .exits-tooltip__arrow {
-  box-shadow: 1px 1px 2px color-mix(in srgb, #000 30%, transparent);
-}
-
-[data-theme="dark"] .exits-tooltip[data-placement="bottom"] .exits-tooltip__arrow {
-  box-shadow: -1px -1px 1px color-mix(in srgb, #fff 8%, transparent);
-}
-
-[data-theme="dark"] .exits-tooltip[data-placement="end"] .exits-tooltip__arrow {
-  box-shadow: -1px 1px 2px color-mix(in srgb, #000 30%, transparent);
-}
-
-[data-theme="dark"] .exits-tooltip[data-placement="start"] .exits-tooltip__arrow {
-  box-shadow: 1px -1px 2px color-mix(in srgb, #000 30%, transparent);
-}
-
-[data-motion="reduced"] .exits-tooltip,
-html[data-motion="reduced"] .exits-tooltip {
-  animation: none;
-}
-
-@keyframes exits-tooltip-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
+/*
+ * Soft Glass / bordered tooltip CSS RETIRED.
+ * Authoritative tip: `components/exits/exits-tooltip.css` + `ExitsTooltip`
+ * (`ext tooltip solid top`). Do not reintroduce light bordered Soft Glass tips here.
+ */
 
 /* Compact + Reveal icon-rail modes — desktop (lg+) only; mobile bottom nav unchanged. */
 @media (min-width: 1024px) {
@@ -41646,7 +41157,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-reminders-dialog.utang-reminders-dialog--soft-glass.exits-modal-panel,
 .utang-view-contact-dialog.utang-view-contact-dialog--soft-glass.exits-modal-panel,
 .utang-edit-contact-dialog.utang-edit-contact-dialog--soft-glass.exits-modal-panel,
-.todo-create-dialog.todo-create-dialog--soft-glass.exits-modal-panel,
 .utang-entry-dialog.utang-entry-dialog--soft-glass.exits-modal-panel,
 .sell-weight-entry-dialog.sell-weight-entry-dialog--soft-glass.exits-modal-panel,
 .qr-camera-missing-dialog.qr-camera-missing-dialog--soft-glass.exits-modal-panel {
@@ -41675,7 +41185,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-reminders-dialog--soft-glass .exits-modal__ribbon,
 .utang-view-contact-dialog--soft-glass .exits-modal__ribbon,
 .utang-edit-contact-dialog--soft-glass .exits-modal__ribbon,
-.todo-create-dialog--soft-glass .exits-modal__ribbon,
 .utang-entry-dialog--soft-glass .exits-modal__ribbon,
 .sell-weight-entry-dialog--soft-glass .exits-modal__ribbon {
   border-radius: var(--soft-glass-ribbon-radius, 1.1rem 1.1rem 1.1rem 0);
@@ -41697,7 +41206,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-reminders-dialog--soft-glass .exits-modal__ribbon::after,
 .utang-view-contact-dialog--soft-glass .exits-modal__ribbon::after,
 .utang-edit-contact-dialog--soft-glass .exits-modal__ribbon::after,
-.todo-create-dialog--soft-glass .exits-modal__ribbon::after,
 .utang-entry-dialog--soft-glass .exits-modal__ribbon::after,
 .sell-weight-entry-dialog--soft-glass .exits-modal__ribbon::after {
   border-top-color: color-mix(in srgb, #000 38%, var(--personal-qa-chip-deep));
@@ -41708,7 +41216,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-reminders-dialog--soft-glass .exits-modal__pennant,
 .utang-view-contact-dialog--soft-glass .exits-modal__pennant,
 .utang-edit-contact-dialog--soft-glass .exits-modal__pennant,
-.todo-create-dialog--soft-glass .exits-modal__pennant,
 .utang-entry-dialog--soft-glass .exits-modal__pennant,
 .sell-weight-entry-dialog--soft-glass .exits-modal__pennant {
   border: 1px solid color-mix(in srgb, #fff 48%, var(--personal-qa-chip-soft));
@@ -41729,7 +41236,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-reminders-dialog--soft-glass > .border-b,
 .utang-view-contact-dialog--soft-glass > .border-b,
 .utang-edit-contact-dialog--soft-glass > .border-b,
-.todo-create-dialog--soft-glass > .border-b,
 .utang-entry-dialog--soft-glass > .border-b,
 .sell-weight-entry-dialog--soft-glass > .border-b,
 .qr-camera-missing-dialog--soft-glass > .border-b {
@@ -41768,7 +41274,6 @@ html[data-motion="reduced"] .exits-tooltip {
 }
 
 /* New to-do footer — soft seam (no harsh divider / doubled edge). */
-.todo-create-dialog--soft-glass > .border-t,
 .todo-create-dialog--soft-glass > form > .border-t {
   border-top: 1px solid color-mix(in srgb, #94a3b8 18%, transparent);
   background: transparent;
@@ -41779,8 +41284,6 @@ html[data-motion="reduced"] .exits-tooltip {
   margin-bottom: 0;
   padding-bottom: 0;
 }
-
-.todo-create-dialog--soft-glass > .border-b,
 .todo-create-dialog--soft-glass > form > .border-b {
   border-bottom-color: color-mix(in srgb, #94a3b8 18%, transparent);
 }
@@ -41792,7 +41295,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass .ui-standards-qdate,
 .utang-reminders-dialog--soft-glass .ui-standards-qdate,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qdate,
-.todo-create-dialog--soft-glass .ui-standards-qdate,
 .utang-entry-dialog--soft-glass .ui-standards-qdate,
 .ui-standards-qdate.ui-standards-qdate--soft-glass {
   border: 1px solid color-mix(in srgb, #e2e8f0 55%, var(--personal-qa-chip-soft, color-mix(in srgb, var(--exits-primary) 42%, #fff)));
@@ -41877,7 +41379,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass .ui-standards-qdate__header,
 .utang-reminders-dialog--soft-glass .ui-standards-qdate__header,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qdate__header,
-.todo-create-dialog--soft-glass .ui-standards-qdate__header,
 .utang-entry-dialog--soft-glass .ui-standards-qdate__header,
 .ui-standards-qdate--soft-glass .ui-standards-qdate__header {
   border-radius: var(--soft-glass-ribbon-radius, 1.1rem 1.1rem 1.1rem 0);
@@ -41899,11 +41400,9 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass .ui-standards-qdate__day--selected,
 .utang-reminders-dialog--soft-glass .ui-standards-qdate__day--selected,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qdate__day--selected,
-.todo-create-dialog--soft-glass .ui-standards-qdate__day--selected,
 .utang-entry-dialog--soft-glass .ui-standards-qdate__day--selected,
 .ui-standards-qdate--soft-glass .ui-standards-qdate__day--selected,
 [data-shell="soft-glass"] .ui-standards-qdate__choice--selected,
-.todo-create-dialog--soft-glass .ui-standards-qdate__choice--selected,
 .ui-standards-qdate--soft-glass .ui-standards-qdate__choice--selected {
   border: 1px solid color-mix(in srgb, #fff 48%, var(--personal-qa-chip-soft, color-mix(in srgb, var(--exits-primary) 42%, #fff)));
   color: #fff;
@@ -41919,14 +41418,12 @@ html[data-motion="reduced"] .exits-tooltip {
 }
 
 [data-shell="soft-glass"] .ui-standards-qdate__day--today:not(.ui-standards-qdate__day--selected),
-.todo-create-dialog--soft-glass .ui-standards-qdate__day--today:not(.ui-standards-qdate__day--selected),
 .ui-standards-qdate--soft-glass .ui-standards-qdate__day--today:not(.ui-standards-qdate__day--selected) {
   color: var(--personal-qa-chip, var(--exits-primary));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--personal-qa-chip, var(--exits-primary)) 55%, #e2e8f0);
 }
 
 [data-shell="soft-glass"] .ui-standards-qdate__output,
-.todo-create-dialog--soft-glass .ui-standards-qdate__output,
 .ui-standards-qdate--soft-glass .ui-standards-qdate__output {
   border-top-color: color-mix(in srgb, #e2e8f0 55%, var(--personal-qa-chip-soft, color-mix(in srgb, var(--exits-primary) 42%, #fff)));
 }
@@ -42001,9 +41498,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput__control[type="date"],
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput__control[type="datetime-local"],
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput__control[type="time"],
-.todo-create-dialog--soft-glass .ui-standards-qinput__control[type="date"],
-.todo-create-dialog--soft-glass .ui-standards-qinput__control[type="datetime-local"],
-.todo-create-dialog--soft-glass .ui-standards-qinput__control[type="time"],
 .utang-entry-dialog--soft-glass .ui-standards-qinput__control[type="date"],
 .utang-entry-dialog--soft-glass .ui-standards-qinput__control[type="datetime-local"],
 .utang-entry-dialog--soft-glass .ui-standards-qinput__control[type="time"] {
@@ -42047,12 +41541,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput__control[type="datetime-local"]:focus-visible,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput__control[type="time"]:focus,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput__control[type="time"]:focus-visible,
-.todo-create-dialog--soft-glass .ui-standards-qinput__control[type="date"]:focus,
-.todo-create-dialog--soft-glass .ui-standards-qinput__control[type="date"]:focus-visible,
-.todo-create-dialog--soft-glass .ui-standards-qinput__control[type="datetime-local"]:focus,
-.todo-create-dialog--soft-glass .ui-standards-qinput__control[type="datetime-local"]:focus-visible,
-.todo-create-dialog--soft-glass .ui-standards-qinput__control[type="time"]:focus,
-.todo-create-dialog--soft-glass .ui-standards-qinput__control[type="time"]:focus-visible,
 .utang-entry-dialog--soft-glass .ui-standards-qinput__control[type="date"]:focus,
 .utang-entry-dialog--soft-glass .ui-standards-qinput__control[type="date"]:focus-visible,
 .utang-entry-dialog--soft-glass .ui-standards-qinput__control[type="datetime-local"]:focus,
@@ -42073,9 +41561,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-edit-contact-dialog--soft-glass input[type="date"]::-webkit-calendar-picker-indicator,
 .utang-edit-contact-dialog--soft-glass input[type="datetime-local"]::-webkit-calendar-picker-indicator,
 .utang-edit-contact-dialog--soft-glass input[type="time"]::-webkit-calendar-picker-indicator,
-.todo-create-dialog--soft-glass input[type="date"]::-webkit-calendar-picker-indicator,
-.todo-create-dialog--soft-glass input[type="datetime-local"]::-webkit-calendar-picker-indicator,
-.todo-create-dialog--soft-glass input[type="time"]::-webkit-calendar-picker-indicator,
 .utang-entry-dialog--soft-glass input[type="date"]::-webkit-calendar-picker-indicator,
 .utang-entry-dialog--soft-glass input[type="datetime-local"]::-webkit-calendar-picker-indicator,
 .utang-entry-dialog--soft-glass input[type="time"]::-webkit-calendar-picker-indicator {
@@ -42932,8 +42417,6 @@ html[data-motion="reduced"] .exits-tooltip {
     0 4px 12px color-mix(in srgb, var(--btn-glass-chip) 8%, transparent) !important;
   transform: none !important;
 }
-
-.todo-create-dialog--soft-glass .personal-todo-quick-due__chip[data-intent="primary"],
 .todo-create-dialog--soft-glass .personal-todo-quick-due__chip.exits-btn--primary {
   --btn-glass-chip: var(--exits-primary);
   --btn-glass-deep: var(--exits-primary-hover, var(--exits-primary));
@@ -43014,45 +42497,9 @@ html[data-motion="reduced"] .exits-tooltip {
   -webkit-text-fill-color: #e2e8f0;
 }
 
-[data-theme="dark"] .todo-create-dialog--soft-glass .personal-todo-quick-due__label {
-  color: #e2e8f0;
-}
-
-[data-theme="dark"] .todo-create-dialog--soft-glass .personal-todo-quick-due__chip {
-  color: #e2e8f0 !important;
-  border-color: color-mix(in srgb, var(--btn-glass-chip) 16%, #475569) !important;
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 5%, transparent) 0%,
-    color-mix(in srgb, var(--btn-glass-chip) 13%, #1e293b) 46%,
-    color-mix(in srgb, var(--btn-glass-deep) 11%, #0f172a) 100%
-  ) !important;
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 9%, transparent) inset,
-    0 4px 12px rgba(0, 0, 0, 0.26) !important;
-}
-
-[data-theme="dark"] .todo-create-dialog--soft-glass .personal-todo-quick-due__chip:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--btn-glass-chip) 22%, #64748b) !important;
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 6%, transparent) 0%,
-    color-mix(in srgb, var(--btn-glass-chip) 16%, #1e293b) 46%,
-    color-mix(in srgb, var(--btn-glass-deep) 13%, #0f172a) 100%
-  ) !important;
-}
-
-/* New Todo Soft Glass — tall Soft Glass card (not content-shrunk). */
-.todo-create-dialog.todo-create-dialog--soft-glass.exits-modal-panel {
-  min-height: min(88dvh, 44rem);
-}
 
 @media (min-width: 1024px) {
-  .todo-create-dialog.todo-create-dialog--soft-glass.exits-modal-panel {
-    height: min(94dvh, 52rem);
-    min-height: min(94dvh, 52rem);
-    max-height: min(94dvh, 52rem);
-  }
+
 }
 
 .qr-camera-missing-dialog.qr-camera-missing-dialog--soft-glass.exits-modal-panel,
@@ -43354,10 +42801,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass .ui-standards-qdropdown__field,
 .utang-record-dialog--soft-glass textarea.exits-input,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput__box,
-.todo-create-dialog--soft-glass .ui-standards-qinput__box,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown__box,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown__field,
-.todo-create-dialog--soft-glass textarea.exits-input,
 .utang-entry-dialog--soft-glass .ui-standards-qinput__box,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown__box,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown__field,
@@ -43393,13 +42836,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass textarea.exits-input:focus-visible,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput:hover .ui-standards-qinput__box,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput:focus-within .ui-standards-qinput__box,
-.todo-create-dialog--soft-glass .ui-standards-qinput:hover .ui-standards-qinput__box,
-.todo-create-dialog--soft-glass .ui-standards-qinput:focus-within .ui-standards-qinput__box,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown:hover .ui-standards-qdropdown__box,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown:focus-within .ui-standards-qdropdown__box,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown--open .ui-standards-qdropdown__field,
-.todo-create-dialog--soft-glass textarea.exits-input:hover,
-.todo-create-dialog--soft-glass textarea.exits-input:focus-visible,
 .utang-entry-dialog--soft-glass .ui-standards-qinput:hover .ui-standards-qinput__box,
 .utang-entry-dialog--soft-glass .ui-standards-qinput:focus-within .ui-standards-qinput__box,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown:hover .ui-standards-qdropdown__box,
@@ -43420,7 +42856,6 @@ html[data-motion="reduced"] .exits-tooltip {
 /* Soft Glass dropdown menu. */
 .people-add-dialog--soft-glass .ui-standards-qdropdown__menu,
 .utang-record-dialog--soft-glass .ui-standards-qdropdown__menu,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown__menu,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown__menu {
   border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--personal-qa-chip-soft));
   /* LOCKED: SOFT_GLASS_FIELD_RADIUS */
@@ -43439,7 +42874,6 @@ html[data-motion="reduced"] .exits-tooltip {
 
 .people-add-dialog--soft-glass .ui-standards-qdropdown__option,
 .utang-record-dialog--soft-glass .ui-standards-qdropdown__option,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown__option,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown__option {
   color: inherit;
   transition:
@@ -43451,8 +42885,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .people-add-dialog--soft-glass .ui-standards-qdropdown__option[data-option-color]:hover,
 .utang-record-dialog--soft-glass .ui-standards-qdropdown__option:hover,
 .utang-record-dialog--soft-glass .ui-standards-qdropdown__option[data-option-color]:hover,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown__option:hover,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown__option[data-option-color]:hover,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown__option:hover,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown__option[data-option-color]:hover {
   background: color-mix(in srgb, var(--personal-qa-chip) 12%, transparent) !important;
@@ -43461,7 +42893,6 @@ html[data-motion="reduced"] .exits-tooltip {
 
 .people-add-dialog--soft-glass .ui-standards-qdropdown__option--selected,
 .utang-record-dialog--soft-glass .ui-standards-qdropdown__option--selected,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown__option--selected,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown__option--selected {
   background: color-mix(in srgb, var(--personal-qa-chip) 16%, transparent) !important;
   color: var(--personal-qa-chip-ink) !important;
@@ -43473,8 +42904,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass .ui-standards-qinput__label,
 .utang-record-dialog--soft-glass .ui-standards-qdropdown__label,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput__label,
-.todo-create-dialog--soft-glass .ui-standards-qinput__label,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown__label,
 .utang-entry-dialog--soft-glass .ui-standards-qinput__label,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown__label {
   transition-duration: 0.45s !important;
@@ -43485,8 +42914,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass .ui-standards-qinput__box::after,
 .utang-record-dialog--soft-glass .ui-standards-qdropdown__field::after,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qinput__box::after,
-.todo-create-dialog--soft-glass .ui-standards-qinput__box::after,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown__field::after,
 .utang-entry-dialog--soft-glass .ui-standards-qinput__box::after,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown__field::after {
   transition-duration: 0.45s !important;
@@ -43504,7 +42931,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-edit-contact-dialog--soft-glass
   .ui-standards-qinput--outlined:has(.ui-standards-qinput__control:not(:placeholder-shown))
   .ui-standards-qinput__label,
-.todo-create-dialog--soft-glass .ui-standards-qinput--outlined:focus-within .ui-standards-qinput__label,
 .todo-create-dialog--soft-glass
   .ui-standards-qinput--outlined:has(.ui-standards-qinput__control:not(:placeholder-shown))
   .ui-standards-qinput__label,
@@ -43520,7 +42946,6 @@ html[data-motion="reduced"] .exits-tooltip {
 
 .people-add-dialog--soft-glass .ui-standards-qdropdown--outlined .ui-standards-qdropdown__label,
 .utang-record-dialog--soft-glass .ui-standards-qdropdown--outlined .ui-standards-qdropdown__label,
-.todo-create-dialog--soft-glass .ui-standards-qdropdown--outlined .ui-standards-qdropdown__label,
 .utang-entry-dialog--soft-glass .ui-standards-qdropdown--outlined .ui-standards-qdropdown__label {
   left: 0 !important;
   padding-inline: 0 !important;
@@ -43532,7 +42957,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass .utang-record-dialog__btn,
 .utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn,
 .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn,
-.todo-create-dialog--soft-glass .todo-create-dialog__btn,
 .utang-entry-dialog--soft-glass .utang-entry-dialog__btn {
   --btn-glass-chip: var(--exits-primary);
   --btn-glass-deep: var(--exits-primary-hover, var(--exits-primary));
@@ -43572,7 +42996,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass .utang-record-dialog__btn--danger,
 .utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn--danger,
 .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn--danger,
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--danger,
 .utang-entry-dialog--soft-glass .utang-entry-dialog__btn--danger {
   --btn-glass-chip: var(--exits-severity-danger, #ef4444);
   --btn-glass-deep: color-mix(in srgb, #000 22%, var(--exits-severity-danger, #ef4444));
@@ -43584,8 +43007,7 @@ html[data-motion="reduced"] .exits-tooltip {
 
 .people-add-dialog--soft-glass .people-add-dialog__btn--primary,
 .utang-record-dialog--soft-glass .utang-record-dialog__btn--primary,
-.utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn--primary,
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--primary {
+.utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn--primary{
   --btn-glass-chip: var(--exits-primary);
   --btn-glass-deep: var(--exits-primary-hover, var(--exits-primary));
   --btn-glass-soft: color-mix(in srgb, var(--exits-primary) 42%, #fff);
@@ -43609,23 +43031,6 @@ html[data-motion="reduced"] .exits-tooltip {
   --todo-create-neutral-ink: #475569;
 }
 
-.todo-create-dialog--soft-glass .todo-create-dialog__btn,
-.todo-create-dialog--soft-glass .todo-create-dialog__btn.exits-btn--glossy {
-  min-height: var(--exits-control-height, 2.25rem);
-  height: var(--exits-control-height, 2.25rem);
-  padding-inline: 0.85rem !important;
-  font-size: 0.875rem !important;
-  font-weight: 600 !important;
-  gap: 0.4rem;
-  /* Kill Button glossy sheen / preference purple glow on footer actions. */
-  filter: none !important;
-  text-shadow: none !important;
-}
-
-.todo-create-dialog--soft-glass .todo-create-dialog__btn svg {
-  width: 1rem;
-  height: 1rem;
-}
 
 /* Close — subtle red outline, quiet vs Add. */
 .todo-create-dialog--soft-glass .todo-create-dialog__btn--danger {
@@ -43635,16 +43040,6 @@ html[data-motion="reduced"] .exits-tooltip {
   box-shadow: none !important;
 }
 
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--danger:hover:not(:disabled) {
-  color: var(--todo-create-danger) !important;
-  border-color: color-mix(in srgb, var(--todo-create-danger) 72%, transparent) !important;
-  background: color-mix(in srgb, var(--todo-create-danger) 14%, transparent) !important;
-  box-shadow: none !important;
-}
-
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--danger:active:not(:disabled) {
-  background: color-mix(in srgb, var(--todo-create-danger) 18%, transparent) !important;
-}
 
 /* Reset — neutral surface, quieter than Add. */
 .todo-create-dialog--soft-glass .todo-create-dialog__btn--reset {
@@ -43654,16 +43049,6 @@ html[data-motion="reduced"] .exits-tooltip {
   box-shadow: none !important;
 }
 
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--reset:hover:not(:disabled) {
-  color: #334155 !important;
-  border-color: color-mix(in srgb, #64748b 48%, transparent) !important;
-  background: color-mix(in srgb, #e2e8f0 78%, transparent) !important;
-  box-shadow: none !important;
-}
-
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--reset:active:not(:disabled) {
-  background: color-mix(in srgb, #cbd5e1 70%, transparent) !important;
-}
 
 /* Add to-do — solid blue, white type, subtle shadow (no purple glow / gloss). */
 .todo-create-dialog--soft-glass .todo-create-dialog__btn--primary {
@@ -43678,37 +43063,6 @@ html[data-motion="reduced"] .exits-tooltip {
   box-shadow: 0 1px 3px color-mix(in srgb, var(--todo-create-add) 28%, transparent) !important;
 }
 
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--primary:hover:not(:disabled) {
-  color: #fff !important;
-  border-color: color-mix(in srgb, #000 16%, var(--todo-create-add-hover)) !important;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, #fff 8%, var(--todo-create-add-hover)) 0%,
-    var(--todo-create-add-hover) 55%,
-    var(--todo-create-add-active) 100%
-  ) !important;
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--todo-create-add) 32%, transparent) !important;
-}
-
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--primary:active:not(:disabled) {
-  background: var(--todo-create-add-active) !important;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--todo-create-add) 24%, transparent) !important;
-}
-
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--primary:focus-visible,
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--danger:focus-visible,
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--reset:focus-visible {
-  outline: 2px solid var(--exits-focus, var(--todo-create-add)) !important;
-  outline-offset: 2px !important;
-}
-
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--danger:focus-visible {
-  outline-color: var(--todo-create-danger) !important;
-}
-
-.todo-create-dialog--soft-glass .todo-create-dialog__btn--reset:focus-visible {
-  outline-color: #64748b !important;
-}
 
 .utang-record-dialog--soft-glass .utang-record-dialog__btn--mode {
   --btn-glass-chip: var(--exits-info, #0ea5e9);
@@ -43743,8 +43097,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn:hover:not(:disabled),
 .todo-create-dialog--soft-glass
   .todo-create-dialog__btn:not(
-    .todo-create-dialog__btn--primary,
-    .todo-create-dialog__btn--danger,
     .todo-create-dialog__btn--reset
   ):hover:not(:disabled),
 .utang-entry-dialog--soft-glass .utang-entry-dialog__btn:hover:not(:disabled) {
@@ -43761,7 +43113,6 @@ html[data-motion="reduced"] .exits-tooltip {
 .utang-record-dialog--soft-glass .utang-record-dialog__btn:disabled,
 .utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn:disabled,
 .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn:disabled,
-.todo-create-dialog--soft-glass .todo-create-dialog__btn:disabled,
 .utang-entry-dialog--soft-glass .utang-entry-dialog__btn:disabled {
   opacity: 0.55;
 }
@@ -44091,8 +43442,6 @@ html[data-motion="reduced"] .exits-tooltip {
 [data-theme="dark"]
   .todo-create-dialog--soft-glass
   .todo-create-dialog__btn:not(
-    .todo-create-dialog__btn--primary,
-    .todo-create-dialog__btn--danger,
     .todo-create-dialog__btn--reset
   ),
 [data-theme="dark"] .utang-entry-dialog--soft-glass .utang-entry-dialog__btn {
@@ -44133,8 +43482,6 @@ html[data-motion="reduced"] .exits-tooltip {
 [data-theme="dark"]
   .todo-create-dialog--soft-glass
   .todo-create-dialog__btn:not(
-    .todo-create-dialog__btn--primary,
-    .todo-create-dialog__btn--danger,
     .todo-create-dialog__btn--reset
   ):hover:not(:disabled),
 [data-theme="dark"] .utang-entry-dialog--soft-glass .utang-entry-dialog__btn:hover:not(:disabled) {
@@ -44147,73 +43494,6 @@ html[data-motion="reduced"] .exits-tooltip {
   ) !important;
 }
 
-/* New to-do footer — dark: solid blue Add; quiet outline Close; neutral Reset. */
-[data-theme="dark"] .todo-create-dialog--soft-glass {
-  --todo-create-add: #2563eb;
-  --todo-create-add-hover: #3b82f6;
-  --todo-create-add-active: #1d4ed8;
-  --todo-create-danger: #f87171;
-  --todo-create-danger-soft: color-mix(in srgb, #f87171 12%, transparent);
-  --todo-create-neutral-border: color-mix(in srgb, #64748b 55%, transparent);
-  --todo-create-neutral-bg: color-mix(in srgb, #334155 55%, #1e293b);
-  --todo-create-neutral-ink: #e2e8f0;
-}
-
-[data-theme="dark"] .todo-create-dialog--soft-glass .todo-create-dialog__btn--danger {
-  color: var(--todo-create-danger) !important;
-  border: 1px solid color-mix(in srgb, var(--todo-create-danger) 48%, #475569) !important;
-  background: var(--todo-create-danger-soft) !important;
-  box-shadow: none !important;
-}
-
-[data-theme="dark"] .todo-create-dialog--soft-glass .todo-create-dialog__btn--danger:hover:not(:disabled) {
-  color: #fca5a5 !important;
-  border-color: color-mix(in srgb, var(--todo-create-danger) 62%, #64748b) !important;
-  background: color-mix(in srgb, #f87171 18%, transparent) !important;
-  box-shadow: none !important;
-}
-
-[data-theme="dark"] .todo-create-dialog--soft-glass .todo-create-dialog__btn--reset {
-  color: var(--todo-create-neutral-ink) !important;
-  border: 1px solid var(--todo-create-neutral-border) !important;
-  background: var(--todo-create-neutral-bg) !important;
-  box-shadow: none !important;
-}
-
-[data-theme="dark"] .todo-create-dialog--soft-glass .todo-create-dialog__btn--reset:hover:not(:disabled) {
-  color: #f8fafc !important;
-  border-color: color-mix(in srgb, #94a3b8 42%, transparent) !important;
-  background: color-mix(in srgb, #475569 60%, #1e293b) !important;
-  box-shadow: none !important;
-}
-
-[data-theme="dark"] .todo-create-dialog--soft-glass .todo-create-dialog__btn--primary {
-  color: #fff !important;
-  border: 1px solid color-mix(in srgb, #fff 14%, var(--todo-create-add)) !important;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, #fff 8%, var(--todo-create-add)) 0%,
-    var(--todo-create-add) 55%,
-    var(--todo-create-add-active) 100%
-  ) !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
-}
-
-[data-theme="dark"] .todo-create-dialog--soft-glass .todo-create-dialog__btn--primary:hover:not(:disabled) {
-  color: #fff !important;
-  border-color: color-mix(in srgb, #fff 20%, var(--todo-create-add-hover)) !important;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, #fff 10%, var(--todo-create-add-hover)) 0%,
-    var(--todo-create-add-hover) 55%,
-    var(--todo-create-add) 100%
-  ) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
-}
-
-[data-theme="dark"] .todo-create-dialog--soft-glass .todo-create-dialog__btn--primary:active:not(:disabled) {
-  background: var(--todo-create-add-active) !important;
-}
 
 .ui-standards-qcard.ui-standards-qcard--settings-card {
   --qcard-settings-size: 4.65rem;

@@ -40,6 +40,25 @@ describe("ExItS 2030 shared UI architecture", () => {
     expect(rule).toContain("exits-shadcn-live-preview.mdc");
     expect(rule).toContain("exits-2030-shared-ui-dependency-map.md");
     expect(rule).toContain("exits-radix-animate-default.mdc");
+    expect(rule).toMatch(/RULE 13 — Picker creation/i);
+    expect(rule).toContain("picker-foundation-global-default.ts");
+    expect(rule).toContain("ext picker foundation global-default");
+  });
+
+  it("locks Shared Picker Foundation source + Studio mounts real pickers", () => {
+    const foundation = readSrc(
+      "features/ui-standards/picker-foundation-global-default.ts",
+    );
+    expect(foundation).toContain("PICKER_FOUNDATION_BY_PURPOSE");
+    expect(foundation).toContain("ExitsDatePicker");
+    expect(foundation).toContain("ExitsTimePicker");
+    expect(foundation).toContain("ExitsDateRangePicker");
+    expect(foundation).toContain("ExitsDateTimePicker");
+    expect(foundation).toContain("ext picker foundation global-default");
+    expect(studioPickers).toContain("<ExitsDatePicker");
+    expect(studioPickers).toContain("<ExitsTimePicker");
+    expect(studioPickers).toContain("<ExitsDateRangePicker");
+    expect(studioPickers).toContain("<ExitsDateTimePicker");
   });
 
   it("keeps always-applied Radix + Animate UI default architecture rule", () => {
@@ -99,7 +118,14 @@ describe("ExItS 2030 shared UI architecture", () => {
     expect(studio).toContain("Interactive foundation");
     expect(studio).toContain('from "@/components/shadcn/dialog"');
     expect(studio).toContain('from "@/components/shadcn/sheet"');
-    expect(studio).toContain('from "@/components/shadcn/tooltip"');
+    expect(studio).toContain("StudioTooltipSection");
+    expect(readSrc("features/shadcn-standards/design-studio/StudioTooltipSection.tsx")).toContain(
+      'from "@/components/exits/ExitsTooltip"',
+    );
+    expect(studio).toContain("StudioToastSection");
+    expect(readSrc("features/shadcn-standards/design-studio/StudioToastSection.tsx")).toContain(
+      "useExitsToast",
+    );
     expect(studio).toContain('from "@/components/shadcn/collapsible"');
   });
 
@@ -117,6 +143,14 @@ describe("ExItS 2030 shared UI architecture", () => {
 
   it("composes Date / Range / DateTime from ExitsCalendar (no parallel calendars)", () => {
     expect(calendar).toContain("export function ExitsCalendar");
+    expect(calendar).toContain("Choose month");
+    expect(calendar).toContain("Choose year");
+    expect(calendar).toContain("Back to Calendar");
+    expect(calendar).toContain("YEAR_WINDOW_SIZE");
+    expect(calendar).toContain("is-current");
+    expect(datePicker).toContain("floating");
+    expect(datePicker).toContain("ExitsPickerCloseButton");
+    expect(datePicker).toContain('appearance={sheetAppearance}');
     for (const source of [datePicker, dateRange, dateTime]) {
       expect(source).toContain('from "@/components/exits/date/ExitsCalendar"');
       expect(source).toContain("<ExitsCalendar");
@@ -135,14 +169,28 @@ describe("ExItS 2030 shared UI architecture", () => {
     expect(dateTime).toContain('from "@/components/exits/date/ExitsTimeWheel"');
     expect(dateTime).toContain("<ExitsTimeWheel");
     expect(dateTime).toContain("EXITS_DEFAULT_MINUTE_STEP");
+    expect(dateTime).toContain("floating");
+    expect(dateTime).toContain("ExitsPickerCloseButton");
+    expect(dateTime).toContain('appearance="filled-pill"');
+    expect(dateTime).toContain("Set date & time");
+    expect(dateTime).not.toContain("ExitsTimeLivePreview");
+    expect(dateTime).not.toContain("Next: Select time");
     expect(timePicker).not.toMatch(/>\s*Pick\s*</);
     expect(studioPickers).toContain("<ExitsTimeWheel");
     expect(studioPickers).toContain("1-minute default");
     expect(studioPickers).toContain("minuteStep={5}");
     expect(studioPickers).toContain("minuteStep={15}");
-    expect(timeWheel).toContain('data-version="v5"');
-    expect(timeWheel).toContain("exits-time-wheel__capsule");
+    expect(timeWheel).toContain('data-version="v7"');
+    expect(timeWheel).toContain("exits-time-wheel__selection");
+    expect(timeWheel).toContain("exits-time-wheel__colon");
+    expect(timeWheel).toContain("TIME_WHEEL_ITEM_HEIGHT_DESKTOP");
+    expect(timeWheel).toContain("TIME_WHEEL_ITEM_HEIGHT_MOBILE");
     expect(timePicker).toContain("ExitsTimeLivePreview");
+    expect(timePicker).toContain("Selected time");
+    expect(timePicker).toContain("Select a time");
+    expect(timePicker).toContain("floating");
+    expect(readSrc("components/shadcn/sheet.tsx")).toContain('appearance?: SheetAppearance');
+    expect(readSrc("components/shadcn/sheet.tsx")).toContain('"floating"');
   });
 
   it("exports a stable date barrel for feature consumers", () => {

@@ -19,7 +19,8 @@ describe("Design Studio Semantic Colors live showcase", () => {
     expect(showcase).toContain('from "@/components/shadcn/badge"');
     expect(showcase).toContain('from "@/components/shadcn/alert"');
     expect(showcase).toContain('from "@/components/exits/ExitsStatusIndicator"');
-    expect(showcase).toContain('from "sonner"');
+    expect(showcase).toContain('from "@/components/exits/ToastProvider"');
+    expect(showcase).toContain("useExitsToast");
     expect(showcase).toContain("EXITS_SEMANTIC_TONE_META");
     expect(showcase).toContain('data-testid="studio-semantic-colors"');
   });

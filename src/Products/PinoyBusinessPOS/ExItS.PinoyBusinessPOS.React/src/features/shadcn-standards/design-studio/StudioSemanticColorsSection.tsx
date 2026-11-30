@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { useExitsToast } from "@/components/exits/ToastProvider";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import {
@@ -24,14 +24,15 @@ function Swatch({
   hex,
 }: {
   label: string;
-  cssVar: string;
+  /** When set, chip uses the CSS token; otherwise the documented hex. */
+  cssVar?: string;
   hex: string;
 }) {
   return (
     <div className="exits-semantic-swatch" data-testid={`studio-semantic-swatch-${label}`}>
       <div
         className="exits-semantic-swatch__chip"
-        style={{ background: `var(${cssVar})` }}
+        style={{ background: cssVar ? `var(${cssVar})` : hex }}
         title={hex}
       />
       <div className="exits-semantic-swatch__meta">
@@ -50,16 +51,17 @@ function ToneCard({
   dark,
 }: (typeof EXITS_SEMANTIC_TONE_META)[number]) {
   const controls = useDesignStudioControls();
+  const exitsToast = useExitsToast();
   const isDark = controls.theme === "dark";
   const hexes = isDark ? dark : light;
 
   const fireToast = (t: ExitsSemanticTone) => {
     const message = `${label} toast`;
-    if (t === "success") toast.success(message, { description: usage });
-    else if (t === "warning") toast.warning(message, { description: usage });
-    else if (t === "danger") toast.error(message, { description: usage });
-    else if (t === "info") toast.info(message, { description: usage });
-    else toast.message(message, { description: usage });
+    if (t === "success") exitsToast.success(message, usage);
+    else if (t === "warning") exitsToast.warning(message, usage);
+    else if (t === "danger") exitsToast.error(message, usage);
+    else if (t === "info") exitsToast.info(message, usage);
+    else exitsToast.info(message, usage);
   };
 
   return (
@@ -69,11 +71,34 @@ function ToneCard({
         <CardDescription>{usage}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-2 sm:grid-cols-3">
-          <Swatch label="Foreground" cssVar={`--exs-${tone}-foreground`} hex={hexes.foreground} />
-          <Swatch label="Background" cssVar={`--exs-${tone}-bg`} hex={hexes.background} />
-          <Swatch label="Solid" cssVar={`--exs-${tone}-solid`} hex={hexes.solid} />
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Swatch
+            label="Accent"
+            cssVar={tone === "info" ? "--exs-info-accent" : undefined}
+            hex={hexes.accent}
+          />
+          <Swatch
+            label="Solid action"
+            cssVar={`--exs-${tone}-solid`}
+            hex={hexes.solid}
+          />
+          <Swatch
+            label="Ink / FG"
+            cssVar={`--exs-${tone}-foreground`}
+            hex={hexes.foreground}
+          />
+          <Swatch
+            label="Soft BG"
+            cssVar={`--exs-${tone}-bg`}
+            hex={hexes.background}
+          />
         </div>
+        {hexes.accent.toLowerCase() !== hexes.solid.toLowerCase() ? (
+          <p className="m-0 text-[0.7rem] text-muted-foreground">
+            Accent is the approved brand chrome; Solid action is the AA fill for
+            white foreground (Solid / Raised / Vibrant).
+          </p>
+        ) : null}
 
         <div>
           <p className="mb-2 text-xs font-medium text-muted-foreground">Appearances</p>
@@ -126,6 +151,8 @@ export function StudioSemanticColorsSection() {
         <p className="text-sm text-muted-foreground">
           Five status families independent of primary ({controls.palette}). Theme:{" "}
           {controls.theme}. Soft / solid / outline consume shared --exs-* tokens.
+          Accent = approved chrome; Solid action = accessible fill for white FG.
+          Info is cyan (#00C0E8), not Primary Blue (#0088FF).
         </p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">

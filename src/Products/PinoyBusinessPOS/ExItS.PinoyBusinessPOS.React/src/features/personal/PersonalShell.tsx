@@ -13,6 +13,7 @@ import { PersonalInstallHomeOffer } from "@/features/personal/PersonalInstallOff
 import { PersonalPageChromeProvider } from "@/features/personal/personal-page-chrome";
 import { PersonalPageTransition } from "@/features/personal/PersonalPageTransition";
 import { PersonalScrollRestoration } from "@/features/personal/PersonalScrollRestoration";
+import { PersonalShellDockClearance } from "@/features/personal/PersonalShellDockClearance";
 import {
   PERSONAL_MOBILE_DOCK_OFFSET,
   resolvePersonalShellLayout,
@@ -22,11 +23,11 @@ import { useNotificationsOverlay } from "@/features/personal/NotificationsOverla
 import { PersonalMobileNavProvider } from "@/features/personal/personal-mobile-nav-context";
 import { formatUnreadNotificationBadge } from "@/features/personal/personal-notifications";
 import { usePersonalNotificationUnreadCountQuery } from "@/features/personal/people-queries";
+import { PersonalAppearanceHost } from "@/features/personal/appearance/PersonalAppearanceHost";
 import {
   applyPersonalDesignSystemDocument,
   clearPersonalDesignSystemDocument,
 } from "@/features/shadcn-standards/design-studio/studio-design-system";
-import { UiStandardsAppearanceHost } from "@/features/shadcn-standards/ui-standards-appearance/UiStandardsAppearanceHost";
 import { SHELL_DESKTOP_MIN_PX } from "@/features/shell/shell-breakpoints";
 import { useMediaMin } from "@/hooks/useMediaQuery";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -73,13 +74,22 @@ export function PersonalShell() {
     }
   }, [isTabletOrDesktop]);
 
-  // Single theme source of truth: Preferences → document DS attrs before paint.
+  // Single theme + shape source of truth: Preferences → document DS before paint.
   useLayoutEffect(() => {
     applyPersonalDesignSystemDocument({
       theme: preferences.theme,
       primaryColor: preferences.primaryColor,
+      buttonShape: preferences.buttonShape,
+      fieldShape: preferences.fieldShape,
+      badgeShape: preferences.badgeShape,
     });
-  }, [preferences.theme, preferences.primaryColor]);
+  }, [
+    preferences.theme,
+    preferences.primaryColor,
+    preferences.buttonShape,
+    preferences.fieldShape,
+    preferences.badgeShape,
+  ]);
 
   useLayoutEffect(() => {
     return () => {
@@ -91,11 +101,24 @@ export function PersonalShell() {
   const unreadCount = unreadQuery.data ?? 0;
   const badge = formatUnreadNotificationBadge(unreadCount);
   const isHomeV3 = isPersonalHomePath(location.pathname);
-  const showSignatureSilk =
-    isHomeV3 || location.pathname === "/personal/todo" || location.pathname.startsWith("/personal/todo/");
+  /** PersonalShell exclusively owns continuous Silk Ribbon on every Personal route. */
+  const showSignatureSilk = true;
   const hideDockForHomeTablet = isHomeV3 && isTabletOrDesktop;
   const hideBottomNav = layout.hideBottomNav || hideDockForHomeTablet;
   const reserveMobileDockSpace = !isDesktop && !hideBottomNav;
+
+  /** Portaled toasts lift above the floating dock when it is visible. */
+  useEffect(() => {
+    const root = document.documentElement;
+    if (reserveMobileDockSpace) {
+      root.setAttribute("data-exits-has-mobile-dock", "true");
+    } else {
+      root.removeAttribute("data-exits-has-mobile-dock");
+    }
+    return () => {
+      root.removeAttribute("data-exits-has-mobile-dock");
+    };
+  }, [reserveMobileDockSpace]);
 
   const navMode = preferences.navigationMode;
   const forceCollapsed = isTabletRail;
@@ -237,27 +260,24 @@ export function PersonalShell() {
                         isHomeV3 && "personal-shell__content--home-v3",
                         reserveMobileDockSpace && "personal-shell__content--dock-clearance",
                       )}
-                      style={
-                        reserveMobileDockSpace
-                          ? ({
-                              /* Scroll-end clearance — content scrolls behind the floating dock.
-                                 Home V3 CSS also sets this with !important via --dock-clearance class. */
-                              paddingBottom:
-                                "calc(var(--personal-mobile-dock-offset, 4.625rem) + env(safe-area-inset-bottom, 0px))",
-                            } as CSSProperties)
-                          : undefined
-                      }
                       data-testid="personal-shell-scroll"
                       data-primary-scroll="true"
                       data-dock-clearance={reserveMobileDockSpace ? "true" : "false"}
                       tabIndex={-1}
                       inert={moreOpen ? true : undefined}
                     >
+                      <div
+                        className="personal-shell__scroll-top-sentinel"
+                        data-testid="personal-shell-scroll-top-sentinel"
+                        aria-hidden
+                      />
                       <PersonalScrollRestoration scrollRef={scrollRef} />
                       {!isHomeV3 ? <PersonalInstallHomeOffer /> : null}
                       <PersonalPageTransition reduceMotion={reduceMotion}>
                         <Outlet />
                       </PersonalPageTransition>
+                      {/* Real flow spacer — after routed content so max scroll clears the dock */}
+                      {reserveMobileDockSpace ? <PersonalShellDockClearance /> : null}
                     </main>
                   </div>
                 </div>
@@ -290,17 +310,7 @@ export function PersonalShell() {
     <PersonalAvatarProvider>
       <PersonalMobileNavProvider open={moreOpen} setOpen={setMoreOpen}>
         <PersonalPageChromeProvider>
-          {isHomeV3 ? (
-            <UiStandardsAppearanceHost
-              provideControls
-              syncDesignSystem
-              seedFromPreferences
-            >
-              {crystalScreen}
-            </UiStandardsAppearanceHost>
-          ) : (
-            crystalScreen
-          )}
+          <PersonalAppearanceHost>{crystalScreen}</PersonalAppearanceHost>
         </PersonalPageChromeProvider>
       </PersonalMobileNavProvider>
     </PersonalAvatarProvider>

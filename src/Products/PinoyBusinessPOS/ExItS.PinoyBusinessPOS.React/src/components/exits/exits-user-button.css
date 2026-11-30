@@ -1,0 +1,201 @@
+/**
+ * ExitsUserButton — avatar→panel shared-layout morph.
+ * Lock: user-button-global-default.ts
+ */
+
+.exits-user-button {
+  --exits-user-btn-size: 2.25rem; /* 36px */
+  --exits-user-btn-panel-w: 15rem; /* 240px */
+  --exits-user-btn-radius: 1rem; /* 16px */
+  position: relative;
+  width: var(--exits-user-btn-size);
+  height: var(--exits-user-btn-size);
+  flex-shrink: 0;
+  z-index: 40;
+}
+
+.exits-user-button__closed,
+.exits-user-button__open {
+  z-index: 90;
+  margin: 0;
+  border: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: pointer;
+  color: var(--exs-card-foreground, var(--card-foreground));
+  background-color: var(--exs-card, var(--card));
+  box-shadow: var(--exs-elev-subtle);
+}
+
+.exits-user-button__closed {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-user-btn-size);
+  height: var(--exits-user-btn-size);
+  padding: 0;
+  border-radius: 9999px;
+  transform-origin: top right;
+}
+
+.exits-user-button__closed:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--exs-elev-subtle),
+    0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 45%, transparent);
+}
+
+/*
+ * Fixed when open so overflow:hidden ancestors cannot clip the morph panel.
+ * Anchored to avatar right edge → expands down + left (see syncFixedPanel).
+ */
+.exits-user-button__open {
+  position: fixed;
+  top: var(--exits-user-btn-top, 0px);
+  right: var(--exits-user-btn-right, 0px);
+  left: auto;
+  inset-inline-start: auto;
+  inset-inline-end: var(--exits-user-btn-right, 0px);
+  width: var(--exits-user-btn-width, min(var(--exits-user-btn-panel-w), calc(100vw - 1.5rem)));
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.125rem;
+  border-radius: var(--exits-user-btn-radius);
+  cursor: default;
+  transform-origin: top right;
+}
+
+.exits-user-button__avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-user-btn-size);
+  height: var(--exits-user-btn-size);
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 1px solid var(--exs-border, var(--border));
+  background: var(--exs-primary, var(--primary));
+  color: var(--exs-primary-foreground, var(--primary-foreground));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.exits-user-button__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.exits-user-button__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.exits-user-button__header-avatar {
+  align-self: center;
+}
+
+.exits-user-button__header-copy {
+  align-self: center;
+  text-align: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exits-user-button__name {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.15;
+  font-weight: 600;
+  color: var(--exs-foreground, var(--foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exits-user-button__email {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.15;
+  font-weight: 400;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exits-user-button__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--exs-foreground, var(--foreground)) 4%, var(--exs-card, var(--card)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--exs-border, var(--border)) 70%, transparent);
+}
+
+.exits-user-button__action {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  width: 100%;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--exs-foreground, var(--foreground));
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+}
+
+.exits-user-button__action:first-child {
+  border-start-start-radius: 0.75rem;
+  border-start-end-radius: 0.75rem;
+}
+
+.exits-user-button__action:last-child {
+  border-end-start-radius: 0.75rem;
+  border-end-end-radius: 0.75rem;
+}
+
+.exits-user-button__action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--exs-foreground, var(--foreground)) 6%, transparent);
+}
+
+.exits-user-button__action:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 45%, transparent);
+}
+
+.exits-user-button__action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.exits-user-button__action--danger {
+  color: var(--exs-danger, var(--destructive, #ef4444));
+}
+
+.exits-user-button__action-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+[data-exs-theme="dark"] .exits-user-button__actions,
+[data-theme="dark"] .exits-user-button__actions,
+.dark .exits-user-button__actions {
+  background: color-mix(in srgb, #fff 6%, var(--exs-card, var(--card)));
+}

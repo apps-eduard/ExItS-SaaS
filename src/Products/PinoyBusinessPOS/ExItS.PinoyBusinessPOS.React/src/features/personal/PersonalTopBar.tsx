@@ -12,9 +12,17 @@ import { IconButton } from "@/components/ui/icon-button";
 import { PersonalHomeGreetingBar } from "@/features/personal/PersonalHomeGreetingBar";
 import { PersonalThemeModeButton } from "@/features/personal/PersonalThemeModeButton";
 import { usePersonalPageChrome } from "@/features/personal/personal-page-chrome";
+import {
+  resolvePersonalTopBarMode,
+  resolvePersonalTopBarVisibility,
+} from "@/features/personal/personal-top-bar-contract";
+import { PersonalTopBarSilkCover } from "@/features/personal/PersonalTopBarSilkCover";
+import { usePersonalTopBarScrolled } from "@/features/personal/use-personal-top-bar-scrolled";
 import { PERSONAL_HOME_HREF } from "@/features/shell/shell-home-href";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import "@/features/personal/personal-top-bar-contextual.css";
+import "@/features/personal/personal-top-bar-extension.css";
 
 const FullSidebarIcon = symbol("keyboard_double_arrow_left");
 const IconSidebarIcon = symbol("chevron_left");
@@ -33,7 +41,8 @@ export type PersonalTopBarProps = {
 
 /**
  * Shell-owned Personal Top Bar — one persistent instance for all Personal routes.
- * Home uses the approved greeting chrome; other routes use global actions + hosted PageHeader.
+ * Pages declare via `PageHeader` / `PersonalTopBarExtension` / `setHomeGreeting`
+ * (see personal-top-bar-contract).
  */
 export function PersonalTopBar({
   isDesktop,
@@ -46,8 +55,21 @@ export function PersonalTopBar({
 }: PersonalTopBarProps) {
   const { t } = useI18n();
   const { state } = usePersonalPageChrome();
-  const isHomeGreeting = state.variant === "home-greeting";
-  const isContextual = Boolean(state.pageHeader?.contextual);
+  const scrolled = usePersonalTopBarScrolled();
+  const mode = resolvePersonalTopBarMode({
+    isHome: state.variant === "home-greeting",
+    pageHeader: state.pageHeader,
+  });
+  const visibility = resolvePersonalTopBarVisibility({
+    pageHeader: state.pageHeader,
+  });
+  const isHomeGreeting = mode === "greeting";
+  const isContextual = mode === "contextual";
+  const hasExtension = Boolean(state.topBarExtension);
+
+  if (visibility === "hide") {
+    return null;
+  }
 
   return (
     <div
@@ -56,10 +78,17 @@ export function PersonalTopBar({
         isHomeGreeting && "personal-top-bar--home",
         !isHomeGreeting && "personal-top-bar--page",
         isContextual && "personal-top-bar--contextual",
+        hasExtension && "personal-top-bar--extended",
       )}
       data-testid="personal-top-bar"
-      data-variant={isContextual ? "contextual" : state.variant}
+      data-variant={mode}
+      data-topbar-mode={mode}
+      data-topbar-visibility={visibility}
+      data-scrolled={scrolled ? "true" : "false"}
+      data-extended={hasExtension ? "true" : "false"}
+      data-silk-cover="synchronized"
     >
+      <PersonalTopBarSilkCover />
       {isHomeGreeting ? (
         state.homeGreeting ? (
           <PersonalHomeGreetingBar
@@ -136,6 +165,7 @@ export function PersonalTopBar({
                   className="app-top-bar__action personal-topbar-secondary"
                 />
                 <AccountMenu
+                  variant="home"
                   signingOut={signingOut}
                   onSignOut={onSignOut}
                   compact={!isDesktop}
@@ -154,6 +184,15 @@ export function PersonalTopBar({
               data-testid="personal-top-bar-page-header"
             >
               <PageHeaderView {...state.pageHeader} hostInShell={false} />
+            </div>
+          ) : null}
+
+          {state.topBarExtension ? (
+            <div
+              className="personal-top-bar__extension"
+              data-testid="personal-top-bar-extension"
+            >
+              {state.topBarExtension}
             </div>
           ) : null}
         </>

@@ -19,13 +19,9 @@ import {
   MenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/shadcn/dropdown-menu";
+  ExitsUserButton,
+  type ExitsUserButtonAction,
+} from "@/components/exits/ExitsUserButton";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useSession } from "@/session/SessionProvider";
 import { sessionAccountClass, isOrganizationContextLocked } from "@/session/account-class";
@@ -47,11 +43,12 @@ type AccountMenuProps = {
   signingOut: boolean;
   onSignOut: () => void;
   compact?: boolean;
-  /** Personal Home Top Bar — avatar + chevron (Animate UI dropdown). */
+  /** Personal Top Bar — ExitsUserButton shared-layout morph. */
   variant?: "default" | "home";
   /** Studio / preview — no real navigation or sign-out. */
   demo?: boolean;
   demoDisplayName?: string;
+  demoEmail?: string;
   demoAvatarSrc?: string | null;
   className?: string;
 };
@@ -74,33 +71,6 @@ function experienceLabel(
   return null;
 }
 
-function TriggerAvatar({
-  avatarSrc,
-  initials,
-  sizeClass,
-}: {
-  avatarSrc: string | null;
-  initials: string;
-  sizeClass: string;
-}) {
-  return (
-    <span className={cn("exits-account-menu-trigger__avatar", sizeClass)} aria-hidden="true">
-      {avatarSrc ? (
-        <img
-          src={avatarSrc}
-          alt=""
-          className="size-full object-cover"
-          data-testid="account-menu-avatar-photo"
-        />
-      ) : initials ? (
-        <span data-testid="account-menu-avatar-initials">{initials}</span>
-      ) : (
-        <User className="size-4" aria-hidden="true" />
-      )}
-    </span>
-  );
-}
-
 export function AccountMenu({
   signingOut,
   onSignOut,
@@ -108,6 +78,7 @@ export function AccountMenu({
   variant = "default",
   demo = false,
   demoDisplayName,
+  demoEmail,
   demoAvatarSrc,
   className,
 }: AccountMenuProps) {
@@ -126,6 +97,10 @@ export function AccountMenu({
 
   const liveDisplayName = resolveUserDisplayName(session) || t("account.signedIn");
   const displayName = demo && demoDisplayName ? demoDisplayName : liveDisplayName;
+  const email =
+    demo && demoEmail !== undefined
+      ? demoEmail
+      : (session?.email?.trim() || null);
   const initials =
     (demo
       ? displayName
@@ -177,110 +152,69 @@ export function AccountMenu({
     if (!demo) onSignOut();
   };
 
-  /* —— Home: Animate UI Dropdown Menu —— */
+  /* —— Personal TopBar: ExitsUserButton shared-layout morph —— */
   if (isHome) {
+    const personalActions: ExitsUserButtonAction[] = [
+      {
+        id: "profile",
+        label: t("account.myProfile"),
+        Icon: UserRound,
+        testId: "account-my-profile",
+        onSelect: () => go("/personal/profile"),
+      },
+      {
+        id: "settings",
+        label: t("account.settings"),
+        Icon: Settings,
+        testId: "account-settings",
+        onSelect: () => go("/settings/preferences"),
+      },
+      {
+        id: "qr",
+        label: t("personal.social.qrTitle"),
+        Icon: QrCode,
+        testId: "account-my-qr",
+        onSelect: () => go("/personal/my-qr"),
+      },
+    ];
+    if (showSwitchToBusiness) {
+      personalActions.push({
+        id: "switch-business",
+        label: switchingBusiness
+          ? t("personal.more.switchingBusiness")
+          : t("personal.more.switchToBusiness"),
+        Icon: Building2,
+        testId: "account-switch-to-business",
+        disabled: !demo && (switchingBusiness || !businessSwitchOnline),
+        onSelect: () => {
+          if (demo) return;
+          void switchToBusiness();
+        },
+      });
+    }
+    personalActions.push({
+      id: "sign-out",
+      label: signingOut ? t("topbar.signingOut") : t("topbar.signOut"),
+      Icon: LogOut,
+      testId: "account-sign-out",
+      disabled: signingOut,
+      destructive: true,
+      onSelect: handleSignOut,
+    });
+
     return (
-      <DropdownMenu open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            data-testid="account-menu-trigger"
-            data-variant="home"
-            data-state={open ? "open" : "closed"}
-            className={cn(
-              "exits-account-menu-trigger exits-account-menu-trigger--home",
-              open && "exits-account-menu-trigger--open",
-              className,
-            )}
-            aria-label={accountLabel}
-            title={displayName}
-          >
-            <TriggerAvatar avatarSrc={avatarSrc} initials={initials} sizeClass="size-9" />
-            <ChevronDown
-              className="exits-account-menu-trigger__chevron"
-              aria-hidden="true"
-              strokeWidth={2.25}
-            />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          sideOffset={8}
-          collisionPadding={12}
-          className="exits-account-menu exits-account-menu--home"
-          data-testid="account-menu-content"
-        >
-          <DropdownMenuLabel className="exits-account-menu__header">
-            <span className="exits-account-menu__header-avatar" aria-hidden>
-              {avatarSrc ? (
-                <img src={avatarSrc} alt="" className="size-full object-cover" />
-              ) : (
-                <span>{initials || <User className="size-4" />}</span>
-              )}
-            </span>
-            <span className="exits-account-menu__header-copy">
-              <span className="exits-account-menu__header-name">{displayName}</span>
-              <span className="exits-account-menu__header-meta">{t("account.personalAccount")}</span>
-            </span>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            data-testid="account-my-profile"
-            className="exits-account-menu__item"
-            onSelect={() => go("/personal/profile")}
-          >
-            <UserRound className="size-[1.125rem]" aria-hidden />
-            {t("account.myProfile")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            data-testid="account-settings"
-            className="exits-account-menu__item"
-            onSelect={() => go("/settings/preferences")}
-          >
-            <Settings className="size-[1.125rem]" aria-hidden />
-            {t("account.settings")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            data-testid="account-my-qr"
-            className="exits-account-menu__item"
-            onSelect={() => go("/personal/my-qr")}
-          >
-            <QrCode className="size-[1.125rem]" aria-hidden />
-            {t("personal.social.qrTitle")}
-          </DropdownMenuItem>
-          {showSwitchToBusiness ? (
-            <DropdownMenuItem
-              data-testid="account-switch-to-business"
-              className="exits-account-menu__item"
-              disabled={!demo && (switchingBusiness || !businessSwitchOnline)}
-              onSelect={() => {
-                if (demo) {
-                  setOpen(false);
-                  return;
-                }
-                setOpen(false);
-                void switchToBusiness();
-              }}
-            >
-              <Building2 className="size-[1.125rem]" aria-hidden />
-              {switchingBusiness
-                ? t("personal.more.switchingBusiness")
-                : t("personal.more.switchToBusiness")}
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            className="exits-account-menu__item exits-account-menu__item--danger"
-            disabled={signingOut}
-            data-testid="account-sign-out"
-            onSelect={handleSignOut}
-          >
-            <LogOut className="size-[1.125rem]" aria-hidden />
-            {signingOut ? t("topbar.signingOut") : t("topbar.signOut")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ExitsUserButton
+        className={className}
+        displayName={displayName}
+        email={email}
+        initials={initials}
+        avatarSrc={avatarSrc}
+        actions={personalActions}
+        open={open}
+        onOpenChange={setOpen}
+        triggerLabel={accountLabel}
+        testId="account-menu"
+      />
     );
   }
 

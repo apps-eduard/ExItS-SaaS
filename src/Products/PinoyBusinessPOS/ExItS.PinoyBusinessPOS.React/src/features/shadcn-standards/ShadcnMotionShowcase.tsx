@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
-import { toast } from "sonner";
+import { useExitsToast } from "@/components/exits/ToastProvider";
 import { Button } from "@/components/shadcn/button";
 import {
   Card,
@@ -42,6 +42,7 @@ import {
 /** Premium motion / Animate UI pilots for the DEV playground only. */
 export function ShadcnMotionShowcase() {
   const reduceMotion = useReducedMotion();
+  const exitsToast = useExitsToast();
   const [pulse, setPulse] = useState(0);
 
   return (
@@ -62,9 +63,10 @@ export function ShadcnMotionShowcase() {
                 type="button"
                 onClick={() => {
                   setPulse((n) => n + 1);
-                  toast.message("Press feedback", {
-                    description: "Subtle scale via motion/react whileTap.",
-                  });
+                  exitsToast.info(
+                    "Press feedback",
+                    "Subtle scale via motion/react whileTap.",
+                  );
                 }}
               >
                 Animated press

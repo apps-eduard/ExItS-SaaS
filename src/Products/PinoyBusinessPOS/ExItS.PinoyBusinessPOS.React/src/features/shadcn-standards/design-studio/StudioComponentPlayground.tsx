@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { Copy } from "lucide-react";
-import { toast } from "sonner";
+import { useExitsToast } from "@/components/exits/ToastProvider";
 import { Button } from "@/components/shadcn/button";
 import { copyUiSnippet } from "@/features/ui-standards/copyUiSnippet";
 import type { StudioComponentPanel } from "@/features/shadcn-standards/design-studio/studio-component-nav";
@@ -30,7 +30,7 @@ type StudioComponentPlaygroundProps = {
 };
 
 /**
- * Compact 5178-style component page: gallery · playground (preview + props) · live JSX.
+ * Compact component page: playground first (settings left · preview right, 50/50) · examples · JSX.
  * Mounts the real shared component via caller — no Studio-only clones.
  */
 export function StudioComponentPlayground({
@@ -46,6 +46,7 @@ export function StudioComponentPlayground({
   previewAlign = "center",
   usageTestId,
 }: StudioComponentPlaygroundProps) {
+  const exitsToast = useExitsToast();
   const galleryRef = useRef<HTMLElement | null>(null);
   const playgroundRef = useRef<HTMLElement | null>(null);
   const motionRef = useRef<HTMLElement | null>(null);
@@ -71,6 +72,31 @@ export function StudioComponentPlayground({
       </header>
 
       <section
+        ref={(node) => {
+          playgroundRef.current = node;
+          motionRef.current = node;
+        }}
+        className="studio-cp__block"
+        data-testid={`${testId}-playground`}
+        data-panel={panel ?? undefined}
+        aria-label="Interactive playground"
+      >
+        <p className="studio-cp__section-label">Playground</p>
+        <div className="studio-cp__playground">
+          <div className="studio-cp__props" data-testid={`${testId}-props`}>
+            {controls}
+          </div>
+          <div
+            className="studio-cp__preview"
+            data-align={previewAlign}
+            data-testid={`${testId}-preview`}
+          >
+            {preview}
+          </div>
+        </div>
+      </section>
+
+      <section
         ref={galleryRef}
         className="studio-cp__block"
         data-testid={`${testId}-gallery`}
@@ -93,31 +119,6 @@ export function StudioComponentPlayground({
       </section>
 
       <section
-        ref={(node) => {
-          playgroundRef.current = node;
-          motionRef.current = node;
-        }}
-        className="studio-cp__block"
-        data-testid={`${testId}-playground`}
-        data-panel={panel ?? undefined}
-        aria-label="Interactive playground"
-      >
-        <p className="studio-cp__section-label">Playground</p>
-        <div className="studio-cp__playground">
-          <div
-            className="studio-cp__preview"
-            data-align={previewAlign}
-            data-testid={`${testId}-preview`}
-          >
-            {preview}
-          </div>
-          <div className="studio-cp__props" data-testid={`${testId}-props`}>
-            {controls}
-          </div>
-        </div>
-      </section>
-
-      <section
         className="studio-cp__code"
         data-testid={`${testId}-code`}
         aria-label="JSX"
@@ -133,8 +134,8 @@ export function StudioComponentPlayground({
             data-testid={`${testId}-copy`}
             onClick={async () => {
               const ok = await copyUiSnippet(jsx);
-              if (ok) toast.success("JSX copied");
-              else toast.error("Copy failed");
+              if (ok) exitsToast.success("JSX copied");
+              else exitsToast.error("Copy failed");
             }}
           >
             <Copy className="size-3.5" aria-hidden />

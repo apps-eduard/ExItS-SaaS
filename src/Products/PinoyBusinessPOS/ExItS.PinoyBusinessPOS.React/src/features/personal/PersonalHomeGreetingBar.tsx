@@ -1,7 +1,10 @@
+import { SlidersHorizontal } from "lucide-react";
 import { ExitsThemeToggler } from "@/components/exits/ExitsThemeToggler";
+import { ExitsTooltip } from "@/components/exits/ExitsTooltip";
 import { AccountMenu } from "@/components/exits/AccountMenu";
+import { Button } from "@/components/shadcn/button";
 import type { PersonalHomeGreetingChrome } from "@/features/personal/personal-page-chrome";
-import { UiStandardsAppearanceTrigger } from "@/features/shadcn-standards/ui-standards-appearance/UiStandardsAppearanceTrigger";
+import { useOptionalPersonalAppearance } from "@/features/personal/appearance/PersonalAppearanceHost";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import "@/features/personal/home-v3/personal-home-v3-page.css";
@@ -28,6 +31,7 @@ export function PersonalHomeGreetingBar({
   className,
 }: PersonalHomeGreetingBarProps) {
   const { t } = useI18n();
+  const personalAppearance = useOptionalPersonalAppearance();
   const shortName = displayName.trim().split(/\s+/)[0] || displayName;
 
   return (
@@ -47,7 +51,23 @@ export function PersonalHomeGreetingBar({
         </div>
       </div>
       <div className="home-v3-page__header-actions">
-        <UiStandardsAppearanceTrigger className="home-v3-page__ui-standards-trigger" />
+        {personalAppearance && !demo ? (
+          <ExitsTooltip content="Preferences" placement="bottom">
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              aria-label="Preferences"
+              aria-haspopup="dialog"
+              aria-expanded={personalAppearance.open}
+              data-testid="personal-appearance-trigger"
+              onClick={() => personalAppearance.openAppearance()}
+              className={cn("size-10 shrink-0", "home-v3-page__ui-standards-trigger")}
+            >
+              <SlidersHorizontal className="size-4" aria-hidden strokeWidth={2.25} />
+            </Button>
+          </ExitsTooltip>
+        ) : null}
         <ExitsThemeToggler cycle="light-dark" data-testid="personal-home-v3-theme-toggler" />
         <AccountMenu
           variant="home"

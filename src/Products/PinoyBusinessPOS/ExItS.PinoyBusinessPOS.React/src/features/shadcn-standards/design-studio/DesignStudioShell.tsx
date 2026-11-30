@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { SidebarProvider } from "@/components/shadcn/sidebar";
 import { TooltipProvider } from "@/components/shadcn/tooltip";
-import { Toaster } from "@/components/shadcn/sonner";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +35,7 @@ import {
 } from "@/features/shadcn-standards/design-studio/studio-component-nav";
 import { UiStandardsAppearanceHost } from "@/features/shadcn-standards/ui-standards-appearance/UiStandardsAppearanceHost";
 import { ExitsAppearanceProvider } from "@/lib/design/exits-appearance-context";
+import { ExitsFieldFocusProvider } from "@/lib/design/exits-field-focus-context";
 import "@/features/shadcn-standards/design-studio/design-studio.css";
 import "@/features/shadcn-standards/design-studio/studio-shadcn-table.css";
 
@@ -116,6 +116,7 @@ function DesignStudioShellInner({
 
   return (
     <ExitsAppearanceProvider value={appearanceTokens}>
+    <ExitsFieldFocusProvider value={controls.fieldFocusMotion}>
     <TooltipProvider delayDuration={200}>
       <div
         className="exits-design-studio exits-shadcn-scope"
@@ -125,12 +126,12 @@ function DesignStudioShellInner({
         data-button-shape={controls.buttonShape}
         data-field-shape={controls.fieldShape}
         data-badge-shape={controls.badgeShape}
+        data-field-focus-motion={controls.fieldFocusMotion}
         data-density={controls.density}
         data-size={controls.size}
         data-reduced-motion={controls.reducedMotionPreview ? "true" : "false"}
         style={shapeVars as CSSProperties}
       >
-        <Toaster position="top-center" richColors closeButton />
         <SidebarProvider
           open={!controls.sidebarCollapsed}
           onOpenChange={(open) => controls.setSidebarCollapsed(!open)}
@@ -215,6 +216,7 @@ function DesignStudioShellInner({
         </Dialog>
       </div>
     </TooltipProvider>
+    </ExitsFieldFocusProvider>
     </ExitsAppearanceProvider>
   );
 }

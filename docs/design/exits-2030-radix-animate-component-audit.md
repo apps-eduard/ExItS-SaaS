@@ -41,7 +41,7 @@ Only wrappers that **import** `@animate-ui/react` count as Animate UI usage. Pac
 | Navigation Menu | B | — | Animate UI available | Defer |
 | Slider | C/B | `slider.tsx` | Radix · CSS | Animate UI available; CSS thumb feedback sufficient for now |
 | Progress | B | — | Animate UI available | Not in shadcn yet |
-| Toast | C+E | `sonner.tsx` | Sonner | Keep Sonner |
+| Toast | **A** | `ToastProvider.tsx` | Animate UI Base UI Toast | `useExitsToast` · RULE 30 |
 | Calendar / Date / Time / DateTime | E+C | `components/exits/date/*` | Popover/Sheet + native scroll-snap | Time Wheel native; no Animate UI force |
 | Enterprise Table | E | `components/exits/enterprise-table/*` | Scroll / virtualization | Do not animate rows |
 | Mobile Bottom Nav | D | `components/exits/mobile-nav/*` | Motion layoutId 220ms | Keep Motion |
