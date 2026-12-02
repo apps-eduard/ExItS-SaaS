@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { catalogs, supportedLocales, type MessageKey } from "@/i18n/messages";
+import { supportedLocales, type MessageKey } from "@/i18n/messages";
 import { en } from "@/i18n/locales/en";
+import { testCatalogs as catalogs } from "@/i18n/test-catalogs";
 
 const MOJIBAKE_PATTERNS = [/â€"/, /â†'/, /â€¦/, /ï»¿/, /\uFFFD/] as const;
 

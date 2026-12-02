@@ -1444,6 +1444,10 @@ export const en = {
     "Your Personal account stays private. Joining creates a separate work account for this business.",
   "staffInvite.personalAccept": "Accept",
   "staffInvite.personalDecline": "Decline",
+  "staffInvite.personalInvitedRole": "Invited role · {role}",
+  "staffInvite.personalDeclineConfirmTitle": "Decline staff invitation?",
+  "staffInvite.personalDeclineConfirmBody":
+    "You will not join this business. The owner can invite you again later.",
   "staffInvite.personalPasswordLabel": "Create staff password",
   "staffInvite.personalPasswordHint":
     "This password is for your work login only ? not your Personal password.",

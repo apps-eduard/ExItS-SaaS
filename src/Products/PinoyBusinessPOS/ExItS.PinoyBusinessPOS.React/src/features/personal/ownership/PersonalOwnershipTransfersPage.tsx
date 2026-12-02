@@ -224,7 +224,7 @@ export function PersonalOwnershipTransfersPage() {
                 void queryClient.invalidateQueries({
                   queryKey: PERSONAL_OWNERSHIP_TRANSFERS_QUERY_KEY,
                 });
-                void refreshWorkspaces();
+                void refreshWorkspaces({ force: true });
               }}
             >
               {t("personal.ownershipTransfers.stayPersonal")}
@@ -239,7 +239,7 @@ export function PersonalOwnershipTransfersPage() {
               data-testid="ownership-go-to-business"
               onClick={() => {
                 void (async () => {
-                  await refreshWorkspaces();
+                  await refreshWorkspaces({ force: true });
                   await switchToBusiness();
                 })();
               }}

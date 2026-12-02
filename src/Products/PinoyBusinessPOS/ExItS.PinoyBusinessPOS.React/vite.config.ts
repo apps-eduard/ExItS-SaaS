@@ -95,14 +95,43 @@ export default defineConfig(({ mode }) => ({
     }),
   ],
   build: {
+    // Prevent eager modulepreload of heavy async-only vendors (pdf/charts/xlsx).
+    modulePreload: {
+      resolveDependencies(_filename, deps) {
+        return deps.filter(
+          (dep) =>
+            !/vendor-(?:pdf|charts|xlsx|jsqr)/i.test(dep) &&
+            !/(?:jspdf|recharts|xlsx|jsqr|html2canvas|canvg|leaflet)/i.test(dep),
+        );
+      },
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
           const normalized = id.replaceAll("\\", "/");
+          // Locale catalogs stay on async chunks (never merge into one eager bundle).
           if (normalized.includes("/src/i18n/locales/")) {
-            return "i18n-locales";
+            return undefined;
           }
           if (!normalized.includes("node_modules")) {
+            return undefined;
+          }
+          // Heavy libs: do NOT manualChunk — keep them inside the async importers
+          // that load them. Named vendor-* chunks were sync-imported + modulepreloaded
+          // by the entry and re-downloaded PDF/charts on /sign-in.
+          if (
+            normalized.includes("/recharts/") ||
+            normalized.includes("/d3-") ||
+            normalized.includes("/victory-vendor/") ||
+            normalized.includes("/xlsx/") ||
+            normalized.includes("/jspdf/") ||
+            normalized.includes("/jspdf-autotable/") ||
+            normalized.includes("/html2canvas/") ||
+            normalized.includes("/canvg/") ||
+            normalized.includes("/jsqr/") ||
+            normalized.includes("/leaflet/") ||
+            normalized.includes("/react-leaflet/")
+          ) {
             return undefined;
           }
           if (
@@ -114,27 +143,6 @@ export default defineConfig(({ mode }) => ({
           }
           if (normalized.includes("/lucide-react/")) {
             return "vendor-icons";
-          }
-          if (
-            normalized.includes("/recharts/") ||
-            normalized.includes("/d3-") ||
-            normalized.includes("/victory-vendor/")
-          ) {
-            return "vendor-charts";
-          }
-          if (normalized.includes("/xlsx/")) {
-            return "vendor-xlsx";
-          }
-          if (
-            normalized.includes("/jspdf/") ||
-            normalized.includes("/jspdf-autotable/") ||
-            normalized.includes("/html2canvas/") ||
-            normalized.includes("/canvg/")
-          ) {
-            return "vendor-pdf";
-          }
-          if (normalized.includes("/jsqr/")) {
-            return "vendor-jsqr";
           }
           if (
             normalized.includes("/framer-motion/") ||

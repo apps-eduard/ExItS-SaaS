@@ -142,7 +142,7 @@ describe("PWA update notice", () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it("shows Filipino copy", () => {
+  it("shows Filipino copy", async () => {
     window.localStorage.setItem(
       UI_PREFERENCES_STORAGE_KEY,
       JSON.stringify({ theme: "light", locale: "fil-PH" }),
@@ -152,7 +152,9 @@ describe("PWA update notice", () => {
         <PwaUpdateNotice visible onRefresh={vi.fn()} />
       </AppProviders>,
     );
-    expect(screen.getByRole("dialog")).toHaveTextContent("I-refresh para sa pinakabagong bersyon");
+    expect(
+      await screen.findByText("I-refresh para sa pinakabagong bersyon"),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "I-refresh ngayon" })).toBeInTheDocument();
   });
 

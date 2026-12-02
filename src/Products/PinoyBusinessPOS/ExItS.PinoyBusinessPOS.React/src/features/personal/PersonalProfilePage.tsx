@@ -109,6 +109,7 @@ export function PersonalProfilePage() {
   const profileQuery = useQuery({
     queryKey: ["personal", "profile"],
     queryFn: ({ signal }) => getPersonalProfile(signal),
+    staleTime: 60_000,
   });
   useEffect(() => {
     if (profileQuery.data && !draft) {

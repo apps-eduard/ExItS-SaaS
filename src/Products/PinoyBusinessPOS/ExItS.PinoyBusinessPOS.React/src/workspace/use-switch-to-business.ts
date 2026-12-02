@@ -22,7 +22,7 @@ async function enterOrganizationBusiness(input: {
   session: ReturnType<typeof useSession>["session"];
   refreshSession: ReturnType<typeof useSession>["refreshSession"];
   clearBoundWorkspace: () => void;
-  refreshWorkspaces: () => Promise<void>;
+  refreshWorkspaces: (options?: { force?: boolean }) => Promise<void>;
   ensureOrganizationGrantHint: ReturnType<typeof useWorkspace>["ensureOrganizationGrantHint"];
   bindDestination: ReturnType<typeof useWorkspace>["bindDestination"];
   navigate: ReturnType<typeof useNavigate>;
@@ -39,7 +39,7 @@ async function enterOrganizationBusiness(input: {
     return;
   }
 
-  await input.refreshWorkspaces();
+  await input.refreshWorkspaces({ force: true });
   const organization =
     input.workspaces.find((workspace) => workspace.organizationId === input.organizationId) ??
     input.workspaces[0];

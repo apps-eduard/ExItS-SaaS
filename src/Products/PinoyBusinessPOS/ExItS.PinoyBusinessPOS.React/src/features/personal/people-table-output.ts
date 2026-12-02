@@ -1,6 +1,3 @@
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 import type { PeopleRowModel } from "@/features/personal/people-status";
 import { buildCsvWithMetadata, downloadCsvFile } from "@/lib/csv";
 import { downloadBlob } from "@/lib/download-blob";
@@ -62,7 +59,11 @@ export function downloadPeopleTableCsv(model: PeopleTableExportModel, labels: Pe
   downloadCsvFile("people.csv", text);
 }
 
-export function downloadPeopleTableXlsx(model: PeopleTableExportModel, labels: PeopleTableExportLabels): void {
+export async function downloadPeopleTableXlsx(
+  model: PeopleTableExportModel,
+  labels: PeopleTableExportLabels,
+): Promise<void> {
+  const XLSX = await import("xlsx");
   const workbook = XLSX.utils.book_new();
   const sheetRows: string[][] = [
     ["People", String(model.rows.length)],
@@ -81,7 +82,15 @@ export function downloadPeopleTableXlsx(model: PeopleTableExportModel, labels: P
   );
 }
 
-export function downloadPeopleTablePdf(model: PeopleTableExportModel, labels: PeopleTableExportLabels): void {
+export async function downloadPeopleTablePdf(
+  model: PeopleTableExportModel,
+  labels: PeopleTableExportLabels,
+): Promise<void> {
+  const [{ jsPDF }, autoTableModule] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
+  ]);
+  const autoTable = autoTableModule.default;
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   doc.setFontSize(14);
   doc.text("People", 40, 40);

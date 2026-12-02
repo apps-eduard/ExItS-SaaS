@@ -113,7 +113,7 @@ type WorkspaceContextValue = {
   retryOrganizationGrantHint: (organizationId: string) => Promise<SessionGrantResponse | null>;
   /** Re-issue org session grant so commercial feature codes stay current after plan changes. */
   refreshSessionGrant: () => Promise<SessionGrantResponse | null>;
-  refreshWorkspaces: () => Promise<void>;
+  refreshWorkspaces: (options?: { force?: boolean }) => Promise<void>;
   clearBoundWorkspace: () => void;
 };
 
@@ -550,17 +550,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setStatus(resolvedStatus);
   }, []);
 
-  const refreshWorkspaces = useCallback(async () => {
-    // If a load is already running, wait for it — then load again so callers that
-    // mutate branches (create/archive) never join a stale in-flight snapshot.
+  const refreshWorkspaces = useCallback(async (options?: { force?: boolean }) => {
+    // Concurrent callers join the in-flight load (dedupes /auth/organizations).
+    // force=true waits for the current load, then reloads (create/archive branch).
     const existing = loadInFlightRef.current;
-    if (existing) {
+    if (existing && !options?.force) {
       await existing;
-    }
-    const coalesced = loadInFlightRef.current;
-    if (coalesced) {
-      await coalesced;
       return;
+    }
+    if (existing && options?.force) {
+      await existing;
     }
     const run = loadWorkspaces(sessionRef.current).finally(() => {
       if (loadInFlightRef.current === run) {

@@ -18,7 +18,9 @@ import {
 } from "@/components/exits/ExitsCleanList";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
+import { ExitsConfirmDialog } from "@/components/exits/ExitsConfirmDialog";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
+import { Notice } from "@/components/exits/Notice";
 import { PageHeader } from "@/components/exits/PageHeader";
 import { PersonAvatar } from "@/components/exits/PersonAvatar";
 import { StatusChip, type StatusChipTone } from "@/components/exits/StatusChip";
@@ -52,6 +54,7 @@ export function PersonalStaffInvitationsPage() {
   const { session, signOut } = useSession();
   const [password, setPassword] = useState("");
   const [acceptForId, setAcceptForId] = useState<string | null>(null);
+  const [declineId, setDeclineId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<(AcceptInvitationResultWire & { productRoleDisplay?: string | null }) | null>(
     null,
@@ -110,6 +113,7 @@ export function PersonalStaffInvitationsPage() {
       return;
     }
     setAcceptForId(null);
+    setDeclineId(null);
     await queryClient.invalidateQueries({ queryKey: PERSONAL_STAFF_INVITATIONS_QUERY_KEY });
   }
 
@@ -134,10 +138,34 @@ export function PersonalStaffInvitationsPage() {
     />
   );
 
+  const declineDialog = (
+    <ExitsConfirmDialog
+      open={declineId !== null}
+      onOpenChange={(next) => {
+        if (!next && !declineMutation.isPending) {
+          setDeclineId(null);
+        }
+      }}
+      variant="danger"
+      title={t("staffInvite.personalDeclineConfirmTitle")}
+      description={t("staffInvite.personalDeclineConfirmBody")}
+      confirmLabel={t("staffInvite.personalDecline")}
+      cancelLabel={t("staffInvite.cancel")}
+      pending={declineMutation.isPending}
+      onConfirm={() => {
+        const id = declineId;
+        if (id) {
+          void onDecline(id);
+        }
+      }}
+      data-testid="staff-invitation-decline-confirm"
+    />
+  );
+
   if (success) {
     return (
       <div
-        className="personal-page exits-page flex w-full min-w-0 flex-col gap-3"
+        className="personal-page exits-page personal-staff-invitations-page flex w-full min-w-0 flex-col gap-3"
         data-testid="personal-staff-invitations-success"
         data-design="premium-balanced"
         data-migrated-route="personal-staff-invitations"
@@ -146,7 +174,7 @@ export function PersonalStaffInvitationsPage() {
         <p className="m-0 font-semibold">
           {t("personal.workplaces.acceptedLede").replace("{org}", success.organizationDisplayName)}
         </p>
-        <div className="catalog-form-section exits-animate-panel personal-section flex flex-col gap-2">
+        <div className="personal-staff-invitations-success flex flex-col gap-2">
           <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
             {t("personal.workplaces.workLogin")}
           </p>
@@ -184,51 +212,55 @@ export function PersonalStaffInvitationsPage() {
             </Link>
           </Button>
         </div>
+        {declineDialog}
       </div>
     );
   }
 
   const rows = pendingQuery.data ?? [];
+  const showEmpty = pendingQuery.isSuccess && rows.length === 0;
+  const showList = pendingQuery.isSuccess && rows.length > 0;
 
   return (
     <div
-      className="personal-page exits-page flex w-full min-w-0 flex-col gap-3"
+      className="personal-page exits-page personal-staff-invitations-page flex w-full min-w-0 flex-col gap-3"
       data-testid="personal-staff-invitations-page"
       data-design="premium-balanced"
       data-migrated-route="personal-staff-invitations"
+      data-state={showEmpty ? "empty" : showList ? "populated" : "loading"}
     >
       {pageHeader}
 
-      {actionError ? (
-        <p className="m-0 text-[length:var(--exits-text-sm)] text-danger" role="alert">
-          {actionError}
-        </p>
-      ) : null}
+      {actionError ? <Notice tone="danger">{actionError}</Notice> : null}
 
       {pendingQuery.isLoading ? <LoadingSkeleton count={2} /> : null}
       {pendingQuery.isError ? (
         <ErrorState title={t("error.title")} detail={t("staffInvite.personalLoadError")} />
       ) : null}
 
-      {pendingQuery.isSuccess && rows.length === 0 ? (
-        <EmptyState
-          appearance="clean"
-          align="center"
-          className="personal-staff-invitations-empty"
-          icon={<Users strokeWidth={1.75} aria-hidden />}
-          title={t("staffInvite.personalEmptyTitle")}
-          detail={t("staffInvite.personalEmptyDetail")}
-          testId="personal-staff-invitations-empty"
-        />
+      {showEmpty ? (
+        <div className="personal-staff-invitations-empty-host">
+          <EmptyState
+            appearance="clean"
+            align="center"
+            className="personal-staff-invitations-empty"
+            icon={<Users strokeWidth={1.75} aria-hidden />}
+            title={t("staffInvite.personalEmptyTitle")}
+            detail={t("staffInvite.personalEmptyDetail")}
+            testId="personal-staff-invitations-empty"
+          />
+        </div>
       ) : null}
 
-      {pendingQuery.isSuccess && rows.length > 0 ? (
+      {showList ? (
         <ExitsCleanList ownInlineInset={false} data-testid="personal-staff-invitations-list">
           <ExitsCleanListRows>
             {rows.map((invitation) => {
               const orgName = invitation.organizationDisplayName ?? t("staffInvite.thisBusiness");
-              const posRole =
-                invitation.productRoleDisplay ?? invitation.productRole ?? t("staffInvite.orgRoleStaff");
+              const invitedRole =
+                invitation.productRoleDisplay?.trim() ||
+                invitation.productRole?.trim() ||
+                t("staffInvite.orgRoleStaff");
               const statusLabel = invitation.status?.trim() || t("people.filter.pending");
               return (
                 <ExitsCleanListRow
@@ -248,7 +280,7 @@ export function PersonalStaffInvitationsPage() {
                       meta={
                         <div className="flex flex-col gap-1.5">
                           <p className="personal-staff-invitations-row__meta">
-                            {t("staffInvite.orgRoleStaff")} · {posRole}
+                            {t("staffInvite.personalInvitedRole").replace("{role}", invitedRole)}
                           </p>
                           <StatusChip tone={invitationStatusTone(statusLabel)} appearance="soft">
                             {statusLabel}
@@ -258,8 +290,8 @@ export function PersonalStaffInvitationsPage() {
                     />
                   </div>
                   {acceptForId === invitation.id ? (
-                    <ExitsCleanListRowTrailing className="flex w-full flex-col gap-2">
-                      <div className="flex flex-col gap-2" data-testid="staff-invitation-accept-confirm">
+                    <ExitsCleanListRowTrailing className="personal-staff-invitations-actions w-full">
+                      <div className="flex w-full flex-col gap-2" data-testid="staff-invitation-accept-confirm">
                         <Label htmlFor={`staff-invitation-password-${invitation.id}`}>
                           {t("staffInvite.personalPasswordLabel")}
                         </Label>
@@ -277,7 +309,7 @@ export function PersonalStaffInvitationsPage() {
                         <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
                           {t("staffInvite.personalPasswordHint")}
                         </p>
-                        <div className="grid w-full grid-cols-2 gap-2">
+                        <div className="personal-staff-invitations-actions__pair">
                           <Button
                             type="button"
                             variant="outline"
@@ -312,37 +344,39 @@ export function PersonalStaffInvitationsPage() {
                       </div>
                     </ExitsCleanListRowTrailing>
                   ) : (
-                    <ExitsCleanListRowTrailing className="grid w-full min-w-[14rem] grid-cols-2 gap-2">
-                      <Button
-                        type="button"
-                        className="w-full"
-                        disabled={!online || declineMutation.isPending}
-                        data-testid={`staff-invitation-decline-${invitation.id}`}
-                        variant="outline"
-                        tone="danger"
-                        size="sm"
-                        shape="auto"
-                        onClick={() => void onDecline(invitation.id)}
-                      >
-                        {t("staffInvite.personalDecline")}
-                      </Button>
-                      <Button
-                        type="button"
-                        className="w-full"
-                        disabled={!online}
-                        data-testid={`staff-invitation-accept-${invitation.id}`}
-                        variant="solid"
-                        tone="primary"
-                        size="sm"
-                        shape="auto"
-                        onClick={() => {
-                          setAcceptForId(invitation.id);
-                          setPassword("");
-                          setActionError(null);
-                        }}
-                      >
-                        {t("staffInvite.personalAccept")}
-                      </Button>
+                    <ExitsCleanListRowTrailing className="personal-staff-invitations-actions w-full">
+                      <div className="personal-staff-invitations-actions__pair">
+                        <Button
+                          type="button"
+                          className="w-full"
+                          disabled={!online || declineMutation.isPending}
+                          data-testid={`staff-invitation-decline-${invitation.id}`}
+                          variant="outline"
+                          tone="danger"
+                          size="sm"
+                          shape="auto"
+                          onClick={() => setDeclineId(invitation.id)}
+                        >
+                          {t("staffInvite.personalDecline")}
+                        </Button>
+                        <Button
+                          type="button"
+                          className="w-full"
+                          disabled={!online}
+                          data-testid={`staff-invitation-accept-${invitation.id}`}
+                          variant="solid"
+                          tone="primary"
+                          size="sm"
+                          shape="auto"
+                          onClick={() => {
+                            setAcceptForId(invitation.id);
+                            setPassword("");
+                            setActionError(null);
+                          }}
+                        >
+                          {t("staffInvite.personalAccept")}
+                        </Button>
+                      </div>
                     </ExitsCleanListRowTrailing>
                   )}
                 </ExitsCleanListRow>
@@ -351,6 +385,8 @@ export function PersonalStaffInvitationsPage() {
           </ExitsCleanListRows>
         </ExitsCleanList>
       ) : null}
+
+      {declineDialog}
     </div>
   );
 }

@@ -65,8 +65,6 @@ export function ensurePersonalSymbols(): void {
   document.head.appendChild(link);
 }
 
-ensurePersonalSymbols();
-
 /** Stable icon component for one Material Symbol name. */
 export function symbol(name: (typeof PERSONAL_SYMBOLS)[number]): IconComponent {
   function MaterialSymbolIcon({ className, "aria-hidden": ariaHidden = true }: IconComponentProps) {

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import { SessionCartLifecycle } from "@/cart/SessionCartLifecycle";
 import { SessionCartProvider } from "@/cart/SessionCartProvider";
@@ -31,7 +32,10 @@ export function SessionWorkspaceRoot() {
                     <ConnectivityHost />
                     <PwaUpdateHost />
                     <OnboardingResumeGate />
-                    <Outlet />
+                    {/* Route-level lazy pages suspend here (null = no CLS shell shift). */}
+                    <Suspense fallback={null}>
+                      <Outlet />
+                    </Suspense>
                     {/* Overlay hosts need Router context (useNavigate / Link inside panels). */}
                     <PreferencesOverlayHost />
                     <NotificationsOverlayHost />

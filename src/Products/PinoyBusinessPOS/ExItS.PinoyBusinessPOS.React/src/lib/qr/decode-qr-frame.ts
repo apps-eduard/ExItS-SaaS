@@ -1,5 +1,3 @@
-import jsQR from "jsqr";
-
 /** Max canvas width for live decode — balances detection vs CPU/battery. */
 export const LIVE_QR_DECODE_MAX_WIDTH = 640;
 
@@ -30,6 +28,7 @@ export async function decodeQrFromImageData(imageData: ImageData): Promise<strin
     }
   }
 
+  const { default: jsQR } = await import("jsqr");
   const decoded = jsQR(imageData.data, imageData.width, imageData.height);
   return decoded?.data?.trim() || null;
 }

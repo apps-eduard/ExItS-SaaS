@@ -41,6 +41,7 @@ export function usePersonalHomeV2Model() {
     queryKey: ["personal", "todos"],
     queryFn: ({ signal }) => listPersonalTodos(signal),
     enabled: online,
+    staleTime: 30_000,
     meta: { suppressGlobalError: true, operation: "list personal todos" },
   });
   const contactsQuery = useQuery({

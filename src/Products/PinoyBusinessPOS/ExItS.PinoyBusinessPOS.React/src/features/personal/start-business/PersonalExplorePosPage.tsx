@@ -206,6 +206,8 @@ export function PersonalExplorePosPage({ currentPlanKey = null }: ExplorePosPage
         data-testid="personal-explore-pos-error"
       >
         <PageHeader
+          variant="compact"
+          contextual
           title={t("personal.explore.title")}
           backTo={personalPageBackNav.more.to}
           backLabel={t(personalPageBackNav.more.labelKey)}
@@ -237,11 +239,14 @@ export function PersonalExplorePosPage({ currentPlanKey = null }: ExplorePosPage
     >
       <div className="plan-explore-shell mx-auto flex w-full min-w-0 flex-col gap-3">
         <PageHeader
+          variant="compact"
+          contextual
           title={t("personal.explore.title")}
           description={t("personal.explore.lede")}
           backTo={personalPageBackNav.more.to}
           backLabel={t(personalPageBackNav.more.labelKey)}
           backTestId="page-header-back-explore-pos"
+          titleTestId="personal-explore-pos-title"
         />
 
         {existingPos ? (

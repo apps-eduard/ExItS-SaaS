@@ -148,7 +148,7 @@ export function BranchCreatePage() {
     onSuccess: async (branch) => {
       // Operations / transfers / workspace chooser read `workspaces` from WorkspaceProvider.
       // Without a refresh, the new branch stays invisible until a full browser reload.
-      await refreshWorkspaces();
+      await refreshWorkspaces({ force: true });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["branch-management-summary"] }),
         queryClient.invalidateQueries({ queryKey: ["branch-capacity"] }),

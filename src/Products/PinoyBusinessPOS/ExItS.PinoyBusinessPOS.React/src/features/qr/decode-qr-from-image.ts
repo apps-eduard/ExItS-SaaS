@@ -1,5 +1,3 @@
-import jsQR from "jsqr";
-
 /**
  * Still-image QR decode for PWA (file/camera capture).
  * Live viewfinder is optional when BarcodeDetector exists; manual ID always remains available.
@@ -34,6 +32,7 @@ export async function decodeQrFromImageFile(file: File): Promise<string | null> 
       }
     }
 
+    const { default: jsQR } = await import("jsqr");
     const decoded = jsQR(imageData.data, imageData.width, imageData.height);
     return decoded?.data?.trim() || null;
   } finally {

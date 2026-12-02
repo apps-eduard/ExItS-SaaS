@@ -199,46 +199,61 @@ async function resolveOfflineLockedBootstrap(): Promise<{
   };
 }
 
-async function resolveBootstrapSession(): Promise<{
+type BootstrapSessionResult = {
   status: SessionStatus;
   session: BrowserSessionSnapshot | null;
   coldStartGrant: StoredOfflineOperatingGrant | null;
   coldStartDenial: ColdStartGrantDenialReason | null;
-}> {
-  if (hasPendingRemoteLogout()) {
-    const cleared = await completePendingRemoteLogoutIfNeeded();
-    if (!cleared) {
-      clearPlatformAntiforgeryToken();
-      clearPosAccessToken();
-      clearPosSessionGrant();
-      return resolveOfflineLockedBootstrap();
-    }
+};
+
+/** Coalesce concurrent bootstrap callers (effect + refreshSession) onto one /auth/me. */
+let bootstrapSessionInFlight: Promise<BootstrapSessionResult> | null = null;
+
+async function resolveBootstrapSession(): Promise<BootstrapSessionResult> {
+  if (bootstrapSessionInFlight) {
+    return bootstrapSessionInFlight;
   }
 
-  try {
-    const result = await fetchCurrentSession();
-    if (result.status === "authenticated") {
-      clearPendingRemoteLogout();
-      return {
-        status: "authenticated",
-        session: result.session,
-        coldStartGrant: null,
-        coldStartDenial: null,
-      };
+  bootstrapSessionInFlight = (async (): Promise<BootstrapSessionResult> => {
+    if (hasPendingRemoteLogout()) {
+      const cleared = await completePendingRemoteLogoutIfNeeded();
+      if (!cleared) {
+        clearPlatformAntiforgeryToken();
+        clearPosAccessToken();
+        clearPosSessionGrant();
+        return resolveOfflineLockedBootstrap();
+      }
     }
-    if (result.status === "expired") {
-      return {
-        status: "expired",
-        session: null,
-        coldStartGrant: null,
-        coldStartDenial: null,
-      };
-    }
-  } catch {
-    // Network failure — fall through to offline grant evaluation when offline.
-  }
 
-  return resolveOfflineLockedBootstrap();
+    try {
+      const result = await fetchCurrentSession();
+      if (result.status === "authenticated") {
+        clearPendingRemoteLogout();
+        return {
+          status: "authenticated",
+          session: result.session,
+          coldStartGrant: null,
+          coldStartDenial: null,
+        };
+      }
+      if (result.status === "expired") {
+        return {
+          status: "expired",
+          session: null,
+          coldStartGrant: null,
+          coldStartDenial: null,
+        };
+      }
+    } catch {
+      // Network failure — fall through to offline grant evaluation when offline.
+    }
+
+    return resolveOfflineLockedBootstrap();
+  })().finally(() => {
+    bootstrapSessionInFlight = null;
+  });
+
+  return bootstrapSessionInFlight;
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {

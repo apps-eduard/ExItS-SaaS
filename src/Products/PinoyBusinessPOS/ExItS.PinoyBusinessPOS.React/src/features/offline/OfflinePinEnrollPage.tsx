@@ -62,7 +62,7 @@ export function OfflinePinEnrollPage() {
         setError(t("offline.pin.invalidFormat"));
         return;
       }
-      await refreshWorkspaces();
+      await refreshWorkspaces({ force: true });
       navigate("/", { replace: true });
     } catch (caught) {
       if (caught instanceof WebCryptoUnavailableError) {

@@ -19,6 +19,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
         queries: {
           retry: false,
           refetchOnWindowFocus: false,
+          /** Dedupes StrictMode/multi-subscriber mounts without freezing financial freshness. */
+          staleTime: 15_000,
         },
         mutations: {
           /**
