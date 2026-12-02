@@ -315,35 +315,6 @@
   white-space: nowrap;
 }
 
-.personal-contact-sheet__relation {
-  margin: 0;
-  font-size: var(--exits-text-sm, 0.875rem);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.personal-contact-sheet__relation--lent {
-  color: var(--exits-severity-success, #22c55e);
-}
-
-.personal-contact-sheet__relation--owe {
-  color: var(--exits-severity-info, #0ea5e9);
-}
-
-.personal-contact-sheet__profile-amount {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-}
-
-.personal-contact-sheet__profile-balance {
-  font-size: 1.35rem;
-  font-weight: 700;
-  line-height: 1.15;
-  color: #0f172a;
-  letter-spacing: -0.01em;
-}
-
 .personal-contact-sheet__overdue-badge {
   display: inline-flex;
   align-items: center;

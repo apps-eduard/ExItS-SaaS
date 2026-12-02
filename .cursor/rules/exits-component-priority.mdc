@@ -14,7 +14,7 @@ Search `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/component
 | Text input | `ExitsOrgEhgInput` — `ext org-ehg input-glass qa primary stacked md icon-none shape-standard no-shadow` (`exits-org-ehg-input-glass.mdc`) |
 | Search field | Org EHG Search glass bare (`exits-org-ehg-input-glass.mdc`; `icon-bare` + search mark) |
 | Button | `ExitsOrgEhgButton` — Org EHG Button glass (`exits-org-ehg-btn-glass.mdc`; not FAB/Speed dial) |
-| Single choice | `ExitsOrgEhgSelect` — `ext org-ehg select-glass qa primary stacked md icon-none shape-standard no-shadow` (`exits-org-ehg-select-glass.mdc`) |
+| Single choice | `ExitsOrgEhgSelect` — `ext org-ehg select-glass qa primary stacked md icon-none shape-auto no-shadow` (`exits-org-ehg-select-glass.mdc`) |
 | Multiple choice | Org EHG Select glass multi (`exits-org-ehg-select-glass.mdc`) |
 | Switch | `Switch` |
 | Tabs | `ExitsTabs` |

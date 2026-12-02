@@ -1,0 +1,14 @@
+---
+description: When using UI/UX Pro Max skill, defer to ExItS locks — thin pointer only
+alwaysApply: false
+globs: .cursor/skills/**,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/**
+---
+
+# UI/UX Pro Max ↔ ExItS (thin adapter)
+
+When the `ui-ux-pro-max` skill (or sibling Pro Max skills under `.cursor/skills/`) informs UI work in this repo:
+
+1. Read `.cursor/skills/ui-ux-pro-max/EXITS-PROJECT-ADAPTER.md`.
+2. **ExItS locks win** — do not override `exits-component-priority`, Soft Glass, Org EHG, table/modal/tooltip defaults, or Personal/Org/Admin separation.
+3. Reuse existing ExItS components and `--exits-*` tokens. Do not introduce shadcn/ui or a competing design-system MASTER unless the user explicitly asks.
+4. This rule does not duplicate ExItS lock content; it only points Pro Max usage at the adapter.

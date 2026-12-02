@@ -20,7 +20,7 @@
   --personal-qa-edge: color-mix(in srgb, #ffffff 78%, #94a3b8);
   --personal-qa-fill: color-mix(in srgb, #ffffff 72%, transparent);
   border-radius: var(--exits-radius-soft, 0.6875rem);
-  border: 1px solid color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge));
+  border: 1px solid color-mix(in srgb, var(--personal-qa-chip) 16%, var(--personal-qa-edge));
   color: var(--personal-qa-chip-ink);
   /* Match UI Standards Org EHG Add New glass wash. */
   background:
@@ -79,7 +79,7 @@
 .people-page .people-list-card .personal-qa-glass.personal-qa-glass--md.personal-qa-glass--card-soft:active,
 .people-page .people-list-card .personal-qa-glass.personal-qa-glass--md.personal-qa-glass--card-standard:hover,
 .people-page .people-list-card .personal-qa-glass.personal-qa-glass--md.personal-qa-glass--card-standard:active {
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 42%, var(--personal-qa-edge));
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge));
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 62%, transparent), transparent 45%),
     color-mix(in srgb, var(--personal-qa-chip) 11%, var(--personal-qa-fill));
@@ -257,7 +257,7 @@
   --personal-qa-chip-ink: #f1f5f9;
   --personal-qa-edge: color-mix(in srgb, #ffffff 16%, #334155);
   --personal-qa-fill: color-mix(in srgb, #ffffff 8%, #1a222d);
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge));
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 16%, var(--personal-qa-edge));
   color: var(--personal-qa-chip-ink);
   /* Match UI Standards Org EHG Add New dark glass. */
   background:

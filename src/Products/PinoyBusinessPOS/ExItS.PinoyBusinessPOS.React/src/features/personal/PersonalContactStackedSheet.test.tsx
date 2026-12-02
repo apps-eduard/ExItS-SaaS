@@ -234,13 +234,11 @@ describe("PersonalContactStackedSheet", () => {
       }),
     );
 
-    expect(await screen.findByTestId("personal-contact-sheet-identity-summary-c-local-direction")).toHaveTextContent(
-      "I Lent",
-    );
-    expect(screen.getByTestId("personal-contact-sheet-identity-summary-c-local-kind")).toHaveTextContent(
+    expect(await screen.findByTestId("personal-contact-sheet-identity-summary-c-local-kind")).toHaveTextContent(
       "Local Contact",
     );
-    expect(screen.getByTestId("personal-contact-sheet-identity-summary-c-local-amount")).toBeInTheDocument();
+    expect(screen.queryByTestId("personal-contact-sheet-identity-summary-c-local-direction")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("personal-contact-sheet-identity-summary-c-local-amount")).not.toBeInTheDocument();
     expect(screen.queryByTestId("personal-contact-sheet-status-c-local")).not.toBeInTheDocument();
 
     expect(screen.getByTestId("personal-contact-sheet-qa-settle-c-local")).toBeInTheDocument();
@@ -336,17 +334,11 @@ describe("PersonalContactStackedSheet", () => {
       /\.personal-contact-sheet__kind-badge\s*\{[^}]*border-radius:\s*999px/s,
     );
     expect(stackedSheetsCss).toMatch(
-      /\.personal-contact-sheet__profile-balance\s*\{[^}]*font-size:\s*1\.35rem/s,
-    );
-    expect(stackedSheetsCss).toMatch(
       /\.personal-contact-sheet__overdue-badge\s*\{[^}]*var\(--exits-warning/s,
     );
-    expect(stackedSheetsCss).toMatch(
-      /\.personal-contact-sheet__relation--lent\s*\{[^}]*var\(--exits-severity-success/s,
-    );
-    expect(stackedSheetsCss).toMatch(
-      /\.personal-contact-sheet__relation--owe\s*\{[^}]*var\(--exits-severity-info/s,
-    );
+    expect(stackedSheetsCss).not.toMatch(/\.personal-contact-sheet__profile-balance\s*\{/);
+    expect(stackedSheetsCss).not.toMatch(/\.personal-contact-sheet__relation--lent\s*\{/);
+    expect(stackedSheetsCss).not.toMatch(/\.personal-contact-sheet__relation--owe\s*\{/);
     // List-row one-row summary remains for People cards
     expect(stackedSheetsCss).toMatch(
       /\.personal-contact-sheet__balance-summary-top\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto\s+minmax\(0,\s*1fr\)/s,
@@ -553,13 +545,11 @@ describe("PersonalContactStackedSheet shared contact", () => {
       </AppProviders>,
     );
 
-    expect(
-      await screen.findByTestId("personal-contact-sheet-identity-summary-c-shared-bal-direction"),
-    ).toHaveTextContent("I Owe");
-    expect(screen.getByTestId("personal-contact-sheet-identity-summary-c-shared-bal-kind")).toHaveTextContent(
+    expect(await screen.findByTestId("personal-contact-sheet-identity-summary-c-shared-bal-kind")).toHaveTextContent(
       "Shared Contact",
     );
-    expect(screen.getByTestId("personal-contact-sheet-identity-summary-c-shared-bal-amount")).toBeInTheDocument();
+    expect(screen.queryByTestId("personal-contact-sheet-identity-summary-c-shared-bal-direction")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("personal-contact-sheet-identity-summary-c-shared-bal-amount")).not.toBeInTheDocument();
     expect(screen.getByTestId("personal-contact-sheet-identity-summary-c-shared-bal-due")).toHaveTextContent(
       /Overdue:/,
     );

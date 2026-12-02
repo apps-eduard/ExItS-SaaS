@@ -98,16 +98,18 @@ function assertPngRow0HasChrome(filePath: string, widthHint: number, theme: "lig
 
   if (widthHint >= 1024) {
     if (theme === "light") {
-      // Desktop light: sidebar near-white at row 0 (not Soft Glass teal / body gray).
-      expect(left[0]).toBeGreaterThan(240);
-      expect(left[1]).toBeGreaterThan(240);
-      expect(left[2]).toBeGreaterThan(240);
-      // x=0 must also be chrome after Soft Glass lips removed (was 244,246,248 canvas lip).
-      expect(farLeft[0]).toBeGreaterThan(240);
+      // Desktop light row 0: sidebar white OR logo green (flush brand) — not body-gray band.
+      const nearWhite = left[0] > 240 && left[1] > 240 && left[2] > 240;
+      const logoGreen = left[1] > left[0] + 30 && left[1] > left[2] + 20 && left[1] > 90;
+      expect(nearWhite || logoGreen).toBeTruthy();
+      // Soft Glass left lip removed — x=0 is sidebar white (or logo if flush).
+      const edgeWhite = farLeft[0] > 240;
+      const edgeLogo = farLeft[1] > farLeft[0] + 30 && farLeft[1] > 90;
+      expect(edgeWhite || edgeLogo).toBeTruthy();
     } else {
-      // Desktop dark: sidebar slate chrome at row 0 (not empty black letterbox).
+      // Desktop dark: sidebar slate OR logo green at row 0 (not empty black letterbox).
       expect(left[0] + left[1] + left[2]).toBeGreaterThan(40);
-      expect(left[0]).toBeLessThan(80);
+      expect(left[0] + left[1] + left[2]).toBeLessThan(700);
     }
   }
   // Desktop content column: row 0 should include atmosphere wash (not empty letterbox).

@@ -17,7 +17,7 @@
   .personal-qa-glass.personal-qa-glass--md.personal-qa-glass--card-soft:active {
   --personal-qa-edge: color-mix(in srgb, #e2e8f0 86%, #94a3b8);
   --personal-qa-fill: #ffffff;
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 22%, var(--personal-qa-edge));
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 14%, var(--personal-qa-edge));
   background: #fff;
   background-image: none;
   box-shadow:
@@ -47,7 +47,7 @@
   --personal-qa-edge: #475569;
   --personal-qa-fill: #1e293b;
   --personal-qa-chip-ink: #f1f5f9;
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 22%, #475569);
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 14%, #475569);
   color: var(--personal-qa-chip-ink);
   background: #1e293b;
   background-image: none;
@@ -236,10 +236,10 @@
     color-mix(in srgb, var(--personal-your-records-accent) 6%, #1e293b);
 }
 
-/* Stores to Pay + Recent Activity rows — quiet inner glass; no primary wash. */
+/* Stores to Pay rows — quiet inner glass; no primary wash.
+   Recent Activity uses timeline chrome (not bordered glass cards). */
 .personal-home-page[data-surface-style="ehg-glass"]
-  .personal-stores-to-pay-row.personal-home-infodata-card--row,
-.personal-home-page[data-surface-style="ehg-glass"] .personal-recent-activity__row {
+  .personal-stores-to-pay-row.personal-home-infodata-card--row {
   border-color: var(--personal-home-ehg-inner-border);
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 40%, transparent), transparent 52%),
@@ -251,8 +251,7 @@
 }
 
 .personal-home-page[data-surface-style="ehg-glass"]
-  .personal-stores-to-pay-row.personal-home-infodata-card--row:hover,
-.personal-home-page[data-surface-style="ehg-glass"] .personal-recent-activity__row:hover {
+  .personal-stores-to-pay-row.personal-home-infodata-card--row:hover {
   border-color: color-mix(in srgb, #cbd5e1 72%, #94a3b8);
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 48%, transparent), transparent 52%),
@@ -268,10 +267,7 @@
 
 [data-theme="dark"]
   .personal-home-page[data-surface-style="ehg-glass"]
-  .personal-stores-to-pay-row.personal-home-infodata-card--row,
-[data-theme="dark"]
-  .personal-home-page[data-surface-style="ehg-glass"]
-  .personal-recent-activity__row {
+  .personal-stores-to-pay-row.personal-home-infodata-card--row {
   border-color: var(--personal-home-ehg-inner-border);
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 5%, transparent), transparent 48%),
@@ -284,10 +280,7 @@
 
 [data-theme="dark"]
   .personal-home-page[data-surface-style="ehg-glass"]
-  .personal-stores-to-pay-row.personal-home-infodata-card--row:hover,
-[data-theme="dark"]
-  .personal-home-page[data-surface-style="ehg-glass"]
-  .personal-recent-activity__row:hover {
+  .personal-stores-to-pay-row.personal-home-infodata-card--row:hover {
   border-color: color-mix(in srgb, #64748b 48%, transparent);
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 7%, transparent), transparent 48%),
@@ -299,6 +292,31 @@
       color-mix(in srgb, #fff 5.5%, #1e293b),
       color-mix(in srgb, #fff 5.5%, #1e293b)
     );
+}
+
+/* EHG glass: keep Recent Activity timeline transparent; soft hover only. */
+.personal-home-page[data-surface-style="ehg-glass"] .personal-recent-activity__row {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.personal-home-page[data-surface-style="ehg-glass"] .personal-recent-activity__row:hover {
+  background: color-mix(in srgb, var(--personal-activity-chip, #64748b) 8%, transparent);
+}
+
+[data-theme="dark"]
+  .personal-home-page[data-surface-style="ehg-glass"]
+  .personal-recent-activity__row {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-theme="dark"]
+  .personal-home-page[data-surface-style="ehg-glass"]
+  .personal-recent-activity__row:hover {
+  background: color-mix(in srgb, #fff 5.5%, transparent);
 }
 
 /* Toolbar control width — compact beside Trend period. */

@@ -48,7 +48,7 @@ describe("ContactIdentityProfile", () => {
     expect(screen.queryByTestId("profile-due")).not.toBeInTheDocument();
   });
 
-  it("stacks I Lent, amount, and hides non-overdue due", () => {
+  it("shows kind badge only for non-overdue outstanding balance (no direction or amount)", () => {
     render(
       <AppProviders>
         <ContactIdentityProfile
@@ -70,12 +70,13 @@ describe("ContactIdentityProfile", () => {
     );
 
     expect(screen.getByTestId("profile-kind")).toHaveTextContent("Local Contact");
-    expect(screen.getByTestId("profile-direction")).toHaveTextContent("I Lent");
-    expect(screen.getByTestId("profile-balance")).toBeInTheDocument();
+    expect(screen.queryByTestId("profile-direction")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("profile-amount")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("profile-balance")).not.toBeInTheDocument();
     expect(screen.queryByTestId("profile-due")).not.toBeInTheDocument();
   });
 
-  it("shows I Owe, Shared Contact, amount, and overdue badge", () => {
+  it("shows Shared Contact and overdue badge without direction or amount", () => {
     render(
       <AppProviders>
         <ContactIdentityProfile
@@ -99,8 +100,8 @@ describe("ContactIdentityProfile", () => {
     );
 
     expect(screen.getByTestId("profile-kind")).toHaveTextContent("Shared Contact");
-    expect(screen.getByTestId("profile-direction")).toHaveTextContent("I Owe");
-    expect(screen.getByTestId("profile-amount")).toBeInTheDocument();
+    expect(screen.queryByTestId("profile-direction")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("profile-amount")).not.toBeInTheDocument();
     expect(screen.getByTestId("profile-due")).toHaveTextContent(/Overdue:/);
     expect(screen.getByTestId("profile-due")).toHaveClass("personal-contact-sheet__overdue-badge");
   });

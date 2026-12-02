@@ -132,6 +132,11 @@ describe("Personal shell and home (RMAP-22B)", () => {
       expect(screen.getByTestId("personal-shell")).toBeInTheDocument();
     });
     expect(screen.getByTestId("personal-crystal-screen")).toBeInTheDocument();
+    // Flush chrome: no shell safe-area top pad (that painted a gray band above sidebar/topbar).
+    expect(screen.getByTestId("personal-shell").className).toMatch(/\bpt-0\b/);
+    expect(screen.getByTestId("personal-shell").className).not.toMatch(
+      /pt-\[env\(safe-area-inset-top\)\]/,
+    );
     expect(screen.getByTestId("personal-shell-atmosphere")).toBeInTheDocument();
     expect(screen.getByTestId("personal-shell-atmosphere")).toHaveAttribute("aria-hidden", "true");
     const waves = screen.getByTestId("personal-shell-atmosphere").querySelector("svg.personal-shell-atmosphere__waves");
@@ -213,25 +218,25 @@ describe("Personal shell and home (RMAP-22B)", () => {
     expect(screen.getByTestId("personal-home-kpi-my-record-lent")).toHaveTextContent("My Records");
     expect(screen.getByTestId("personal-home-kpi-my-record-lent")).toHaveTextContent("500");
     expect(screen.getByTestId("personal-home-kpi-my-record-lent")).toHaveTextContent(
-      "No active records",
+      "No active lent",
     );
     expect(screen.getByTestId("personal-home-kpi-my-record-owe")).toHaveTextContent("I Owe");
     expect(screen.getByTestId("personal-home-kpi-my-record-owe")).toHaveTextContent("My Records");
     expect(screen.getByTestId("personal-home-kpi-my-record-owe")).toHaveTextContent("150");
     expect(screen.getByTestId("personal-home-kpi-my-record-owe")).toHaveTextContent(
-      "No active records",
+      "No active owe",
     );
     expect(screen.getByTestId("personal-home-kpi-shared-lent")).toHaveTextContent("I Lent");
     expect(screen.getByTestId("personal-home-kpi-shared-lent")).toHaveTextContent("Shared with Me");
     expect(screen.getByTestId("personal-home-kpi-shared-lent")).toHaveTextContent("75");
     expect(screen.getByTestId("personal-home-kpi-shared-lent")).toHaveTextContent(
-      "No active shared records",
+      "No active lent",
     );
     expect(screen.getByTestId("personal-home-kpi-shared-owe")).toHaveTextContent("I Owe");
     expect(screen.getByTestId("personal-home-kpi-shared-owe")).toHaveTextContent("Shared with Me");
     expect(screen.getByTestId("personal-home-kpi-shared-owe")).toHaveTextContent("25");
     expect(screen.getByTestId("personal-home-kpi-shared-owe")).toHaveTextContent(
-      "No active shared records",
+      "No active owe",
     );
     expect(screen.queryByText("Trend unavailable")).not.toBeInTheDocument();
     expect(screen.getByTestId("personal-home-kpi-trend-range")).toBeInTheDocument();
@@ -273,6 +278,7 @@ describe("Personal shell and home (RMAP-22B)", () => {
     await waitFor(() => {
       expect(screen.getByTestId("personal-activity-empty")).toHaveTextContent("No activity yet.");
     });
+    expect(screen.queryByTestId("personal-activity-list")).not.toBeInTheDocument();
     expect(screen.getByTestId("personal-home-layout")).toBeInTheDocument();
     const homeTitle = screen.getByRole("heading", { name: "Ana Reyes" });
     const homeInfo = screen.getByTestId("personal-home-info");
@@ -291,15 +297,20 @@ describe("Personal shell and home (RMAP-22B)", () => {
     expect(screen.getByTestId("personal-quick-actions")).toBeInTheDocument();
     expect(screen.getByTestId("personal-quick-actions-ribbon")).toHaveTextContent("Quick actions");
     expect(screen.getByTestId("personal-quick-actions-pennant")).toBeInTheDocument();
-    expect(screen.getByTestId("personal-todo-summary-ribbon")).toHaveTextContent("To-do");
+    expect(screen.getByTestId("personal-todo-summary-ribbon")).toHaveTextContent("Recent to-do");
     expect(screen.getByTestId("personal-todo-summary-pennant")).toBeInTheDocument();
     expect(screen.getByTestId("personal-todo-view-all")).toHaveAttribute("href", "/personal/todo");
     expect(screen.getByTestId("personal-todo-view-all")).toHaveTextContent("View all");
+    expect(await screen.findByTestId("personal-recent-todo-empty")).toHaveTextContent(
+      "You're all caught up",
+    );
+    expect(screen.getByTestId("personal-todo-add")).toHaveAttribute("href", "/personal/todo?add=1");
+    expect(screen.queryByTestId("personal-todo-counts")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("personal-todo-stat-today")).not.toBeInTheDocument();
     for (const [testId, identity] of [
-      ["personal-qa-start-business", "start"],
       ["personal-qa-lent", "lent"],
       ["personal-qa-owe", "owe"],
-      ["personal-qa-stores", "stores"],
+      ["personal-qa-start-business", "start"],
       ["personal-qa-people", "people"],
     ] as const) {
       const tile = screen.getByTestId(testId);
@@ -313,6 +324,12 @@ describe("Personal shell and home (RMAP-22B)", () => {
       );
       expect(tile.querySelector(".personal-qa-glass__chevron")).toBeTruthy();
     }
+    expect(screen.queryByTestId("personal-qa-stores")).not.toBeInTheDocument();
+    expect(screen.getByTestId("personal-qa-start-business")).toHaveAttribute(
+      "href",
+      "/personal/businesses",
+    );
+    expect(screen.getByTestId("personal-qa-start-business")).toHaveTextContent("Start a Business");
     expect(screen.getByTestId("personal-qa-people")).toHaveAttribute("href", "/personal/people?add=1");
     expect(screen.getByTestId("personal-qa-people")).toHaveTextContent("Add person");
     expect(screen.getByTestId("personal-qa-people")).toHaveAttribute(
@@ -321,11 +338,25 @@ describe("Personal shell and home (RMAP-22B)", () => {
     );
     expect(screen.getByTestId("personal-qa-people").querySelector(".personal-qa-glass__plus")).toBeNull();
     expect(screen.queryByTestId("personal-qa-todo")).not.toBeInTheDocument();
+    const qaCards = screen.getByTestId("personal-quick-actions-cards");
+    expect(
+      [...qaCards.querySelectorAll("[data-testid^='personal-qa-']")].map((el) =>
+        el.getAttribute("data-testid"),
+      ),
+    ).toEqual([
+      "personal-qa-lent",
+      "personal-qa-owe",
+      "personal-qa-start-business",
+      "personal-qa-people",
+    ]);
     expect(screen.queryByTestId("personal-home-meta")).not.toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId("personal-your-records")).toBeInTheDocument();
     });
     const yourRecords = screen.getByTestId("personal-your-records");
+    const recordsQaRow = screen.getByTestId("personal-home-records-qa-row");
+    expect(recordsQaRow).toContainElement(yourRecords);
+    expect(recordsQaRow).toContainElement(screen.getByTestId("personal-quick-actions"));
     expect(
       kpiStrip.compareDocumentPosition(yourRecords) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -378,6 +409,43 @@ describe("Personal shell and home (RMAP-22B)", () => {
     ).toBeTruthy();
   });
 
+  it("renders Recent activity as a timeline with rail nodes", async () => {
+    const fetchMock = createPersonalFetchMock();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/v1/personal/notifications")) {
+          return jsonResponse(200, [
+            {
+              id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+              title: "Connection",
+              preview: "Ada sent you a connection request",
+              relatedType: "PersonalConnectionRequest",
+              relatedId: null,
+              isRead: false,
+              createdAtUtc: "2026-11-08T12:00:00Z",
+              readAtUtc: null,
+            },
+          ]);
+        }
+        return fetchMock(input);
+      }),
+    );
+    renderAt("/personal");
+
+    const list = await screen.findByTestId("personal-activity-list");
+    expect(list).toHaveClass("personal-recent-activity__list", "personal-recent-activity__timeline");
+    const item = list.querySelector(".personal-recent-activity__item");
+    expect(item).not.toBeNull();
+    expect(item!.querySelector(".personal-recent-activity__rail")).not.toBeNull();
+    expect(item!.querySelector(".personal-recent-activity__node")).not.toBeNull();
+    expect(item!.querySelector(".personal-recent-activity__line")).not.toBeNull();
+    expect(
+      screen.getByTestId("personal-activity-item-notification:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"),
+    ).toHaveAttribute("href", "/personal/invitations");
+  });
+
   it("shows Stores to Pay preview rows from linked merchant balances", async () => {
     vi.mocked(storesToPay.loadStoresToPayPreview).mockResolvedValue({
       storeCount: 3,
@@ -426,6 +494,124 @@ describe("Personal shell and home (RMAP-22B)", () => {
       "data-recipe",
       "ext org-ehg qa-glass primary md icon-soft no-icon-shadow",
     );
+    expect(screen.getByTestId("personal-stores-to-pay")).toHaveAttribute("data-preview-count", "2");
+  });
+
+  it("shows Recent to-do unfinished tasks with complete action", async () => {
+    const base = createPersonalFetchMock();
+    let rentCompleted = false;
+    const openTodos = () => [
+      ...(rentCompleted
+        ? []
+        : [
+            {
+              id: "cccccccc-cccc-cccc-cccc-ccccccccccc1",
+              ownerUserIdentityId: personalUserId,
+              title: "Pay rent",
+              notes: null,
+              dueAtUtc: "2020-01-01T00:00:00Z",
+              reminderAtUtc: null,
+              reminderNotifiedAtUtc: null,
+              priority: "High",
+              status: "Open" as const,
+              relatedEntityType: null,
+              relatedEntityId: null,
+              createdAtUtc: "2026-11-01T00:00:00Z",
+              updatedAtUtc: "2026-11-01T00:00:00Z",
+              completedAtUtc: null,
+              version: 3,
+            },
+          ]),
+      {
+        id: "cccccccc-cccc-cccc-cccc-ccccccccccc2",
+        ownerUserIdentityId: personalUserId,
+        title: "Buy milk",
+        notes: null,
+        dueAtUtc: null,
+        reminderAtUtc: null,
+        reminderNotifiedAtUtc: null,
+        priority: "Normal",
+        status: "Open" as const,
+        relatedEntityType: null,
+        relatedEntityId: null,
+        createdAtUtc: "2026-11-02T00:00:00Z",
+        updatedAtUtc: "2026-11-02T00:00:00Z",
+        completedAtUtc: null,
+        version: 1,
+      },
+    ];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (url.includes("/api/v1/personal/todos/") && url.endsWith("/complete") && method === "POST") {
+        rentCompleted = true;
+        return jsonResponse(200, {
+          id: "cccccccc-cccc-cccc-cccc-ccccccccccc1",
+          ownerUserIdentityId: personalUserId,
+          title: "Pay rent",
+          notes: null,
+          dueAtUtc: "2020-01-01T00:00:00Z",
+          reminderAtUtc: null,
+          reminderNotifiedAtUtc: null,
+          priority: "High",
+          status: "Completed",
+          relatedEntityType: null,
+          relatedEntityId: null,
+          createdAtUtc: "2026-11-01T00:00:00Z",
+          updatedAtUtc: "2026-11-19T00:00:00Z",
+          completedAtUtc: "2026-11-19T00:00:00Z",
+          version: 4,
+        });
+      }
+      if (url.includes("/api/v1/personal/todos") && method === "GET") {
+        return jsonResponse(200, openTodos());
+      }
+      return base(input);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/personal");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("personal-recent-todo-list")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Pay rent")).toBeInTheDocument();
+    expect(screen.getByText("Buy milk")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("personal-recent-todo-link-cccccccc-cccc-cccc-cccc-ccccccccccc1"),
+    ).toHaveAttribute("href", "/personal/todo/cccccccc-cccc-cccc-cccc-ccccccccccc1");
+    const overdueDue = screen.getByTestId(
+      "personal-recent-todo-due-cccccccc-cccc-cccc-cccc-ccccccccccc1",
+    );
+    expect(overdueDue).toHaveTextContent(/^Overdue · /);
+    expect(overdueDue).toHaveClass("personal-recent-todo__due--overdue");
+    const overduePriority = screen.getByTestId(
+      "personal-recent-todo-priority-cccccccc-cccc-cccc-cccc-ccccccccccc1",
+    );
+    expect(overduePriority).toHaveTextContent("High");
+    const overdueMeta = screen.getByTestId(
+      "personal-recent-todo-meta-cccccccc-cccc-cccc-cccc-ccccccccccc1",
+    );
+    expect(overdueMeta).toContainElement(overdueDue);
+    expect(overdueMeta).toContainElement(overduePriority);
+    expect(
+      screen.getByTestId("personal-recent-todo-priority-cccccccc-cccc-cccc-cccc-ccccccccccc2"),
+    ).toHaveTextContent("Normal");
+
+    await userEvent
+      .setup()
+      .click(screen.getByTestId("personal-recent-todo-check-cccccccc-cccc-cccc-cccc-ccccccccccc1"));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Pay rent")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("Buy milk")).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(
+        ([input, init]) =>
+          String(input).includes("/todos/cccccccc-cccc-cccc-cccc-ccccccccccc1/complete") &&
+          String(init?.method ?? "").toUpperCase() === "POST",
+      ),
+    ).toBe(true);
   });
 
   it("opens Stores and customer link requests under Personal More", async () => {

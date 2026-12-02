@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { PersonalUtangEntryDto } from "@/api/platform/personal-utang-client";
-import type { PersonalTodoDto } from "@/api/platform/personal-todo-client";
 import type { CustomerOrderListItemDto } from "@/api/pos/pos-customer-orders-client";
 import {
   buildHomeRecentActivityItems,
@@ -54,27 +53,6 @@ function entry(partial: Partial<PersonalUtangEntryDto>): PersonalUtangEntryDto {
     isSettlement: false,
     confirmationSource: "None",
     wasAutoSynced: false,
-    ...partial,
-  };
-}
-
-function todo(partial: Partial<PersonalTodoDto>): PersonalTodoDto {
-  return {
-    id: "cccccccc-cccc-cccc-cccc-cccccccccccc",
-    ownerUserIdentityId: "11111111-1111-1111-1111-111111111111",
-    title: "Buy milk",
-    notes: null,
-    dueAtUtc: null,
-    reminderAtUtc: null,
-    reminderNotifiedAtUtc: null,
-    priority: "Normal",
-    status: "Open",
-    relatedEntityType: null,
-    relatedEntityId: null,
-    createdAtUtc: "2026-11-07T09:00:00Z",
-    updatedAtUtc: "2026-11-07T09:00:00Z",
-    completedAtUtc: null,
-    version: 1,
     ...partial,
   };
 }
@@ -152,29 +130,90 @@ describe("home-recent-activity", () => {
         },
       ],
       orders: [order({ updatedAtUtc: "2026-11-09T15:00:00Z" })],
-      todos: [
-        todo({
-          completedAtUtc: "2026-11-07T18:00:00Z",
-          status: "Completed",
-        }),
-      ],
       accounts: [account({})],
       t,
     });
 
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(3);
     expect(items.map((item) => item.id)).toEqual([
       "utang-entry:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1",
       "order:dddddddd-dddd-dddd-dddd-dddddddddddd",
       "notification:11111111-1111-1111-1111-111111111111",
-      "todo-completed:cccccccc-cccc-cccc-cccc-cccccccccccc",
     ]);
     expect(items[0]?.href).toBe("/personal/utang/relationships/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-    expect(items[0]?.detail).toContain("25");
+    expect(items[0]?.party).toBe("Ben");
+    expect(items[0]?.amount).toContain("25");
     expect(items[0]?.icon).toBe("utang-payment");
+    expect(items[0]?.tone).toBe("payment");
     expect(items[1]?.href).toBe("/personal/orders/dddddddd-dddd-dddd-dddd-dddddddddddd");
+    expect(items[1]?.party).toBe("Corner Store");
     expect(items[2]?.href).toBe("/personal/invitations");
-    expect(items[3]?.href).toBe("/personal/todo/cccccccc-cccc-cccc-cccc-cccccccccccc");
+  });
+
+  it("excludes all to-do events from recent activity", () => {
+    const todoId = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+    const items = buildHomeRecentActivityItems({
+      notifications: [
+        {
+          id: "11111111-1111-1111-1111-111111111113",
+          title: "To-do reminder",
+          preview: "Buy milk",
+          relatedType: "PersonalTodo",
+          relatedId: todoId,
+          isRead: false,
+          createdAtUtc: "2026-11-12T08:00:00Z",
+          readAtUtc: null,
+        },
+        {
+          id: "11111111-1111-1111-1111-111111111114",
+          title: "Connection",
+          preview: "Ben connected",
+          relatedType: "PersonalConnectionRequest",
+          relatedId: null,
+          isRead: false,
+          createdAtUtc: "2026-11-08T12:00:00Z",
+          readAtUtc: null,
+        },
+      ],
+      t,
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0]?.id).toBe("notification:11111111-1111-1111-1111-111111111114");
+    expect(items.every((item) => !item.id.includes("todo"))).toBe(true);
+  });
+
+  it("does not mark repayments as danger tone", () => {
+    const items = buildHomeRecentActivityItems({
+      history: [
+        {
+          relationshipId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          displayName: "Ben",
+          perspective: "owe",
+          isLedgerOwner: true,
+          entries: [
+            entry({
+              id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1",
+              entryType: "Payment",
+              amount: 40,
+              createdAtUtc: "2026-11-10T10:00:00Z",
+            }),
+            entry({
+              id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2",
+              entryType: "Loan",
+              amount: 80,
+              createdAtUtc: "2026-11-09T10:00:00Z",
+            }),
+          ],
+        },
+      ],
+      t,
+    });
+    const payment = items.find((item) => item.icon === "utang-payment");
+    const loan = items.find((item) => item.icon === "utang-loan");
+    expect(payment?.tone).toBe("payment");
+    expect(payment?.tone).not.toBe("owe");
+    expect(loan?.tone).toBe("owe");
+    expect(loan?.title).toBe("personal.home.activityMoneyOwed");
   });
 
   it("dedupes order notifications against order history", () => {
@@ -197,31 +236,8 @@ describe("home-recent-activity", () => {
     });
     expect(items).toHaveLength(1);
     expect(items[0]?.id).toBe(`order:${orderId}`);
-    expect(items[0]?.detail).toContain("99");
+    expect(items[0]?.amount).toContain("99");
     expect(items[0]?.href).toBe(`/personal/orders/${orderId}`);
-  });
-
-  it("dedupes todo notifications against todo activity", () => {
-    const todoId = "cccccccc-cccc-cccc-cccc-cccccccccccc";
-    const items = buildHomeRecentActivityItems({
-      notifications: [
-        {
-          id: "11111111-1111-1111-1111-111111111113",
-          title: "To-do reminder",
-          preview: "Buy milk",
-          relatedType: "PersonalTodo",
-          relatedId: todoId,
-          isRead: false,
-          createdAtUtc: "2026-11-08T08:00:00Z",
-          readAtUtc: null,
-        },
-      ],
-      todos: [todo({ id: todoId, createdAtUtc: "2026-11-07T09:00:00Z" })],
-      t,
-    });
-    expect(items).toHaveLength(1);
-    expect(items[0]?.id).toBe(`todo-created:${todoId}`);
-    expect(items[0]?.title).toBe("personal.home.activityTodoCreated");
   });
 
   it("marks shared ledger history as read-only and links to relationship", () => {
@@ -249,6 +265,8 @@ describe("home-recent-activity", () => {
     });
     expect(items).toHaveLength(1);
     expect(items[0]?.icon).toBe("utang-shared");
+    expect(items[0]?.tone).toBe("shared");
+    expect(items[0]?.party).toBe("Cara");
     expect(items[0]?.detail).toContain("personal.utang.readOnly");
     expect(items[0]?.at).toBe("2026-11-11T11:00:00Z");
     expect(items[0]?.href).toBe("/personal/utang/relationships/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -256,7 +274,7 @@ describe("home-recent-activity", () => {
 
   it("caps unified feed at five newest events", () => {
     const items = buildHomeRecentActivityItems({
-      notifications: Array.from({ length: 3 }, (_, i) => ({
+      notifications: Array.from({ length: 7 }, (_, i) => ({
         id: `11111111-1111-1111-1111-11111111111${i}`,
         title: `Notice ${i}`,
         preview: `Preview ${i}`,
@@ -266,17 +284,10 @@ describe("home-recent-activity", () => {
         createdAtUtc: `2026-11-${String(10 - i).padStart(2, "0")}T08:00:00Z`,
         readAtUtc: null,
       })),
-      todos: Array.from({ length: 4 }, (_, i) =>
-        todo({
-          id: `cccccccc-cccc-cccc-cccc-ccccccccccc${i}`,
-          title: `Task ${i}`,
-          createdAtUtc: `2026-11-${String(12 - i).padStart(2, "0")}T08:00:00Z`,
-        }),
-      ),
       t,
     });
     expect(items).toHaveLength(5);
-    expect(items[0]?.detail).toBe("Task 0");
+    expect(items[0]?.detail).toBe("Preview 0");
   });
 
   it("falls back to relationship summaries only when typed sources are empty", () => {
@@ -284,7 +295,6 @@ describe("home-recent-activity", () => {
       notifications: [],
       history: [],
       orders: [],
-      todos: [],
       accounts: [
         account({
           relationshipId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
@@ -302,9 +312,12 @@ describe("home-recent-activity", () => {
     });
     expect(items[0]?.id).toBe("utang-relationship:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2");
     expect(items[0]?.title).toBe("personal.home.activityMoneyLent");
+    expect(items[0]?.tone).toBe("lent");
     expect(items[0]?.href).toBe(
       "/personal/utang/relationships/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2",
     );
+    expect(items[1]?.tone).toBe("owe");
+    expect(items[1]?.icon).toBe("utang-loan");
     expect(items[1]?.href).toBe(
       "/personal/utang/relationships/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
     );
@@ -326,5 +339,6 @@ describe("home-recent-activity", () => {
     });
     expect(items).toHaveLength(1);
     expect(items[0]?.id).toBe("utang-entry:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    expect(items[0]?.tone).toBe("lent");
   });
 });

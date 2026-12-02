@@ -69,6 +69,13 @@ describe("Soft Glass card global default", () => {
     expect(UI_STANDARDS_CRYSTAL_SHADOW_ACCENT_PCT).toBe(SOFT_GLASS_SHADOW_ACCENT_PCT);
     expect(UI_STANDARDS_CRYSTAL_SCREEN_INSET).toBe("0");
     expect(UI_STANDARDS_CRYSTAL_SCREEN_RADIUS).toBe("0");
+    const css = readFileSync(resolve(process.cwd(), "src/styles/globals.css"), "utf8");
+    expect(css).toContain("--ui-standards-crystal-inset: 0");
+    expect(css).toContain("--ui-standards-crystal-radius: 0");
+    // Flush Personal sidebar: Soft Glass side lips off (floating card read as top gap).
+    expect(css).toMatch(
+      /\.personal-shell \.personal-sidebar\.admin-sidebar::before,\s*\n\s*\.personal-shell \.personal-sidebar\.admin-sidebar::after \{[\s\S]*?content:\s*none !important;/,
+    );
   });
 
   it("locks light Quick Action color identities", () => {

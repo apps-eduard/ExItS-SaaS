@@ -8,17 +8,18 @@ alwaysApply: true
 When creating a select, use the Org EHG Select glass lock in
 `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-select-glass-global-default.ts`.
 
-The locked command is `ext org-ehg select-glass qa primary stacked md icon-none shape-standard no-shadow`.
+The locked command is `ext org-ehg select-glass qa primary stacked md icon-none shape-auto no-shadow`.
 
-Product component: `ExitsOrgEhgSelect` — use this whenever the surface is Org EHG. Do not invent another EHG select recipe.
+Product component: `ExitsOrgEhgSelect` — use this whenever the surface is Org EHG. Do not invent another EHG select recipe. Size + field shape adopt Preferences (Density / Control Shape) live. Menu panel stays Soft-control rectangular (never Pill circle).
 
 Full recipe: `.cursor/rules/exits-org-ehg-select-glass.mdc`.
 
 - Tone: primary
 - Appearance: stacked (Label above)
-- Size: md
+- Size: md (height from Preferences Density)
 - Icon: none
-- Shape: standard
+- Shape: auto (Preferences Control Shape on field/trigger)
+- Menu: Soft control radius (`ORG_EHG_SELECT_GLASS_MENU_RADIUS`) — not `--exits-control-radius`
 - Shadow: off
 
 UI Standards **Select glass** playground seeds this lock. Do not invent a flat Material select or Soft Glass CompactSelect unless the user names Soft Glass primary fields (`exits-soft-glass-primary-fields.mdc`) or another recipe.

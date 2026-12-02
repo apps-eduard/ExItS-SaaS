@@ -1,5 +1,4 @@
 import type { PersonalInAppNotificationDto } from "@/api/platform/personal-social-client";
-import type { PersonalTodoDto } from "@/api/platform/personal-todo-client";
 import type { PersonalUtangEntryDto } from "@/api/platform/personal-utang-client";
 import type { CustomerOrderListItemDto } from "@/api/pos/pos-customer-orders-client";
 import {
@@ -16,16 +15,30 @@ export type HomeRecentActivityIcon =
   | "utang-adjustment"
   | "utang-shared"
   | "order"
-  | "todo"
   | "history";
+
+/** Semantic row tone — payments are never danger/red. */
+export type HomeRecentActivityTone =
+  | "lent"
+  | "owe"
+  | "payment"
+  | "shared"
+  | "order"
+  | "neutral";
 
 export type HomeRecentActivityItem = {
   id: string;
   title: string;
+  /** Person or store name when applicable. */
+  party: string;
+  /** Formatted amount when applicable; null otherwise. */
+  amount: string | null;
+  /** Secondary line (party · amount · status) for compact display. */
   detail: string;
   at: string;
   href: string;
   icon: HomeRecentActivityIcon;
+  tone: HomeRecentActivityTone;
 };
 
 /** Cap shown on Personal Home. */
@@ -47,10 +60,11 @@ export const HOME_RECENT_ACTIVITY_ORDERS_PAGE_SIZE = 5;
  * Dedupe strategy (stable keys):
  * - utang entry → `utang-entry:{entryId}`
  * - order list / CustomerOrder* notification → `order:{orderId}`
- * - todo activity / PersonalTodo notification → `todo:{todoId}`
  * - PersonalDebtRelationship notification → `utang-relationship:{relationshipId}`
  * - other notifications → `notification:{notificationId}`
- * On collision, prefer history/order/todo (priority 2) over notification (priority 1).
+ * On collision, prefer history/order (priority 2) over notification (priority 1).
+ *
+ * To-do events are excluded from Recent Activity (shown under Recent To-do instead).
  */
 type ActivityCandidate = HomeRecentActivityItem & {
   dedupeKey: string;
@@ -112,6 +126,7 @@ function entryActivityAt(entry: PersonalUtangEntryDto): string {
 
 function entryTitle(
   entry: PersonalUtangEntryDto,
+  perspective: UtangAccountRow["perspective"],
   t: (key: MessageKey) => string,
 ): string {
   if (entry.isSettlement) {
@@ -123,10 +138,15 @@ function entryTitle(
   if (entry.entryType === "Adjustment") {
     return t("personal.utang.adjustBalance");
   }
-  return t("personal.utang.addAmount");
+  return perspective === "owe"
+    ? t("personal.home.activityMoneyOwed")
+    : t("personal.home.activityMoneyLent");
 }
 
-function entryIcon(entry: PersonalUtangEntryDto, isLedgerOwner: boolean): HomeRecentActivityIcon {
+function entryIcon(
+  entry: PersonalUtangEntryDto,
+  isLedgerOwner: boolean,
+): HomeRecentActivityIcon {
   if (!isLedgerOwner) {
     return "utang-shared";
   }
@@ -139,14 +159,33 @@ function entryIcon(entry: PersonalUtangEntryDto, isLedgerOwner: boolean): HomeRe
   return "utang-loan";
 }
 
+/** Payments stay info/teal — never danger/red. */
+function entryTone(
+  entry: PersonalUtangEntryDto,
+  bundle: HomeRecentActivityHistoryBundle,
+): HomeRecentActivityTone {
+  if (!bundle.isLedgerOwner) {
+    return "shared";
+  }
+  if (entry.entryType === "Payment") {
+    return "payment";
+  }
+  if (entry.entryType === "Adjustment") {
+    return "neutral";
+  }
+  return bundle.perspective === "owe" ? "owe" : "lent";
+}
+
+function isTodoNotification(item: PersonalInAppNotificationDto): boolean {
+  const type = item.relatedType.trim().toLowerCase();
+  return type === "personaltodo" || type.includes("todo");
+}
+
 function notificationDedupeKey(item: PersonalInAppNotificationDto): string {
   const type = item.relatedType.trim().toLowerCase();
   const relatedId = item.relatedId?.trim() || "";
   if (type.startsWith("customerorder") && relatedId) {
     return `order:${relatedId}`;
-  }
-  if ((type === "personaltodo" || type.includes("todo")) && relatedId) {
-    return `todo:${relatedId}`;
   }
   if (
     (type === "personaldebtrelationship" ||
@@ -171,14 +210,20 @@ function candidatesFromNotifications(
     if (!Number.isFinite(parseTime(item.createdAtUtc))) {
       continue;
     }
+    if (isTodoNotification(item)) {
+      continue;
+    }
     const localized = localizePersonalNotification(item, t);
     out.push({
       id: `notification:${item.id}`,
       title: localized.title,
+      party: "",
+      amount: null,
       detail: localized.preview,
       at: item.createdAtUtc,
       href: resolveNotificationDeepLink(item.relatedType, item.relatedId),
       icon: "notification",
+      tone: "neutral",
       dedupeKey: notificationDedupeKey(item),
       priority: 1,
     });
@@ -213,11 +258,14 @@ function candidatesFromHistory(
       const detail = `${bundle.displayName} · ${amount} · ${status}${readOnly}`;
       out.push({
         id: `utang-entry:${entry.id}`,
-        title: entryTitle(entry, t),
+        title: entryTitle(entry, bundle.perspective, t),
+        party: bundle.displayName,
+        amount,
         detail,
         at,
         href: `/personal/utang/relationships/${bundle.relationshipId}`,
         icon: entryIcon(entry, bundle.isLedgerOwner),
+        tone: entryTone(entry, bundle),
         dedupeKey: `utang-entry:${entry.id}`,
         priority: 2,
       });
@@ -246,10 +294,13 @@ function candidatesFromOrders(
     out.push({
       id: `order:${order.orderId}`,
       title: t("personal.home.activityOrder"),
+      party: store,
+      amount,
       detail: detailParts.join(" · "),
       at: order.updatedAtUtc,
       href: `/personal/orders/${order.orderId}`,
       icon: "order",
+      tone: "order",
       dedupeKey: `order:${order.orderId}`,
       priority: 2,
     });
@@ -257,48 +308,8 @@ function candidatesFromOrders(
   return out;
 }
 
-function candidatesFromTodos(
-  todos: ReadonlyArray<PersonalTodoDto> | undefined,
-  t: (key: MessageKey) => string,
-): ActivityCandidate[] {
-  const out: ActivityCandidate[] = [];
-  for (const todo of todos ?? []) {
-    if (!todo.id || !todo.title) {
-      continue;
-    }
-    const completedAt = todo.completedAtUtc;
-    const createdAt = todo.createdAtUtc;
-    if (completedAt && Number.isFinite(parseTime(completedAt))) {
-      out.push({
-        id: `todo-completed:${todo.id}`,
-        title: t("personal.home.activityTodoCompleted"),
-        detail: todo.title,
-        at: completedAt,
-        href: `/personal/todo/${todo.id}`,
-        icon: "todo",
-        dedupeKey: `todo:${todo.id}`,
-        priority: 2,
-      });
-      continue;
-    }
-    if (createdAt && Number.isFinite(parseTime(createdAt))) {
-      out.push({
-        id: `todo-created:${todo.id}`,
-        title: t("personal.home.activityTodoCreated"),
-        detail: todo.title,
-        at: createdAt,
-        href: `/personal/todo/${todo.id}`,
-        icon: "todo",
-        dedupeKey: `todo:${todo.id}`,
-        priority: 2,
-      });
-    }
-  }
-  return out;
-}
-
 /**
- * Legacy coarse relationship rows — only when no typed history/order/todo/notification
+ * Legacy coarse relationship rows — only when no typed history/order/notification
  * candidates exist for the feed. Prefer real entry history when available.
  */
 function candidatesFromAccounts(
@@ -328,10 +339,13 @@ function candidatesFromAccounts(
     out.push({
       id: `utang-relationship:${row.relationshipId}`,
       title,
+      party: row.displayName,
+      amount,
       detail,
       at: row.updatedAtUtc,
       href: `/personal/utang/relationships/${row.relationshipId}`,
-      icon: mine ? (lent ? "utang-loan" : "utang-payment") : "utang-shared",
+      icon: mine ? "utang-loan" : "utang-shared",
+      tone: mine ? (lent ? "lent" : "owe") : "shared",
       dedupeKey: `utang-relationship:${row.relationshipId}`,
       priority: 1,
     });
@@ -375,14 +389,12 @@ export function buildHomeRecentActivityItems(input: {
   accounts?: ReadonlyArray<UtangAccountRow>;
   history?: ReadonlyArray<HomeRecentActivityHistoryBundle>;
   orders?: ReadonlyArray<CustomerOrderListItemDto>;
-  todos?: ReadonlyArray<PersonalTodoDto>;
   t: (key: MessageKey) => string;
 }): HomeRecentActivityItem[] {
   const typed: ActivityCandidate[] = [
     ...candidatesFromNotifications(input.notifications, input.t),
     ...candidatesFromHistory(input.history, input.t),
     ...candidatesFromOrders(input.orders, input.t),
-    ...candidatesFromTodos(input.todos, input.t),
   ];
 
   if (typed.length > 0) {

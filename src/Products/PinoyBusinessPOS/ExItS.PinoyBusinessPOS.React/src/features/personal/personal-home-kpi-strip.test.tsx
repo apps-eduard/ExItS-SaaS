@@ -67,16 +67,22 @@ function renderStrip() {
 }
 
 describe("formatPersonalHomeKpiActiveMeta", () => {
-  it("uses singular, plural, and zero copy for my records", () => {
-    expect(formatPersonalHomeKpiActiveMeta(t, "my-record", 0)).toBe("No active records");
-    expect(formatPersonalHomeKpiActiveMeta(t, "my-record", 1)).toBe("1 active record");
-    expect(formatPersonalHomeKpiActiveMeta(t, "my-record", 3)).toBe("3 active records");
+  it("uses lent/owe zero, singular, and plural copy for my records", () => {
+    expect(formatPersonalHomeKpiActiveMeta(t, "my-record", "lent", 0)).toBe("No active lent");
+    expect(formatPersonalHomeKpiActiveMeta(t, "my-record", "lent", 1)).toBe("1 active lent");
+    expect(formatPersonalHomeKpiActiveMeta(t, "my-record", "lent", 3)).toBe("3 active lent");
+    expect(formatPersonalHomeKpiActiveMeta(t, "my-record", "owe", 0)).toBe("No active owe");
+    expect(formatPersonalHomeKpiActiveMeta(t, "my-record", "owe", 1)).toBe("1 active owe");
+    expect(formatPersonalHomeKpiActiveMeta(t, "my-record", "owe", 4)).toBe("4 active owe");
   });
 
-  it("uses singular, plural, and zero copy for shared with me", () => {
-    expect(formatPersonalHomeKpiActiveMeta(t, "shared", 0)).toBe("No active shared records");
-    expect(formatPersonalHomeKpiActiveMeta(t, "shared", 1)).toBe("1 active shared record");
-    expect(formatPersonalHomeKpiActiveMeta(t, "shared", 2)).toBe("2 active shared records");
+  it("uses the same lent/owe zero, singular, and plural copy for shared with me", () => {
+    expect(formatPersonalHomeKpiActiveMeta(t, "shared", "lent", 0)).toBe("No active lent");
+    expect(formatPersonalHomeKpiActiveMeta(t, "shared", "lent", 1)).toBe("1 active lent");
+    expect(formatPersonalHomeKpiActiveMeta(t, "shared", "lent", 2)).toBe("2 active lent");
+    expect(formatPersonalHomeKpiActiveMeta(t, "shared", "owe", 0)).toBe("No active owe");
+    expect(formatPersonalHomeKpiActiveMeta(t, "shared", "owe", 1)).toBe("1 active owe");
+    expect(formatPersonalHomeKpiActiveMeta(t, "shared", "owe", 2)).toBe("2 active owe");
   });
 });
 
@@ -171,22 +177,48 @@ describe("PersonalHomeKpiStrip trend range", () => {
     const myLent = screen.getByTestId(PERSONAL_HOME_KPI_TEST_IDS.myRecordLent);
     expect(myLent).toHaveTextContent("I Lent");
     expect(myLent).toHaveTextContent("My Records");
-    expect(myLent).toHaveTextContent("2 active records");
+    expect(myLent).toHaveTextContent("2 active lent");
     expect(myLent).not.toHaveTextContent("pending confirmation");
 
     const myOwe = screen.getByTestId(PERSONAL_HOME_KPI_TEST_IDS.myRecordOwe);
     expect(myOwe).toHaveTextContent("I Owe");
     expect(myOwe).toHaveTextContent("My Records");
-    expect(myOwe).toHaveTextContent("No active records");
+    expect(myOwe).toHaveTextContent("No active owe");
 
     const sharedLent = screen.getByTestId(PERSONAL_HOME_KPI_TEST_IDS.sharedLent);
     expect(sharedLent).toHaveTextContent("I Lent");
     expect(sharedLent).toHaveTextContent("Shared with Me");
-    expect(sharedLent).toHaveTextContent("1 active shared record");
+    expect(sharedLent).toHaveTextContent("1 active lent");
 
     const sharedOwe = screen.getByTestId(PERSONAL_HOME_KPI_TEST_IDS.sharedOwe);
     expect(sharedOwe).toHaveTextContent("I Owe");
     expect(sharedOwe).toHaveTextContent("Shared with Me");
-    expect(sharedOwe).toHaveTextContent("No active shared records");
+    expect(sharedOwe).toHaveTextContent("No active owe");
+
+    // Both Shared-with-Me cards use the same share/network icon (not people/group).
+    expect(sharedLent.querySelector(".lucide-share-2")).toBeTruthy();
+    expect(sharedOwe.querySelector(".lucide-share-2")).toBeTruthy();
+    expect(sharedOwe.querySelector(".lucide-users")).toBeNull();
+  });
+
+  it("places lent/owe title beside the icon and ownership under the icon column", () => {
+    renderStrip();
+
+    const myLent = screen.getByTestId(PERSONAL_HOME_KPI_TEST_IDS.myRecordLent);
+    const head = myLent.querySelector(".personal-home-kpi-card__head");
+    expect(head).not.toBeNull();
+    expect(head?.querySelector(".personal-home-kpi-card__labels")).toBeNull();
+    expect(head?.querySelector(".personal-home-kpi-card__icon-col")).toBeNull();
+
+    const headChildren = [...(head?.children ?? [])].map((el) => el.className);
+    expect(headChildren[0]).toContain("personal-home-kpi-card__chip");
+    expect(headChildren[1]).toContain("personal-home-kpi-card__label-scope");
+    expect(headChildren[2]).toContain("personal-home-kpi-card__label-role");
+    expect(myLent.querySelector(".personal-home-kpi-card__label-scope")).toHaveTextContent(
+      "I Lent",
+    );
+    expect(myLent.querySelector(".personal-home-kpi-card__label-role")).toHaveTextContent(
+      "My Records",
+    );
   });
 });

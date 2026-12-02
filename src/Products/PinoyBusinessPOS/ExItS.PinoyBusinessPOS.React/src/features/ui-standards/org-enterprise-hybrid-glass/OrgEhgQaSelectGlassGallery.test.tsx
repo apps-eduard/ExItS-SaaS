@@ -38,7 +38,7 @@ describe("OrgEhgQaSelectGlassGallery", () => {
     );
     expect(preview).toHaveAttribute("data-density", "balance");
     expect(preview).toHaveAttribute("data-appearance", "stacked");
-    expect(preview).toHaveAttribute("data-card-shape", "standard");
+    expect(preview).toHaveAttribute("data-card-shape", "auto");
     expect(preview).toHaveAttribute("data-hover", "on");
     expect(preview).toHaveAttribute("data-has-icon", "false");
     expect(preview.querySelector(".org-ehg-qa-select-glass__field")).toHaveClass(
@@ -133,11 +133,14 @@ describe("OrgEhgQaSelectGlassGallery", () => {
     );
   });
 
-  it("keeps Standard in the middle and can select Small", async () => {
+  it("seeds Auto and can select Small from the shape ladder", async () => {
     const user = userEvent.setup();
     render(wrap(<OrgEhgQaSelectGlassGallery />));
     const shapeRoot = screen.getByTestId("ui-standard-org-ehg-qa-select-pg-card-shape");
     await user.click(within(shapeRoot).getByTestId("ui-standard-org-ehg-qa-select-pg-card-shape-field"));
+    expect(
+      within(shapeRoot).getByTestId("ui-standard-org-ehg-qa-select-pg-card-shape-option-auto"),
+    ).toBeInTheDocument();
     expect(
       within(shapeRoot).getByTestId("ui-standard-org-ehg-qa-select-pg-card-shape-option-small"),
     ).toBeInTheDocument();
@@ -159,3 +162,4 @@ describe("OrgEhgQaSelectGlassGallery", () => {
     );
   });
 });
+

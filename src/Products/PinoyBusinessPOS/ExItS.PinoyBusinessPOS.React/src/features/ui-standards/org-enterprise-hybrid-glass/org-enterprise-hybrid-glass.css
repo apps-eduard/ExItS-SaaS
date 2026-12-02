@@ -7416,9 +7416,14 @@
 }
 
 /*
- * Card shape ladder (Input / Select glass):
- * Square → Small (control) → Standard (middle, md) → Soft → Pill.
+ * Card shape ladder (Input / Select / Button glass):
+ * Auto → Preferences Control Shape (`--exits-control-radius`).
+ * Square → Small (control) → Standard (Soft control) → Soft → Pill.
  */
+.org-ehg-qa-glass[data-card-shape="auto"] {
+  --org-ehg-qa-radius: var(--exits-control-radius);
+}
+
 .org-ehg-qa-glass[data-card-shape="square"] {
   --org-ehg-qa-radius: 0;
 }
@@ -7428,11 +7433,11 @@
 }
 
 .org-ehg-qa-glass[data-card-shape="standard"] {
-  --org-ehg-qa-radius: var(--exits-radius-md);
+  --org-ehg-qa-radius: var(--exits-radius-soft, 0.6875rem);
 }
 
 .org-ehg-qa-glass[data-card-shape="soft"] {
-  --org-ehg-qa-radius: var(--exits-radius-soft);
+  --org-ehg-qa-radius: var(--exits-radius-soft, 0.6875rem);
 }
 
 .org-ehg-qa-glass[data-card-shape="pill"] {
@@ -7455,10 +7460,10 @@
 
 .org-ehg-qa-glass-panel[data-org-ehg-theme="dark"] .org-ehg-qa-glass {
   background:
-    linear-gradient(180deg, color-mix(in srgb, #fff 10%, transparent), transparent 45%),
+    linear-gradient(180deg, color-mix(in srgb, #fff 6%, transparent), transparent 40%),
     color-mix(in srgb, var(--org-ehg-qa-accent) 12%, var(--org-ehg-qa-fill));
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent),
     0 10px 28px color-mix(in srgb, var(--org-ehg-qa-accent) 18%, #000),
     0 1px 2px color-mix(in srgb, #000 40%, transparent);
 }
@@ -7468,10 +7473,10 @@
   .org-ehg-qa-glass:not([data-hover="off"]):hover {
   border-color: color-mix(in srgb, var(--org-ehg-qa-accent) 52%, var(--org-ehg-qa-edge));
   background:
-    linear-gradient(180deg, color-mix(in srgb, #fff 14%, transparent), transparent 45%),
+    linear-gradient(180deg, color-mix(in srgb, #fff 9%, transparent), transparent 40%),
     color-mix(in srgb, var(--org-ehg-qa-accent) 22%, var(--org-ehg-qa-fill));
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
     0 12px 30px color-mix(in srgb, var(--org-ehg-qa-accent) 28%, #000),
     0 1px 2px color-mix(in srgb, #000 45%, transparent);
 }
@@ -7799,6 +7804,10 @@
   cursor: pointer;
 }
 
+.org-ehg-qa-glass-icon[data-card-shape="auto"] {
+  --org-ehg-qa-radius: var(--exits-control-radius);
+}
+
 .org-ehg-qa-glass-icon[data-card-shape="square"] {
   --org-ehg-qa-radius: 0;
 }
@@ -7808,11 +7817,11 @@
 }
 
 .org-ehg-qa-glass-icon[data-card-shape="standard"] {
-  --org-ehg-qa-radius: var(--exits-radius-md);
+  --org-ehg-qa-radius: var(--exits-radius-soft, 0.6875rem);
 }
 
 .org-ehg-qa-glass-icon[data-card-shape="soft"] {
-  --org-ehg-qa-radius: var(--exits-radius-soft);
+  --org-ehg-qa-radius: var(--exits-radius-soft, 0.6875rem);
 }
 
 .org-ehg-qa-glass-icon[data-card-shape="pill"] {
@@ -9110,13 +9119,45 @@
  */
 .org-ehg-qa-input-glass[data-shell="org-ehg"],
 .org-ehg-qa-select-glass[data-shell="org-ehg"] {
-  --org-ehg-qa-radius: var(--exits-radius-md, 0.5rem);
   --org-ehg-qa-chip-radius: 0.65rem;
   --org-ehg-qa-fill: color-mix(in srgb, #ffffff 72%, transparent);
   --org-ehg-qa-edge: color-mix(in srgb, #ffffff 78%, #94a3b8);
   --org-ehg-qa-ink: #1e293b;
   --org-ehg-qa-muted: #64748b;
   --org-ehg-qa-accent: var(--exits-primary, #3b82f6);
+}
+
+/* Product Input glass — Soft control (unchanged; not Preferences Control Shape). */
+.org-ehg-qa-input-glass[data-shell="org-ehg"]:not(.org-ehg-qa-select-glass) {
+  --org-ehg-qa-radius: var(--exits-radius-soft, 0.6875rem);
+}
+
+/* Product Select glass field — Preferences Control Shape (ORG_EHG_SELECT_GLASS_RADIUS). Menu uses Soft control separately. */
+.org-ehg-qa-select-glass[data-shell="org-ehg"] {
+  --org-ehg-qa-radius: var(--exits-control-radius);
+}
+
+/*
+ * Product Org EHG Select — Preferences Density height (no frozen density-* rem).
+ * Compact 2rem · Balance 2.25rem · Comfort 2.75rem via `--exits-control-height`.
+ */
+.org-ehg-qa-select-glass[data-org-ehg="product"] .org-ehg-qa-select-glass__field {
+  gap: 0.5rem;
+  height: var(--exits-control-height, 2.25rem);
+  min-height: var(--exits-control-height, 2.25rem);
+  max-height: var(--exits-control-height, 2.25rem);
+  padding-block: 0;
+  padding-inline: 0.65rem 0.5rem;
+}
+
+[data-density="compact"] .org-ehg-qa-select-glass[data-org-ehg="product"] .org-ehg-qa-select-glass__field {
+  gap: 0.4rem;
+  padding-inline: 0.5rem 0.4rem;
+}
+
+[data-density="comfort"] .org-ehg-qa-select-glass[data-org-ehg="product"] .org-ehg-qa-select-glass__field {
+  gap: 0.6rem;
+  padding-inline: 0.75rem 0.55rem;
 }
 
 /* Product glass card — no filter containing group (clips stacked float / bar). */
@@ -9133,6 +9174,24 @@
   --org-ehg-qa-edge: color-mix(in srgb, #ffffff 16%, #334155);
   --org-ehg-qa-ink: #e8eef6;
   --org-ehg-qa-muted: #9aa8bc;
+}
+
+/*
+ * Product dark — restrain Input/Select field top specular.
+ * Base `.org-ehg-qa-glass` uses light #fff 55% top gradient + #fff 70% inset;
+ * playground dark was only under `.org-ehg-qa-glass-panel[data-org-ehg-theme="dark"]`,
+ * so product `[data-theme="dark"]` kept the bright metallic band (Trend period pill).
+ * Soft edge only (~6%); `--no-shadow` still clears elevation/inset box-shadow.
+ */
+[data-theme="dark"]
+  .org-ehg-qa-input-glass[data-shell="org-ehg"]
+  .org-ehg-qa-glass.org-ehg-qa-input-glass__field,
+[data-theme="dark"]
+  .org-ehg-qa-select-glass[data-shell="org-ehg"]
+  .org-ehg-qa-glass.org-ehg-qa-input-glass__field {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #fff 6%, transparent), transparent 40%),
+    color-mix(in srgb, var(--org-ehg-qa-accent) 12%, var(--org-ehg-qa-fill));
 }
 
 .org-ehg-qa-input-glass.org-ehg-qa-glass--size-sm,
@@ -9750,8 +9809,13 @@
   --org-ehg-qa-ink: #1e293b;
   --org-ehg-qa-muted: #64748b;
   --org-ehg-qa-accent: var(--exits-primary, #3b82f6);
+  /*
+   * Menu stays rectangular Soft control — never Preferences Control Shape.
+   * Pill `--exits-control-radius` (9999px) would turn this panel into a circle.
+   */
+  --org-ehg-glass-menu-radius: var(--exits-radius-soft, 0.6875rem);
   border: 1px solid color-mix(in srgb, var(--org-ehg-qa-accent) 28%, var(--org-ehg-qa-edge));
-  border-radius: var(--exits-radius-md, 8px);
+  border-radius: var(--org-ehg-glass-menu-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 55%, transparent), transparent 42%),
     color-mix(in srgb, var(--org-ehg-qa-accent) 8%, var(--org-ehg-qa-fill));
@@ -9848,9 +9912,10 @@
   pointer-events: none;
 }
 
-/* Options — normal weight + tighter vertical pad; check mark on the trailing end. */
+/* Options — 3px option radius (Soft Glass primary select option lock); check on trailing end. */
 .org-ehg-qa-select-glass-menu .org-ehg-glass-menu__option,
 .org-ehg-qa-select-glass-menu .org-ehg-qa-select-glass-menu__option {
+  border-radius: 3px;
   font-weight: 400 !important;
   padding-block: 0.3rem !important;
   padding-inline: 0.65rem !important;

@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
-import { Activity, Share2, Users, Wallet } from "lucide-react";
+import { Activity, Share2, Wallet } from "lucide-react";
 import type { PersonalDashboardDto } from "@/api/platform/personal-dashboard-client";
 import { ExitsOrgEhgSelect } from "@/components/exits/ExitsOrgEhgSelect";
 import { SoftGlassDateField } from "@/components/exits/SoftGlassDateField";
@@ -42,26 +42,51 @@ type PersonalHomeKpiCardConfig = {
   seriesKey: PersonalHomeKpiSeriesKey;
 };
 
+const PERSONAL_HOME_KPI_ACTIVE_META_KEYS: Record<
+  PersonalHomeKpiMetaScope,
+  Record<PersonalHomeKpiIdentity, { none: MessageKey; one: MessageKey; many: MessageKey }>
+> = {
+  "my-record": {
+    lent: {
+      none: "personal.home.kpiMyRecordsActiveLentNone",
+      one: "personal.home.kpiMyRecordsActiveLentOne",
+      many: "personal.home.kpiMyRecordsActiveLentMany",
+    },
+    owe: {
+      none: "personal.home.kpiMyRecordsActiveOweNone",
+      one: "personal.home.kpiMyRecordsActiveOweOne",
+      many: "personal.home.kpiMyRecordsActiveOweMany",
+    },
+  },
+  // Same short status copy as My Records — ownership is already "Shared with Me" under the icon.
+  shared: {
+    lent: {
+      none: "personal.home.kpiMyRecordsActiveLentNone",
+      one: "personal.home.kpiMyRecordsActiveLentOne",
+      many: "personal.home.kpiMyRecordsActiveLentMany",
+    },
+    owe: {
+      none: "personal.home.kpiMyRecordsActiveOweNone",
+      one: "personal.home.kpiMyRecordsActiveOweOne",
+      many: "personal.home.kpiMyRecordsActiveOweMany",
+    },
+  },
+};
+
 export function formatPersonalHomeKpiActiveMeta(
   t: TranslateFn,
   metaScope: PersonalHomeKpiMetaScope,
+  identity: PersonalHomeKpiIdentity,
   count: number,
 ): string {
+  const keys = PERSONAL_HOME_KPI_ACTIVE_META_KEYS[metaScope][identity];
   if (count === 0) {
-    return metaScope === "my-record"
-      ? t("personal.home.kpiMyRecordsActiveNone")
-      : t("personal.home.kpiSharedActiveNone");
+    return t(keys.none);
   }
   if (count === 1) {
-    return metaScope === "my-record"
-      ? t("personal.home.kpiMyRecordsActiveOne")
-      : t("personal.home.kpiSharedActiveOne");
+    return t(keys.one);
   }
-  const manyKey =
-    metaScope === "my-record"
-      ? "personal.home.kpiMyRecordsActiveMany"
-      : "personal.home.kpiSharedActiveMany";
-  return t(manyKey).replace("{count}", String(count));
+  return t(keys.many).replace("{count}", String(count));
 }
 
 function PersonalHomeKpiCard({
@@ -108,10 +133,8 @@ function PersonalHomeKpiCard({
           <span className="personal-home-kpi-card__chip" aria-hidden>
             <Icon className="personal-home-kpi-card__chip-icon" strokeWidth={2.25} />
           </span>
-          <span className="personal-home-kpi-card__labels">
-            <span className="personal-home-kpi-card__label-scope">{primaryLabel}</span>
-            <span className="personal-home-kpi-card__label-role">{secondaryLabel}</span>
-          </span>
+          <span className="personal-home-kpi-card__label-scope">{primaryLabel}</span>
+          <span className="personal-home-kpi-card__label-role">{secondaryLabel}</span>
         </div>
         <p className="personal-home-kpi-card__metric m-0 tabular-nums">{card.metric}</p>
         <p className="personal-home-kpi-card__meta m-0">{meta}</p>
@@ -242,7 +265,7 @@ export function PersonalHomeKpiStrip({
       metaScope: "shared",
       to: "/personal/utang",
       testId: PERSONAL_HOME_KPI_TEST_IDS.sharedOwe,
-      icon: Users,
+      icon: Share2,
       metric: (
         <MoneyDisplay
           amount={dashboard.sharedWithMeBorrowedBalance ?? 0}
@@ -321,6 +344,7 @@ export function PersonalHomeKpiStrip({
           const meta = formatPersonalHomeKpiActiveMeta(
             t,
             card.metaScope,
+            card.identity,
             activeCounts[card.seriesKey],
           );
           return (

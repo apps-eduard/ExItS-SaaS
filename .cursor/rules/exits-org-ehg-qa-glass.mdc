@@ -20,8 +20,8 @@ The locked command is `ext org-ehg qa-glass md icon-soft card-soft trail-auto no
 - Link tiles: same EHG classes + `data-shell="org-ehg"` + filled soft icon
 - Radius: Soft control `0.6875rem` (`ORG_EHG_QA_GLASS_RADIUS`) — not Soft Glass `1.1rem`
 - Icon: filled soft squircle (`0.65rem`), white mark, 35% radial + inset highlight
-- Light: chip border 28% / fill 8%; hover 42% / 11%; no elevation shadow
-- Dark: keep **light** identity chip colors (not muted Soft Glass dark); ink `#f1f5f9`; chip fill 12%
+- Light: soft chip border **16%** / fill 8%; hover **28%** / 11%; no elevation shadow
+- Dark: keep **light** identity chip colors (not muted Soft Glass dark); ink `#f1f5f9`; soft chip border **16%**; chip fill 12%
 - Trailing: count badge | chevron | add (`softGlassQaTrailing`)
 
 ## Color policy (LOCKED)

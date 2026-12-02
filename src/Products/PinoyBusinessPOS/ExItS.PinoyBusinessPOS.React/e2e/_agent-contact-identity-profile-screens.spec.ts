@@ -216,28 +216,37 @@ test("capture contact identity profile polish", async ({ page }) => {
 
       if (next.mode === "lent-overdue") {
         await expect(
-          page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-direction`),
-        ).toHaveText("I Lent", { timeout: 5000 });
+          page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-kind`),
+        ).toHaveText("Local Contact", { timeout: 5000 });
         await expect(
           page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-due`),
         ).toBeVisible();
         await expect(
-          page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-kind`),
-        ).toHaveText("Local Contact");
+          page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-direction`),
+        ).toHaveCount(0);
+        await expect(
+          page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-amount`),
+        ).toHaveCount(0);
       } else if (next.mode === "owe") {
         await expect(
-          page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-direction`),
-        ).toHaveText("I Owe", { timeout: 5000 });
-        await expect(
           page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-kind`),
-        ).toHaveText("Local Contact");
+        ).toHaveText("Local Contact", { timeout: 5000 });
+        await expect(
+          page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-direction`),
+        ).toHaveCount(0);
+        await expect(
+          page.getByTestId(`personal-contact-sheet-identity-summary-${CONTACT_ID}-amount`),
+        ).toHaveCount(0);
       } else if (next.mode === "shared") {
         await expect(
           page.getByTestId(`personal-contact-sheet-identity-summary-${SHARED_CONTACT_ID}-kind`),
         ).toHaveText("Shared Contact", { timeout: 5000 });
         await expect(
           page.getByTestId(`personal-contact-sheet-identity-summary-${SHARED_CONTACT_ID}-direction`),
-        ).toHaveText("I Lent");
+        ).toHaveCount(0);
+        await expect(
+          page.getByTestId(`personal-contact-sheet-identity-summary-${SHARED_CONTACT_ID}-amount`),
+        ).toHaveCount(0);
       } else {
         await expect(
           page.getByTestId(`personal-contact-sheet-status-${CONTACT_ID}-kind`),

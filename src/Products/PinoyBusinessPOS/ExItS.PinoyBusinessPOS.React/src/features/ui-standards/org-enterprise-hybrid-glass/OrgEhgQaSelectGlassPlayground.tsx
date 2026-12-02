@@ -152,12 +152,13 @@ const MENU_TRANSITIONS: ReadonlyArray<{ label: string; value: SelectMenuTransiti
 ];
 
 /**
- * Select glass card shapes — Standard sits in the middle of the ladder.
- * Square → Small (control) → Standard (md) → Soft → Pill.
+ * Select glass card shapes — Auto follows Preferences Control Shape.
+ * Square → Small (control) → Standard (Soft control) → Soft → Pill.
  */
-type GlassCardShape = "square" | "small" | "standard" | "soft" | "pill";
+type GlassCardShape = "auto" | "square" | "small" | "standard" | "soft" | "pill";
 
 const CARD_SHAPES: ReadonlyArray<{ label: string; value: GlassCardShape }> = [
+  { label: "Auto", value: "auto" },
   { label: "Square", value: "square" },
   { label: "Small", value: "small" },
   { label: "Standard", value: "standard" },

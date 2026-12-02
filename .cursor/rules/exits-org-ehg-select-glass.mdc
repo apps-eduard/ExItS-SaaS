@@ -8,20 +8,22 @@ alwaysApply: true
 When creating a select, use the lock in
 `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-select-glass-global-default.ts`.
 
-The locked command is `ext org-ehg select-glass qa primary stacked md icon-none shape-standard no-shadow`.
+The locked command is `ext org-ehg select-glass qa primary stacked md icon-none shape-auto no-shadow`.
 
 - Tone: `primary` (`ORG_EHG_SELECT_GLASS_DEFAULT_TONE`)
 - Appearance: `stacked` — Label above (`ORG_EHG_SELECT_GLASS_DEFAULT_APPEARANCE`)
-- Size: `md` (`ORG_EHG_SELECT_GLASS_DEFAULT_SIZE`)
+- Size: `md` (`ORG_EHG_SELECT_GLASS_DEFAULT_SIZE`) — recipe width ladder; product height follows Preferences Density (`--exits-control-height`)
 - Icon: `icon-none` (`ORG_EHG_SELECT_GLASS_DEFAULT_ICON`)
-- Shape: `standard` (`ORG_EHG_SELECT_GLASS_DEFAULT_SHAPE`)
+- Shape: `auto` (`ORG_EHG_SELECT_GLASS_DEFAULT_SHAPE`) — Preferences Control Shape (`--exits-control-radius`) on the **field/trigger only**
 - Shadow: `no-shadow` (`ORG_EHG_SELECT_GLASS_DEFAULT_SHADOW`)
-- Field radius: Soft control `0.6875rem` (`ORG_EHG_SELECT_GLASS_RADIUS`) — not Soft Glass shell `1.1rem`
+- Field radius: `var(--exits-control-radius)` (`ORG_EHG_SELECT_GLASS_RADIUS`) — Soft / Standard / Pill on the trigger
+- Menu radius: Soft control `var(--exits-radius-soft, 0.6875rem)` (`ORG_EHG_SELECT_GLASS_MENU_RADIUS`) — **never** Pill/`--exits-control-radius` (that turns the portaled menu into a circle)
 - Menu transition default: Scale (`ORG_EHG_SELECT_GLASS_DEFAULT_MENU_TRANSITION`) — omitted from the locked command
 
 ## Product / playground
 
 - **Product (LOCKED):** use `ExitsOrgEhgSelect` in `components/exits/ExitsOrgEhgSelect.tsx` — this command only; do not freestyle Org EHG select chrome when using EHG
+- Product size + border shape adopt Preferences live (Density + Control Shape). Do not hardcode density-balance or inline Soft rem radius
 - UI Standards: Org EHG **Select glass** playground (`OrgEhgQaSelectGlassPlayground`) seeds this lock
 - Classes: `.org-ehg-qa-select-glass` / `.org-ehg-qa-select-glass__field` with stacked appearance
 - Prefer Org EHG select-glass chrome for new selects unless the user names Soft Glass primary fields (`exits-soft-glass-primary-fields.mdc`) or another recipe

@@ -3,6 +3,7 @@
 @import "./personal-main-card-header.css";
 @import "./personal-shell-premium-chrome.css";
 @import "./personal-home-surface-style.css";
+@import "./personal-home-kpi-premium-compact.css";
 @import "./personal-contact-stacked-sheets.css";
 
 /*
@@ -28787,10 +28788,6 @@ html:has(.operations-shell) #root,
   margin-top: 0;
 }
 
-.personal-quick-actions__cards > [data-testid="personal-qa-start-business"] {
-  grid-column: 1 / -1;
-}
-
 /* Start a Business — Card infodata (full width). */
 .personal-home-infodata-card {
   --personal-infodata-size: 4.25rem;
@@ -29047,27 +29044,36 @@ html:has(.operations-shell) #root,
   color: #f1f5f9;
 }
 
-.personal-recent-activity__list {
+/* Recent activity — compact vertical timeline (Personal Home only). */
+.personal-recent-activity__list,
+.personal-recent-activity__timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
   margin-top: 0;
 }
 
-.personal-recent-activity__row {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
+.personal-recent-activity__item {
   min-width: 0;
-  min-height: 2.65rem;
-  padding: 0.55rem 0.55rem 0.55rem 0.5rem;
-  border: 1px solid color-mix(in srgb, #e2e8f0 78%, #94a3b8);
+}
+
+.personal-recent-activity__row {
+  display: grid;
+  grid-template-columns: 1.7rem minmax(0, 1fr) auto;
+  column-gap: 0.65rem;
+  align-items: start;
+  min-width: 0;
+  padding: 0.05rem 0.2rem 0.05rem 0;
+  border: none;
   border-radius: var(--exits-radius-soft, 0.6875rem);
-  background: #fff;
+  background: transparent;
   color: var(--exits-text);
   text-decoration: none;
-  transition: border-color 120ms ease;
+  transition: background-color 120ms ease;
 }
 
 .personal-recent-activity__row:hover {
-  border-color: color-mix(in srgb, #cbd5e1 70%, #64748b);
+  background: color-mix(in srgb, var(--personal-activity-chip, #64748b) 7%, transparent);
 }
 
 .personal-recent-activity__row:focus-visible {
@@ -29075,59 +29081,120 @@ html:has(.operations-shell) #root,
   outline-offset: 2px;
 }
 
-.personal-recent-activity__row-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  flex: 0 0 auto;
-  border-radius: 0.55rem;
-  /* Quieter secondary marks — semantic emphasis stays on amounts / overdue QA. */
-  color: color-mix(in srgb, #000 28%, var(--personal-activity-chip, #64748b));
-  background: color-mix(in srgb, var(--personal-activity-chip, #64748b) 12%, #fff);
+.personal-recent-activity__rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  width: 1.7rem;
+  min-height: 100%;
 }
 
-[data-theme="dark"] .personal-recent-activity__row-icon {
-  color: color-mix(in srgb, #fff 72%, var(--personal-activity-chip, #94a3b8));
-  background: color-mix(in srgb, var(--personal-activity-chip, #94a3b8) 20%, #1e293b);
+.personal-recent-activity__node {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  color: color-mix(in srgb, #000 30%, var(--personal-activity-tone, var(--personal-activity-chip, #64748b)));
+  background: color-mix(in srgb, var(--personal-activity-tone, var(--personal-activity-chip, #64748b)) 14%, #fff);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--personal-activity-tone, var(--personal-activity-chip, #64748b)) 16%, transparent);
+}
+
+.personal-recent-activity__node--lent {
+  --personal-activity-tone: var(--exits-severity-success, #22c55e);
+}
+
+.personal-recent-activity__node--owe {
+  --personal-activity-tone: var(--exits-severity-info, #0ea5e9);
+}
+
+/* Payments / repayments — info, never danger red. */
+.personal-recent-activity__node--payment {
+  --personal-activity-tone: var(--exits-severity-info, #0ea5e9);
+}
+
+.personal-recent-activity__node--shared {
+  --personal-activity-tone: #8b5cf6;
+}
+
+.personal-recent-activity__node--order {
+  --personal-activity-tone: var(--exits-primary);
+}
+
+.personal-recent-activity__node--neutral {
+  --personal-activity-tone: #64748b;
+}
+
+.personal-recent-activity__line {
+  width: 2px;
+  flex: 1 1 auto;
+  min-height: 0.45rem;
+  margin-block: 0.22rem 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, #cbd5e1 78%, #94a3b8);
+}
+
+.personal-recent-activity__item:last-child .personal-recent-activity__line {
+  visibility: hidden;
+  min-height: 0;
+  flex: 0 0 0;
+  margin: 0;
 }
 
 .personal-recent-activity__row-body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.08rem;
   min-width: 0;
+  padding-block: 0.12rem 0.55rem;
+}
+
+.personal-recent-activity__item:last-child .personal-recent-activity__row-body {
+  padding-bottom: 0.1rem;
 }
 
 .personal-recent-activity__row-title {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.25;
   color: var(--exits-text);
 }
 
 .personal-recent-activity__row-detail {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 400;
   line-height: 1.3;
   color: var(--exits-text-muted);
 }
 
 .personal-recent-activity__row-when {
-  font-size: 0.75rem;
+  padding-top: 0.18rem;
+  font-size: 0.7rem;
   font-weight: 500;
+  line-height: 1.25;
   color: var(--exits-text-muted);
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .personal-recent-activity__node {
+  color: color-mix(in srgb, #fff 78%, var(--personal-activity-tone, var(--personal-activity-chip, #94a3b8)));
+  background: color-mix(in srgb, var(--personal-activity-tone, var(--personal-activity-chip, #94a3b8)) 22%, #1e293b);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--personal-activity-tone, var(--personal-activity-chip, #94a3b8)) 22%, transparent);
+}
+
+[data-theme="dark"] .personal-recent-activity__line {
+  background: color-mix(in srgb, #64748b 55%, transparent);
 }
 
 [data-theme="dark"] .personal-recent-activity__row {
-  border-color: color-mix(in srgb, #fff 14%, transparent);
-  background: color-mix(in srgb, #fff 4%, #1e293b);
   color: #e2e8f0;
 }
 
 [data-theme="dark"] .personal-recent-activity__row:hover {
-  border-color: color-mix(in srgb, #fff 22%, transparent);
+  background: color-mix(in srgb, #fff 5%, transparent);
 }
 
 [data-theme="dark"] .personal-recent-activity__row-title {
@@ -30202,11 +30269,12 @@ html:has(.operations-shell) #root,
   --personal-home-kpi-chip-ink: color-mix(in srgb, #000 22%, var(--exits-primary));
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: stretch;
   container-type: inline-size;
   container-name: personal-home-kpi-card;
-  /* ~20% shorter than prior 7.25rem; still ≥44px touch */
-  min-height: 5.75rem;
+  /* Room for amount → status foot gap; still ≥44px touch */
+  min-height: 6.15rem;
   min-width: 0;
   padding: 0.62rem 0.65rem 0.55rem;
   border-radius: var(--soft-glass-radius, 1.1rem);
@@ -30265,58 +30333,90 @@ html:has(.operations-shell) #root,
   position: relative;
   z-index: 1;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  /* Tight stack for head → amount; status is pushed to the card foot. */
   gap: 0.14rem;
   min-width: 0;
+  min-height: 100%;
   width: 100%;
   max-width: 100%;
   padding-inline-end: 0.15rem;
-  padding-block-end: 0.05rem;
+  padding-block-end: 0;
 }
 
+/*
+ * KPI head grid:
+ *   [chip]  I Lent/I Owe
+ *   My Records / Shared with Me  (starts under icon; spans so it cannot widen chip track)
+ *
+ * Root cause of chip→title gap: role with width:max-content in a 1-col "role ."
+ * area expanded the auto chip column to "My Records"/"Shared with Me" width, so
+ * the title started after the ownership label — not after the chip (~15–20px).
+ * Spanning role across both columns lets auto size to the chip only.
+ */
 .personal-home-kpi-card__head {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.35rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "chip title"
+    "role role";
+  /* Chip edge → I Lent / I Owe: small premium breath (~0.35rem). */
+  column-gap: 0.35rem;
+  row-gap: 0.18rem;
+  align-items: center;
   min-width: 0;
 }
 
 .personal-home-kpi-card__chip {
+  grid-area: chip;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 1.7rem;
-  height: 1.7rem;
-  margin-block-start: 0.02rem;
-  border-radius: 0.5rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-block-start: 0;
+  margin-inline: 0;
+  padding: 0;
+  /* Soft square / squircle — Org EHG icon-soft ~0.65rem, not circle. */
+  border-radius: 0.65rem;
   background: var(--personal-home-kpi-chip-wash);
   color: var(--personal-home-kpi-chip-ink);
 }
 
 .personal-home-kpi-card__chip-icon {
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
-.personal-home-kpi-card__labels {
-  display: flex;
-  flex-direction: column;
-  gap: 0.02rem;
-  min-width: 0;
-}
-
+/* Title (I Lent / I Owe) — flush beside chip; takes remaining width (trend is absolute). */
 .personal-home-kpi-card__label-scope {
+  grid-area: title;
+  align-self: center;
+  justify-self: stretch;
+  margin-inline: 0;
+  padding-inline: 0;
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.15;
+  letter-spacing: normal;
   color: color-mix(in srgb, var(--exits-text) 88%, var(--personal-home-kpi-accent));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
+/* Ownership — under icon start; spans full head so it does not widen the chip column. */
 .personal-home-kpi-card__label-role {
+  grid-area: role;
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.2;
@@ -30324,6 +30424,8 @@ html:has(.operations-shell) #root,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  position: relative;
+  z-index: 1;
 }
 
 .personal-home-kpi-card__metric {
@@ -30339,6 +30441,8 @@ html:has(.operations-shell) #root,
   text-overflow: ellipsis;
   white-space: nowrap;
   padding-inline-end: 0.1rem;
+  /* Extra breath before the flex-pushed status footer. */
+  margin-block-end: 0.2rem;
 }
 
 /* MoneyDisplay pins --exits-text-sm; force inherit so KPI cqi clamp applies. */
@@ -30351,7 +30455,17 @@ html:has(.operations-shell) #root,
   color: inherit;
 }
 
+/*
+ * Active lent/owe status — foot of the card under the amount (start-aligned).
+ * margin-block-start: auto absorbs free height; padding-block-start adds a
+ * clearer gap under the large amount. Reserve end width for the sparkline.
+ */
 .personal-home-kpi-card__meta {
+  margin-block-start: auto;
+  padding-block-start: 0.55rem;
+  justify-self: start;
+  align-self: start;
+  max-width: calc(100% - 46%);
   font-size: 0.6875rem;
   font-weight: 400;
   line-height: 1.3;
@@ -30396,8 +30510,9 @@ html:has(.operations-shell) #root,
 .personal-home-kpi-card__spark {
   position: absolute;
   z-index: 0;
-  inset-inline-end: 0.35rem;
-  inset-block-end: 0.18rem;
+  /* ~10–12px edge clearance — stay clear of status footer. */
+  inset-inline-end: 0.7rem;
+  inset-block-end: 0.65rem;
   width: calc(44% - 0.1rem);
   height: calc(34% - 0.08rem);
   color: var(--personal-home-kpi-accent);
@@ -30405,29 +30520,12 @@ html:has(.operations-shell) #root,
   pointer-events: none;
 }
 
-/* Narrow phones: denser tiles + compact trend; metric uses cqi clamp above. */
+/*
+ * Narrow phones — Your Records denser tiles only.
+ * KPI compact chrome lives in personal-home-kpi-premium-compact.css
+ * (@media max-width: 1023px) so mobile/tablet premium and desktop stay separate.
+ */
 @media (max-width: 389px) {
-  .personal-home-kpi-card {
-    min-height: 5.45rem;
-    padding: 0.55rem 0.55rem 0.48rem;
-  }
-
-  .personal-home-kpi-card__trend {
-    inset-inline-end: 0.35rem;
-    inset-block-start: 0.35rem;
-    max-width: 46%;
-    font-size: 0.625rem;
-    padding: 0.06rem 0.28rem;
-  }
-
-  .personal-home-kpi-card__label-scope {
-    font-size: 0.8125rem;
-  }
-
-  .personal-home-kpi-card__label-role {
-    font-size: 0.6875rem;
-  }
-
   .personal-your-records-tile {
     padding: 0.42rem 0.48rem 0.36rem;
   }
@@ -31410,18 +31508,63 @@ html:has(.operations-shell) #root,
   min-width: 0;
 }
 
-/* Stores to pay + Recent activity — same primary row; full-width stack on small. */
+/* Your Records + Quick Actions — equal height when side-by-side; stack on mobile. */
+.personal-home-records-qa-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.personal-home-records-qa-row > .personal-section {
+  min-width: 0;
+}
+
+/* Tablet / desktop: shared grid row stretches both card shells to the same height. */
+@media (min-width: 768px) {
+  .personal-home-records-qa-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .personal-home-records-qa-row > .personal-section.personal-your-records,
+  .personal-home-records-qa-row > .personal-section.personal-quick-actions {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+
+  .personal-home-records-qa-row .personal-your-records__tiles,
+  .personal-home-records-qa-row .personal-quick-actions__cards {
+    flex: 1 1 auto;
+    min-height: 0;
+    align-content: stretch;
+  }
+
+  /* Fill the stretched Quick Actions shell so bottoms read as aligned, not empty. */
+  .personal-home-records-qa-row .personal-quick-actions__cards {
+    grid-template-rows: 1fr 1fr;
+  }
+}
+
+/* Stores to pay + Recent activity — same primary row; full-width stack on small.
+   Content-driven height (no stretch) so 1–2 stores do not leave empty space. */
 .personal-home-primary-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-  align-items: stretch;
+  align-items: start;
   min-width: 0;
 }
 
 .personal-home-primary-row > .personal-section {
   min-width: 0;
-  height: 100%;
+  height: auto;
+}
+
+.personal-home-primary-row > .personal-stores-to-pay {
+  align-self: start;
 }
 
 @media (max-width: 639px) {
@@ -31443,6 +31586,12 @@ html:has(.operations-shell) #root,
     grid-column: 1 / -1;
     width: 100%;
     min-width: 0;
+  }
+
+  .personal-home-records-qa-row {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.85fr) minmax(17rem, 0.91fr);
+    gap: 1.5rem;
   }
 
   .personal-home-layout__aside {
@@ -32180,7 +32329,7 @@ html:has(.operations-shell) #root,
   padding: 1.9rem 0.65rem 0.55rem 0.65rem;
   overflow: hidden;
   border-radius: var(--exits-radius-soft, 0.6875rem);
-  border: 1px solid color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge));
+  border: 1px solid color-mix(in srgb, var(--personal-qa-chip) 16%, var(--personal-qa-edge));
   color: var(--personal-qa-chip-ink);
   /* Match UI Standards Org EHG Add New glass wash. */
   background:
@@ -32195,7 +32344,7 @@ html:has(.operations-shell) #root,
 .personal-shell
   .tracker-amount-card.utang-account-card--standard:focus-visible
   .ui-standards-qcard__settings-ribbon {
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 42%, var(--personal-qa-edge));
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge));
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 62%, transparent), transparent 45%),
     color-mix(in srgb, var(--personal-qa-chip) 11%, var(--personal-qa-fill));
@@ -32218,7 +32367,7 @@ html:has(.operations-shell) #root,
   border-top: 0;
   border-left: 0;
   border-radius: 0 0.45rem 0.45rem 0;
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge, #94a3b8));
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 16%, var(--personal-qa-edge, #94a3b8));
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 55%, transparent), transparent 42%),
     color-mix(in srgb, var(--personal-qa-chip) 10%, #fff);
@@ -32237,7 +32386,7 @@ html:has(.operations-shell) #root,
   --personal-qa-chip-ink: #f1f5f9;
   --personal-qa-edge: color-mix(in srgb, #ffffff 16%, #334155);
   --personal-qa-fill: color-mix(in srgb, #ffffff 8%, #1a222d);
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge));
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 16%, var(--personal-qa-edge));
   color: var(--personal-qa-chip-ink);
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 10%, transparent), transparent 45%),
@@ -32253,7 +32402,7 @@ html:has(.operations-shell) #root,
   .personal-shell
   .tracker-amount-card.utang-account-card--standard
   .utang-settings-card__tab[data-utang-ownership] {
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge, #334155));
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 16%, var(--personal-qa-edge, #334155));
   color: #f1f5f9;
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 10%, transparent), transparent 45%),
@@ -33051,6 +33200,207 @@ html:has(.operations-shell) #root,
   margin-top: 0;
 }
 
+/* Recent to-do — compact unfinished task list on Personal Home. */
+.personal-recent-todo__list {
+  margin-top: 0;
+}
+
+.personal-recent-todo__row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 2.55rem;
+  padding: 0.45rem 0.55rem 0.45rem 0.4rem;
+  border: 1px solid color-mix(in srgb, #e2e8f0 78%, #94a3b8);
+  border-radius: var(--exits-radius-soft, 0.6875rem);
+  background: #fff;
+  transition: border-color 120ms ease;
+}
+
+.personal-recent-todo__row:hover {
+  border-color: color-mix(in srgb, #cbd5e1 70%, #64748b);
+}
+
+.personal-recent-todo__row--overdue {
+  border-color: color-mix(in srgb, var(--exits-warning, #ff5722) 28%, #e2e8f0);
+}
+
+.personal-recent-todo__check {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--exits-primary);
+  cursor: pointer;
+}
+
+.personal-recent-todo__check:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.personal-recent-todo__check:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
+.personal-recent-todo__check-box {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid color-mix(in srgb, var(--exits-primary) 55%, #94a3b8);
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--exits-primary) 8%, #fff);
+}
+
+.personal-recent-todo__check-mark {
+  opacity: 0;
+}
+
+.personal-recent-todo__check:hover .personal-recent-todo__check-mark {
+  opacity: 0.45;
+}
+
+.personal-recent-todo__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.personal-recent-todo__body:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+  border-radius: 0.35rem;
+}
+
+.personal-recent-todo__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--exits-text);
+}
+
+.personal-recent-todo__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.personal-recent-todo__due {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--exits-text-muted);
+  text-align: start;
+}
+
+.personal-recent-todo__priority {
+  flex: 0 1 auto;
+  max-width: 45%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: end;
+}
+
+.personal-recent-todo__due--overdue {
+  color: var(--exits-warning, #ff5722);
+  font-weight: 600;
+}
+
+.personal-recent-todo__due--today {
+  color: var(--exits-primary);
+  font-weight: 600;
+}
+
+.personal-recent-todo__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px dashed color-mix(in srgb, #cbd5e1 70%, var(--exits-primary));
+  border-radius: var(--exits-radius-soft, 0.6875rem);
+  background: color-mix(in srgb, var(--exits-primary) 5%, #fff);
+}
+
+.personal-recent-todo__empty-copy {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--exits-text-muted);
+}
+
+.personal-recent-todo__empty-action {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--exits-primary);
+  text-decoration: none;
+}
+
+.personal-recent-todo__empty-action:hover {
+  text-decoration: underline;
+}
+
+[data-theme="dark"] .personal-recent-todo__row {
+  border-color: color-mix(in srgb, #fff 14%, transparent);
+  background: color-mix(in srgb, #fff 4%, #1e293b);
+}
+
+[data-theme="dark"] .personal-recent-todo__row:hover {
+  border-color: color-mix(in srgb, #fff 22%, transparent);
+}
+
+[data-theme="dark"] .personal-recent-todo__row--overdue {
+  border-color: color-mix(in srgb, var(--exits-warning, #ff5722) 35%, transparent);
+}
+
+[data-theme="dark"] .personal-recent-todo__check-box {
+  border-color: color-mix(in srgb, var(--exits-primary) 55%, #64748b);
+  background: color-mix(in srgb, var(--exits-primary) 16%, #1e293b);
+}
+
+[data-theme="dark"] .personal-recent-todo__title {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .personal-recent-todo__due {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .personal-recent-todo__due--overdue {
+  color: var(--exits-warning, #ff5722);
+}
+
+[data-theme="dark"] .personal-recent-todo__due--today {
+  color: var(--exits-primary);
+}
+
+[data-theme="dark"] .personal-recent-todo__empty {
+  border-color: color-mix(in srgb, var(--exits-primary) 35%, #475569);
+  background: color-mix(in srgb, var(--exits-primary) 10%, #1e293b);
+}
+
+[data-theme="dark"] .personal-recent-todo__empty-copy {
+  color: #94a3b8;
+}
+
 /* Small screens: densify Quick actions + To-do tiles; keep To-do header at normal size. */
 @media (max-width: 40rem) {
   .personal-home-page .personal-section.personal-quick-actions.catalog-form-section {
@@ -33209,9 +33559,32 @@ html:has(.operations-shell) #root,
   }
 
   .personal-recent-activity__row {
-    gap: 0.45rem;
-    min-height: 2.15rem;
-    padding: 0.4rem 0.45rem 0.4rem 0.4rem;
+    grid-template-columns: 1.45rem minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+    padding: 0.02rem 0.1rem 0.02rem 0;
+  }
+
+  .personal-recent-activity__rail {
+    width: 1.45rem;
+  }
+
+  .personal-recent-activity__node {
+    width: 1.35rem;
+    height: 1.35rem;
+    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--personal-activity-tone, var(--personal-activity-chip, #64748b)) 16%, transparent);
+  }
+
+  .personal-recent-activity__row-body {
+    padding-block: 0.06rem 0.42rem;
+  }
+
+  .personal-recent-activity__row-title {
+    font-size: 0.78rem;
+  }
+
+  .personal-recent-activity__row-detail,
+  .personal-recent-activity__row-when {
+    font-size: 0.68rem;
   }
 
   .personal-todo-summary .personal-todo-cards {
@@ -33334,7 +33707,7 @@ html:has(.operations-shell) #root,
     column-gap: 0.45rem;
   }
 
-  /* Quick actions: 2×2 dense tiles; Start a Business stays full width. */
+  /* Quick actions: 2×2 dense tiles. */
   .personal-home-page .personal-section.personal-quick-actions.catalog-form-section {
     border-radius: 1rem;
     padding: 0.9rem 0.7rem 0.7rem;
@@ -33344,10 +33717,6 @@ html:has(.operations-shell) #root,
   .personal-quick-actions__cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.45rem;
-  }
-
-  .personal-quick-actions__cards > [data-testid="personal-qa-start-business"] {
-    grid-column: 1 / -1;
   }
 
   .personal-quick-actions .personal-qa-glass {
@@ -33885,7 +34254,7 @@ html:has(.operations-shell) #root,
 .utang-money-page .utang-summary-glass--active {
   --personal-qa-edge: color-mix(in srgb, #ffffff 78%, #94a3b8);
   --personal-qa-fill: color-mix(in srgb, #ffffff 72%, transparent);
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 42%, var(--personal-qa-edge)) !important;
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge)) !important;
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 62%, transparent), transparent 45%),
     color-mix(in srgb, var(--personal-qa-chip) 11%, var(--personal-qa-fill)) !important;
@@ -33895,7 +34264,7 @@ html:has(.operations-shell) #root,
 [data-theme="dark"] .utang-money-page .utang-summary-glass--active {
   --personal-qa-edge: color-mix(in srgb, #ffffff 16%, #334155);
   --personal-qa-fill: color-mix(in srgb, #ffffff 8%, #1a222d);
-  border-color: color-mix(in srgb, var(--personal-qa-chip) 42%, var(--personal-qa-edge)) !important;
+  border-color: color-mix(in srgb, var(--personal-qa-chip) 28%, var(--personal-qa-edge)) !important;
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 10%, transparent), transparent 45%),
     color-mix(in srgb, var(--personal-qa-chip) 14%, var(--personal-qa-fill)) !important;

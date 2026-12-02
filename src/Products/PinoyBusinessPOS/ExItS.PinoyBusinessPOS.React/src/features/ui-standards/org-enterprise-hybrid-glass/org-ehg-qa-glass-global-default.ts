@@ -37,19 +37,19 @@ export const ORG_EHG_QA_GLASS_ICON_SIZE = "2rem" as const;
 
 /**
  * Light shell wash (Stores to pay / home EHG QA).
- * Border: chip 28% into edge. Fill: chip 8% into white-ish fill.
+ * Border: soft chip mix into edge (lower contrast). Fill: chip 8% into white-ish fill.
  */
-export const ORG_EHG_QA_GLASS_LIGHT_CHIP_BORDER_PCT = 28 as const;
+export const ORG_EHG_QA_GLASS_LIGHT_CHIP_BORDER_PCT = 16 as const;
 export const ORG_EHG_QA_GLASS_LIGHT_CHIP_FILL_PCT = 8 as const;
-export const ORG_EHG_QA_GLASS_LIGHT_HOVER_CHIP_BORDER_PCT = 42 as const;
+export const ORG_EHG_QA_GLASS_LIGHT_HOVER_CHIP_BORDER_PCT = 28 as const;
 export const ORG_EHG_QA_GLASS_LIGHT_HOVER_CHIP_FILL_PCT = 11 as const;
 
 /**
  * Dark shell wash — light identity chips retained (not muted Soft Glass dark).
- * Ink: #f1f5f9. Fill: chip 12% into soft dark fill.
+ * Ink: #f1f5f9. Soft border chip mix. Fill: chip 12% into soft dark fill.
  */
 export const ORG_EHG_QA_GLASS_DARK_INK = "#f1f5f9" as const;
-export const ORG_EHG_QA_GLASS_DARK_CHIP_BORDER_PCT = 28 as const;
+export const ORG_EHG_QA_GLASS_DARK_CHIP_BORDER_PCT = 16 as const;
 export const ORG_EHG_QA_GLASS_DARK_CHIP_FILL_PCT = 12 as const;
 
 /**

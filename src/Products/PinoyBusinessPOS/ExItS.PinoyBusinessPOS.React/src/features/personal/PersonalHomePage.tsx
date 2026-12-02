@@ -1,25 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   ArrowDown,
   ArrowUp,
   BellRing,
   BriefcaseBusiness,
-  Calendar,
   CalendarDays,
+  Check,
   ChevronRight,
-  Clock3,
   HandCoins,
   History,
   Info,
-  ListPlus,
   ListTodo,
+  Loader2,
   PenLine,
   RefreshCw,
   Share2,
   Store,
-  TriangleAlert,
   UserPlus,
   Wallet,
   Zap,
@@ -33,9 +31,11 @@ import {
   listPersonalContacts,
 } from "@/api/platform/personal-utang-client";
 import {
+  completePersonalTodo,
+  isTodoConcurrencyConflict,
   listPersonalTodos,
-  summarizeTodoCounts,
-  todoAgendaTabHref,
+  priorityTextToneClass,
+  type PersonalTodoDto,
 } from "@/api/platform/personal-todo-client";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/exits/ErrorState";
@@ -43,6 +43,7 @@ import { LoadingSkeleton } from "@/components/exits/FoundationStates";
 import { MoneyDisplay } from "@/components/exits/MoneyQuantity";
 import { InfoPopover } from "@/components/exits/InfoPopover";
 import { Notice } from "@/components/exits/Notice";
+import { useExitsToast } from "@/components/exits/ToastProvider";
 import { cn } from "@/lib/cn";
 import { PersonAvatar } from "@/components/exits/PersonAvatar";
 import { PersonalGuideHomeCard } from "@/features/personal/guide/PersonalGuideHomeCard";
@@ -60,7 +61,14 @@ import {
   buildHomeRecentActivityItems,
   formatHomeActivityWhen,
   type HomeRecentActivityIcon,
+  type HomeRecentActivityTone,
 } from "@/features/personal/home-recent-activity";
+import {
+  formatHomeRecentTodoDue,
+  homeRecentTodoHasPriority,
+  homeRecentTodoPriorityLabelKey,
+  selectHomeRecentTodos,
+} from "@/features/personal/home-recent-todos";
 import { useHomeRecentActivitySources } from "@/features/personal/use-home-recent-activity-sources";
 import { loadStoresToPayPreview } from "@/features/personal/stores-to-pay";
 import {
@@ -89,11 +97,13 @@ function homeRecentActivityIcon(kind: HomeRecentActivityIcon): LucideIcon {
       return Share2;
     case "order":
       return Store;
-    case "todo":
-      return ListTodo;
     default:
       return History;
   }
+}
+
+function homeRecentActivityToneClass(tone: HomeRecentActivityTone): string {
+  return `personal-recent-activity__node--${tone}`;
 }
 
 /** Greeting avatar — photo with initials fallback when the image fails to load. */
@@ -132,6 +142,8 @@ function PersonalHomeHeroAvatar({
 export function PersonalHomePage() {
   const { t } = useI18n();
   const { session } = useSession();
+  const toast = useExitsToast();
+  const queryClient = useQueryClient();
   const [surfaceStyle, setSurfaceStyle] = usePersonalHomeSurfaceStyle();
   const displayName = resolveUserDisplayName(session) || t("account.signedIn");
   const avatarPhotoSrc = profilePhotoSrc(usePersonalAvatarPhoto());
@@ -163,6 +175,7 @@ export function PersonalHomePage() {
   const [cachedTodos, setCachedTodos] = useState<
     Awaited<ReturnType<typeof listCachedPersonalTodos>>
   >([]);
+  const [completingTodoId, setCompletingTodoId] = useState<string | null>(null);
 
   const dashboardQuery = useQuery({
     queryKey: ["personal", "dashboard"],
@@ -273,7 +286,7 @@ export function PersonalHomePage() {
   }, [accounts, dashboardQuery.data?.pendingConfirmationCount]);
 
   const activitySources = useHomeRecentActivitySources(accounts);
-  const todoActivityRows = todosQuery.isSuccess
+  const todoRows = todosQuery.isSuccess
     ? todosQuery.data
     : cachedTodos.length > 0
       ? cachedTodos
@@ -286,7 +299,6 @@ export function PersonalHomePage() {
         accounts,
         history: activitySources.history,
         orders: activitySources.orders,
-        todos: todoActivityRows,
         t,
       }),
     [
@@ -295,7 +307,6 @@ export function PersonalHomePage() {
       activitySources.orders,
       notificationsQuery.data,
       t,
-      todoActivityRows,
     ],
   );
   const recentActivityLoading =
@@ -308,19 +319,62 @@ export function PersonalHomePage() {
     !recentActivityLoading &&
     notificationsQuery.isError &&
     !activitySources.hasHistoryData &&
-    !activitySources.hasOrdersData &&
-    !(todoActivityRows && todoActivityRows.length > 0);
+    !activitySources.hasOrdersData;
 
-  const counts = useMemo(() => {
-    if (todosQuery.isSuccess) {
-      return summarizeTodoCounts(todosQuery.data);
-    }
-    if (cachedTodos.length > 0) {
-      return summarizeTodoCounts(cachedTodos);
-    }
-    return null;
-  }, [cachedTodos, todosQuery.data, todosQuery.isSuccess]);
-  const usingCachedTodoCounts = !todosQuery.isSuccess && cachedTodos.length > 0;
+  const recentTodos = useMemo(() => selectHomeRecentTodos(todoRows), [todoRows]);
+  const usingCachedTodos = !todosQuery.isSuccess && cachedTodos.length > 0;
+
+  const completeTodoMutation = useMutation({
+    mutationFn: async (todo: { id: string; version: number }) => {
+      if (!online) {
+        throw new Error("online-required");
+      }
+      return completePersonalTodo(todo.id, { expectedVersion: todo.version });
+    },
+    onMutate: async (todo) => {
+      setCompletingTodoId(todo.id);
+      await queryClient.cancelQueries({ queryKey: ["personal", "todos"] });
+      const previous = queryClient.getQueryData<PersonalTodoDto[]>(["personal", "todos"]);
+      if (previous) {
+        queryClient.setQueryData<PersonalTodoDto[]>(
+          ["personal", "todos"],
+          previous.map((row) =>
+            row.id === todo.id
+              ? {
+                  ...row,
+                  status: "Completed",
+                  completedAtUtc: new Date().toISOString(),
+                  version: row.version + 1,
+                }
+              : row,
+          ),
+        );
+      }
+      return { previous };
+    },
+    onError: (error, _todo, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["personal", "todos"], context.previous);
+      }
+      if (error instanceof Error && error.message === "online-required") {
+        toast.error(t("offline.requiredPersonalTodo"));
+        return;
+      }
+      if (isTodoConcurrencyConflict(error)) {
+        toast.error(t("personal.home.todoCompleteConflict"));
+        void queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
+        return;
+      }
+      toast.error(t("personal.home.todoCompleteError"));
+    },
+    onSuccess: () => {
+      toast.success(t("personal.home.todoCompleteSuccess"));
+    },
+    onSettled: () => {
+      setCompletingTodoId(null);
+      void queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
+    },
+  });
 
   if (dashboardQuery.isPending) {
     return <LoadingSkeleton label={t("personal.home.loading")} />;
@@ -440,14 +494,87 @@ export function PersonalHomePage() {
             onSurfaceStyleChange={setSurfaceStyle}
           />
         </div>
-        <div className="personal-home-layout__main flex min-w-0 flex-col gap-3">
-      <PersonalYourRecordsCard
-        peopleCount={dashboard.contactCount}
-        myRecordsCount={yourRecordCounts.myRecords}
-        sharedCount={yourRecordCounts.shared}
-        storeCount={storeCountForRecords}
-      />
+        <div
+          className="personal-home-records-qa-row"
+          data-testid="personal-home-records-qa-row"
+        >
+          <PersonalYourRecordsCard
+            peopleCount={dashboard.contactCount}
+            myRecordsCount={yourRecordCounts.myRecords}
+            sharedCount={yourRecordCounts.shared}
+            storeCount={storeCountForRecords}
+          />
+          <section
+            className="catalog-form-section exits-animate-panel personal-section personal-quick-actions gap-3 max-md:gap-1.5"
+            aria-label={t("personal.home.quickActions")}
+            data-testid="personal-quick-actions"
+          >
+            <div className="personal-quick-actions__header">
+              <h2 className="personal-quick-actions__title" data-testid="personal-quick-actions-ribbon">
+                <span
+                  className="personal-quick-actions__pennant"
+                  aria-hidden
+                  data-testid="personal-quick-actions-pennant"
+                >
+                  <Zap className="personal-quick-actions__pennant-icon size-[1.05rem] shrink-0" />
+                </span>
+                {t("personal.home.quickActions")}
+              </h2>
+            </div>
+            <div className="personal-quick-actions__cards" data-testid="personal-quick-actions-cards">
+              <Link
+                to="/personal/utang/lent"
+                className="personal-qa-glass personal-qa-glass--lent personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
+                data-testid="personal-qa-lent"
+                data-recipe="ext org-ehg qa-glass lent md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
+              >
+                <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
+                  <ArrowUp className="personal-quick-actions__pennant-icon size-[0.95rem] shrink-0" />
+                </span>
+                <span className="personal-qa-glass__label">{t("personal.home.actionLent")}</span>
+                <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
+              </Link>
+              <Link
+                to="/personal/utang/owe"
+                className="personal-qa-glass personal-qa-glass--owe personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
+                data-testid="personal-qa-owe"
+                data-recipe="ext org-ehg qa-glass owe md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
+              >
+                <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
+                  <ArrowDown className="personal-quick-actions__pennant-icon size-[0.95rem] shrink-0" />
+                </span>
+                <span className="personal-qa-glass__label">{t("personal.home.actionOwe")}</span>
+                <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
+              </Link>
+              <Link
+                to="/personal/businesses"
+                className="personal-qa-glass personal-qa-glass--start personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
+                data-testid="personal-qa-start-business"
+                data-recipe="ext org-ehg qa-glass start md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
+              >
+                <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
+                  <BriefcaseBusiness className="personal-quick-actions__pennant-icon size-[0.95rem] shrink-0" />
+                </span>
+                <span className="personal-qa-glass__label">{t("personal.home.actionStartBusiness")}</span>
+                <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
+              </Link>
+              <Link
+                to="/personal/people?add=1"
+                className="personal-qa-glass personal-qa-glass--people personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
+                data-testid="personal-qa-people"
+                data-recipe="ext org-ehg qa-glass people md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
+              >
+                <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
+                  <UserPlus className="personal-quick-actions__pennant-icon size-[0.95rem] shrink-0" />
+                </span>
+                <span className="personal-qa-glass__label">{t("personal.home.actionPeople")}</span>
+                <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
+              </Link>
+            </div>
+          </section>
+        </div>
 
+        <div className="personal-home-layout__main flex min-w-0 flex-col gap-3">
       <div
         className="personal-home-primary-row"
         data-testid="personal-home-primary-row"
@@ -456,6 +583,7 @@ export function PersonalHomePage() {
         className="catalog-form-section exits-animate-panel personal-section personal-stores-to-pay gap-3 max-md:gap-1.5"
         aria-label={t("personal.home.storesToPay")}
         data-testid="personal-stores-to-pay"
+        data-preview-count={storesToPayQuery.data?.preview.length ?? 0}
       >
         <div className="personal-stores-to-pay__header">
           <h2 className="personal-stores-to-pay__title" data-testid="personal-stores-to-pay-ribbon">
@@ -590,22 +718,39 @@ export function PersonalHomePage() {
             {t("personal.home.activityEmpty")}
           </p>
         ) : (
-          <ul className="personal-recent-activity__list m-0 grid list-none gap-2 p-0" data-testid="personal-activity-list">
+          <ul
+            className="personal-recent-activity__list personal-recent-activity__timeline m-0 list-none p-0"
+            data-testid="personal-activity-list"
+          >
             {recentActivityItems.map((item) => {
               const Icon = homeRecentActivityIcon(item.icon);
+              const metaParts = [item.party || null, item.amount || null].filter(Boolean);
               return (
-              <li key={item.id}>
+              <li key={item.id} className="personal-recent-activity__item">
                 <Link
                   to={item.href}
                   className="personal-recent-activity__row"
+                  data-tone={item.tone}
                   data-testid={`personal-activity-item-${item.id}`}
                 >
-                  <span className="personal-recent-activity__row-icon" aria-hidden="true">
-                    <Icon className="size-[0.95rem] shrink-0" />
+                  <span className="personal-recent-activity__rail" aria-hidden="true">
+                    <span
+                      className={cn(
+                        "personal-recent-activity__node",
+                        homeRecentActivityToneClass(item.tone),
+                      )}
+                    >
+                      <Icon className="size-[0.8rem] shrink-0" strokeWidth={2.25} />
+                    </span>
+                    <span className="personal-recent-activity__line" />
                   </span>
                   <span className="personal-recent-activity__row-body min-w-0">
                     <span className="personal-recent-activity__row-title truncate">{item.title}</span>
-                    {item.detail ? (
+                    {metaParts.length > 0 ? (
+                      <span className="personal-recent-activity__row-detail truncate">
+                        {metaParts.join(" · ")}
+                      </span>
+                    ) : item.detail ? (
                       <span className="personal-recent-activity__row-detail truncate">{item.detail}</span>
                     ) : null}
                   </span>
@@ -623,94 +768,10 @@ export function PersonalHomePage() {
 
         </div>
 
-        <aside
-          className="personal-home-layout__aside flex min-w-0 flex-col gap-3"
-          aria-label={t("personal.home.quickActions")}
-        >
+        <aside className="personal-home-layout__aside flex min-w-0 flex-col gap-3">
       <section
-        className="catalog-form-section exits-animate-panel personal-section personal-quick-actions gap-3 max-md:gap-1.5"
-        aria-label={t("personal.home.quickActions")}
-        data-testid="personal-quick-actions"
-      >
-        <div className="personal-quick-actions__header">
-          <h2 className="personal-quick-actions__title" data-testid="personal-quick-actions-ribbon">
-            <span
-              className="personal-quick-actions__pennant"
-              aria-hidden
-              data-testid="personal-quick-actions-pennant"
-            >
-              <Zap className="personal-quick-actions__pennant-icon size-[1.05rem] shrink-0" />
-            </span>
-            {t("personal.home.quickActions")}
-          </h2>
-        </div>
-        <div className="personal-quick-actions__cards" data-testid="personal-quick-actions-cards">
-          <Link
-            to="/personal/businesses"
-            className="personal-qa-glass personal-qa-glass--start personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
-            data-testid="personal-qa-start-business"
-            data-recipe="ext org-ehg qa-glass start md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
-          >
-            <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-              <BriefcaseBusiness className="personal-quick-actions__pennant-icon size-[0.95rem] shrink-0" />
-            </span>
-            <span className="personal-qa-glass__label">{t("personal.home.actionStartBusiness")}</span>
-            <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
-          </Link>
-          <Link
-            to="/personal/utang/lent"
-            className="personal-qa-glass personal-qa-glass--lent personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
-            data-testid="personal-qa-lent"
-            data-recipe="ext org-ehg qa-glass lent md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
-          >
-            <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-              <ArrowUp className="personal-quick-actions__pennant-icon size-[0.95rem] shrink-0" />
-            </span>
-            <span className="personal-qa-glass__label">{t("personal.home.actionLent")}</span>
-            <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
-          </Link>
-          <Link
-            to="/personal/utang/owe"
-            className="personal-qa-glass personal-qa-glass--owe personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
-            data-testid="personal-qa-owe"
-            data-recipe="ext org-ehg qa-glass owe md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
-          >
-            <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-              <ArrowDown className="personal-quick-actions__pennant-icon size-[0.95rem] shrink-0" />
-            </span>
-            <span className="personal-qa-glass__label">{t("personal.home.actionOwe")}</span>
-            <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
-          </Link>
-          <Link
-            to="/personal/linked-merchants"
-            className="personal-qa-glass personal-qa-glass--stores personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
-            data-testid="personal-qa-stores"
-            data-recipe="ext org-ehg qa-glass stores md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
-          >
-            <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-              <HandCoins className="personal-quick-actions__pennant-icon size-[0.95rem] shrink-0" />
-            </span>
-            <span className="personal-qa-glass__label">{t("personal.home.actionStores")}</span>
-            <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
-          </Link>
-          <Link
-            to="/personal/people?add=1"
-            className="personal-qa-glass personal-qa-glass--people personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
-            data-testid="personal-qa-people"
-            data-recipe="ext org-ehg qa-glass people md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
-          >
-            <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-              <UserPlus className="personal-quick-actions__pennant-icon size-[0.95rem] shrink-0" />
-            </span>
-            <span className="personal-qa-glass__label">{t("personal.home.actionPeople")}</span>
-            <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
-          </Link>
-        </div>
-      </section>
-
-      <section
-        className="catalog-form-section exits-animate-panel personal-section personal-todo-summary gap-3 max-md:gap-1.5"
-        aria-label={t("personal.home.todoSummary")}
+        className="catalog-form-section exits-animate-panel personal-section personal-todo-summary personal-recent-todo gap-3 max-md:gap-1.5"
+        aria-label={t("personal.home.recentTodo")}
         data-testid="personal-todo-summary"
       >
         <div className="personal-todo-summary__header">
@@ -722,7 +783,7 @@ export function PersonalHomePage() {
             >
               <ListTodo className="personal-todo-summary__pennant-icon size-[1.05rem] shrink-0" />
             </span>
-            {t("personal.home.todoSummary")}
+            {t("personal.home.recentTodo")}
           </h2>
           <Link
             to="/personal/todo"
@@ -733,77 +794,109 @@ export function PersonalHomePage() {
           </Link>
         </div>
         {todosQuery.isPending && cachedTodos.length === 0 ? (
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="personal-recent-todo-loading">
             {t("personal.todo.loading")}
           </p>
         ) : todosQuery.isError && cachedTodos.length === 0 ? (
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="personal-recent-todo-unavailable">
             {t("personal.home.todoUnavailable")}
           </p>
-        ) : counts ? (
+        ) : (
           <>
-            {usingCachedTodoCounts ? (
+            {usingCachedTodos ? (
               <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
                 {t("personal.home.todoCachedSummary")}
               </p>
             ) : null}
-            <div className="personal-todo-cards" data-testid="personal-todo-counts" role="list">
-              <Link
-                to="/personal/todo?add=1"
-                className="personal-qa-glass personal-qa-glass--primary personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
-                data-testid="personal-todo-add"
-                data-recipe="ext org-ehg qa-glass primary md icon-soft card-soft trail-chevron no-shadow no-icon-shadow"
+            {recentTodos.length === 0 ? (
+              <div className="personal-recent-todo__empty" data-testid="personal-recent-todo-empty">
+                <p className="personal-recent-todo__empty-copy m-0">
+                  {t("personal.home.todoEmpty")}
+                </p>
+                <Link
+                  to="/personal/todo?add=1"
+                  className="personal-recent-todo__empty-action"
+                  data-testid="personal-todo-add"
+                >
+                  {t("personal.home.actionTodo")}
+                </Link>
+              </div>
+            ) : (
+              <ul
+                className="personal-recent-todo__list m-0 grid list-none gap-2 p-0"
+                data-testid="personal-recent-todo-list"
               >
-                <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-                  <ListPlus className="personal-todo-summary__pennant-icon size-[0.95rem] shrink-0" />
-                </span>
-                <span className="personal-qa-glass__label">{t("personal.home.actionTodo")}</span>
-                <ChevronRight className="personal-qa-glass__chevron" aria-hidden />
-              </Link>
-              <Link
-                to={todoAgendaTabHref("today")}
-                className="personal-qa-glass personal-qa-glass--primary personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
-                data-testid="personal-todo-stat-today"
-                data-recipe="ext org-ehg qa-glass primary md icon-soft card-soft trail-count no-shadow no-icon-shadow"
-              >
-                <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-                  <Clock3 className="personal-todo-summary__pennant-icon size-[0.95rem] shrink-0" />
-                </span>
-                <span className="personal-qa-glass__label">{t("personal.todo.countToday")}</span>
-                <strong className="personal-qa-glass__badge tabular-nums">{counts.today}</strong>
-              </Link>
-              <Link
-                to={todoAgendaTabHref("upcoming")}
-                className="personal-qa-glass personal-qa-glass--primary personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
-                data-testid="personal-todo-stat-upcoming"
-                data-recipe="ext org-ehg qa-glass primary md icon-soft card-soft trail-count no-shadow no-icon-shadow"
-              >
-                <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-                  <Calendar className="personal-todo-summary__pennant-icon size-[0.95rem] shrink-0" />
-                </span>
-                <span className="personal-qa-glass__label">{t("personal.todo.countUpcoming")}</span>
-                <strong className="personal-qa-glass__badge tabular-nums">{counts.upcoming}</strong>
-              </Link>
-              <Link
-                to={todoAgendaTabHref("overdue")}
-                className="personal-qa-glass personal-qa-glass--todo-overdue personal-qa-glass--md personal-qa-glass--card-soft personal-qa-glass--no-shadow personal-qa-glass--icon-soft personal-qa-glass--no-icon-shadow"
-                data-testid="personal-todo-stat-overdue"
-                data-recipe="ext org-ehg qa-glass todo-overdue md icon-soft card-soft trail-count no-shadow no-icon-shadow"
-              >
-                <span className="personal-qa-glass__icon personal-qa-glass__icon--soft" aria-hidden="true">
-                  <TriangleAlert className="personal-todo-summary__pennant-icon size-[0.95rem] shrink-0" />
-                </span>
-                <span className="personal-qa-glass__label">{t("personal.todo.countOverdue")}</span>
-                <strong className="personal-qa-glass__badge tabular-nums">{counts.overdue}</strong>
-              </Link>
-            </div>
-            {counts.open === 0 && counts.completed === 0 ? (
-              <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-                {t("personal.home.todoEmpty")}
-              </p>
-            ) : null}
+                {recentTodos.map((item) => {
+                  const acting = completingTodoId === item.id && completeTodoMutation.isPending;
+                  return (
+                    <li key={item.id}>
+                      <div
+                        className={cn(
+                          "personal-recent-todo__row",
+                          item.dueBucket === "overdue" && "personal-recent-todo__row--overdue",
+                        )}
+                        data-testid={`personal-recent-todo-row-${item.id}`}
+                      >
+                        <button
+                          type="button"
+                          className="personal-recent-todo__check"
+                          aria-label={t("personal.todo.complete")}
+                          data-testid={`personal-recent-todo-check-${item.id}`}
+                          disabled={acting || !online}
+                          onClick={() =>
+                            completeTodoMutation.mutate({ id: item.id, version: item.version })
+                          }
+                        >
+                          {acting ? (
+                            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+                          ) : (
+                            <span className="personal-recent-todo__check-box" aria-hidden>
+                              <Check className="personal-recent-todo__check-mark size-3 shrink-0" />
+                            </span>
+                          )}
+                        </button>
+                        <Link
+                          to={item.href}
+                          className="personal-recent-todo__body min-w-0"
+                          data-testid={`personal-recent-todo-link-${item.id}`}
+                        >
+                          <span className="personal-recent-todo__title truncate">{item.title}</span>
+                          <span
+                            className="personal-recent-todo__meta"
+                            data-testid={`personal-recent-todo-meta-${item.id}`}
+                          >
+                            <span
+                              className={cn(
+                                "personal-recent-todo__due truncate",
+                                item.dueBucket === "overdue" && "personal-recent-todo__due--overdue",
+                                item.dueBucket === "today" && "personal-recent-todo__due--today",
+                                item.dueBucket === "none" && "personal-recent-todo__due--none",
+                              )}
+                              data-testid={`personal-recent-todo-due-${item.id}`}
+                            >
+                              {formatHomeRecentTodoDue(item.dueAtUtc, item.dueBucket, t)}
+                            </span>
+                            {homeRecentTodoHasPriority(item.priority) ? (
+                              <span
+                                className={cn(
+                                  "personal-recent-todo__priority truncate",
+                                  priorityTextToneClass(item.priority),
+                                )}
+                                data-testid={`personal-recent-todo-priority-${item.id}`}
+                              >
+                                {t(homeRecentTodoPriorityLabelKey(item.priority))}
+                              </span>
+                            ) : null}
+                          </span>
+                        </Link>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </>
-        ) : null}
+        )}
       </section>
 
       {attentionItems.length > 0 ? (

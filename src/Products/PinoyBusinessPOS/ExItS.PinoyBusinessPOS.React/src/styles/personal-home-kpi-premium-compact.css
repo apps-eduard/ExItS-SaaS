@@ -1,0 +1,375 @@
+/*
+ * Personal Home KPI — premium refinement for mobile + tablet ONLY.
+ * All rules are gated to max-width: 1023px so desktop (≥1024px) stays on
+ * the base Soft Glass KPI styles in globals.css.
+ * Selectors are scoped under .personal-home-kpi-strip-shell so this file
+ * wins over later equal-weight base KPI rules regardless of @import order.
+ * Scope: Personal Home KPI only. No Your Records / Recent Activity.
+ */
+
+@media (max-width: 1023px) {
+  .personal-home-kpi-strip-shell {
+    gap: 0.55rem;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-strip__toolbar {
+    gap: 0.4rem;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-strip__hint {
+    font-size: 0.72rem;
+    line-height: 1.3;
+    margin-block-end: 0.05rem;
+  }
+
+  /* Trend Period + Surface Style — two columns when space permits. */
+  .personal-home-kpi-strip-shell .personal-home-kpi-strip__controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 0.45rem 0.55rem;
+    width: 100%;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-strip__range {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-strip__range-select,
+  .personal-home-kpi-strip-shell .personal-home-kpi-strip__surface-style {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-strip__custom {
+    width: 100%;
+    max-width: none;
+    gap: 0.45rem;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-strip {
+    gap: 0.6rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-card {
+    min-height: 7.45rem;
+    height: 100%;
+    padding: 0.78rem 0.78rem 0.7rem;
+    border-radius: var(--soft-glass-radius, 1.1rem);
+    border: 1px solid
+      color-mix(in srgb, #e2e8f0 82%, var(--personal-home-kpi-accent) 18%);
+    background:
+      linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--personal-home-kpi-accent) 9%, #ffffff) 0%,
+        color-mix(in srgb, var(--personal-home-kpi-accent) 3%, #ffffff) 48%,
+        #ffffff 100%
+      );
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.92) inset,
+      0 1px 2px color-mix(in srgb, #64748b 5%, transparent),
+      0 6px 16px color-mix(in srgb, var(--personal-home-kpi-accent) 7%, transparent);
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-card:hover {
+    border-color: color-mix(in srgb, var(--personal-home-kpi-accent) 38%, #cbd5e1);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.95) inset,
+      0 2px 4px color-mix(in srgb, #64748b 6%, transparent),
+      0 8px 18px color-mix(in srgb, var(--personal-home-kpi-accent) 10%, transparent);
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__main {
+    flex: 1 1 auto;
+    gap: 0.28rem;
+    min-height: 100%;
+    padding-inline-end: 0.15rem;
+    /* Status sits on the foot via margin-block-start: auto — no extra foot pad. */
+    padding-block-end: 0;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__head {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "chip title"
+      "role role";
+    /* Chip edge → title: small premium breath (role must span — see globals comment). */
+    column-gap: 0.35rem;
+    row-gap: 0.2rem;
+    align-items: center;
+    /* Trend is absolute; reserve end space so title is not crushed. */
+    padding-inline-end: 2.85rem;
+    min-width: 0;
+  }
+
+  /* Soft square / squircle tinted icon well (Org EHG ~0.65rem). */
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__chip {
+    width: 2.15rem;
+    height: 2.15rem;
+    margin-block-start: 0;
+    margin-inline: 0;
+    padding: 0;
+    border-radius: 0.65rem;
+    background: color-mix(
+      in srgb,
+      var(--personal-home-kpi-accent) 16%,
+      var(--personal-home-kpi-chip-wash)
+    );
+    color: var(--personal-home-kpi-chip-ink);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__chip-icon {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  /* Ownership under icon start; spans so chip column stays chip-width only. */
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__label-role {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    width: auto;
+    max-width: 100%;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__label-scope {
+    align-self: center;
+    justify-self: stretch;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: normal;
+    margin-block-start: 0;
+    margin-inline: 0;
+    padding-inline: 0;
+    min-width: 0;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__metric {
+    font-size: clamp(1.05rem, 13.5cqi, 1.55rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+    margin-block-start: 0.12rem;
+    margin-block-end: 0.25rem;
+    max-width: calc(100% - 0.15rem);
+    padding-inline-end: 0.2rem;
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__meta {
+    margin-block-start: auto;
+    padding-block-start: 0.65rem;
+    align-self: start;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    /* Leave spark lane on the end; status stays start-aligned near the foot. */
+    max-width: calc(100% - 46%);
+  }
+
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__trend {
+    inset-inline-end: 0.55rem;
+    inset-block-start: 0.55rem;
+    max-width: 46%;
+    padding: 0.14rem 0.4rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    background: color-mix(in srgb, var(--exits-surface, #fff) 78%, transparent);
+    box-shadow: 0 1px 2px color-mix(in srgb, #64748b 8%, transparent);
+  }
+
+  /* Sparkline: 10–12px edge clearance. */
+  .personal-home-kpi-strip-shell .personal-home-kpi-card__spark {
+    inset-inline-end: 0.7rem;
+    inset-block-end: 0.65rem;
+    width: calc(42% - 0.15rem);
+    height: calc(32% - 0.05rem);
+    opacity: 0.52;
+  }
+
+  /* Tablet: balanced breathing room. */
+  @media (min-width: 640px) {
+    .personal-home-kpi-strip-shell .personal-home-kpi-strip {
+      gap: 0.75rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card {
+      min-height: 7.65rem;
+      padding: 0.9rem 0.9rem 0.8rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__head {
+      padding-inline-end: 3.1rem;
+      column-gap: 0.35rem;
+      row-gap: 0.22rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__chip {
+      width: 2.35rem;
+      height: 2.35rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__chip-icon {
+      width: 1.3rem;
+      height: 1.3rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__label-scope {
+      font-size: 0.875rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__label-role {
+      font-size: 0.75rem;
+      max-width: 100%;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__metric {
+      font-size: clamp(1.15rem, 11cqi, 1.65rem);
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__trend {
+      inset-inline-end: 0.65rem;
+      inset-block-start: 0.65rem;
+      font-size: 0.72rem;
+      padding: 0.16rem 0.45rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__spark {
+      inset-inline-end: 0.75rem;
+      inset-block-end: 0.7rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__main {
+      padding-block-end: 0;
+      gap: 0.32rem;
+    }
+  }
+
+  /* Very narrow phones: keep 2×2 readable without colliding. */
+  @media (max-width: 389px) {
+    .personal-home-kpi-strip-shell .personal-home-kpi-card {
+      min-height: 6.75rem;
+      padding: 0.68rem 0.65rem 0.6rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__head {
+      padding-inline-end: 2.55rem;
+      column-gap: 0.35rem;
+      row-gap: 0.16rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__chip {
+      width: 1.9rem;
+      height: 1.9rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__chip-icon {
+      width: 1.05rem;
+      height: 1.05rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__label-scope {
+      font-size: 0.75rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__label-role {
+      font-size: 0.625rem;
+      max-width: 100%;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__metric {
+      font-size: clamp(0.98rem, 14cqi, 1.35rem);
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__trend {
+      inset-inline-end: 0.42rem;
+      inset-block-start: 0.42rem;
+      max-width: 48%;
+      font-size: 0.625rem;
+      padding: 0.1rem 0.32rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-card__spark {
+      inset-inline-end: 0.62rem;
+      inset-block-end: 0.58rem;
+    }
+
+    .personal-home-kpi-strip-shell .personal-home-kpi-strip__controls {
+      gap: 0.4rem 0.45rem;
+    }
+  }
+
+  /* EHG glass: keep layered recipe; reinforce compact accent whisper. */
+  .personal-home-page[data-surface-style="ehg-glass"]
+    .personal-home-kpi-strip-shell
+    .personal-home-kpi-card {
+    border-color: color-mix(in srgb, #e2e8f0 86%, var(--personal-home-kpi-accent) 14%);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, #fff 62%, transparent), transparent 48%),
+      color-mix(in srgb, var(--personal-home-kpi-accent) 5%, var(--personal-home-ehg-inner-fill, #fff));
+  }
+
+  [data-theme="dark"] .personal-home-kpi-strip-shell .personal-home-kpi-card {
+    border-color: color-mix(in srgb, var(--personal-home-kpi-accent) 20%, #475569);
+    background:
+      linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--personal-home-kpi-accent) 14%, #1e293b) 0%,
+        color-mix(in srgb, var(--personal-home-kpi-accent) 5%, #1e293b) 55%,
+        #1e293b 100%
+      );
+    box-shadow:
+      0 1px 0 color-mix(in srgb, #fff 12%, transparent) inset,
+      0 4px 16px rgba(0, 0, 0, 0.32);
+  }
+
+  [data-theme="dark"] .personal-home-kpi-strip-shell .personal-home-kpi-card:hover {
+    border-color: color-mix(in srgb, var(--personal-home-kpi-accent) 28%, #64748b);
+    box-shadow:
+      0 1px 0 color-mix(in srgb, #fff 14%, transparent) inset,
+      0 6px 18px rgba(0, 0, 0, 0.36);
+  }
+
+  [data-theme="dark"] .personal-home-kpi-strip-shell .personal-home-kpi-card__chip {
+    background: color-mix(in srgb, var(--personal-home-kpi-accent) 22%, #1e293b);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent);
+  }
+
+  [data-theme="dark"] .personal-home-kpi-strip-shell .personal-home-kpi-card__trend {
+    background: color-mix(in srgb, #0f172a 72%, transparent);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  [data-theme="dark"] .personal-home-kpi-strip-shell .personal-home-kpi-card__spark {
+    opacity: 0.88;
+  }
+
+  [data-theme="dark"]
+    .personal-home-page[data-surface-style="ehg-glass"]
+    .personal-home-kpi-strip-shell
+    .personal-home-kpi-card {
+    border-color: color-mix(in srgb, var(--personal-home-kpi-accent) 16%, #475569);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, #fff 9%, transparent), transparent 48%),
+      color-mix(in srgb, var(--personal-home-kpi-accent) 7%, #1e293b);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .personal-home-kpi-strip-shell .personal-home-kpi-card,
+    .personal-home-kpi-strip-shell .personal-home-kpi-card:hover {
+      transition: none;
+    }
+  }
+
+  /* Single-control toolbar (no surface style): avoid empty second column. */
+  .personal-home-kpi-strip-shell .personal-home-kpi-strip__controls:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
