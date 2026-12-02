@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import * as ownershipClient from "@/api/platform/ownership-transfer-client";
 import { PlatformApiError } from "@/api/platform/platform-http";
+import { PersonalPageChromeProvider } from "@/features/personal/personal-page-chrome";
 import { PersonalOwnershipTransfersPage } from "@/features/personal/ownership/PersonalOwnershipTransfersPage";
 import { PreferencesProvider } from "@/hooks/usePreferences";
 import { I18nProvider } from "@/i18n/I18nProvider";
@@ -90,12 +91,14 @@ function renderPage() {
       <PreferencesProvider>
         <I18nProvider>
           <MemoryRouter initialEntries={["/personal/ownership-transfers"]}>
-            <Routes>
-              <Route
-                path="/personal/ownership-transfers"
-                element={<PersonalOwnershipTransfersPage />}
-              />
-            </Routes>
+            <PersonalPageChromeProvider>
+              <Routes>
+                <Route
+                  path="/personal/ownership-transfers"
+                  element={<PersonalOwnershipTransfersPage />}
+                />
+              </Routes>
+            </PersonalPageChromeProvider>
           </MemoryRouter>
         </I18nProvider>
       </PreferencesProvider>
@@ -120,23 +123,37 @@ describe("PersonalOwnershipTransfersPage", () => {
     vi.clearAllMocks();
   });
 
-  it("renders pending list", async () => {
+  it("renders pending list with modernized card chrome", async () => {
     vi.mocked(ownershipClient.listMyPendingOwnershipTransfers).mockResolvedValue([
       sampleTransfer(),
     ]);
     renderPage();
 
     expect(await screen.findByTestId("personal-ownership-transfers-page")).toBeInTheDocument();
-    expect(await screen.findByTestId("ownership-transfer-card")).toBeInTheDocument();
-    expect(screen.getByText("Org A Market")).toBeInTheDocument();
-    expect(screen.getByText("ORG111111")).toBeInTheDocument();
+    expect(screen.getByTestId("personal-ownership-transfers-page")).toHaveAttribute(
+      "data-migrated-route",
+      "personal-ownership-transfers",
+    );
+    expect(screen.getByTestId("ownership-transfers-pending-icon")).toBeInTheDocument();
+    expect(screen.getByText("Pending transfers")).toBeInTheDocument();
+    const card = await screen.findByTestId("ownership-transfer-card");
+    expect(card).toHaveAttribute("data-shell", "premium");
+    expect(within(card).getByText("Org A Market")).toBeInTheDocument();
+    expect(within(card).getByText("ORG111111")).toBeInTheDocument();
+    expect(within(card).getByText("Paul")).toBeInTheDocument();
+    expect(within(card).getByTestId("ownership-transfer-warning")).toBeInTheDocument();
+    expect(screen.getByTestId("ownership-transfer-accept")).toHaveTextContent("Review transfer");
+    expect(screen.getByTestId("ownership-transfer-decline").className).toMatch(/exits-button/);
     expect(screen.queryByText(fromOwner)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ExitsOrgEhg|exits-btn--glossy/i)).not.toBeInTheDocument();
   });
 
-  it("shows empty state", async () => {
+  it("shows Soft Primary empty state", async () => {
     vi.mocked(ownershipClient.listMyPendingOwnershipTransfers).mockResolvedValue([]);
     renderPage();
-    expect(await screen.findByTestId("ownership-transfer-empty")).toBeInTheDocument();
+    const empty = await screen.findByTestId("ownership-transfer-empty");
+    expect(empty).toHaveAttribute("data-appearance", "clean");
+    expect(empty.className).toContain("personal-notifications-empty");
   });
 
   it("shows loading skeleton", async () => {
@@ -172,7 +189,7 @@ describe("PersonalOwnershipTransfersPage", () => {
     expect(screen.getByTestId("ownership-transfer-decline")).toBeDisabled();
   });
 
-  it("accept confirmation then success with go to business when orgs available", async () => {
+  it("review confirmation then success with go to business", async () => {
     const user = userEvent.setup();
     vi.mocked(ownershipClient.listMyPendingOwnershipTransfers)
       .mockResolvedValueOnce([sampleTransfer()])
@@ -184,13 +201,13 @@ describe("PersonalOwnershipTransfersPage", () => {
     renderPage();
     await screen.findByTestId("ownership-transfer-card");
     await user.click(screen.getByTestId("ownership-transfer-accept"));
-    expect(await screen.findByTestId("ownership-transfer-accept-confirm")).toBeInTheDocument();
-    expect(screen.getByText(/Become owner of Org A Market/i)).toBeInTheDocument();
+    const acceptDialog = await screen.findByTestId("ownership-transfer-accept-confirm");
+    expect(within(acceptDialog).getByText(/Become owner of Org A Market/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/does not transfer Personal data, Personal Utang/i),
+      within(acceptDialog).getByText(/does not transfer Personal data, Personal Utang/i),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByTestId("ownership-transfer-accept-submit"));
+    await user.click(within(acceptDialog).getByRole("button", { name: /Accept ownership/i }));
 
     expect(await screen.findByTestId("ownership-transfer-success")).toBeInTheDocument();
     expect(screen.getByText(/You're now the owner of Org A Market/i)).toBeInTheDocument();
@@ -204,7 +221,7 @@ describe("PersonalOwnershipTransfersPage", () => {
     });
   });
 
-  it("declines a pending transfer", async () => {
+  it("declines a pending transfer via ConfirmDialog", async () => {
     const user = userEvent.setup();
     vi.mocked(ownershipClient.listMyPendingOwnershipTransfers)
       .mockResolvedValueOnce([sampleTransfer()])
@@ -216,8 +233,8 @@ describe("PersonalOwnershipTransfersPage", () => {
     renderPage();
     await screen.findByTestId("ownership-transfer-card");
     await user.click(screen.getByTestId("ownership-transfer-decline"));
-    expect(await screen.findByTestId("ownership-transfer-decline-confirm")).toBeInTheDocument();
-    await user.click(screen.getByTestId("ownership-transfer-decline-submit"));
+    const declineDialog = await screen.findByTestId("ownership-transfer-decline-confirm");
+    await user.click(within(declineDialog).getByRole("button", { name: /Decline offer/i }));
 
     await waitFor(() => {
       expect(ownershipClient.declineOwnershipTransfer).toHaveBeenCalledWith(transferId);
@@ -255,12 +272,15 @@ describe("PersonalOwnershipTransfersPage", () => {
     renderPage();
     await screen.findByTestId("ownership-transfer-card");
     await user.click(screen.getByTestId("ownership-transfer-accept"));
-    await user.click(screen.getByTestId("ownership-transfer-accept-submit"));
+    const acceptDialog = await screen.findByTestId("ownership-transfer-accept-confirm");
+    await user.click(within(acceptDialog).getByRole("button", { name: /Accept ownership/i }));
 
     await waitFor(() => {
       expect(screen.getByTestId("ownership-transfer-accept")).toBeDisabled();
       expect(screen.getByTestId("ownership-transfer-decline")).toBeDisabled();
-      expect(screen.getByTestId("ownership-transfer-accept-submit")).toBeDisabled();
+      expect(
+        within(acceptDialog).getByRole("button", { name: /Accept ownership|Working/i }),
+      ).toBeDisabled();
     });
 
     resolveAccept(sampleTransfer({ status: "Accepted" }));

@@ -1,5 +1,5 @@
-import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   deletePersonalAddress,
@@ -11,12 +11,15 @@ import {
 } from "@/api/platform/start-business-client";
 import { PlatformApiError } from "@/api/platform/platform-http";
 import { ConfirmActionDialog } from "@/components/exits/ConfirmActionDialog";
-import { ExitsModal } from "@/components/exits/ExitsModal";
+import { ExitsCardTitleIcon } from "@/components/exits/ExitsCardTitleIcon";
+import { ExitsFormSheet } from "@/components/exits/ExitsFormSheet";
+import { ExitsRecordMoreActions, type ExitsRecordMoreAction } from "@/components/exits/ExitsRecordMoreActions";
 import { StatusChip } from "@/components/exits/StatusChip";
-import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/exits/Notice";
+import { Button } from "@/components/shadcn/button";
 import { useI18n } from "@/i18n/I18nProvider";
 import { AddressForm, emptySharedAddress, type SharedAddressValue } from "@/platform/geography";
+import "@/features/personal/personal-profile.css";
 
 type EditorState = {
   id: string | null;
@@ -40,14 +43,41 @@ function draftFromAddress(address: PersonalAddressDto): SharedAddressValue {
   };
 }
 
-export function PersonalAddressesSection({ profile, readOnly = false }: { profile: PersonalProfileDto; readOnly?: boolean }) {
+function formatLocality(address: PersonalAddressDto): string {
+  return [address.barangay, address.cityMunicipality, address.provinceState, address.postalCode]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
+export function PersonalAddressesSection({
+  profile,
+  readOnly = false,
+  hideAdd = false,
+  primaryOnly = false,
+  addSignal = 0,
+}: {
+  profile: PersonalProfileDto;
+  readOnly?: boolean;
+  /** When true, Add is rendered by the parent section heading. */
+  hideAdd?: boolean;
+  /** My Profile overview — only addresses marked primary (no non-primary fallback). */
+  primaryOnly?: boolean;
+  /** Increment from parent heading Add to open the create sheet. */
+  addSignal?: number;
+}) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const addresses = profile.addresses ?? [];
-  const [showAll, setShowAll] = useState(false);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (addSignal > 0 && !readOnly) {
+      setEditor({ id: null, draft: emptySharedAddress((profile.addresses ?? []).length === 0) });
+    }
+  }, [addSignal, readOnly, profile.addresses]);
 
   const saveMutation = useMutation({
     mutationFn: (input: { id: string | null; body: SavePersonalAddressRequest }) =>
@@ -79,6 +109,10 @@ export function PersonalAddressesSection({ profile, readOnly = false }: { profil
     onError: (caught) => setError(messageFrom(caught, t("personal.profile.saveFailed"))),
   });
 
+  function openAdd() {
+    setEditor({ id: null, draft: emptySharedAddress(addresses.length === 0) });
+  }
+
   function save() {
     if (!editor || saveMutation.isPending) {
       return;
@@ -100,122 +134,89 @@ export function PersonalAddressesSection({ profile, readOnly = false }: { profil
     });
   }
 
-  const primaryAddress = addresses.find((address) => address.isPrimary) ?? addresses[0];
-  const visibleAddresses = readOnly && !showAll && addresses.length > 1 && primaryAddress ? [primaryAddress] : addresses;
+  const visibleAddresses = primaryOnly
+    ? addresses.filter((address) => address.isPrimary)
+    : addresses;
 
   return (
-    <div className="personal-profile-field--wide flex flex-col gap-3" data-testid="personal-address-list">
+    <div className="personal-address-list personal-profile-field--wide" data-testid="personal-address-list">
       {error && !editor ? <Notice tone="danger">{error}</Notice> : null}
-      {addresses.length === 0 ? <p className="m-0 text-[length:var(--exits-text-sm)]">{t("personal.profile.noAddresses")}</p> : null}
-      {readOnly && addresses.length > 1 ? (
-        <Button
-          type="button"
-          intent="primary"
-          appearance="glossy"
-          className="personal-address-show-all"
-          data-testid="personal-address-show-all"
-          aria-expanded={showAll}
-          onClick={() => setShowAll((current) => !current)}
-        >
-          {showAll ? t("personal.profile.showPrimaryOnly") : t("personal.profile.showAllAddresses")}
-          <ChevronDown
-            className={`personal-address-show-all__chevron size-4 shrink-0${showAll ? " personal-address-show-all__chevron--open" : ""}`}
-            aria-hidden="true"
-          />
-          <StatusChip tone="contrast" shape="pill">{addresses.length}</StatusChip>
-        </Button>
+      {visibleAddresses.length === 0 ? (
+        <p className="m-0 text-[length:var(--exits-text-sm)]">{t("personal.profile.noAddresses")}</p>
       ) : null}
-      {visibleAddresses.map((address) => (
-        <article key={address.id} className="flex flex-col gap-1 rounded-md border border-[var(--exits-border)] p-3" data-testid={`personal-address-${address.id}`}>
-          <p className="m-0 font-semibold">
-            {address.isPrimary ? <span data-testid="personal-address-primary-badge">[{t("personal.profile.primaryBadge")}] </span> : null}
-            {t(address.addressType === "Office" ? "personal.profile.typeOffice" : address.addressType === "Other" ? "personal.profile.typeOther" : "personal.profile.typeHome")}
-          </p>
-          <div className="personal-address-saved">
-            <AddressValue label={t("personal.profile.country")} value={address.country} />
-            <AddressValue label={t("personal.profile.province")} value={address.provinceState} />
-            <AddressValue label={t("personal.profile.city")} value={address.cityMunicipality} />
-            <AddressValue label={t("personal.profile.barangay")} value={address.barangay} />
-            <AddressValue label={t("personal.profile.address1")} value={address.addressLine1} />
-            <AddressValue label={t("personal.profile.address2")} value={address.addressLine2} />
-            <AddressValue label={t("personal.profile.postal")} value={address.postalCode} />
-          </div>
-          {readOnly ? null : (
-            <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-              {address.isPrimary ? null : (
-                <Button
-                  type="button"
-                  intent="primary"
-                  appearance="glossy"
-                  onClick={() => primaryMutation.mutate(address.id)}
-                  disabled={primaryMutation.isPending}
-                >
-                  {t("personal.profile.setPrimary")}
-                </Button>
-              )}
-              <Button
-                type="button"
-                intent="primary"
-                appearance="glossy"
-                onClick={() => setEditor({ id: address.id, draft: draftFromAddress(address) })}
-              >
-                <Pencil className="size-4 shrink-0" aria-hidden="true" />
-                {t("personal.profile.editAddress")}
-              </Button>
-              <Button
-                type="button"
-                intent="danger"
-                appearance="glossy"
-                emphasis="strong"
-                onClick={() => setPendingDeleteId(address.id)}
-                disabled={deleteMutation.isPending}
-              >
-                <Trash2 className="size-4 shrink-0" aria-hidden="true" />
-                {t("personal.profile.deleteAddress")}
-              </Button>
-            </div>
-          )}
-        </article>
-      ))}
-      {readOnly ? null : (
+
+      <div className="personal-address-grid">
+        {visibleAddresses.map((address) => (
+          <AddressCard
+            key={address.id}
+            address={address}
+            readOnly={readOnly}
+            pendingPrimary={primaryMutation.isPending}
+            pendingDelete={deleteMutation.isPending}
+            onEdit={() => setEditor({ id: address.id, draft: draftFromAddress(address) })}
+            onSetPrimary={() => primaryMutation.mutate(address.id)}
+            onDelete={() => setPendingDeleteId(address.id)}
+          />
+        ))}
+      </div>
+
+      {readOnly || hideAdd ? null : (
         <Button
           type="button"
-          intent="primary"
-          appearance="glossy"
+          variant="solid"
+          tone="primary"
+          size="md"
+          shape="auto"
           className="personal-address-add"
-          onClick={() => setEditor({ id: null, draft: emptySharedAddress(addresses.length === 0) })}
           data-testid="personal-address-add"
+          onClick={openAdd}
         >
           <Plus className="size-4 shrink-0" aria-hidden="true" />
           {t("personal.profile.addAddress")}
         </Button>
       )}
-      <ExitsModal
+
+      <ExitsFormSheet
         open={editor !== null}
         onOpenChange={(open) => {
-          if (!open) setEditor(null);
+          if (!open && !saveMutation.isPending) setEditor(null);
         }}
         title={editor?.id ? t("personal.profile.editAddressTitle") : t("personal.profile.addAddress")}
-        ribbon
-        ribbonIcon={editor?.id ? Pencil : Plus}
-        size="lg"
-        className="personal-address-dialog"
-        testId="personal-address-dialog"
         closeLabel={t("personal.profile.cancelAddress")}
-        busy={saveMutation.isPending}
+        testId="personal-address-dialog"
+        panelId="personal-address-dialog-panel"
+        formTestId="personal-address-form"
+        className="personal-address-dialog personal-address-dialog--premium"
+        presentation="sheet-mobile-dialog-desktop"
+        dismissible={!saveMutation.isPending}
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
         footer={
           <>
             <Button
               type="button"
-              intent="danger"
-              appearance="glossy"
-              emphasis="strong"
+              variant="solid"
+              tone="danger"
+              size="md"
+              shape="auto"
+              className="personal-address-dialog__footer-btn"
               disabled={saveMutation.isPending}
               onClick={() => setEditor(null)}
             >
               {t("personal.profile.cancelAddress")}
             </Button>
-            <Button type="button" intent="primary" appearance="glossy" disabled={saveMutation.isPending} onClick={save} data-testid="personal-address-save">
+            <Button
+              type="submit"
+              variant="solid"
+              tone="primary"
+              size="md"
+              shape="auto"
+              className="personal-address-dialog__footer-btn"
+              disabled={saveMutation.isPending}
+              data-testid="personal-address-save"
+            >
               {editor?.id ? <SavePenIcon className="size-4 shrink-0" /> : <SavePlusIcon className="size-4 shrink-0" />}
               {t("personal.profile.saveAddress")}
             </Button>
@@ -223,7 +224,14 @@ export function PersonalAddressesSection({ profile, readOnly = false }: { profil
         }
       >
         {editor ? (
-          <div className="flex flex-col gap-3">
+          <div className="personal-address-dialog__content">
+            <div className="personal-address-dialog__intro" aria-hidden>
+              <ExitsCardTitleIcon
+                icon={editor.id ? Pencil : Plus}
+                tone="orange"
+                data-testid={editor.id ? "personal-address-dialog-edit-icon" : "personal-address-dialog-add-icon"}
+              />
+            </div>
             {error ? <Notice tone="danger">{error}</Notice> : null}
             <AddressForm
               value={editor.draft}
@@ -237,7 +245,8 @@ export function PersonalAddressesSection({ profile, readOnly = false }: { profil
             />
           </div>
         ) : null}
-      </ExitsModal>
+      </ExitsFormSheet>
+
       <ConfirmActionDialog
         open={pendingDeleteId !== null}
         variant="danger"
@@ -262,6 +271,117 @@ export function PersonalAddressesSection({ profile, readOnly = false }: { profil
   );
 }
 
+function AddressCard({
+  address,
+  readOnly,
+  pendingPrimary,
+  pendingDelete,
+  onEdit,
+  onSetPrimary,
+  onDelete,
+}: {
+  address: PersonalAddressDto;
+  readOnly: boolean;
+  pendingPrimary: boolean;
+  pendingDelete: boolean;
+  onEdit: () => void;
+  onSetPrimary: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useI18n();
+  const typeLabel = t(
+    address.addressType === "Office"
+      ? "personal.profile.typeOffice"
+      : address.addressType === "Other"
+        ? "personal.profile.typeOther"
+        : "personal.profile.typeHome",
+  );
+  const locality = formatLocality(address);
+  const line2 = address.addressLine2?.trim();
+
+  const actions = useMemo<ReadonlyArray<ExitsRecordMoreAction>>(() => {
+    const rows: ExitsRecordMoreAction[] = [
+      {
+        id: "edit",
+        title: t("personal.profile.editAddress"),
+        Icon: Pencil,
+        tone: "blue",
+        testId: `personal-address-${address.id}-edit`,
+        onSelect: onEdit,
+      },
+    ];
+    if (!address.isPrimary) {
+      rows.push({
+        id: "primary",
+        title: t("personal.profile.setPrimary"),
+        Icon: Star,
+        tone: "teal",
+        testId: `personal-address-${address.id}-primary`,
+        disabled: pendingPrimary,
+        onSelect: onSetPrimary,
+      });
+    }
+    rows.push({
+      id: "delete",
+      title: t("personal.profile.deleteAddress"),
+      Icon: Trash2,
+      tone: "danger",
+      destructive: true,
+      separatorBefore: true,
+      testId: `personal-address-${address.id}-delete`,
+      disabled: pendingDelete,
+      onSelect: onDelete,
+    });
+    return rows;
+  }, [address.id, address.isPrimary, onDelete, onEdit, onSetPrimary, pendingDelete, pendingPrimary, t]);
+
+  return (
+    <article
+      className="personal-address-card"
+      data-testid={`personal-address-${address.id}`}
+      data-primary={address.isPrimary ? "true" : "false"}
+    >
+      <div className="personal-address-card__head">
+        <div className="personal-address-card__title-row">
+          <p className="personal-address-card__type">{typeLabel}</p>
+          {address.isPrimary ? (
+            <StatusChip
+              tone="primary"
+              appearance="soft"
+              shape="soft"
+              data-testid="personal-address-primary-badge"
+            >
+              {t("personal.profile.primaryBadge")}
+            </StatusChip>
+          ) : null}
+        </div>
+        {readOnly ? null : (
+          <ExitsRecordMoreActions
+            title={t("personal.profile.addressOptions")}
+            subtitle={typeLabel}
+            moreLabel={t("personal.profile.addressOptions")}
+            closeLabel={t("personal.profile.cancelAddress")}
+            actions={actions}
+            data-testid={`personal-address-${address.id}-more`}
+          />
+        )}
+      </div>
+      <div className="personal-address-card__body">
+        {address.addressLine1?.trim() ? (
+          <p className="personal-address-card__line">{address.addressLine1.trim()}</p>
+        ) : null}
+        {line2 ? <p className="personal-address-card__line">{line2}</p> : null}
+        {locality ? <p className="personal-address-card__line">{locality}</p> : null}
+        {address.country?.trim() ? (
+          <p className="personal-address-card__meta">
+            {t("personal.profile.country")}: {address.country.trim()}
+          </p>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
 function SavePlusIcon({ className }: { className?: string }) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
@@ -282,15 +402,6 @@ function SavePenIcon({ className }: { className?: string }) {
       <path d="M7 3v4a1 1 0 0 0 1 1h7" />
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4v.3" />
     </svg>
-  );
-}
-
-function AddressValue({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 text-[length:var(--exits-text-sm)]">
-      <span className="font-semibold">{label}</span>
-      <span>{value?.trim() || "—"}</span>
-    </div>
   );
 }
 

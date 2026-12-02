@@ -40,6 +40,25 @@ describe("EmptyState", () => {
     expect(empty.className).toMatch(/exits-empty-state--soft-glass/);
   });
 
+  it("supports clean appearance with soft icon circle", () => {
+    render(
+      createElement(EmptyState, {
+        appearance: "clean",
+        title: "No deleted contacts",
+        detail: "Deleted contacts will appear here and can be restored.",
+        icon: createElement(Package, { "data-testid": "clean-empty-icon" }),
+      }),
+    );
+    const empty = screen.getByTestId("exits-empty-state");
+    expect(empty).toHaveAttribute("data-appearance", "clean");
+    expect(empty.className).toMatch(/exits-empty-state--clean/);
+    expect(empty.querySelector(".exits-empty-state__icon-circle")).toBeTruthy();
+    expect(screen.getByText("No deleted contacts")).toBeInTheDocument();
+    expect(
+      screen.getByText("Deleted contacts will appear here and can be restored."),
+    ).toBeInTheDocument();
+  });
+
   it("renders primary and secondary actions", async () => {
     const user = userEvent.setup();
     const onPrimary = vi.fn();

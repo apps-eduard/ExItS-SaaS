@@ -1,0 +1,110 @@
+/**
+ * Shared Money I Lent / Money I Owe layout — Premium Balanced.
+ * List rows reuse `.utang-account-row` from personal-utang-hub.css.
+ */
+
+.financial-direction-page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.financial-direction-page__summary {
+  min-width: 0;
+}
+
+.financial-direction-page__summary .exits-sig-fin__card {
+  width: 100%;
+}
+
+.financial-direction-page__toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+}
+
+.financial-direction-page__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.financial-direction-page__search .exits-expandable-search {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.financial-direction-page__toolbar--search-open .financial-direction-page__search {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.financial-direction-page__actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.financial-direction-page__tool {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 2.5rem !important;
+  height: 2.5rem !important;
+  max-height: 2.5rem !important;
+  padding-inline: 0.75rem !important;
+  gap: 0.35rem !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--exs-card, #fff) !important;
+  color: var(--exs-muted-foreground, var(--muted-foreground)) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+}
+
+.financial-direction-page__tool:hover {
+  background: var(--exs-surface-hover, color-mix(in srgb, var(--exs-foreground) 5%, var(--exs-card))) !important;
+  color: var(--exs-foreground, var(--foreground)) !important;
+}
+
+.financial-direction-page__tool[aria-pressed="true"] {
+  color: var(--exs-primary, var(--primary)) !important;
+}
+
+[data-theme="dark"] .financial-direction-page__tool,
+[data-exs-theme="dark"] .financial-direction-page__tool {
+  background: var(--exs-control-surface, var(--exs-card)) !important;
+}
+
+.financial-direction-page__filters {
+  min-width: 0;
+  width: 100%;
+}
+
+.financial-direction-page__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.financial-direction-page__add {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  padding: 0;
+  border-radius: 999px;
+}

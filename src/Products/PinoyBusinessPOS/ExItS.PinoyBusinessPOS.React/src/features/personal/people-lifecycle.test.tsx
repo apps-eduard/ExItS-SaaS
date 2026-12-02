@@ -142,6 +142,28 @@ describe("people status derivation", () => {
 describe("People lifecycle UX", () => {
   beforeEach(() => {
     clearPlatformAntiforgeryToken();
+    // Animate UI filled-pill Tabs need matchMedia + ResizeObserver in jsdom.
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+    class MockResizeObserver {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+      constructor(_cb: ResizeObserverCallback) {}
+    }
+    vi.stubGlobal("ResizeObserver", MockResizeObserver);
   });
 
   afterEach(() => {
@@ -178,18 +200,25 @@ describe("People lifecycle UX", () => {
     expect(screen.queryByTestId("people-add-dialog")).not.toBeInTheDocument();
     expect(screen.queryByTestId("person-form-page")).not.toBeInTheDocument();
     expect(screen.queryByText(/with ExItS ID/)).not.toBeInTheDocument();
-    expect(screen.getByTestId("people-search-row")).toContainElement(
-      screen.getByTestId("people-search"),
-    );
-    expect(screen.getByTestId("people-list-header-actions")).toContainElement(
-      screen.getByTestId("people-list-ribbon"),
-    );
+    // Empty directory hides search / filter chrome until contacts exist.
+    expect(screen.queryByTestId("people-search-row")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("people-status-filters")).not.toBeInTheDocument();
+    expect(screen.getByTestId("people-list-summary-count")).toHaveTextContent("0 People");
     expect(screen.getByTestId("people-list-header-actions")).toContainElement(
       screen.getByTestId("people-add-speed-dial"),
     );
+    expect(screen.getByTestId("people-deleted-contacts-topbar")).toHaveAttribute(
+      "aria-label",
+      "Deleted contacts",
+    );
+    expect(screen.getByTestId("page-header-back-people")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("people-add-speed-dial-trigger"));
     expect(await screen.findByTestId("people-add-speed-dial-actions")).toBeInTheDocument();
+    expect(screen.getByText("Create and manage a personal contact.")).toBeInTheDocument();
+    expect(screen.getByText("Connect with an existing ExItS user.")).toBeInTheDocument();
+    expect(screen.getByText("Manage pending connections.")).toBeInTheDocument();
+    expect(screen.getByTestId("people-add-speed-dial-actions-close")).toBeInTheDocument();
     expect(screen.getByTestId("people-add-toggle")).toHaveAttribute(
       "aria-label",
       "Add local person",
@@ -209,7 +238,7 @@ describe("People lifecycle UX", () => {
     );
   });
 
-  it("shows People lists card without page header", async () => {
+  it("shows contextual People TopBar with Plus add menu", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
@@ -230,9 +259,13 @@ describe("People lifecycle UX", () => {
     );
 
     renderPeopleApp("/personal/people");
-    expect(await screen.findByTestId("people-list-ribbon")).toHaveTextContent("People lists");
+    expect(await screen.findByTestId("page-header-back-people")).toBeInTheDocument();
+    expect(screen.getByTestId("people-add-speed-dial-trigger")).toHaveAttribute(
+      "aria-label",
+      "Add person",
+    );
+    expect(screen.queryByTestId("people-list-ribbon")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "About People" })).not.toBeInTheDocument();
-    expect(screen.queryByTestId("page-header-back-people")).not.toBeInTheDocument();
   });
 
   it("submits local contact form without connection request", async () => {
@@ -328,7 +361,7 @@ describe("People lifecycle UX", () => {
     expect(screen.getByTestId("people-row-open-c1")).toBeInTheDocument();
   });
 
-  it("renders compact desktop people table without financial columns at lg+", async () => {
+  it("renders directory contact rows on desktop without a Soft Glass table", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query.includes("min-width: 1024px"),
       media: query,
@@ -360,15 +393,14 @@ describe("People lifecycle UX", () => {
     );
 
     renderPeopleApp("/personal/people");
-    const table = await screen.findByTestId("people-table");
-    expect(within(table).getByTestId("people-table-name-c1")).toHaveTextContent("Juan Dela Cruz");
-    expect(within(table).getByTestId("people-table-status-c1")).toHaveTextContent("Pending");
-    expect(within(table).getByTestId("people-table-name-c2")).toHaveTextContent("Ana Cruz");
-    expect(within(table).getByTestId("people-table-status-c2")).toHaveTextContent("Connected");
-    expect(within(table).queryByText(/I Lent/i)).not.toBeInTheDocument();
-    expect(within(table).queryByText(/I Owe/i)).not.toBeInTheDocument();
-    expect(screen.getByTestId("people-table-search")).toBeInTheDocument();
-    expect(screen.getByTestId("people-list")).toBeInTheDocument();
+    const list = await screen.findByTestId("people-list");
+    expect(within(list).getByTestId("people-row-open-c1")).toHaveTextContent("Juan Dela Cruz");
+    expect(within(list).getByTestId("people-row-status-c1")).toHaveTextContent("Pending");
+    expect(within(list).getByTestId("people-row-open-c2")).toHaveTextContent("Ana Cruz");
+    expect(within(list).getByTestId("people-row-status-c2")).toHaveTextContent("Connected");
+    expect(screen.queryByTestId("people-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("people-search")).toBeInTheDocument();
+    expect(screen.getByTestId("people-status-filters")).toBeInTheDocument();
   });
 
   it("persists resolved identity on add without a separate client connection-request call", async () => {
@@ -430,10 +462,6 @@ describe("People lifecycle UX", () => {
     expect(screen.getByTestId("people-add-exits-hint")).toHaveTextContent(
       "Find someone with their exact ExItS ID or QR payload.",
     );
-    await user.click(screen.getByTestId("people-add-switch-local"));
-    expect(await screen.findByLabelText(/^Name/i)).toBeInTheDocument();
-    await user.click(screen.getByTestId("people-add-switch-exits"));
-
     await user.type(await screen.findByTestId("qr-manual-id"), "EX-1234-5678");
     await user.click(screen.getByTestId("qr-manual-submit"));
 
@@ -508,6 +536,58 @@ describe("People lifecycle UX", () => {
     ).toBe(false);
   });
 
+  it("local contact options show Edit and Delete only with blocked delete confirm", async () => {
+    const contactLocal: PersonalContactDto = {
+      id: "c-local",
+      displayName: "Walk-in Ben",
+      phone: "09171234567",
+      email: null,
+      resolvedUserIdentityId: null,
+      resolvedPublicUserId: null,
+      linkedUserIdentityId: null,
+      status: "Active",
+      createdAtUtc: "2026-08-25T00:00:00.000Z",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        withAntiforgery(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.includes("/delete-eligibility")) {
+            return jsonResponse(200, {
+              allowed: true,
+              blockReason: null,
+              openRecordCount: 0,
+              receivableBalance: 0,
+              payableBalance: 0,
+              activeReminderCount: 0,
+            });
+          }
+          if (url.includes("/utang/contacts")) {
+            return jsonResponse(200, [contactLocal]);
+          }
+          if (url.includes("/personal/connections")) {
+            return jsonResponse(200, []);
+          }
+          if (url.includes("/relationships/")) {
+            return jsonResponse(200, []);
+          }
+          return jsonResponse(404, {});
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderPeopleApp("/personal/people/c-local");
+    await user.click(await screen.findByTestId("person-detail-qa-options"));
+    expect(screen.getByTestId("person-detail-options-edit")).toBeInTheDocument();
+    expect(screen.getByTestId("person-detail-options-delete-local")).toBeInTheDocument();
+    expect(screen.queryByTestId("person-detail-options-add")).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("person-detail-options-delete-local"));
+    const dialog = await screen.findByTestId("person-detail-delete-local-confirm");
+    expect(within(dialog).getByText(/can be restored/i)).toBeInTheDocument();
+  });
+
   it("shows Request connection on not connected detail and creates pending request", async () => {
     let connections: PersonalConnectionRequestDto[] = [];
     vi.stubGlobal(
@@ -535,9 +615,9 @@ describe("People lifecycle UX", () => {
 
     const user = userEvent.setup();
     renderPeopleApp("/personal/people/c1");
-    await user.click(await screen.findByTestId("person-detail-connection-toggle"));
-    expect(await screen.findByRole("button", { name: "Request connection" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Request connection" }));
+    await user.click(await screen.findByTestId("person-detail-qa-options"));
+    expect(await screen.findByTestId("person-detail-options-add")).toBeInTheDocument();
+    await user.click(screen.getByTestId("person-detail-options-add"));
     await waitFor(() => expect(connections).toHaveLength(1));
   });
 
@@ -633,7 +713,9 @@ describe("People lifecycle UX", () => {
 
     const user = userEvent.setup();
     renderPeopleApp("/personal/notifications");
-    await user.click(await screen.findByRole("button", { name: /Connection\. Unread/i }));
+    const row = await screen.findByTestId("notification-row-n1");
+    const activate = row.querySelector<HTMLElement>('[role="button"]') ?? row;
+    await user.click(activate);
     expect(await screen.findByTestId("invitations-page-title")).toHaveTextContent(
       "Connection requests",
     );
@@ -675,3 +757,4 @@ describe("People lifecycle UX", () => {
     expect(screen.queryByText(/Utang invitation/i)).not.toBeInTheDocument();
   });
 });
+

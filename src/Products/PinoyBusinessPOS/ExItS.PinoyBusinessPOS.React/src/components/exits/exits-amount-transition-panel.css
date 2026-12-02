@@ -1,0 +1,86 @@
+.exits-amount-transition {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border: none;
+  border-radius: 12px;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--exs-primary, var(--primary)) 10%, var(--exs-card, var(--card)));
+}
+
+.exits-amount-transition[data-tone="success"] {
+  background: color-mix(in srgb, var(--exs-success-accent, var(--exs-success, #34c759)) 12%, var(--exs-card, var(--card)));
+}
+
+.exits-amount-transition[data-tone="info"] {
+  background: color-mix(in srgb, var(--exs-info, #0284c7) 12%, var(--exs-card, var(--card)));
+}
+
+.exits-amount-transition[data-tone="neutral"] {
+  background: color-mix(in srgb, var(--exs-foreground, var(--foreground)) 5%, var(--exs-muted, var(--muted)));
+}
+
+[data-exs-theme="dark"] .exits-amount-transition,
+[data-theme="dark"] .exits-amount-transition,
+html.dark .exits-amount-transition {
+  background: color-mix(in srgb, var(--exs-primary, var(--primary)) 16%, var(--exs-card, var(--card)));
+}
+
+[data-exs-theme="dark"] .exits-amount-transition[data-tone="success"],
+[data-theme="dark"] .exits-amount-transition[data-tone="success"],
+html.dark .exits-amount-transition[data-tone="success"] {
+  background: color-mix(in srgb, var(--exs-success-accent, var(--exs-success, #34c759)) 18%, var(--exs-card, var(--card)));
+}
+
+[data-exs-theme="dark"] .exits-amount-transition[data-tone="info"],
+[data-theme="dark"] .exits-amount-transition[data-tone="info"],
+html.dark .exits-amount-transition[data-tone="info"] {
+  background: color-mix(in srgb, var(--exs-info, #38bdf8) 18%, var(--exs-card, var(--card)));
+}
+
+[data-exs-theme="dark"] .exits-amount-transition[data-tone="neutral"],
+[data-theme="dark"] .exits-amount-transition[data-tone="neutral"],
+html.dark .exits-amount-transition[data-tone="neutral"] {
+  background: color-mix(in srgb, var(--exs-foreground, var(--foreground)) 8%, var(--exs-muted, var(--muted)));
+}
+
+.exits-amount-transition__item {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.exits-amount-transition__item--end {
+  align-items: flex-end;
+  text-align: end;
+}
+
+.exits-amount-transition__label {
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.exits-amount-transition__arrow {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.exits-amount-transition__amount,
+.exits-amount-transition .exs-money {
+  color: var(--exs-foreground, var(--foreground));
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

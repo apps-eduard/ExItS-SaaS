@@ -1,9 +1,14 @@
-import { useRef, useState } from "react";
-import { Camera, CameraOff, CircleX, Keyboard, Search, Upload, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState } from "react";
+import { Camera, CameraOff, CircleX, ImageIcon, Keyboard, ScanLine, Search, Upload, X } from "lucide-react";
+import { Button as LegacyButton } from "@/components/ui/button";
 import { ExitsChipBar } from "@/components/exits/ExitsChipBar";
 import { ExitsModal } from "@/components/exits/ExitsModal";
 import { ExitsOutlineInput } from "@/components/exits/ExitsOutlineField";
+import { Button } from "@/components/shadcn/button";
+import { Input } from "@/components/shadcn/input";
+import { Label } from "@/components/shadcn/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
+import { buttonPropsFromActionPreset } from "@/lib/design-system/exits-button-action-presets";
 import { openPreferredCamera, stopMediaStream } from "@/lib/qr/camera-access";
 import { useI18n } from "@/i18n/I18nProvider";
 import {
@@ -24,8 +29,10 @@ type Props = {
   onManualCleared?: () => void;
   /** Optional override for connect flows that also accept storefront acquisition URLs. */
   parseRawPayload?: (raw: string) => string;
-  /** People add uses three cards. Other flows keep the chip bar. */
-  entryChooser?: "chips" | "cards";
+  /** People connect sheet uses segmented tabs; legacy flows use cards or chips. */
+  entryChooser?: "chips" | "cards" | "segmented";
+  /** Release camera when parent sheet closes. */
+  sheetActive?: boolean;
 };
 
 export function QrScanOrEnter({
@@ -35,8 +42,12 @@ export function QrScanOrEnter({
   onManualCleared,
   parseRawPayload,
   entryChooser = "chips",
+  sheetActive = true,
 }: Props) {
   const { t } = useI18n();
+  const findProps = buttonPropsFromActionPreset("search");
+  const isSegmented = entryChooser === "segmented";
+  const isCardStyle = entryChooser === "cards" || isSegmented;
   const fileRef = useRef<HTMLInputElement>(null);
   const manualInputRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<EntryMode>("manual");
@@ -45,6 +56,15 @@ export function QrScanOrEnter({
   const [scanningFile, setScanningFile] = useState(false);
   const [liveOpen, setLiveOpen] = useState(false);
   const [cameraMissing, setCameraMissing] = useState(false);
+
+  useEffect(() => {
+    if (sheetActive) {
+      return;
+    }
+    setMode("manual");
+    setLiveOpen(false);
+    setCameraMissing(false);
+  }, [sheetActive]);
 
   async function beginCardScan() {
     setError(null);
@@ -64,14 +84,14 @@ export function QrScanOrEnter({
       void beginCardScan();
       return;
     }
-    if (next === mode && entryChooser !== "cards") return;
+    if (next === mode && entryChooser === "chips") return;
     setMode(next);
     setError(null);
     if (next === "manual") {
       setLiveOpen(false);
       setCameraMissing(false);
       window.setTimeout(() => {
-        if (entryChooser === "cards") {
+        if (isCardStyle) {
           document.getElementById("qr-manual-exits-id")?.focus();
           return;
         }
@@ -80,9 +100,10 @@ export function QrScanOrEnter({
       return;
     }
     setManual("");
-    if (entryChooser !== "cards") return;
-    setLiveOpen(false);
-    window.setTimeout(() => fileRef.current?.click(), 0);
+    if (next === "upload" && entryChooser === "cards") {
+      setLiveOpen(false);
+      window.setTimeout(() => fileRef.current?.click(), 0);
+    }
   }
 
   function mapSubject(parsedSubject: string, rawPayload: string): string {
@@ -147,7 +168,28 @@ export function QrScanOrEnter({
         onChange={(event) => void onFileChange(event.target.files?.[0] ?? null)}
       />
 
-      {entryChooser === "cards" ? (
+      {isSegmented ? (
+        <Tabs
+          value={mode}
+          onValueChange={(value) => switchMode(value as EntryMode)}
+          className="people-connect-sheet__tabs w-full"
+        >
+          <TabsList appearance="filled-pill" className="w-full" data-testid="qr-entry-mode">
+            <TabsTrigger value="manual" disabled={disabled} data-testid="qr-mode-manual">
+              <Keyboard className="size-4 shrink-0" aria-hidden />
+              {t("qr.tabExitsId")}
+            </TabsTrigger>
+            <TabsTrigger value="qr" disabled={disabled} data-testid="qr-mode-scan">
+              <ScanLine className="size-4 shrink-0" aria-hidden />
+              {t("qr.tabScanQr")}
+            </TabsTrigger>
+            <TabsTrigger value="upload" disabled={disabled || scanningFile} data-testid="qr-mode-upload">
+              <Upload className="size-4 shrink-0" aria-hidden />
+              {t("qr.tabUploadQr")}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      ) : entryChooser === "cards" ? (
         <div
           className="people-add-id-chooser customer-create-kind"
           data-testid="qr-entry-mode"
@@ -229,7 +271,41 @@ export function QrScanOrEnter({
       />
       )}
 
-      {mode === "manual" && entryChooser === "cards" ? (
+      {mode === "manual" && isSegmented ? (
+        <div className="flex min-w-0 flex-col gap-3" data-testid="qr-manual-panel">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="qr-manual-exits-id">{t("qr.tabExitsId")}</Label>
+            <Input
+              id="qr-manual-exits-id"
+              data-testid="qr-manual-id"
+              autoComplete="off"
+              disabled={disabled}
+              value={manual}
+              placeholder={expectedPurpose === "personal" ? "EX-4827-1936" : "ORG000001"}
+              className="uppercase"
+              onChange={(event) => setManual(event.target.value.toUpperCase())}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  applyRaw(manual);
+                }
+              }}
+            />
+          </div>
+          <Button
+            type="button"
+            variant={findProps?.variant ?? "solid"}
+            tone={findProps?.tone ?? "primary"}
+            className="w-full min-w-0"
+            data-testid="qr-manual-submit"
+            disabled={Boolean(disabled) || !manual.trim()}
+            onClick={() => applyRaw(manual)}
+          >
+            <Search className="size-4 shrink-0" aria-hidden />
+            {t("people.connectSheet.findPerson")}
+          </Button>
+        </div>
+      ) : mode === "manual" && entryChooser === "cards" ? (
         <div className="flex min-w-0 items-end gap-2" data-testid="qr-manual-panel">
           <div className="min-w-0 flex-1">
             <ExitsOutlineInput
@@ -252,7 +328,7 @@ export function QrScanOrEnter({
               }}
             />
           </div>
-          <Button
+          <LegacyButton
             type="button"
             intent="primary"
             appearance="glossy"
@@ -263,7 +339,7 @@ export function QrScanOrEnter({
           >
             <Search className="size-4 shrink-0" aria-hidden />
             {t("qr.resolve")}
-          </Button>
+          </LegacyButton>
         </div>
       ) : mode === "manual" ? (
         <div className="flex min-w-0 flex-col gap-2" data-testid="qr-manual-panel">
@@ -322,10 +398,37 @@ export function QrScanOrEnter({
             </div>
           </label>
         </div>
+      ) : mode === "upload" && isSegmented ? (
+        <div className="people-connect-upload" data-testid="qr-upload-panel">
+          <ImageIcon className="people-connect-upload__icon size-8" aria-hidden strokeWidth={1.75} />
+          <p className="people-connect-upload__hint">{t("qr.uploadHint")}</p>
+          <Button
+            type="button"
+            variant="outline"
+            tone="neutral"
+            className="w-full min-w-0 sm:w-auto"
+            data-testid="qr-upload-button"
+            disabled={disabled || scanningFile}
+            onClick={() => fileRef.current?.click()}
+          >
+            <Upload className="size-4 shrink-0" aria-hidden />
+            {scanningFile ? t("qr.scanning") : t("qr.chooseImage")}
+          </Button>
+        </div>
+      ) : mode === "qr" && isSegmented ? (
+        <LiveQrCameraScanner
+          embedded
+          open={mode === "qr" && sheetActive}
+          expectedPurpose={expectedPurpose}
+          onClose={() => switchMode("manual")}
+          onScan={(result) => {
+            applyRaw(result.rawPayload);
+          }}
+        />
       ) : mode === "upload" && entryChooser === "cards" ? null : mode === "upload" ? (
         <div className="flex min-w-0 flex-col gap-2" data-testid="qr-upload-panel">
           <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">{t("qr.uploadHint")}</p>
-          <Button
+          <LegacyButton
             type="button"
             intent="primary"
             appearance="outline"
@@ -335,7 +438,7 @@ export function QrScanOrEnter({
           >
             <Upload className="size-4 shrink-0" aria-hidden />
             {scanningFile ? t("qr.scanning") : t("qr.modeUpload")}
-          </Button>
+          </LegacyButton>
         </div>
       ) : entryChooser === "cards" ? null : (
         <div className="flex min-w-0 flex-col gap-2" data-testid="qr-scan-panel">
@@ -452,18 +555,20 @@ export function QrScanOrEnter({
         </div>
       </ExitsModal>
 
-      <LiveQrCameraScanner
-        open={liveOpen}
-        expectedPurpose={expectedPurpose}
-        onClose={() => setLiveOpen(false)}
-        onScan={(result) => {
-          applyRaw(result.rawPayload);
-        }}
-        onUploadFallback={() => fileRef.current?.click()}
-        onManualFallback={() => {
-          switchMode("manual");
-        }}
-      />
+      {!isSegmented ? (
+        <LiveQrCameraScanner
+          open={liveOpen}
+          expectedPurpose={expectedPurpose}
+          onClose={() => setLiveOpen(false)}
+          onScan={(result) => {
+            applyRaw(result.rawPayload);
+          }}
+          onUploadFallback={() => fileRef.current?.click()}
+          onManualFallback={() => {
+            switchMode("manual");
+          }}
+        />
+      ) : null}
     </div>
   );
 }

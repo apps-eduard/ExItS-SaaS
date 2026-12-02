@@ -18,15 +18,15 @@
 }
 
 .personal-page-transition[data-transition="forward"] {
-  animation: personal-page-forward-in var(--personal-page-detail-ms) var(--personal-page-ease) both;
+  animation: personal-page-forward-in var(--personal-page-detail-ms) var(--personal-page-ease) forwards;
 }
 
 .personal-page-transition[data-transition="back"] {
-  animation: personal-page-back-in var(--personal-page-detail-ms) var(--personal-page-ease) both;
+  animation: personal-page-back-in var(--personal-page-detail-ms) var(--personal-page-ease) forwards;
 }
 
 .personal-page-transition[data-transition="form"] {
-  animation: personal-page-form-in var(--personal-page-form-ms) var(--personal-page-ease) both;
+  animation: personal-page-form-in var(--personal-page-form-ms) var(--personal-page-ease) forwards;
 }
 
 .personal-page-transition[data-transition="none"] {
@@ -49,7 +49,8 @@
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    /* `none` — not translateX(0) — avoids lingering compositor soft-blur on text */
+    transform: none;
   }
 }
 
@@ -60,7 +61,7 @@
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: none;
   }
 }
 
@@ -71,7 +72,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 

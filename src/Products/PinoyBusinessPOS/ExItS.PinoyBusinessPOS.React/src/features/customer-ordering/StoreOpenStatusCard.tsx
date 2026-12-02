@@ -36,21 +36,26 @@ export function StoreOpenStatusCard({
   operatingHours,
   timeZoneId,
   testId = "checkout-store-open-status",
+  now: nowProp,
 }: {
   operatingHours?: PickupHoursDay[] | null;
   timeZoneId?: string | null;
   testId?: string;
+  /** When provided by checkout, shares the same 15s clock as the scheduler. */
+  now?: Date;
 }) {
   const { t } = useI18n();
-  const [now, setNow] = useState(() => new Date());
+  const [localNow, setLocalNow] = useState(() => new Date());
 
   useEffect(() => {
-    const tick = () => setNow(new Date());
+    if (nowProp) return;
+    const tick = () => setLocalNow(new Date());
     tick();
     const id = window.setInterval(tick, 15_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [nowProp]);
 
+  const now = nowProp ?? localNow;
   const status = resolveStoreOpenStatus({
     now,
     timeZoneId,

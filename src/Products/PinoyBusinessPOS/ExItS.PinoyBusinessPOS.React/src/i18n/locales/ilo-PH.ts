@@ -9299,6 +9299,11 @@ export const iloPH: Record<keyof typeof en, string> = {
   "personal.merchants.manageConnection": "[ILO] Manage connection",
 
   "personal.merchants.more": "More",
+  "personal.merchants.moreActions": "More actions",
+  "personal.merchants.storeOptions": "Store options",
+  "personal.merchants.purchasesDescription": "Review orders and account activity for this store.",
+  "personal.merchants.disconnectDescription": "Remove this store from your list. You can reconnect later.",
+  "personal.merchants.disconnectBlockDescription": "Disconnect and block future invitations from this store.",
 
   "personal.merchants.disconnect": "Disconnect",
 
@@ -9835,6 +9840,8 @@ export const iloPH: Record<keyof typeof en, string> = {
 
   "personal.todo.complete": "Markaan a nalpas",
 
+  "personal.todo.completedToast": "Task completed",
+
   "personal.todo.concurrencyConflict": "Nagsukat daytoy nga aramiden. I-refresh ken padasem manen.",
 
   "personal.todo.concurrencyConflictDetail":
@@ -9908,6 +9915,12 @@ export const iloPH: Record<keyof typeof en, string> = {
   "personal.todo.countUpcoming": "Umadani",
 
   "personal.todo.createTitle": "Baro nga aramiden",
+
+  "personal.todo.editTitle": "Edit to-do",
+
+  "personal.todo.createSuccess": "To-do added",
+
+  "personal.todo.createSuccessBody": "Your to-do was created.",
 
   "personal.todo.detailTitle": "Detalye ti aramiden",
 
@@ -9999,7 +10012,13 @@ export const iloPH: Record<keyof typeof en, string> = {
 
   "personal.todo.reopen": "Lukatan manen",
 
+  "personal.todo.reopenedToast": "Task reopened",
+
   "personal.todo.save": "Idulin dagiti panagsukat",
+
+  "personal.todo.saveSuccess": "Changes saved",
+
+  "personal.todo.saveSuccessBody": "Your to-do was updated.",
 
   "personal.todo.status": "Kasasaad",
 
@@ -10009,9 +10028,13 @@ export const iloPH: Record<keyof typeof en, string> = {
 
   "personal.todo.statusOpen": "Nalukat",
 
+  "personal.todo.statusUpdateFailed": "Could not update task status",
+
   "personal.todo.title": "Aramiden",
 
   "personal.todo.titleField": "Titulo",
+
+  "personal.todo.undo": "Undo",
 
   "personal.todo.titleRequired": "Masapul ti titulo.",
 

@@ -18,6 +18,7 @@ test.describe("Design Studio Components submenu", () => {
 
     await expect(page.getByTestId("studio-nav-component-buttons")).toBeVisible();
     await expect(page.getByTestId("studio-nav-component-inputs")).toBeVisible();
+    await expect(page.getByTestId("studio-nav-component-selects")).toBeVisible();
     await expect(page.getByTestId("studio-nav-component-cards")).toBeVisible();
     await expect(
       page.getByTestId("studio-nav-component-button-animations"),
@@ -38,11 +39,18 @@ test.describe("Design Studio Components submenu", () => {
     await page.getByTestId("studio-nav-component-inputs").click();
     await expect(page).toHaveURL(/component=inputs/);
     await expect(page.getByTestId("studio-input-page")).toBeVisible();
+    await expect(page.getByTestId("studio-component-selects")).toHaveCount(0);
+
+    await page.getByTestId("studio-nav-component-selects").click();
+    await expect(page).toHaveURL(/component=selects/);
+    await expect(page.getByTestId("studio-select-page")).toBeVisible();
+    await expect(page.getByTestId("studio-component-inputs")).toHaveCount(0);
 
     await page.getByTestId("studio-nav-components").click();
     await expect(page).not.toHaveURL(/component=/);
     await expect(page.getByTestId("studio-component-buttons")).toBeVisible();
     await expect(page.getByTestId("studio-component-inputs")).toBeVisible();
+    await expect(page.getByTestId("studio-component-selects")).toBeVisible();
   });
 
   test("legacy animation URLs redirect to unified pages", async ({ page }) => {

@@ -21,6 +21,10 @@ const homeCss = readFileSync(
   resolve(__dirname, "../../features/personal/home-v3/personal-home-v3-page.css"),
   "utf8",
 );
+const qaCss = readFileSync(
+  resolve(__dirname, "../../components/exits/exits-quick-actions.css"),
+  "utf8",
+);
 
 describe("ExItS color treatments", () => {
   it("locks seven distinct treatment ids in order", () => {
@@ -38,8 +42,10 @@ describe("ExItS color treatments", () => {
 
   it("centralizes treatment CSS tokens and Accent Edge", () => {
     expect(css).toContain("--exs-ct-indigo-vibrant-solid-bg: #635bff");
-    expect(css).toContain("--exs-ct-teal-vibrant-solid-bg: #0d9488");
-    expect(css).toContain("--exs-ct-rose-vibrant-solid-bg: #f43f5e");
+    expect(css).toContain("--exs-ct-teal-vibrant-solid-bg: #048578");
+    expect(css).toContain("--exs-ct-rose-vibrant-solid-bg: #e2294c");
+    expect(css).toContain("--exs-ct-teal-vibrant-solid-fg: #ffffff");
+    expect(css).toContain("--exs-ct-blue-vibrant-solid-bg: #1e6ef4");
     expect(css).toContain("--exs-color-treatment-angle: 145deg");
     expect(css).toContain(".exits-accent-edge");
     expect(css).toContain("width: 3px");
@@ -50,8 +56,9 @@ describe("ExItS color treatments", () => {
     expect(EXITS_HOME_QA_PRODUCTION_TREATMENT).toBe("vibrant-solid");
     expect(EXITS_HOME_QA_COLOR_MAP.business).toBe("indigo");
     expect(homeCss).toContain("var(--exs-ct-indigo-vibrant-solid-bg");
-    expect(homeCss).toContain("var(--exs-elev-subtle)");
-    expect(homeCss).not.toContain("--hv3-qa-business-bg: #e0e7ff");
+    expect(qaCss).toContain("var(--exs-ct-indigo-vibrant-solid-bg");
+    expect(qaCss).toContain("var(--exs-elev-subtle)");
+    expect(qaCss).not.toContain("--hv3-qa-business-bg: #e0e7ff");
   });
 
   it("keeps Needs Attention outer surface neutral with severity accents", () => {

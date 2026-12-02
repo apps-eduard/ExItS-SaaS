@@ -1,6 +1,7 @@
 ---
-description: Default for a new table is the Table playground lock
-alwaysApply: true
+description: ARCHIVED — Default for a new table is the Table playground lock
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Table default (LOCKED)

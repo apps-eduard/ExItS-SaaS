@@ -83,6 +83,15 @@ export const EXITS_NAV_ICON_ACTIVATE_S = 0.17;
 export const exitsMenuTransition = exitsTween.normal;
 export const exitsMenuExitTransition = exitsTween.exit;
 
+/** Animate UI Tooltip enter — normal ease. */
+export const exitsTooltipEnterTransition = exitsTween.normal;
+
+/** Animate UI Tooltip exit — 120ms. */
+export const exitsTooltipExitTransition = {
+  duration: EXITS_MOTION_MS.fast / 1000,
+  ease: EXITS_EASE_EXIT,
+};
+
 export const exitsSpring = {
   /** Subtle UI settle — dialogs / cards */
   soft: { type: "spring" as const, stiffness: 280, damping: 28, mass: 0.8 },

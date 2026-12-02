@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { DropdownMenu as DropdownMenuPrimitive } from "@animate-ui/react/primitives/radix-ui"
+import { useExitsFloatingOverlayNesting } from "@/components/exits/exits-overlay-nesting"
 import {
   exitsMenuExitTransition,
   exitsMenuTransition,
@@ -42,6 +43,7 @@ function DropdownMenuContent({
   exitTransition = exitsMenuExitTransition,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const nesting = useExitsFloatingOverlayNesting()
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -58,8 +60,10 @@ function DropdownMenuContent({
           "rounded-[var(--exs-radius-menu,0.6875rem)]",
           "shadow-[0_0_0_1px_var(--border),var(--exs-elev-2,var(--exits-shadcn-elev-2,0_8px_24px_rgb(15_23_42/0.08)))]",
           /* Motion via Animate UI — no competing CSS zoom/fade utilities */
+          nesting.contentClass,
           className
         )}
+        {...nesting.nestedProps}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

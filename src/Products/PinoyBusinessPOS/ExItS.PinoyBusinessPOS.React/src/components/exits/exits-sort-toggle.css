@@ -1,0 +1,22 @@
+/**
+ * ExitsSortToggle — circular 40px Button Foundation chrome.
+ * Icon swap motion is owned by Motion in the component (180ms).
+ */
+
+.exits-sort-toggle {
+  box-sizing: border-box;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.exits-sort-toggle__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.exits-sort-toggle__icon > svg {
+  width: var(--exits-sort-toggle-icon-size, 1.125rem);
+  height: var(--exits-sort-toggle-icon-size, 1.125rem);
+}

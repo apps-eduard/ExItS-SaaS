@@ -6,6 +6,26 @@ import {
 } from "@/diagnostics/global-error-reporter";
 import type { PosErrorReportInput } from "@/diagnostics/pos-error-report";
 
+/** Benign browser / Vite HMR noise — do not block Design Studio with the overlay. */
+function isIgnoredRuntimeNoise(error: unknown, message?: string): boolean {
+  const text = [
+    message,
+    error instanceof Error ? error.message : typeof error === "string" ? error : "",
+    error instanceof Error ? error.stack ?? "" : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  if (!text.trim()) return true;
+  return (
+    /ResizeObserver loop/i.test(text) ||
+    /^Script error\.?$/i.test(text.trim()) ||
+    /@vite\/client|vite.*hmr|hot update|Failed to fetch dynamically imported module/i.test(
+      text,
+    )
+  );
+}
+
 /**
  * Captures window.onerror, unhandledrejection, and reported client errors;
  * shows a copyable diagnostic overlay. React render crashes use GlobalErrorBoundary.
@@ -20,6 +40,9 @@ export function GlobalRuntimeErrorHost({ children }: { children: ReactNode }) {
       if (!event.error && !event.message) {
         return;
       }
+      if (isIgnoredRuntimeNoise(event.error, event.message)) {
+        return;
+      }
       reportGlobalRuntimeError({
         source: "window-error",
         error: event.error ?? event.message,
@@ -27,6 +50,9 @@ export function GlobalRuntimeErrorHost({ children }: { children: ReactNode }) {
     }
 
     function onUnhandledRejection(event: PromiseRejectionEvent) {
+      if (isIgnoredRuntimeNoise(event.reason)) {
+        return;
+      }
       reportGlobalRuntimeError({
         source: "unhandled-rejection",
         error: event.reason,

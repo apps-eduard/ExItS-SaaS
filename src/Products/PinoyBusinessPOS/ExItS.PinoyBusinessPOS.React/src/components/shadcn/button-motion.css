@@ -1,8 +1,10 @@
 /**
  * Lightweight Button motion — press / flip + reduced-motion guards.
- * Ripple / shimmer stay in button.tsx (Animate UI Click · Shine).
  *
- * Owners: none/press/flip → CSS · ripple → Animate UI Click · shimmer → Animate UI Shine
+ * Owners:
+ * - none / press / flip → CSS
+ * - ripple → in-button Motion (ButtonContainedRipple) — clipped inside host
+ * - shimmer → Animate UI Shine
  */
 
 .exits-button[data-motion="press"]:not(:disabled):active {
@@ -67,9 +69,34 @@
   will-change: auto;
 }
 
-/* Ripple / shimmer need a clipping box; never capture hits on overlays. */
+/* Ripple / shimmer — clip effects to the button shape only. */
 .exits-button[data-motion="ripple"],
-.exits-button[data-motion="shimmer"] {
+.exits-button[data-motion="shimmer"],
+[data-slot="button"][data-motion="ripple"],
+[data-slot="button"][data-motion="shimmer"] {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
+}
+
+.exits-button__ripple-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.exits-button__ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Keep label / icons above the ripple wash */
+.exits-button[data-motion="ripple"] > :not(.exits-button__ripple-layer) {
+  position: relative;
+  z-index: 1;
 }

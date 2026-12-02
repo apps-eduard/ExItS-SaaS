@@ -265,6 +265,8 @@ public static class PlatformAuditActions
 
     public const string PersonalContactCreated = "platform.personal.contact.created";
     public const string PersonalContactUpdated = "platform.personal.contact.updated";
+    public const string PersonalContactSoftDeleted = "platform.personal.contact.soft_deleted";
+    public const string PersonalContactRestored = "platform.personal.contact.restored";
     public const string PersonalContactLinked = "platform.personal.contact.linked";
     public const string PersonalContactUnlinked = "platform.personal.contact.unlinked";
     public const string PersonalContactBlocked = "platform.personal.contact.blocked";

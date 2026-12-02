@@ -11,9 +11,9 @@ const EMPTY_META: Record<
   ExitsHomeTodoEmptyTab,
   { Icon: LucideIcon; tint: string; showAdd: boolean }
 > = {
-  today: { Icon: ListChecks, tint: "#0d9488", showAdd: true },
-  upcoming: { Icon: CalendarDays, tint: "#3b82f6", showAdd: true },
-  overdue: { Icon: ShieldCheck, tint: "#22c55e", showAdd: false },
+  today: { Icon: ListChecks, tint: "var(--exs-primary, #00c8b3)", showAdd: true },
+  upcoming: { Icon: CalendarDays, tint: "var(--exs-info-accent, #00c0e8)", showAdd: true },
+  overdue: { Icon: ShieldCheck, tint: "var(--exs-success-accent, #34c759)", showAdd: false },
 };
 
 export function ExitsHomeTodoEmpty({
@@ -57,7 +57,6 @@ export function ExitsHomeTodoEmpty({
             type="button"
             variant="default"
             size="sm"
-            shape="pill"
             className="exits-home-todo-empty__action"
             data-testid={testId ? `${testId}-add` : "exits-home-todo-empty-add"}
             asChild

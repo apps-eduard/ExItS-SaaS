@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Copy } from "lucide-react";
 import { canManageCustomerOrders } from "@/access/pos-capabilities";
 import {
   acceptSellerCustomerOrder,
@@ -685,8 +686,25 @@ export function SellerOrderDetailPage() {
           {t("orders.amountDue")}: <strong><MoneyDisplay amount={order.total} /></strong>
         </div>
         {order.paymentReference ? (
-          <div data-testid="order-payment-reference">
-            {t("checkout.paymentReference")}: <strong>{order.paymentReference}</strong>
+          <div
+            className="flex items-center gap-2"
+            data-testid="order-payment-reference"
+          >
+            <span>
+              {t("checkout.paymentReference")}: <strong>{order.paymentReference}</strong>
+            </span>
+            <Button
+              type="button"
+              appearance="ghost"
+              size="sm"
+              data-testid="copy-payment-reference"
+              aria-label={t("orders.copyPaymentReference")}
+              onClick={() => {
+                void navigator.clipboard.writeText(order.paymentReference!);
+              }}
+            >
+              <Copy className="size-4" strokeWidth={2.25} aria-hidden />
+            </Button>
           </div>
         ) : null}
         <div>

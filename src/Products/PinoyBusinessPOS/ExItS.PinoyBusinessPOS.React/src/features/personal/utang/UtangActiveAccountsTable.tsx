@@ -1,8 +1,8 @@
 import { type CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { Eye, Search, Users } from "lucide-react";
+import { Eye, Users } from "lucide-react";
 import { EmptyState } from "@/components/exits/EmptyState";
-import { ExitsOutlineInput } from "@/components/exits/ExitsOutlineField";
+import { SearchField } from "@/components/exits/SearchField";
 import {
   ExitsTable,
   ExitsTableBody,
@@ -16,7 +16,7 @@ import {
 import { ExitsTooltip } from "@/components/exits/ExitsTooltip";
 import { MoneyDisplay } from "@/components/exits/MoneyQuantity";
 import { StatusChip } from "@/components/exits/StatusChip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { UtangDueCaption } from "@/features/personal/utang/UtangListMeta";
 import { UTANG_READ_ONLY_CHIP } from "@/features/personal/utang/utang-ownership-ui";
 import type { UtangAccountRow } from "@/features/personal/utang/utang-workspace";
@@ -39,7 +39,7 @@ type UtangActiveAccountsTableProps = {
   showSearch: boolean;
 };
 
-/** Soft Glass locked table for Utang Active accounts (lg+). */
+/** Premium Balanced table for Utang Active accounts (lg+). */
 export function UtangActiveAccountsTable({
   rows,
   search,
@@ -51,22 +51,19 @@ export function UtangActiveAccountsTable({
   return (
     <ExitsTableContainer
       className="my-orders-table utang-hub-accounts-table"
-      data-shell="soft-glass"
+      data-shell="premium"
       data-testid="utang-hub-accounts-table"
       style={tableChromeStyle}
     >
       {showSearch ? (
         <ExitsTableToolbar
           search={
-            <ExitsOutlineInput
+            <SearchField
               label={t("personal.utang.searchLabel")}
               placeholder={t("personal.utang.searchPlaceholder")}
-              placeholderOnly
-              icon={Search}
-              type="search"
               value={search}
-              onChange={onSearch}
-              clearable
+              onChange={(event) => onSearch(event.target.value)}
+              onClear={() => onSearch("")}
               testId="utang-hub-table-search"
             />
           }
@@ -74,7 +71,7 @@ export function UtangActiveAccountsTable({
       ) : null}
       {rows.length === 0 ? (
         <EmptyState
-          shell="soft-glass"
+          appearance="clean"
           variant="filtered"
           align="center"
           icon={<Users className="size-5" strokeWidth={1.75} />}
@@ -176,6 +173,7 @@ export function UtangActiveAccountsTable({
                       <UtangDueCaption
                         dueDateUtc={row.dueDateUtc}
                         dueKind={row.dueKind}
+                        dateStyle="short"
                         testId={`utang-account-table-due-${row.relationshipId}`}
                         className={cn(
                           row.dueKind === "overdue" && "utang-settings-card__tab-text--danger",
@@ -189,10 +187,10 @@ export function UtangActiveAccountsTable({
                     <ExitsTooltip content={viewLabel}>
                       <Button
                         asChild
-                        intent="primary"
-                        appearance="outline"
-                        shape="round"
-                        size="icon"
+                        variant="soft"
+                        tone="primary"
+                        size="icon-sm"
+                        shape="auto"
                         className="people-table-action people-table-action--view"
                       >
                         <Link

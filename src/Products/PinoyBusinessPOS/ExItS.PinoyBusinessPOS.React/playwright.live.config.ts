@@ -15,8 +15,10 @@ export default defineConfig({
   timeout: 120_000,
   use: {
     baseURL: "http://127.0.0.1:5177",
+    headless: !(process.env.PW_HEADED === "1" || process.env.PW_HEADED === "true"),
     trace: "on-first-retry",
   },
+  // Public/local-validation :5177 only — never hijack :2030 / :5178.
   webServer: {
     cwd: clientRoot,
     command: "npm run dev",

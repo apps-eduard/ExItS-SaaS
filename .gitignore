@@ -59,6 +59,8 @@ Desktop.ini
 # Local scratch / agent temp artifacts (never commit)
 .tmp-*
 .tmp-*/
+deploy/docker/.publish-staging/
+deploy/docker/.publish-exits-frontend.lock
 
 # Portfolio safety is enforced by architecture tests that reject nested foreign product trees.
 

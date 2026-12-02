@@ -18,11 +18,11 @@ const srcDir = resolve(__dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(srcDir, rel), "utf8");
 
 describe("Expandable Search global default", () => {
-  it("locks To-do recipe (pill · morph · focus expand · content→100%)", () => {
+  it("locks To-do recipe (auto · morph · focus expand · content→100%)", () => {
     expect(EXPANDABLE_SEARCH_GLOBAL_DEFAULT_COMMAND).toBe(
-      "ext expandable-search shared-layout morph pill",
+      "ext expandable-search shared-layout morph auto",
     );
-    expect(EXPANDABLE_SEARCH_GLOBAL_SHAPE).toBe("pill");
+    expect(EXPANDABLE_SEARCH_GLOBAL_SHAPE).toBe("auto");
     expect(EXPANDABLE_SEARCH_GLOBAL_HEIGHT_PX).toBe(40);
     expect(EXPANDABLE_SEARCH_GLOBAL_FONT_SIZE).toBe("0.875rem");
     expect(EXPANDABLE_SEARCH_GLOBAL_ICON_SIZE).toBe("1.125rem");

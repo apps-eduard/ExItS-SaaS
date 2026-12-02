@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Loader2, ShoppingBag } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { SHELL_DESKTOP_MIN_PX } from "@/features/shell/shell-breakpoints";
 import { useMediaMin } from "@/hooks/useMediaQuery";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -63,7 +63,10 @@ export function CommerceLoadMore({
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="soft"
+      tone="primary"
+      size="md"
+      shape="auto"
       className="pc-load-more"
       data-testid={testId}
       disabled={busy}
@@ -103,6 +106,10 @@ export function ShopCartBar({
       </div>
       <Button
         type="button"
+        variant="solid"
+        tone="primary"
+        size="md"
+        shape="auto"
         className="pc-cart-dock__action gap-2"
         data-testid="shop-review"
         disabled={disabled}
@@ -160,9 +167,10 @@ export function CheckoutPlaceButton({
   const button = (
     <Button
       type="button"
-      intent="primary"
-      appearance="ghost"
-      emphasis="strong"
+      variant="ghost"
+      tone="primary"
+      size="md"
+      shape="auto"
       className="pc-checkout-place pc-checkout-place--text-arrow"
       data-testid="place-order"
       disabled={disabled || busy}

@@ -1,7 +1,6 @@
 ﻿import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
-import { Click } from "@animate-ui/react/primitives/effects/click";
 import { Shine } from "@animate-ui/react/primitives/effects/shine";
 import { cn } from "@/lib/utils";
 import { useExitsReducedMotion } from "@/lib/motion/use-exits-reduced-motion";
@@ -20,45 +19,60 @@ import {
   BUTTON_MOTION_SHIMMER_MS,
   type ButtonMotion,
 } from "@/components/shadcn/button-motion";
+import { ButtonContainedRipple } from "@/components/shadcn/button-contained-ripple";
+import {
+  mapControlSizeToButtonSize,
+  resolveButtonAppearance,
+  resolveButtonElevation,
+  resolveButtonGradientDirection,
+  resolveButtonTone,
+  type ButtonAppearance,
+  type ButtonElevation,
+  type ButtonGradientDirectionProp,
+  type ButtonSizeToken,
+  type ButtonTone,
+  type ButtonVariant,
+} from "@/components/shadcn/button-foundation";
 import "@/components/shadcn/button-motion.css";
+import "@/components/shadcn/button-foundation.css";
 
 /**
- * ExItS shadcn Button — sizes aligned to foundation ladder:
- * sm 36px · md/default 40px · lg 48px
- * Focus: single 2px ring (no border-ring + thick ring double stack).
- *
- * Optional `motion` presets (default `none`) — interaction-triggered only.
- * - none / press / flip → CSS
- * - ripple → Animate UI Click (scoped; portal is pointer-events: none)
- * - shimmer → Animate UI Shine (enableOnTap, no loop)
+ * ExItS 2030 Button Foundation
+ * Appearances: solid · raised · soft · outline · soft-outline · neutral · ghost · gradient
+ * Sizes: xs 28/12 · sm 32/13 · md 40/14 · lg 48/16 · xl 56/16 (MD = Field)
+ * Shape: Soft | Pill (Auto / Custom). Tone · Elevation · Motion independent.
  */
 const buttonVariants = cva(
-  "exits-button inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[background-color,color,box-shadow,border-color,opacity,transform] duration-[120ms] ease-[cubic-bezier(0.215,0.61,0.355,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 motion-reduce:transition-none",
+  [
+    "exits-button inline-flex shrink-0 items-center justify-center gap-2 font-medium whitespace-nowrap outline-none",
+    "border border-transparent",
+    "transition-[background-color,color,box-shadow,border-color,opacity,transform,filter] duration-[120ms] ease-[cubic-bezier(0.215,0.61,0.355,1)]",
+    "focus-visible:ring-2 focus-visible:ring-ring/45",
+    "disabled:pointer-events-none",
+    "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+    /* MD icon default 18px — ladder 14/16/18/20/24 */
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[1.125rem]",
+    "motion-reduce:transition-none",
+  ].join(" "),
   {
     variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/25 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
-        outline:
-          "border border-border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
       size: {
-        sm: "h-9 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
-        default: "h-10 px-4 py-2 has-[>svg]:px-3",
-        md: "h-10 px-4 py-2 has-[>svg]:px-3",
-        lg: "h-12 rounded-md px-6 text-base has-[>svg]:px-4",
-        icon: "size-10",
-        "icon-sm": "size-9",
-        "icon-lg": "size-12",
+        xs: "h-7 gap-1 rounded-md px-2.5 text-[12px] has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-8 gap-1.5 rounded-md px-3 text-[13px] has-[>svg]:px-2.5 [&_svg:not([class*='size-'])]:size-4",
+        md: "h-10 gap-2 rounded-md px-4 text-sm [&_svg:not([class*='size-'])]:size-[1.125rem]",
+        default:
+          "h-10 gap-2 rounded-md px-4 text-sm [&_svg:not([class*='size-'])]:size-[1.125rem]",
+        lg: "h-12 gap-2 rounded-md px-6 text-base has-[>svg]:px-4 [&_svg:not([class*='size-'])]:size-5",
+        xl: "h-14 gap-2.5 rounded-md px-7 text-base has-[>svg]:px-5 [&_svg:not([class*='size-'])]:size-6",
+        "icon-xs": "size-7 rounded-md [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-sm": "size-8 rounded-md [&_svg:not([class*='size-'])]:size-4",
+        icon: "size-10 rounded-md [&_svg:not([class*='size-'])]:size-[1.125rem]",
+        "icon-lg": "size-12 rounded-md [&_svg:not([class*='size-'])]:size-5",
+        "icon-xl": "size-14 rounded-md [&_svg:not([class*='size-'])]:size-6",
       },
     },
     defaultVariants: {
-      variant: "default",
-      size: "default",
+      size: "md",
     },
   },
 );
@@ -66,20 +80,31 @@ const buttonVariants = cva(
 type ButtonOwnProps = Omit<VariantProps<typeof buttonVariants>, "size"> & {
   asChild?: boolean;
   /**
-   * Control size. `auto` inherits Appearance size/density (Hybrid-friendly).
-   * Omit or pass a concrete size for an explicit Custom value (default `default`).
+   * Visual treatment. Foundation: solid|raised|soft|outline|soft-outline|neutral|ghost|gradient.
+   * Legacy aliases: default → solid · secondary → soft · destructive → solid+danger · ghost · outline · link.
    */
-  size?: ExitsSizeProp | "icon" | "icon-sm" | "icon-lg" | null;
+  variant?: ButtonVariant;
+  /** Semantic color — independent of appearance. */
+  tone?: ButtonTone;
+  /** Elevation — independent; locked default none (Raised keeps Auto lift). */
+  elevation?: ButtonElevation;
   /**
-   * Density override when size is `auto`. Explicit Custom density maps to sm/default/lg.
+   * Gradient direction when appearance is gradient.
+   * `auto` → Diagonal 135°. Ignored for non-gradient appearances.
    */
+  gradientDirection?: ButtonGradientDirectionProp;
+  /**
+   * Control size. `auto` inherits Appearance size/density.
+   * Ladder: xs 28 · sm 32 · md/default 40 · lg 48 · xl 56 (+ icon*).
+   */
+  size?: ExitsSizeProp | ButtonSizeToken | null;
   density?: ExitsDensityProp;
   /**
-   * Shape inheritance. `auto` (default) follows global Button shape token;
-   * standard | soft | pill sets a local Custom radius.
+   * Shape inheritance. `auto` follows global Button shape;
+   * Foundation Custom: soft | pill (standard still honored when inherited).
    */
   shape?: ExitsShapeProp;
-  /** Decorative interaction preset. Default `none` keeps legacy appearance. */
+  /** Decorative interaction preset. Locked default `press`. */
   motion?: ButtonMotion;
 };
 
@@ -99,9 +124,22 @@ function composeRefs<T>(
   };
 }
 
+function isIconSize(size: string | null | undefined): boolean {
+  return (
+    size === "icon" ||
+    size === "icon-xs" ||
+    size === "icon-sm" ||
+    size === "icon-lg" ||
+    size === "icon-xl"
+  );
+}
+
 function Button({
   className,
   variant = "default",
+  tone: toneProp,
+  elevation: elevationProp = "auto",
+  gradientDirection: gradientDirectionProp = "auto",
   size: sizeProp = "default",
   density = "auto",
   shape = "auto",
@@ -116,17 +154,37 @@ function Button({
   ...props
 }: ButtonProps) {
   const reduceMotion = useExitsReducedMotion();
-  const appearance = useExitsAppearance();
-  const isIconSize =
-    sizeProp === "icon" || sizeProp === "icon-sm" || sizeProp === "icon-lg";
-  const size = isIconSize
-    ? sizeProp
-    : resolveControlSize({
-        size: sizeProp === "auto" || sizeProp == null ? "auto" : sizeProp,
-        density,
-        appearance,
-        fallback: "default",
-      });
+  const appearanceCtx = useExitsAppearance();
+  const resolvedAppearance = resolveButtonAppearance(variant);
+  const resolvedTone = resolveButtonTone(variant, toneProp);
+  const resolvedElevation = resolveButtonElevation(
+    elevationProp,
+    resolvedAppearance,
+  );
+  const resolvedGradientDirection = resolveButtonGradientDirection(
+    gradientDirectionProp,
+  );
+
+  const finalSize: ButtonSizeToken = (() => {
+    if (isIconSize(sizeProp as string)) return sizeProp as ButtonSizeToken;
+    if (sizeProp === "xs" || sizeProp === "xl") return sizeProp;
+    if (sizeProp === "sm" || sizeProp === "lg" || sizeProp === "md") {
+      return sizeProp;
+    }
+    if (sizeProp === "auto") {
+      return mapControlSizeToButtonSize(
+        resolveControlSize({
+          size: "auto",
+          density,
+          appearance: appearanceCtx,
+          fallback: "default",
+        }),
+      );
+    }
+    // omit / "default" → MD (40px) — aligns with Unified Field Foundation
+    return "md";
+  })();
+
   const mergedStyle = mergeShapeStyle("button", shape, style);
   const shapeAttr = shapeDataAttr(shape);
   const localRef = React.useRef<HTMLButtonElement | null>(null);
@@ -158,10 +216,6 @@ function Button({
     }
   }, [cancelFlipRaf, reduceMotion, disabled]);
 
-  /**
-   * asChild must stay a single Slot host (Link / Trigger composition).
-   * Complex presets need overlays — degrade to press CSS when effects run.
-   */
   const resolvedMotion: ButtonMotion =
     asChild &&
     motionPreset !== "none" &&
@@ -172,17 +226,27 @@ function Button({
 
   const classes = cn(
     buttonVariants({
-      variant,
-      size: size as VariantProps<typeof buttonVariants>["size"],
-      className,
+      size: finalSize as VariantProps<typeof buttonVariants>["size"],
     }),
+    className,
   );
+
+  const foundationAttrs = {
+    "data-slot": "button" as const,
+    "data-variant": variant,
+    "data-appearance": resolvedAppearance as ButtonAppearance,
+    "data-tone": resolvedTone,
+    "data-elevation": resolvedElevation as ButtonElevation,
+    "data-gradient-direction":
+      resolvedAppearance === "gradient" ? resolvedGradientDirection : undefined,
+    "data-size": finalSize,
+    "data-exs-shape": shapeAttr,
+  };
 
   const handleFlipClick = React.useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       onClick?.(event);
       if (event.defaultPrevented || reduceMotion || disabled) return;
-      // Re-trigger: drop attribute then set on next frame so keyframes restart.
       if (flipping) {
         setFlipping(false);
         cancelFlipRaf();
@@ -206,7 +270,6 @@ function Button({
     [],
   );
 
-  // --- flip: CSS keyframe pulse (perspective baked into transform) ---
   if (resolvedMotion === "flip" && !asChild) {
     return (
       <button
@@ -217,11 +280,9 @@ function Button({
         onClick={handleFlipClick}
         onAnimationEnd={handleFlipAnimationEnd}
         style={mergedStyle}
-        data-slot="button"
-        data-variant={variant}
-        data-size={size} data-exs-shape={shapeAttr}
         data-motion="flip"
         data-flipping={flipping && !reduceMotion && !disabled ? "true" : undefined}
+        {...foundationAttrs}
         {...props}
       >
         {children}
@@ -229,7 +290,6 @@ function Button({
     );
   }
 
-  // --- none / press ---
   if (resolvedMotion === "none" || resolvedMotion === "press" || !effectsActive) {
     const Comp = asChild ? Slot.Root : "button";
     const pressActive = resolvedMotion === "press" && effectsActive;
@@ -241,10 +301,8 @@ function Button({
         disabled={disabled}
         onClick={onClick}
         style={mergedStyle}
-        data-slot="button"
-        data-variant={variant}
-        data-size={size} data-exs-shape={shapeAttr}
         data-motion={pressActive ? "press" : resolvedMotion === "none" ? "none" : resolvedMotion}
+        {...foundationAttrs}
         {...props}
       >
         {children}
@@ -252,7 +310,6 @@ function Button({
     );
   }
 
-  // --- shimmer: Animate UI Shine (tap-triggered, no loop) ---
   if (resolvedMotion === "shimmer") {
     return (
       <Shine
@@ -270,10 +327,8 @@ function Button({
           disabled={disabled}
           onClick={onClick}
           style={mergedStyle}
-          data-slot="button"
-          data-variant={variant}
-          data-size={size} data-exs-shape={shapeAttr}
           data-motion="shimmer"
+          {...foundationAttrs}
           {...props}
         >
           {children}
@@ -282,7 +337,6 @@ function Button({
     );
   }
 
-  // --- ripple: Animate UI Click (scoped; portal ignores hits) ---
   if (resolvedMotion === "ripple") {
     const Comp = asChild ? Slot.Root : "button";
     return (
@@ -293,21 +347,17 @@ function Button({
         disabled={disabled}
         onClick={onClick}
         style={mergedStyle}
-        data-slot="button"
-        data-variant={variant}
-        data-size={size} data-exs-shape={shapeAttr}
         data-motion="ripple"
+        {...foundationAttrs}
         {...props}
       >
-        {children}
-        <Click
-          variant="ripple"
-          scope={localRef}
+        <ButtonContainedRipple
+          hostRef={localRef}
           disabled={!effectsActive}
-          size={112}
-          duration={BUTTON_MOTION_RIPPLE_MS}
-          color="color-mix(in srgb, currentColor 55%, transparent)"
+          durationMs={BUTTON_MOTION_RIPPLE_MS}
+          color="color-mix(in srgb, currentColor 45%, transparent)"
         />
+        {children}
       </Comp>
     );
   }
@@ -321,10 +371,8 @@ function Button({
       disabled={disabled}
       onClick={onClick}
       style={mergedStyle}
-      data-slot="button"
-      data-variant={variant}
-      data-size={size} data-exs-shape={shapeAttr}
       data-motion={resolvedMotion}
+      {...foundationAttrs}
       {...props}
     >
       {children}
@@ -333,4 +381,11 @@ function Button({
 }
 
 export { Button, buttonVariants };
-export type { ButtonMotion };
+export type {
+  ButtonMotion,
+  ButtonAppearance,
+  ButtonTone,
+  ButtonElevation,
+  ButtonVariant,
+  ButtonGradientDirectionProp,
+};

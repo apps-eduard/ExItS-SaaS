@@ -31,12 +31,11 @@
   /* Phase 4: primary scroll is PersonalShell content — do not nest another scroller. */
 }
 
+/* Dock clearance is owned by PersonalShell (::after spacer). Do not re-pad Home. */
 .personal-shell
   .admin-shell__content.personal-shell__content.personal-shell__content--home-v3.personal-shell__content--dock-clearance,
 .personal-shell__content--home-v3.personal-shell__content--dock-clearance {
-  padding-bottom: calc(
-    var(--personal-mobile-dock-offset, 4.625rem) + env(safe-area-inset-bottom, 0px)
-  ) !important;
+  padding-bottom: 0 !important;
 }
 
 .personal-shell__content--home-v3 > .home-v3-shell {
@@ -235,15 +234,15 @@ body:has([data-testid="home-v3-more-sheet"][data-state="open"])
   background: var(--exs-surface-primary, var(--sidebar, var(--card))) !important;
   color: var(--exs-text-primary, var(--sidebar-foreground, var(--foreground)));
   border-inline-end: 1px solid var(--exs-separator, var(--sidebar-border, var(--border)));
-  /* Flush to the left screen edge — 20px radius on the exposed end edge only. */
+  /* Flush to the left screen edge — structural sidenav radius on the exposed end edge only. */
   border-start-start-radius: 0 !important;
   border-end-start-radius: 0 !important;
   border-top-left-radius: 0 !important;
   border-bottom-left-radius: 0 !important;
-  border-start-end-radius: 20px !important;
-  border-end-end-radius: 20px !important;
-  border-top-right-radius: 20px !important;
-  border-bottom-right-radius: 20px !important;
+  border-start-end-radius: var(--exs-radius-sidenav, 1.25rem) !important;
+  border-end-end-radius: var(--exs-radius-sidenav, 1.25rem) !important;
+  border-top-right-radius: var(--exs-radius-sidenav, 1.25rem) !important;
+  border-bottom-right-radius: var(--exs-radius-sidenav, 1.25rem) !important;
   /* Open 240ms / close 200ms — ExItS ease-out */
   transition-property: transform, opacity;
   transition-timing-function: var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));

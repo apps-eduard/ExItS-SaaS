@@ -14,6 +14,11 @@ export type NoticeProps = {
   icon?: ReactNode | null;
   /** Optional trailing / stacked action (permission-gated by caller). */
   action?: ReactNode;
+  /**
+   * `inline` — action beside body (default).
+   * `below-end` — full-width copy; action on the next row, end-aligned.
+   */
+  actionPlacement?: "inline" | "below-end";
   className?: string;
   testId?: string;
 };
@@ -36,9 +41,11 @@ export function Notice({
   title,
   icon,
   action,
+  actionPlacement = "inline",
   className,
   testId,
 }: NoticeProps) {
+  const stackedAction = actionPlacement === "below-end" && action;
   const DefaultIcon = TONE_ICON[tone];
   const showIcon = icon !== null;
   const role = tone === "danger" ? "alert" : "status";
@@ -51,7 +58,10 @@ export function Notice({
       data-tone={tone}
       data-testid={testId ?? "exits-notice"}
       className={cn(
-        "exits-notice flex min-w-0 items-start gap-2 px-3 py-2.5",
+        "exits-notice min-w-0 px-3 py-2.5",
+        stackedAction
+          ? "flex flex-col gap-2"
+          : "flex min-w-0 items-start gap-2",
         "rounded-[var(--exits-radius-md)] border border-solid text-[length:var(--exits-text-sm)]",
         tone === "info" &&
           "border-[color-mix(in_srgb,var(--exits-info)_40%,var(--exits-border))] bg-[color-mix(in_srgb,var(--exits-info)_10%,var(--exits-surface))] text-foreground",
@@ -64,29 +74,36 @@ export function Notice({
         className,
       )}
     >
-      {showIcon ? (
-        <span
-          className={cn(
-            "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center [&_svg]:size-full",
-            tone === "info" && "text-[var(--exits-info)]",
-            tone === "warning" && "text-[var(--exits-warning)]",
-            tone === "danger" && "text-[var(--exits-danger)]",
-            tone === "success" && "text-[var(--exits-success)]",
-          )}
-          aria-hidden
-        >
-          {icon ?? <DefaultIcon strokeWidth={2} />}
-        </span>
-      ) : null}
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        {title ? (
-          <p className="m-0 font-semibold leading-snug text-inherit">{title}</p>
+      <div className="flex min-w-0 w-full items-start gap-2">
+        {showIcon ? (
+          <span
+            className={cn(
+              "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center [&_svg]:size-full",
+              tone === "info" && "text-[var(--exits-info)]",
+              tone === "warning" && "text-[var(--exits-warning)]",
+              tone === "danger" && "text-[var(--exits-danger)]",
+              tone === "success" && "text-[var(--exits-success)]",
+            )}
+            aria-hidden
+          >
+            {icon ?? <DefaultIcon strokeWidth={2} />}
+          </span>
         ) : null}
-        {children != null && children !== "" ? (
-          <div className="m-0 leading-snug text-inherit [&_p]:m-0">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          {title ? (
+            <p className="m-0 font-semibold leading-snug text-inherit">{title}</p>
+          ) : null}
+          {children != null && children !== "" ? (
+            <div className="m-0 w-full leading-snug text-inherit [&_p]:m-0">{children}</div>
+          ) : null}
+        </div>
+        {!stackedAction && action ? (
+          <div className="exits-notice__action shrink-0 self-start">{action}</div>
         ) : null}
       </div>
-      {action ? <div className="exits-notice__action shrink-0 self-start">{action}</div> : null}
+      {stackedAction ? (
+        <div className="exits-notice__action-below flex w-full justify-end">{action}</div>
+      ) : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { AppProviders } from "@/app/providers";
 import { PersonalUtangHubPage } from "@/features/personal/PersonalHubPages";
 import {
@@ -160,6 +160,7 @@ vi.mock("@/api/platform/personal-utang-client", async () => {
         status: "Active",
         version: 1,
         updatedAtUtc: "2026-08-21T00:00:00Z",
+        createdAtUtc: "2026-08-19T00:00:00Z",
         isSharedLedger: false,
         isPrivate: true,
       ledgerOwnerUserIdentityId: null,
@@ -328,6 +329,11 @@ vi.mock("@/offline/personal-offline-context", () => ({
   usePersonalOfflineContext: () => null,
 }));
 
+function RoutedContactDetails() {
+  const { contactId: id = "" } = useParams();
+  return <div data-testid="routed-contact-details">{id}</div>;
+}
+
 function renderPath(path: string) {
   return render(
     <AppProviders>
@@ -335,6 +341,8 @@ function renderPath(path: string) {
         <Routes>
           <Route path="/personal/utang" element={<PersonalUtangHubPage />} />
           <Route path="/personal/utang/lent" element={<PersonalLentPage />} />
+          <Route path="/personal/utang/owe" element={<div data-testid="utang-owe-list" />} />
+          <Route path="/personal/people/:contactId" element={<RoutedContactDetails />} />
           <Route path="/personal/utang/people" element={<PersonalContactsPage />} />
           <Route
             path="/personal/utang/relationships/:relationshipId"
@@ -355,23 +363,69 @@ async function chooseEntryType(
   user: ReturnType<typeof userEvent.setup>,
   value: "Payment" | "Loan" | "Adjustment",
 ) {
-  await user.click(screen.getByTestId("utang-entry-type"));
+  const trigger = screen.getByTestId("utang-entry-type");
+  /* Org EHG select — skip reopen when already selected; wait for menu close. */
+  const already =
+    (value === "Payment" && /record payment/i.test(trigger.textContent ?? "")) ||
+    (value === "Loan" && /add amount/i.test(trigger.textContent ?? "")) ||
+    (value === "Adjustment" && /adjust balance|correct/i.test(trigger.textContent ?? ""));
+  if (already) return;
+
+  await user.click(trigger);
   await user.click(await screen.findByTestId(`utang-entry-type-option-${value}`));
+  await waitFor(() => {
+    expect(screen.queryByTestId("utang-entry-type-menu")).not.toBeInTheDocument();
+  });
 }
 
 async function openUtangRecordForm(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByTestId("utang-summary-record"));
-  await screen.findByTestId("utang-rel-contact");
+  await user.click(await screen.findByTestId("utang-direction-add"));
+  await screen.findByTestId("utang-record-contact");
 }
 
 async function chooseRecordContact(user: ReturnType<typeof userEvent.setup>, id: string) {
-  await user.click(screen.getByTestId("utang-rel-contact"));
-  await user.click(await screen.findByTestId(`utang-rel-contact-option-${id}`));
+  await user.click(screen.getByTestId("utang-record-contact"));
+  await user.click(await screen.findByTestId(`utang-record-contact-option-${id}`));
+  await waitFor(() => {
+    expect(
+      screen.queryByTestId(`utang-record-contact-option-${id}`),
+    ).not.toBeInTheDocument();
+  });
+}
+
+function createTestUser() {
+  /* Radix dropdown content uses pointer-events:none while animating in jsdom. */
+  return userEvent.setup({ pointerEventsCheck: 0 });
+}
+
+function stubResizeObserver() {
+  class MockResizeObserver {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+    constructor(_cb: ResizeObserverCallback) {}
+  }
+  vi.stubGlobal("ResizeObserver", MockResizeObserver);
 }
 
 describe("Personal Utang shared-ledger UI", () => {
   beforeEach(() => {
     onlineMock.current = true;
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+    stubResizeObserver();
     confirmMock.mockClear();
     vi.mocked(recordPersonalUtangEntry).mockReset();
     vi.mocked(settlePersonalDebtRelationship).mockReset();
@@ -461,21 +515,24 @@ describe("Personal Utang shared-ledger UI", () => {
 
   it("shows hub My record / Shared with me cards for owed and I owe", async () => {
     renderPath("/personal/utang");
-    expect(await screen.findByTestId("utang-hub-owed-to-me")).toBeInTheDocument();
-    expect(screen.getByTestId("utang-hub-owed-to-me-mine")).toBeInTheDocument();
-    expect(screen.getByTestId("utang-hub-owed-to-me-shared")).toBeInTheDocument();
-    expect(screen.getByTestId("utang-hub-i-owe")).toBeInTheDocument();
-    expect(screen.getByTestId("utang-hub-i-owe-mine")).toBeInTheDocument();
-    expect(screen.getByTestId("utang-hub-i-owe-shared")).toBeInTheDocument();
+    expect(await screen.findByTestId("utang-hub-finance")).toBeInTheDocument();
+    expect(screen.getByTestId("utang-hub-finance-mine")).toBeInTheDocument();
+    expect(screen.getByTestId("utang-hub-finance-shared")).toBeInTheDocument();
+    expect(screen.getByTestId("utang-hub-finance-mine-lent")).toBeInTheDocument();
+    expect(screen.getByTestId("utang-hub-finance-mine-owe")).toBeInTheDocument();
+    expect(screen.getByTestId("utang-hub-finance-shared-empty")).toBeInTheDocument();
     expect(screen.queryByTestId("utang-hub-record")).not.toBeInTheDocument();
     expect(screen.getByTestId("utang-hub-pending")).toHaveTextContent("Waiting for you (2)");
     const actions = screen.getByTestId("utang-hub-actions");
     expect(actions).toContainElement(screen.getByTestId("utang-open-lent"));
     expect(actions).toContainElement(screen.getByTestId("utang-open-owe"));
     expect(actions).toContainElement(screen.getByTestId("utang-open-people"));
+    expect(actions).toContainElement(screen.getByTestId("utang-open-people-list"));
+    expect(actions).toContainElement(screen.getByTestId("utang-open-my-records"));
+    expect(actions.querySelector('[data-testid="utang-open-shared"]')).toBeNull();
     expect(await screen.findByTestId("utang-hub-segments")).toBeInTheDocument();
     expect(screen.getByTestId(`utang-account-${relationshipId}`)).toHaveClass(
-      "utang-account-card--mine",
+      "utang-account-row--mine",
     );
     expect(screen.getByTestId(`utang-account-${sharedRelationshipId}`)).toBeInTheDocument();
     expect(screen.getByTestId("utang-open-lent")).toBeInTheDocument();
@@ -484,7 +541,7 @@ describe("Personal Utang shared-ledger UI", () => {
   });
 
   it("filters hub accounts by Owed to me segment", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     renderPath("/personal/utang");
     expect(await screen.findByTestId("utang-hub-segments")).toBeInTheDocument();
     await user.click(screen.getByTestId("utang-segment-lent"));
@@ -493,15 +550,11 @@ describe("Personal Utang shared-ledger UI", () => {
     expect(screen.queryByTestId(`utang-account-${relationshipId}`)).not.toBeInTheDocument();
   });
 
-  it("uses underline tabs for Active accounts when that preference is saved", async () => {
-    writeUiPreferences({ ...defaultUiPreferences, tabStyle: "underline" });
-    try {
-      renderPath("/personal/utang");
-      expect(await screen.findByTestId("utang-hub-segments")).toHaveAttribute("data-variant", "underline");
-      expect(screen.getByRole("tab", { name: /All/i })).toHaveAttribute("aria-selected", "true");
-    } finally {
-      writeUiPreferences(defaultUiPreferences);
-    }
+  it("uses default Auto filter tabs for Active accounts (no filled-pill)", async () => {
+    renderPath("/personal/utang");
+    const segments = await screen.findByTestId("utang-hub-segments");
+    expect(segments.getAttribute("data-appearance")).not.toBe("filled-pill");
+    expect(screen.getByRole("tab", { name: /All/i })).toHaveAttribute("aria-selected", "true");
   });
 
   it("redirects legacy utang people route to authoritative people page", () => {
@@ -521,42 +574,23 @@ describe("Personal Utang shared-ledger UI", () => {
   it("hides record form by default on Money I lent", async () => {
     renderPath("/personal/utang/lent");
     const summary = await screen.findByTestId("utang-summary-section");
-    expect(summary).toHaveClass(
-      "utang-money-main-card",
-      "utang-money-glass",
-      "utang-money-glass--lent",
-      "utang-ribbon-card",
-    );
-    expect(summary).toHaveAttribute("data-shell", "soft-glass");
-    expect(screen.getByTestId("utang-summary-ribbon")).toHaveTextContent("Money I lent");
-    expect(await screen.findByTestId("utang-summary-record")).toHaveTextContent("Record money lent");
-    expect(summary).toContainElement(screen.getByTestId("utang-summary-cards"));
-    expect(summary).toContainElement(
-      await screen.findByTestId("utang-lent-responsive"),
-    );
-    expect(screen.getByTestId("utang-lent-table-search")).toBeInTheDocument();
-    expect(screen.queryByTestId("utang-record-dialog")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("utang-rel-contact")).not.toBeInTheDocument();
+    expect(summary).toContainElement(screen.getByTestId("utang-direction-summary"));
+    expect(screen.getByTestId("utang-direction-add")).toBeInTheDocument();
+    expect(screen.getByTestId("utang-direction-segments")).toBeInTheDocument();
+    expect(await screen.findByTestId("utang-lent-list")).toBeInTheDocument();
+    expect(screen.getByTestId("utang-direction-search")).toBeInTheDocument();
+    expect(screen.queryByTestId("utang-record-form")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("utang-record-contact")).not.toBeInTheDocument();
   });
 
-  it("uses owes-you wording and linked vs private labels on I Lent", async () => {
+  it("uses owes-you wording and ownership labels on I Lent", async () => {
     renderPath("/personal/utang/lent");
-    expect(await screen.findByTestId(`utang-rel-row-${relationshipId}`)).toHaveTextContent(
+    expect(await screen.findByTestId(`utang-account-${relationshipId}`)).toHaveTextContent(
       "Owes you",
     );
-    expect(screen.getByTestId(`utang-rel-ledger-${relationshipId}`)).toHaveTextContent(
-      "Local contact",
-    );
-    expect(screen.getByTestId(`utang-rel-ledger-${relationshipId}`)).toHaveAttribute(
-      "data-tone",
-      "info",
-    );
-    expect(screen.getByTestId(`utang-rel-ledger-${sharedRelationshipId}`)).toHaveTextContent(
-      "Connected",
-    );
-    expect(screen.getByTestId(`utang-rel-ledger-${sharedRelationshipId}`)).toHaveAttribute(
-      "data-tone",
-      "success",
+    expect(screen.getByTestId(`utang-account-ownership-${relationshipId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`utang-account-${sharedRelationshipId}`)).toHaveTextContent(
+      "Owes you",
     );
     expect(screen.getByTestId("personal-utang-lent").textContent).not.toMatch(
       /[0-9a-f]{8}-[0-9a-f]{4}-/i,
@@ -564,38 +598,40 @@ describe("Personal Utang shared-ledger UI", () => {
   });
 
   it("shows Share toggle for linked contacts defaulting to Save privately", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     renderPath("/personal/utang/lent");
     await openUtangRecordForm(user);
     await chooseRecordContact(user, linkedContactId);
-    expect(screen.getByTestId("utang-rel-submit")).toHaveTextContent("Save privately");
-    expect(screen.getByTestId("utang-rel-share-toggle")).toBeInTheDocument();
-    expect(screen.getByTestId("utang-rel-share-checkbox")).not.toBeChecked();
-    await user.click(screen.getByTestId("utang-rel-share-checkbox"));
-    expect(screen.getByTestId("utang-rel-submit")).toHaveTextContent("Share with");
+    expect(screen.getByTestId("utang-record-submit")).toHaveTextContent("Record");
+    expect(screen.getByTestId("utang-record-share-toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("utang-record-share-checkbox")).not.toBeChecked();
+    await user.click(screen.getByTestId("utang-record-share-checkbox"));
+    expect(screen.getByTestId("utang-record-submit")).toHaveTextContent("Record");
   });
 
   it("requires Purpose / Note before recording a private Utang", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     renderPath("/personal/utang/lent");
     await openUtangRecordForm(user);
     await chooseRecordContact(user, contactId);
-    await user.type(screen.getByTestId("utang-rel-amount"), "100");
-    await user.click(screen.getByTestId("utang-rel-submit"));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/purpose \/ note/i);
-    expect(screen.getByTestId("utang-rel-submit")).toHaveTextContent("Save privately");
+    await user.type(screen.getByTestId("utang-record-amount"), "100");
+    await user.click(screen.getByTestId("utang-record-submit"));
+    expect(await screen.findByTestId("utang-record-error")).toHaveTextContent(
+      /add a note before saving/i,
+    );
+    expect(screen.getByTestId("utang-record-submit")).toHaveTextContent("Record");
   });
 
   it("shows private save hint for unlinked contacts", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     renderPath("/personal/utang/lent");
     await openUtangRecordForm(user);
     await chooseRecordContact(user, contactId);
-    expect(screen.getByTestId("utang-rel-private-hint")).toBeInTheDocument();
+    expect(screen.getByTestId("utang-record-private-hint")).toBeInTheDocument();
   });
 
   it("shows shared ledger detail with pending incoming and outgoing actions", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     renderPath(`/personal/utang/relationships/${sharedRelationshipId}`);
 
     expect(await screen.findByTestId("utang-detail-ledger")).toHaveTextContent("My Record");
@@ -604,7 +640,9 @@ describe("Personal Utang shared-ledger UI", () => {
     expect(screen.getByTestId("utang-entry-submit")).toHaveTextContent("Save");
     expect(screen.getByTestId("utang-entry-confirm-hint")).toBeInTheDocument();
     await user.click(screen.getByTestId("utang-entry-cancel"));
-    expect(screen.queryByTestId("utang-entry-dialog")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByTestId("utang-entry-dialog")).not.toBeInTheDocument(),
+    );
 
     const incoming = await screen.findByTestId(`utang-history-entry-${pendingIncomingId}`);
     expect(within(incoming).getByTestId(`utang-waiting-you-${pendingIncomingId}`)).toHaveTextContent(
@@ -647,36 +685,19 @@ describe("Personal Utang shared-ledger UI", () => {
   });
 
   it("opens the entry dialog from Update Balance with the amount focused", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     renderPath(`/personal/utang/relationships/${sharedRelationshipId}`);
 
     const quickActions = await screen.findByTestId("utang-detail-quick-actions");
-    expect(within(quickActions).getByText("Quick actions")).toBeInTheDocument();
-    expect(within(quickActions).getByTestId("utang-qa-reminders")).toHaveTextContent("Create reminders");
-
-    await user.click(within(quickActions).getByTestId("utang-qa-shared-setting"));
-    const sharedSetting = await screen.findByTestId("utang-shared-setting-dialog");
-    expect(within(sharedSetting).getByTestId("utang-shared-setting-dialog-ribbon")).toHaveTextContent(
-      "Shared setting from Linked Ben",
+    expect(quickActions).toHaveAccessibleName("Quick actions");
+    expect(within(quickActions).getByTestId("utang-qa-reminders")).toHaveAccessibleName(
+      "Create reminders",
     );
-    expect(await within(sharedSetting).findByTestId("person-detail-shared-settings-heading")).toHaveTextContent(
-      "Shared settings",
-    );
-    expect(within(sharedSetting).getByTestId("person-detail-connection-heading")).toHaveTextContent(
-      "Connection & safety",
-    );
-    expect(within(sharedSetting).getByTestId("person-detail-prefs-receive")).toBeInTheDocument();
-    expect(within(sharedSetting).getByTestId("person-detail-unlink")).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    expect(screen.queryByTestId("utang-shared-setting-dialog")).not.toBeInTheDocument();
-
-    await user.click(within(quickActions).getByTestId("utang-qa-view-contact"));
-    const viewContact = await screen.findByTestId("utang-view-contact-dialog");
-    expect(within(viewContact).getByTestId("utang-view-contact-status")).toHaveTextContent("Connected");
-    expect(within(viewContact).getByTestId("utang-view-contact-name")).toHaveTextContent("Linked Ben");
-    expect(within(viewContact).getByTestId("utang-view-contact-id")).toHaveTextContent("EX-1111-2222");
-    expect(within(viewContact).getByTestId("utang-view-contact-email")).toHaveTextContent("b***@example.com");
-    await user.keyboard("{Escape}");
+    expect(within(quickActions).getByTestId("utang-qa-reminders")).toHaveTextContent("Remind");
+    expect(within(quickActions).getByTestId("utang-qa-lend")).toHaveTextContent("Lend");
+    expect(within(quickActions).getByTestId("utang-qa-borrow")).toHaveTextContent("Borrow");
+    expect(within(quickActions).queryByTestId("utang-qa-edit-contact")).not.toBeInTheDocument();
+    expect(within(quickActions).queryByTestId("utang-qa-shared-setting")).not.toBeInTheDocument();
 
     await user.click(within(quickActions).getByTestId("utang-qa-reminders"));
     const reminders = await screen.findByTestId("utang-reminders-dialog");
@@ -686,42 +707,50 @@ describe("Personal Utang shared-ledger UI", () => {
 
     const dialog = await openEntryDialog(user);
     expect(dialog).toHaveAttribute("role", "dialog");
-    expect(within(dialog).getByTestId("utang-entry-dialog-ribbon")).toHaveTextContent("Update Balance");
+    expect(within(dialog).getByTestId("utang-entry-dialog-header")).toHaveTextContent(
+      "Update Balance",
+    );
     expect(dialog).toHaveAccessibleName("Update Balance");
+    expect(within(dialog).queryByTestId("utang-entry-dialog-ribbon")).not.toBeInTheDocument();
     const head = within(dialog).getByTestId("utang-entry-dialog-head");
     expect(within(head).getByTestId("utang-entry-dialog-balance")).toHaveTextContent("₱");
     const amount = screen.getByTestId("utang-entry-amount");
     await waitFor(() => expect(amount).toHaveFocus());
     expect(amount).toHaveValue("");
-    expect(amount.closest(".ui-standards-qinput")).toHaveClass("ui-standards-qinput--outlined");
-    expect(screen.getByTestId("utang-entry-cancel")).toHaveAttribute("data-appearance", "glossy");
-    expect(screen.getByTestId("utang-entry-submit")).toHaveAttribute("data-appearance", "glossy");
-    expect(screen.getByTestId("utang-entry-submit")).toHaveClass("exits-btn--glossy");
-    expect(within(head).getByText("Name")).toBeInTheDocument();
+    expect(amount.closest("[data-slot='large-currency-shell']")).toBeTruthy();
+    expect(screen.getByTestId("utang-entry-cancel")).toHaveAttribute("data-appearance", "solid");
+    expect(screen.getByTestId("utang-entry-cancel")).toHaveAttribute("data-tone", "danger");
+    expect(screen.getByTestId("utang-entry-submit")).toHaveAttribute("data-appearance", "solid");
+    expect(screen.getByTestId("utang-entry-submit")).toHaveAttribute("data-tone", "primary");
     expect(within(head).getByText("You lent")).toBeInTheDocument();
-    expect(screen.getByTestId("utang-entry-save-icon")).toBeInTheDocument();
     await user.type(amount, "100");
     expect(amount).toHaveValue("100");
-    expect(screen.getByTestId("utang-entry-amount-clear")).toBeInTheDocument();
     await user.type(amount, "1");
     expect(amount).toHaveValue("100");
     expect(screen.getByRole("alert")).toHaveTextContent("Amount cannot be more than what is lent or owed.");
-    await user.click(screen.getByTestId("utang-entry-amount-clear"));
+    await user.clear(amount);
     expect(amount).toHaveValue("");
-    expect(screen.getByTestId("utang-entry-type").closest(".ui-standards-qdropdown")).toHaveClass(
-      "ui-standards-qdropdown--outlined",
-    );
+    expect(screen.getByTestId("utang-entry-type")).toBeInTheDocument();
     await user.click(screen.getByTestId("utang-entry-notes"));
     expect(amount).toHaveValue("0.00");
     await user.click(amount);
     expect(amount).toHaveFocus();
     expect(amount).toHaveValue("");
     await user.keyboard("{Escape}");
-    expect(screen.queryByTestId("utang-entry-dialog")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByTestId("utang-entry-dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("opens Contact Details for a connected counterparty by linked identity", async () => {
+    const user = createTestUser();
+    renderPath(`/personal/utang/relationships/${sharedRelationshipId}`);
+    await user.click(await screen.findByTestId("utang-qa-view-contact"));
+    expect(await screen.findByTestId("routed-contact-details")).toHaveTextContent(linkedContactId);
   });
 
   it("swaps Amount for Adjustment on Correct balance and sends the signed delta", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     renderPath(`/personal/utang/relationships/${sharedRelationshipId}`);
     await openEntryDialog(user);
     expect(screen.getByTestId("utang-entry-amount")).toBeInTheDocument();
@@ -780,7 +809,7 @@ describe("Personal Utang shared-ledger UI", () => {
   }
 
   it("resets the whole entry form when the entry type changes or the dialog closes", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     renderPath(`/personal/utang/relationships/${sharedRelationshipId}`);
     await openEntryDialog(user);
 
@@ -816,7 +845,7 @@ describe("Personal Utang shared-ledger UI", () => {
   });
 
   it("maps pending-limit errorCode to friendly copy on record", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     vi.mocked(recordPersonalUtangEntry).mockRejectedValueOnce(
       new PlatformApiError(429, {
         errorCode: PERSONAL_UTANG_PROPOSAL_ERROR_CODES.pendingLimit,
@@ -839,7 +868,7 @@ describe("Personal Utang shared-ledger UI", () => {
   });
 
   it("shows pending-limit hint when 3 outgoing proposals are pending without blocking Loan submit", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     vi.mocked(listPersonalUtangHistory).mockResolvedValueOnce([
       {
         id: "dddddddd-dddd-dddd-dddd-ddddddddddd1",
@@ -941,6 +970,7 @@ describe("Personal Utang shared-ledger UI", () => {
 describe("Personal Utang settlement UI", () => {
   beforeEach(() => {
     onlineMock.current = true;
+    stubResizeObserver();
     vi.mocked(settlePersonalDebtRelationship).mockReset();
     vi.mocked(closePersonalDebtRelationship).mockReset();
     vi.mocked(getPersonalDebtRelationship).mockReset();
@@ -949,7 +979,7 @@ describe("Personal Utang settlement UI", () => {
   });
 
   it("shows Settle when Active with balance greater than zero", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     vi.mocked(getPersonalDebtRelationship).mockResolvedValue({
       id: relationshipId,
       perspective: "Lent",
@@ -963,6 +993,8 @@ describe("Personal Utang settlement UI", () => {
       status: "Active",
       version: 2,
       updatedAtUtc: "2026-08-21T00:00:00Z",
+      createdAtUtc: "2026-10-17T00:00:00Z",
+      transactionDate: "2026-10-18",
       isSharedLedger: false,
       isPrivate: true,
       ledgerOwnerUserIdentityId: null,
@@ -979,27 +1011,23 @@ describe("Personal Utang settlement UI", () => {
     vi.mocked(listPersonalUtangHistory).mockResolvedValue([]);
 
     renderPath(`/personal/utang/relationships/${relationshipId}`);
-    expect(await screen.findByTestId("utang-qa-view-contact")).toHaveTextContent("View contact details");
-    await user.click(screen.getByTestId("utang-qa-view-contact"));
-    const viewContact = await screen.findByTestId("utang-view-contact-dialog");
-    expect(within(viewContact).getByTestId("utang-view-contact-dialog-ribbon")).toHaveTextContent(
-      "View contact details",
+    expect(await screen.findByTestId("utang-detail-avatar")).toHaveTextContent("WA");
+    expect(screen.getByTestId("utang-detail-hero-meta")).toHaveTextContent(
+      "Transaction · 18 Oct 2026",
     );
-    expect(within(viewContact).getByTestId("utang-view-contact-status")).toHaveTextContent("Local contact");
-    expect(within(viewContact).getByTestId("utang-view-contact-name")).toHaveTextContent("Walk-in Ana");
-    expect(within(viewContact).queryByTestId("utang-view-contact-id")).not.toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    expect(await screen.findByTestId("utang-qa-edit-contact")).toHaveTextContent("Edit contact details");
-    await user.click(screen.getByTestId("utang-qa-edit-contact"));
-    const editContact = await screen.findByTestId("utang-edit-contact-dialog");
-    expect(within(editContact).getByTestId("utang-edit-contact-dialog-ribbon")).toHaveTextContent(
-      "Edit contact details",
-    );
-    expect(within(editContact).getByTestId("utang-edit-contact-name")).toHaveValue("Walk-in Ana");
-    await user.keyboard("{Escape}");
+    expect(screen.getByTestId("utang-detail-ledger")).toHaveTextContent("My Record");
+    expect(screen.getByTestId("utang-detail-contact")).toHaveTextContent("Local contact");
+    expect(screen.getByTestId("utang-qa-view-contact")).toHaveAccessibleName("View contact details");
+    expect(screen.getByTestId("utang-qa-view-contact")).toHaveTextContent("Contact");
+    expect(screen.getByTestId("utang-qa-lend")).toHaveTextContent("Lend");
+    expect(screen.getByTestId("utang-qa-borrow")).toHaveTextContent("Borrow");
+    expect(screen.queryByTestId("utang-qa-edit-contact")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("utang-detail-edit")).not.toBeInTheDocument();
     expect(await screen.findByTestId("utang-settle")).toBeInTheDocument();
     expect(screen.getByTestId("utang-detail-status")).toHaveTextContent("Active");
     expect(screen.queryByTestId("utang-mark-settled")).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("utang-qa-view-contact"));
+    expect(await screen.findByTestId("routed-contact-details")).toHaveTextContent(contactId);
   });
 
   it("shows Mark as settled when Active with zero balance", async () => {
@@ -1171,7 +1199,7 @@ describe("Personal Utang settlement UI", () => {
   });
 
   it("shows awaiting banner after linked settle mock", async () => {
-    const user = userEvent.setup();
+    const user = createTestUser();
     const settlementId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
     vi.mocked(getPersonalDebtRelationship).mockResolvedValue({
       id: sharedRelationshipId,

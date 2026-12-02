@@ -18,7 +18,7 @@ describe("Premium Balanced shared SideNav", () => {
     expect(more).toContain('side="left"');
     expect(more).toContain('presentation="drawer"');
     expect(more).toContain("showCloseButton={false}");
-    expect(more).toContain('borderTopRightRadius: "20px"');
+    expect(more).toContain('borderTopRightRadius: "var(--exs-radius-sidenav, 1.25rem)"');
   });
 
   it("locks Option A leading ring + submenu guide alignment (20px) and 180ms glide", () => {

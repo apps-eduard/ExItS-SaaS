@@ -158,12 +158,13 @@ function AlertDialogMedia({
 function AlertDialogAction({
   className,
   variant = "default",
+  tone,
   size = "default",
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+  Pick<React.ComponentProps<typeof Button>, "variant" | "tone" | "size">) {
   return (
-    <Button variant={variant} size={size} asChild>
+    <Button variant={variant} tone={tone} size={size} asChild>
       <AlertDialogPrimitive.Action
         data-slot="alert-dialog-action"
         className={cn(className)}
@@ -176,12 +177,13 @@ function AlertDialogAction({
 function AlertDialogCancel({
   className,
   variant = "outline",
+  tone,
   size = "default",
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+  Pick<React.ComponentProps<typeof Button>, "variant" | "tone" | "size">) {
   return (
-    <Button variant={variant} size={size} asChild>
+    <Button variant={variant} tone={tone} size={size} asChild>
       <AlertDialogPrimitive.Cancel
         data-slot="alert-dialog-cancel"
         className={cn(className)}

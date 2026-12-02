@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
+  ArchiveRestore,
   Building2,
   ClipboardList,
   Inbox,
@@ -1968,6 +1969,14 @@ export function UiStandardLiveSamples({ visibleCardIds }: UiStandardLiveSamplesP
                       Create customer
                     </Button>
                   }
+                />
+                <SectionLabel>Empty · Clean</SectionLabel>
+                <EmptyState
+                  appearance="clean"
+                  icon={<ArchiveRestore aria-hidden />}
+                  title="No deleted contacts"
+                  detail="Deleted contacts will appear here and can be restored."
+                  testId="ui-standard-empty-clean"
                 />
               </div>
               <div className="flex min-w-0 flex-col gap-2">

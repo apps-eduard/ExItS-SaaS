@@ -1,6 +1,7 @@
 ---
-description: Default for a new select is Org EHG Select glass (stacked)
-alwaysApply: true
+description: ARCHIVED — Default for a new select is Org EHG Select glass (stacked)
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Select default (LOCKED)

@@ -1,0 +1,147 @@
+/**
+ * Connection & Sync popover — single solid surface · r16 · p16 · one border · one elevation.
+ * DropdownMenu outer chrome is neutralized via menuClassName on ShellConnectionButton.
+ */
+
+.shell-connection-menu.shell-connection-menu {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+.shell-connection-panel {
+  gap: 0.75rem;
+  min-width: 17rem;
+  max-width: min(20rem, calc(100vw - 1.25rem));
+  padding: 1rem; /* 16 */
+  border-radius: 1rem; /* 16 */
+  border: 1px solid var(--exs-border, var(--exits-border, var(--border)));
+  background: var(--exs-card, var(--exits-surface, #ffffff));
+  color: var(--exs-foreground, var(--exits-text));
+  box-shadow:
+    0 1px 2px color-mix(in srgb, #0f172a 6%, transparent),
+    0 10px 28px color-mix(in srgb, #0f172a 12%, transparent);
+}
+
+.shell-connection-panel__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.shell-connection-panel__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.shell-connection-panel__divider {
+  height: 1px;
+  margin: 0;
+  background: var(--exs-border, var(--exits-border, var(--border)));
+}
+
+.shell-connection-panel__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.shell-connection-panel__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-top: 0.05rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--exs-muted, var(--exits-surface-muted)) 70%, transparent);
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+.shell-connection-panel__icon--online {
+  background: color-mix(in srgb, var(--exs-success-accent, var(--exits-success)) 16%, transparent);
+  color: var(--exs-success-accent, var(--exits-success));
+}
+
+.shell-connection-panel__icon--offline {
+  background: color-mix(in srgb, var(--exs-danger-accent, var(--exits-danger)) 16%, transparent);
+  color: var(--exs-danger-accent, var(--exits-danger));
+}
+
+.shell-connection-panel__icon--synced {
+  background: color-mix(in srgb, var(--exs-success-accent, var(--exits-success)) 16%, transparent);
+  color: var(--exs-success-accent, var(--exits-success));
+}
+
+.shell-connection-panel__icon--pending {
+  background: color-mix(in srgb, var(--exs-info-accent, var(--exits-info)) 16%, transparent);
+  color: var(--exs-info-accent, var(--exits-info));
+}
+
+.shell-connection-panel__icon--attention {
+  background: color-mix(in srgb, var(--exs-warning-accent, var(--exits-warning)) 16%, transparent);
+  color: var(--exs-warning-accent, var(--exits-warning));
+}
+
+.shell-connection-panel__section-label {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+.shell-connection-panel__section-value {
+  margin: 0.1rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.shell-connection-panel__section-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+.shell-connection-panel__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.shell-connection-panel__refresh {
+  width: 100%;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  border-radius: 0.75rem;
+}
+
+.shell-connection-panel__retry {
+  width: 100%;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+[data-theme="dark"] .shell-connection-panel,
+html.dark .shell-connection-panel,
+.dark .shell-connection-panel {
+  background: var(--exs-card, var(--exits-surface, #171b22));
+  border-color: color-mix(in srgb, #fff 12%, transparent);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, #000 30%, transparent),
+    0 12px 32px color-mix(in srgb, #000 40%, transparent);
+}

@@ -111,8 +111,29 @@ function renderHome() {
   return memoryRouter;
 }
 
+function stubObservers() {
+  class MockResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    constructor(_cb: ResizeObserverCallback) {}
+  }
+  class MockIntersectionObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+    constructor(_cb: IntersectionObserverCallback) {}
+  }
+  vi.stubGlobal("ResizeObserver", MockResizeObserver);
+  vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+}
+
 describe("Personal home businesses", () => {
   beforeEach(() => {
+    stubObservers();
     vi.mocked(storesToPay.loadStoresToPayPreview).mockResolvedValue({
       storeCount: 0,
       activeCount: 0,
@@ -146,12 +167,11 @@ describe("Personal home businesses", () => {
     vi.stubGlobal("fetch", createFetch());
     renderHome();
 
-    expect(await screen.findByTestId("personal-home-kpi-strip")).toBeInTheDocument();
+    expect(await screen.findByTestId("personal-home-v3-page")).toBeInTheDocument();
+    expect(screen.queryByTestId("personal-businesses-page")).not.toBeInTheDocument();
     expect(screen.queryByTestId("personal-business-summary")).not.toBeInTheDocument();
     expect(screen.queryByTestId("personal-owned-businesses")).not.toBeInTheDocument();
     expect(screen.queryByTestId("personal-staff-workplaces")).not.toBeInTheDocument();
-    expect(screen.queryByText("Your businesses")).not.toBeInTheDocument();
-    expect(screen.queryByText("Your workplace")).not.toBeInTheDocument();
     expect(screen.queryByText("ABC Grocery")).not.toBeInTheDocument();
     expect(screen.queryByText("North Shop")).not.toBeInTheDocument();
   });

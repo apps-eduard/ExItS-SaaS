@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PlatformApiError } from "@/api/platform/platform-http";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { ErrorState } from "@/components/exits/ErrorState";
 import { PageSkeleton } from "@/components/exits/loading/PageSkeleton";
 import { BackgroundRefreshIndicator } from "@/components/exits/loading/BackgroundRefreshIndicator";
@@ -82,7 +82,10 @@ export function PeoplePage() {
         <ErrorState title={t("error.title")} detail={detail} error={error} />
         <Button
           type="button"
-          variant="outline"
+          variant="soft"
+          tone="primary"
+          size="md"
+          shape="auto"
           onClick={() => {
             void contactsQuery.refetch();
             void connectionsQuery.refetch();
@@ -96,7 +99,7 @@ export function PeoplePage() {
   }
 
   return (
-    <section className="personal-page people-page exits-page flex w-full min-w-0 flex-col gap-4">
+    <section className="personal-page people-page people-directory-page exits-page flex w-full min-w-0 flex-col gap-3">
       {isRefreshing ? <BackgroundRefreshIndicator active label={t("loading.updating")} /> : null}
       {isInitialLoading ? <PageSkeleton label={t("loading.label")} /> : null}
       {!isInitialLoading ? (

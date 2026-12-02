@@ -48,16 +48,14 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthExperienceLayout activeTab="sign-in" onTabChange={() => undefined}>
+    <AuthExperienceLayout
+      activeTab="sign-in"
+      onTabChange={() => undefined}
+      showModeChrome={false}
+      formTitle={t("auth.forgotPasswordTitle")}
+      formLede={isOffline ? t("auth.forgotPasswordOffline") : t("auth.forgotPasswordLede")}
+    >
       <div className="flex flex-col gap-4" data-testid="forgot-password-page">
-        <div>
-          <h2 className="m-0 text-[length:var(--exits-text-lg)] font-bold text-foreground">
-            {t("auth.forgotPasswordTitle")}
-          </h2>
-          <p className="m-0 mt-2 text-[length:var(--exits-text-sm)] leading-relaxed text-muted">
-            {isOffline ? t("auth.forgotPasswordOffline") : t("auth.forgotPasswordLede")}
-          </p>
-        </div>
         {info ? (
           <p className="m-0 text-[length:var(--exits-text-sm)] text-success" data-testid="forgot-password-info">
             {info}

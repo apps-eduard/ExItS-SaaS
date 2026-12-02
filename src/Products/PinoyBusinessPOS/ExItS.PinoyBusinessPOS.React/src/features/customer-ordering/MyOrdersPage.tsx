@@ -1,70 +1,458 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { RefreshCw, Search, Store, Users } from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { ChevronRight, Receipt, RefreshCw, Store, Users, WifiOff } from "lucide-react";
 import { listLinkedMerchants } from "@/api/platform/linked-merchants-client";
 import { ensurePersonalBuyerPosToken } from "@/api/platform/personal-buyer-token";
-import { listMyCustomerOrders, sellerWorkspace } from "@/api/pos/pos-customer-orders-client";
-import { Button } from "@/components/ui/button";
-import { ActionTileGrid } from "@/components/exits/ActionTileGrid";
+import {
+  listMyCustomerOrders,
+  sellerWorkspace,
+  type CustomerOrderListItemDto,
+} from "@/api/pos/pos-customer-orders-client";
+import {
+  ExitsCleanList,
+  ExitsCleanListRow,
+  ExitsCleanListRowMain,
+  ExitsCleanListRowTrailing,
+  ExitsCleanListRows,
+  ExitsCleanListSummary,
+  formatCleanListDate,
+} from "@/components/exits/ExitsCleanList";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
-import { ExitsOutlineInput } from "@/components/exits/ExitsOutlineField";
+import { ExitsExpandableSearch } from "@/components/exits/ExitsExpandableSearch";
 import { ExitsResponsiveDataView } from "@/components/exits/ExitsResponsiveDataView";
-import {
-  ExitsTable,
-  ExitsTableBody,
-  ExitsTableCell,
-  ExitsTableContainer,
-  ExitsTableHead,
-  ExitsTableHeader,
-  ExitsTableRow,
-  ExitsTableToolbar,
-} from "@/components/exits/ExitsTable";
+import { EnterpriseDataTable } from "@/components/exits/enterprise-table";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
-import { PageHeader } from "@/components/exits/PageHeader";
-import { StatusChip } from "@/components/exits/StatusChip";
-import { RESPONSIVE_DATA_TABLE_MIN_LG } from "@/components/exits/responsive-data-view";
 import { useResponsiveDataLayout } from "@/components/exits/useResponsiveDataLayout";
+import { ExitsFilterTabs } from "@/components/exits/ExitsFilterTabs";
+import { Badge } from "@/components/shadcn/badge";
+import { Button } from "@/components/shadcn/button";
 import { useBrowserOnline } from "@/connectivity/browser-online";
-import { PersonalCommerceNav } from "@/features/customer-ordering/PersonalCommerceNav";
+import {
+  countBuyerOrderFilters,
+  matchesBuyerOrderFilter,
+  type BuyerOrderFilter,
+} from "@/features/customer-ordering/buyer-order-filters";
 import { personalStoreDisplayName } from "@/features/customer-ordering/format-personal-store-label";
-import { CommerceLoadMore } from "@/features/customer-ordering/personal-commerce-ui";
+import { PersonalCommerceChromePortals } from "@/features/customer-ordering/PersonalCommerceChromePortals";
+import { usePersonalCommercePanelState } from "@/features/customer-ordering/PersonalCommercePanelState";
+import { CommerceLoadMore, storeDisplayInitial } from "@/features/customer-ordering/personal-commerce-ui";
 import {
   fulfillmentLabel,
-  orderCardToneClass,
   paymentMethodLabel,
   paymentStatusLabel,
-  PersonalOrderFactChips,
 } from "@/features/customer-ordering/personal-order-card";
 import {
   displayOrderStatusKey,
   orderStatusChipTone,
 } from "@/features/customer-ordering/seller-order-actions";
+import { RESPONSIVE_RECORDS_TABLE_MIN_MD } from "@/features/ui-standards/responsive-records-global-default";
+import { useEnterpriseTable } from "@/lib/enterprise-table";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
-import { cn } from "@/lib/cn";
-import { personalPageBackNav } from "@/navigation/page-back-nav";
-import {
-  TABLE_GLOBAL_DEFAULT_FOOTER_APPEARANCE,
-  TABLE_GLOBAL_DEFAULT_FOOTER_INTENT,
-  TABLE_GLOBAL_DEFAULT_HEADER_APPEARANCE,
-  TABLE_GLOBAL_DEFAULT_HEADER_INTENT,
-} from "@/features/ui-standards/table-global-default";
 
 const BUYER_SCOPE_ORG = "00000000-0000-4000-8000-000000000001";
 const ORDERS_PAGE_SIZE = 40;
 
+const ORDER_FILTERS: ReadonlyArray<{
+  key: BuyerOrderFilter;
+  labelKey: MessageKey;
+}> = [
+  { key: "all", labelKey: "orders.filterAll" },
+  { key: "open", labelKey: "orders.open" },
+  { key: "completed", labelKey: "orders.statusCompleted" },
+  { key: "issues", labelKey: "orders.filterIssues" },
+];
+
+function OrderAvatar({ name }: { name: string }) {
+  return (
+    <span className="linked-merchants-avatar" aria-hidden>
+      {storeDisplayInitial(name)}
+    </span>
+  );
+}
+
+/** Personal Orders list date — e.g. `Dec 1, 2026`. */
+export function formatMyOrdersListDate(iso: string): string {
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  const date = dateOnly ? new Date(`${iso}T12:00:00`) : new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+/** Search haystack for Personal Orders Clean List / filters. */
+export function buildMyOrderSearchHaystack(input: {
+  storeTitle: string;
+  branchName: string;
+  orderNumber: string;
+  statusLabel: string;
+  paymentStatus: string;
+  paymentMethod: string;
+  fulfillment: string;
+  lineCount: number;
+}): string {
+  return [
+    input.storeTitle,
+    input.branchName,
+    input.orderNumber,
+    `#${input.orderNumber}`,
+    input.statusLabel,
+    input.paymentStatus,
+    input.paymentMethod,
+    input.fulfillment,
+    String(input.lineCount),
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
+function OrdersRecords({
+  filteredItems,
+  filterCounts,
+  totalCount,
+  search,
+  searchOpen,
+  filter,
+  onSearchChange,
+  onSearchOpenChange,
+  onFilterChange,
+  storeNameByOrgId,
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
+}: {
+  filteredItems: CustomerOrderListItemDto[];
+  filterCounts: Record<BuyerOrderFilter, number>;
+  totalCount: number;
+  search: string;
+  searchOpen: boolean;
+  filter: BuyerOrderFilter;
+  onSearchChange: (value: string) => void;
+  onSearchOpenChange: (open: boolean) => void;
+  onFilterChange: (filter: BuyerOrderFilter) => void;
+  storeNameByOrgId: Map<string, string>;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onLoadMore: () => void;
+}) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const { layout } = useResponsiveDataLayout({
+    tableMinWidthPx: RESPONSIVE_RECORDS_TABLE_MIN_MD,
+  });
+
+  function orderStoreTitle(order: {
+    sellerOrganizationId: string;
+    branchNameSnapshot: string;
+  }): string {
+    return storeNameByOrgId.get(order.sellerOrganizationId) ?? order.branchNameSnapshot;
+  }
+
+  const columns = useMemo<ColumnDef<CustomerOrderListItemDto, unknown>[]>(
+    () => [
+      {
+        id: "store",
+        accessorFn: (row) => orderStoreTitle(row),
+        header: t("orders.store"),
+        cell: ({ row }) => {
+          const title = orderStoreTitle(row.original);
+          return (
+            <Link
+              className="truncate font-medium text-foreground no-underline hover:underline"
+              to={`/personal/orders/${row.original.orderId}`}
+            >
+              {title}
+            </Link>
+          );
+        },
+      },
+      {
+        id: "branch",
+        accessorFn: (row) => row.branchNameSnapshot,
+        header: t("orders.branch"),
+        cell: ({ getValue }) => (
+          <span className="truncate text-muted-foreground">{String(getValue() || "—")}</span>
+        ),
+      },
+      {
+        id: "status",
+        accessorFn: (row) => displayOrderStatusKey(row),
+        header: t("orders.statusLabel"),
+        cell: ({ row }) => {
+          const tone = orderStatusChipTone(row.original);
+          return (
+            <Badge tone={tone} appearance="soft" size="sm">
+              {t(displayOrderStatusKey(row.original) as MessageKey)}
+            </Badge>
+          );
+        },
+      },
+      {
+        id: "paymentStatus",
+        accessorFn: (row) =>
+          paymentStatusLabel(row.paymentStatus, t, row.paymentMethod),
+        header: t("orders.paymentStatus"),
+        cell: ({ getValue }) => <span className="truncate">{String(getValue())}</span>,
+      },
+      {
+        id: "paymentMethod",
+        accessorFn: (row) => paymentMethodLabel(row.paymentMethod, t),
+        header: t("orders.paymentMethod"),
+        cell: ({ getValue }) => <span className="truncate">{String(getValue())}</span>,
+      },
+      {
+        id: "items",
+        accessorFn: (row) => row.lineCount,
+        header: t("orders.itemsColumn"),
+        cell: ({ getValue }) => String(getValue()),
+      },
+      {
+        id: "fulfillment",
+        accessorFn: (row) => fulfillmentLabel(row.fulfillmentType, t),
+        header: t("orders.fulfillmentType"),
+        cell: ({ getValue }) => <span className="truncate">{String(getValue())}</span>,
+      },
+      {
+        id: "placedAt",
+        accessorFn: (row) => row.createdAtUtc,
+        header: t("orders.placedAt"),
+        cell: ({ row }) => formatCleanListDate(row.original.createdAtUtc),
+      },
+    ],
+    // orderStoreTitle closes over storeNameByOrgId
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- map identity
+    [storeNameByOrgId, t],
+  );
+
+  const ent = useEnterpriseTable({
+    mode: "client",
+    columns,
+    data: filteredItems,
+    getRowId: (row) => row.orderId,
+    initialPageSize: 25,
+    tableId: "personal-my-orders",
+  });
+
+  const loadMore = hasNextPage ? (
+    <CommerceLoadMore
+      label={t("inventory.loadMore")}
+      loadingLabel={t("loading.label")}
+      busy={isFetchingNextPage}
+      testId={layout === "table" ? "my-orders-load-more" : "my-orders-load-more-list"}
+      onClick={onLoadMore}
+    />
+  ) : null;
+
+  const chrome = (
+    <PersonalCommerceChromePortals
+      search={
+        <div className="linked-merchants-records__search min-w-0">
+          <ExitsExpandableSearch
+            layoutGroupId="my-orders"
+            collapsedWidth="100%"
+            value={search}
+            onValueChange={onSearchChange}
+            expanded={searchOpen}
+            onExpandedChange={onSearchOpenChange}
+            label={t("orders.search")}
+            placeholder={t("orders.searchPlaceholder")}
+            searchAriaLabel={t("orders.search")}
+            clearAriaLabel={t("personal.todo.searchClear")}
+            closeAriaLabel={t("personal.todo.searchClose")}
+            data-testid="my-orders-search"
+          />
+        </div>
+      }
+      filters={
+        <ExitsFilterTabs
+          appearance="soft-solid"
+          size="md"
+          value={filter}
+          onValueChange={(next) => onFilterChange(next as BuyerOrderFilter)}
+          aria-label={t("orders.filterLabel")}
+          testId="my-orders-filters"
+          items={ORDER_FILTERS.map((item) => ({
+            value: item.key,
+            label: t(item.labelKey),
+            count: filterCounts[item.key],
+            testId: `my-orders-filter-${item.key}`,
+          }))}
+        />
+      }
+    />
+  );
+
+  return (
+    <section
+      className="my-orders-records linked-merchants-records flex min-w-0 flex-col"
+      aria-label={t("personal.myOrdersTitle")}
+      data-testid="my-orders-page"
+      data-design="responsive-records"
+    >
+      {chrome}
+
+      <ExitsResponsiveDataView
+        layout={layout}
+        testId="my-orders-responsive"
+        className="my-orders-responsive"
+        table={
+          <div className="linked-merchants-records__table px-[var(--personal-chrome-inline,0.75rem)]">
+            <EnterpriseDataTable
+              table={ent.table}
+              status={ent.status}
+              error={ent.error}
+              totalRowCount={ent.totalRowCount}
+              totalKnown={ent.totalKnown}
+              globalFilter=""
+              onGlobalFilterChange={() => undefined}
+              testId="my-orders-table"
+              emptyTitle={t("orders.noResultsTitle")}
+              emptyDetail={t("orders.noResultsBody")}
+              onResetColumnLayout={ent.resetColumnLayout}
+              showTableBody
+              afterToolbar={loadMore}
+            />
+          </div>
+        }
+        list={
+          <div className="linked-merchants-records__list">
+            {filteredItems.length === 0 ? (
+              <EmptyState
+                appearance="clean"
+                align="center"
+                icon={<Receipt aria-hidden />}
+                title={t("orders.noResultsTitle")}
+                detail={t("orders.noResultsBody")}
+                testId="my-orders-no-results"
+              />
+            ) : (
+              <ExitsCleanList data-testid="my-orders-clean-list">
+                <ExitsCleanListSummary
+                  icon={Receipt}
+                  countLabel={
+                    filteredItems.length === 1
+                      ? t("orders.summaryCountOne")
+                      : t("orders.summaryCountOther").replace(
+                          "{count}",
+                          String(filteredItems.length),
+                        )
+                  }
+                  data-testid="my-orders-summary"
+                />
+                <ExitsCleanListRows data-testid="my-orders-list">
+                  {filteredItems.map((order) => {
+                    const tone = orderStatusChipTone(order);
+                    const statusLabel = t(displayOrderStatusKey(order) as MessageKey);
+                    const storeTitle = orderStoreTitle(order);
+                    const branchLabel = order.branchNameSnapshot.trim();
+                    const placedDate = formatMyOrdersListDate(order.createdAtUtc);
+                    const branchAndDate = branchLabel
+                      ? `${branchLabel} · ${placedDate}`
+                      : placedDate;
+                    return (
+                      <ExitsCleanListRow
+                        key={order.orderId}
+                        interactive
+                        data-testid="my-order-card"
+                        onClick={() => navigate(`/personal/orders/${order.orderId}`)}
+                      >
+                        <OrderAvatar name={storeTitle} />
+                        <ExitsCleanListRowMain
+                          title={
+                            <span className="my-orders-row__title">
+                              <span className="my-orders-row__store">{storeTitle}</span>
+                              <span
+                                className="my-orders-row__number"
+                                data-testid="my-order-number"
+                              >
+                                #{order.orderNumber}
+                              </span>
+                            </span>
+                          }
+                          meta={
+                            <span className="linked-merchants-row-meta">
+                              <span className="linked-merchants-row-meta__line linked-merchants-row-meta__status">
+                                <Badge tone={tone} appearance="soft" size="xs">
+                                  {statusLabel}
+                                </Badge>
+                                <span className="linked-merchants-row-meta__fulfillment">
+                                  {fulfillmentLabel(order.fulfillmentType, t)}
+                                  {" · "}
+                                  {order.lineCount} {t("orders.items")}
+                                </span>
+                              </span>
+                              <span className="linked-merchants-row-meta__line linked-merchants-row-meta__linked">
+                                {branchAndDate}
+                              </span>
+                              <span className="linked-merchants-row-meta__line linked-merchants-row-meta__fulfillment">
+                                {paymentMethodLabel(order.paymentMethod, t)}
+                                {" · "}
+                                {paymentStatusLabel(
+                                  order.paymentStatus,
+                                  t,
+                                  order.paymentMethod,
+                                )}
+                              </span>
+                            </span>
+                          }
+                        />
+                        <ExitsCleanListRowTrailing className="my-orders-row__chevron">
+                          <ChevronRight
+                            className="my-orders-row__chevron-icon text-muted-foreground"
+                            aria-hidden
+                            strokeWidth={2}
+                          />
+                        </ExitsCleanListRowTrailing>
+                      </ExitsCleanListRow>
+                    );
+                  })}
+                </ExitsCleanListRows>
+              </ExitsCleanList>
+            )}
+            {loadMore}
+            {search.trim() || filter !== "all" ? (
+              <p className="sr-only">
+                {filteredItems.length} / {totalCount}
+              </p>
+            ) : null}
+          </div>
+        }
+      />
+    </section>
+  );
+}
+
+/** Orders tab panel — chrome owned by PersonalCommerceLayout. */
 export function MyOrdersPage() {
   const { t } = useI18n();
   const online = useBrowserOnline();
-  const { layout } = useResponsiveDataLayout({ tableMinWidthPx: RESPONSIVE_DATA_TABLE_MIN_LG });
-  const [tokenReady, setTokenReady] = useState(false);
-  const [search, setSearch] = useState("");
+  const { orders: panel, setOrders } = usePersonalCommercePanelState();
+  const { search, searchOpen, filter } = panel;
+  const [tokenState, setTokenState] = useState<"pending" | "ready" | "failed">("pending");
 
   useEffect(() => {
-    void ensurePersonalBuyerPosToken().then((r) => setTokenReady(r.ok));
+    let cancelled = false;
+    void ensurePersonalBuyerPosToken()
+      .then((r) => {
+        if (!cancelled) setTokenState(r.ok ? "ready" : "failed");
+      })
+      .catch(() => {
+        if (!cancelled) setTokenState("failed");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const tokenReady = tokenState === "ready";
 
   const query = useInfiniteQuery({
     queryKey: ["personal", "my-orders"],
@@ -99,68 +487,123 @@ export function MyOrdersPage() {
     return map;
   }, [merchantsQuery.data?.items]);
 
-  function orderStoreTitle(order: { sellerOrganizationId: string; branchNameSnapshot: string }): string {
-    return storeNameByOrgId.get(order.sellerOrganizationId) ?? order.branchNameSnapshot;
-  }
-
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const filterCounts = useMemo(() => countBuyerOrderFilters(items), [items]);
+
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((order) => {
-      const statusLabel = t(displayOrderStatusKey(order) as MessageKey);
-      const haystack = [
-        orderStoreTitle(order),
-        order.branchNameSnapshot,
-        statusLabel,
-        paymentStatusLabel(order.paymentStatus, t, order.paymentMethod),
-        paymentMethodLabel(order.paymentMethod, t),
-        fulfillmentLabel(order.fulfillmentType, t),
-        String(order.lineCount),
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [items, search, storeNameByOrgId, t]);
-  const pageShell =
-    "personal-page personal-commerce-page my-orders-page exits-page flex min-w-0 flex-col gap-3";
-  const tableChromeStyle = {
-    "--qheader-bg": "#fff",
-    "--qheader-ink": "var(--exits-text, #000)",
-    "--qfooter-bg": "#fff",
-    "--qfooter-ink": "var(--exits-text, #000)",
-  } as CSSProperties;
+    return items
+      .filter((order) => matchesBuyerOrderFilter(order, filter))
+      .filter((order) => {
+        if (!q) return true;
+        const statusLabel = t(displayOrderStatusKey(order) as MessageKey);
+        const storeTitle =
+          storeNameByOrgId.get(order.sellerOrganizationId) ?? order.branchNameSnapshot;
+        const haystack = buildMyOrderSearchHaystack({
+          storeTitle,
+          branchName: order.branchNameSnapshot,
+          orderNumber: order.orderNumber,
+          statusLabel,
+          paymentStatus: paymentStatusLabel(
+            order.paymentStatus,
+            t,
+            order.paymentMethod,
+          ),
+          paymentMethod: paymentMethodLabel(order.paymentMethod, t),
+          fulfillment: fulfillmentLabel(order.fulfillmentType, t),
+          lineCount: order.lineCount,
+        });
+        return haystack.includes(q);
+      });
+  }, [filter, items, search, storeNameByOrgId, t]);
 
-  if (!tokenReady || (online && query.isLoading)) {
-    return (
-      <div className={pageShell}>
-        <PageHeader
-          title={t("personal.myOrdersTitle")}
-          description={t("personal.myOrdersLede")}
-          backTo={personalPageBackNav.more.to}
-          backLabel={t(personalPageBackNav.more.labelKey)}
-          backTestId="page-header-back-my-orders"
+  const chrome = (
+    <PersonalCommerceChromePortals
+      search={
+        <div className="linked-merchants-records__search min-w-0">
+          <ExitsExpandableSearch
+            layoutGroupId="my-orders"
+            collapsedWidth="100%"
+            value={search}
+            onValueChange={(next) => setOrders({ search: next })}
+            expanded={searchOpen}
+            onExpandedChange={(next) => setOrders({ searchOpen: next })}
+            label={t("orders.search")}
+            placeholder={t("orders.searchPlaceholder")}
+            searchAriaLabel={t("orders.search")}
+            clearAriaLabel={t("personal.todo.searchClear")}
+            closeAriaLabel={t("personal.todo.searchClose")}
+            data-testid="my-orders-search"
+          />
+        </div>
+      }
+      filters={
+        <ExitsFilterTabs
+          appearance="soft-solid"
+          size="md"
+          value={filter}
+          onValueChange={(next) => setOrders({ filter: next as BuyerOrderFilter })}
+          aria-label={t("orders.filterLabel")}
+          testId="my-orders-filters"
+          items={ORDER_FILTERS.map((item) => ({
+            value: item.key,
+            label: t(item.labelKey),
+            count: filterCounts[item.key],
+            testId: `my-orders-filter-${item.key}`,
+          }))}
         />
+      }
+    />
+  );
+
+  if (tokenState === "pending" || (tokenReady && online && query.isLoading)) {
+    return (
+      <div className="flex min-w-0 flex-col" data-testid="my-orders-page">
+        {chrome}
         <LoadingSkeleton label={t("loading.label")} />
+      </div>
+    );
+  }
+
+  if (tokenState === "failed") {
+    return (
+      <div
+        className="flex min-w-0 flex-col gap-3 px-[var(--personal-chrome-inline,0.75rem)]"
+        data-testid="my-orders-page"
+      >
+        {chrome}
+        <ErrorState title={t("orders.error")} detail={t("orders.buyerTokenFailed")} />
+        <Button
+          type="button"
+          variant="outline"
+          tone="neutral"
+          className="w-fit gap-2"
+          data-testid="my-orders-retry-token"
+          onClick={() => {
+            setTokenState("pending");
+            void ensurePersonalBuyerPosToken()
+              .then((r) => setTokenState(r.ok ? "ready" : "failed"))
+              .catch(() => setTokenState("failed"));
+          }}
+        >
+          <RefreshCw className="size-4 shrink-0" aria-hidden />
+          {t("orders.retry")}
+        </Button>
       </div>
     );
   }
 
   if (!online) {
     return (
-      <div className={pageShell} data-testid="my-orders-offline">
-        <PageHeader
-          title={t("personal.myOrdersTitle")}
-          description={t("personal.myOrdersLede")}
-          backTo={personalPageBackNav.more.to}
-          backLabel={t(personalPageBackNav.more.labelKey)}
-          backTestId="page-header-back-my-orders"
-        />
+      <div
+        className="flex min-w-0 flex-col gap-3 px-[var(--personal-chrome-inline,0.75rem)]"
+        data-testid="my-orders-offline"
+      >
+        {chrome}
         <EmptyState
-          variant="setup"
+          appearance="clean"
           align="center"
-          icon={<Users className="size-5" strokeWidth={1.75} />}
+          icon={<WifiOff aria-hidden />}
           title={t("offline.internetRequiredTitle")}
           detail={t("offline.internetRequiredDetail")}
         />
@@ -170,277 +613,75 @@ export function MyOrdersPage() {
 
   if (query.isError) {
     return (
-      <div className={pageShell}>
-        <PageHeader
-          title={t("personal.myOrdersTitle")}
-          description={t("personal.myOrdersLede")}
-          backTo={personalPageBackNav.more.to}
-          backLabel={t(personalPageBackNav.more.labelKey)}
-          backTestId="page-header-back-my-orders"
-        />
+      <div
+        className="flex min-w-0 flex-col gap-3 px-[var(--personal-chrome-inline,0.75rem)]"
+        data-testid="my-orders-page"
+      >
+        {chrome}
         <ErrorState
           title={t("orders.error")}
           detail={query.error instanceof Error ? query.error.message : t("error.detail")}
         />
-        <div className="exits-animate-toolbar">
-          <ActionTileGrid
-            tiles={[
-              {
-                key: "retry",
-                label: t("orders.retry"),
-                icon: RefreshCw,
-                testId: "my-orders-retry",
-                onClick: () => void query.refetch(),
-              },
-            ]}
-          />
-        </div>
+        <Button
+          type="button"
+          variant="outline"
+          tone="neutral"
+          className="w-fit gap-2"
+          data-testid="my-orders-retry"
+          onClick={() => void query.refetch()}
+        >
+          <RefreshCw className="size-4 shrink-0" aria-hidden />
+          {t("orders.retry")}
+        </Button>
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <div
+        className="flex min-w-0 flex-col gap-3 px-[var(--personal-chrome-inline,0.75rem)]"
+        data-testid="my-orders-page"
+      >
+        {chrome}
+        <EmptyState
+          appearance="clean"
+          align="center"
+          icon={<Users aria-hidden />}
+          title={t("orders.emptyTitle")}
+          detail={t("orders.emptyBuyerDetail")}
+        />
+        <Button
+          asChild
+          variant="solid"
+          tone="primary"
+          className="w-full gap-2"
+          data-testid="my-orders-open-stores-empty"
+        >
+          <Link to="/personal/linked-merchants">
+            <Store className="size-4 shrink-0" aria-hidden />
+            {t("personal.merchantsTitle")}
+          </Link>
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className={pageShell} data-testid="my-orders-page">
-      <PageHeader
-        title={t("personal.myOrdersTitle")}
-        description={t("personal.myOrdersLede")}
-        backTo={personalPageBackNav.home.to}
-        backLabel={t(personalPageBackNav.home.labelKey)}
-        backTestId="page-header-back-my-orders"
-      />
-
-      <PersonalCommerceNav active="orders">
-      {items.length === 0 ? (
-        <div className="pc-empty-panel exits-animate-panel flex flex-col gap-3">
-          <EmptyState
-            align="center"
-            icon={<Users className="size-5" strokeWidth={1.75} />}
-            title={t("orders.emptyTitle")}
-            detail={t("orders.emptyBuyerDetail")}
-          />
-          <Button asChild className="w-full gap-2" data-testid="my-orders-open-stores-empty">
-            <Link to="/personal/linked-merchants">
-              <Store className="size-4 shrink-0" aria-hidden />
-              {t("personal.merchantsTitle")}
-            </Link>
-          </Button>
-        </div>
-      ) : (
-        <section
-          className="my-orders-list-section flex min-w-0 flex-col gap-3"
-          aria-label={t("personal.myOrdersTitle")}
-          data-testid="my-orders-list-section"
-        >
-          <div className="pc-store-list-section__header">
-            <div className="min-w-0">
-              <h2 className="pc-commerce-nav__body-title m-0">{t("personal.myOrdersTitle")}</h2>
-            </div>
-          </div>
-          <ExitsResponsiveDataView
-            layout={layout}
-            testId="my-orders-responsive"
-            className="my-orders-responsive"
-            table={
-              <ExitsTableContainer
-                className="my-orders-table"
-                data-shell="soft-glass"
-                data-testid="my-orders-table"
-                style={tableChromeStyle}
-              >
-                <ExitsTableToolbar
-                  search={
-                    <ExitsOutlineInput
-                      label={t("orders.search")}
-                      placeholder={t("orders.search")}
-                      placeholderOnly
-                      icon={Search}
-                      type="search"
-                      value={search}
-                      onChange={setSearch}
-                      clearable
-                      testId="my-orders-search"
-                    />
-                  }
-                />
-                <ExitsTable>
-                  <ExitsTableHeader
-                    data-appearance={TABLE_GLOBAL_DEFAULT_HEADER_APPEARANCE}
-                    data-intent={TABLE_GLOBAL_DEFAULT_HEADER_INTENT}
-                    style={
-                      {
-                        "--qheader-bg": "#fff",
-                        "--qheader-ink": "var(--exits-text, #000)",
-                      } as CSSProperties
-                    }
-                  >
-                    <ExitsTableRow>
-                      <ExitsTableHead colSize="flex">{t("orders.store")}</ExitsTableHead>
-                      <ExitsTableHead>{t("orders.branch")}</ExitsTableHead>
-                      <ExitsTableHead>{t("orders.statusLabel")}</ExitsTableHead>
-                      <ExitsTableHead>{t("orders.paymentStatus")}</ExitsTableHead>
-                      <ExitsTableHead>{t("orders.paymentMethod")}</ExitsTableHead>
-                      <ExitsTableHead cellAlign="center" colSize="numeric">
-                        {t("orders.itemsColumn")}
-                      </ExitsTableHead>
-                      <ExitsTableHead>{t("orders.fulfillmentType")}</ExitsTableHead>
-                      <ExitsTableHead>{t("orders.placedAt")}</ExitsTableHead>
-                    </ExitsTableRow>
-                  </ExitsTableHeader>
-                  <ExitsTableBody>
-                    {filteredItems.map((order) => {
-                      const tone = orderStatusChipTone(order);
-                      const statusLabel = t(displayOrderStatusKey(order) as MessageKey);
-                      const storeTitle = orderStoreTitle(order);
-                      const href = `/personal/orders/${order.orderId}`;
-                      return (
-                        <ExitsTableRow key={order.orderId} data-testid={`my-order-table-row-${order.orderId}`}>
-                          <ExitsTableCell emphasis="semibold" truncate title={storeTitle}>
-                            <Link className="text-foreground no-underline hover:underline" to={href}>
-                              {storeTitle}
-                            </Link>
-                          </ExitsTableCell>
-                          <ExitsTableCell truncate title={order.branchNameSnapshot}>
-                            {order.branchNameSnapshot}
-                          </ExitsTableCell>
-                          <ExitsTableCell>
-                            <StatusChip tone={tone} appearance="emphasis">
-                              {statusLabel}
-                            </StatusChip>
-                          </ExitsTableCell>
-                          <ExitsTableCell truncate>
-                            {paymentStatusLabel(order.paymentStatus, t, order.paymentMethod)}
-                          </ExitsTableCell>
-                          <ExitsTableCell truncate>
-                            {paymentMethodLabel(order.paymentMethod, t)}
-                          </ExitsTableCell>
-                          <ExitsTableCell cellAlign="center" colSize="numeric">
-                            {order.lineCount}
-                          </ExitsTableCell>
-                          <ExitsTableCell truncate>
-                            {fulfillmentLabel(order.fulfillmentType, t)}
-                          </ExitsTableCell>
-                          <ExitsTableCell truncate>
-                            {new Date(order.createdAtUtc).toLocaleString()}
-                          </ExitsTableCell>
-                        </ExitsTableRow>
-                      );
-                    })}
-                  </ExitsTableBody>
-                </ExitsTable>
-                <div
-                  className="my-orders-table-footer"
-                  data-testid="my-orders-table-footer"
-                  data-appearance={TABLE_GLOBAL_DEFAULT_FOOTER_APPEARANCE}
-                  data-intent={TABLE_GLOBAL_DEFAULT_FOOTER_INTENT}
-                  style={
-                    {
-                      "--qfooter-bg": "var(--exits-surface-elevated, #fff)",
-                      "--qfooter-ink": "var(--exits-text, #000)",
-                    } as CSSProperties
-                  }
-                >
-                  <span className="my-orders-table-footer__range" data-testid="my-orders-table-range">
-                    {filteredItems.length}
-                    {search.trim() ? ` / ${items.length}` : ""}
-                  </span>
-                  {query.hasNextPage ? (
-                    <CommerceLoadMore
-                      label={t("inventory.loadMore")}
-                      loadingLabel={t("loading.label")}
-                      busy={query.isFetchingNextPage}
-                      testId="my-orders-load-more"
-                      onClick={() => void query.fetchNextPage()}
-                    />
-                  ) : null}
-                </div>
-              </ExitsTableContainer>
-            }
-            list={
-              <div className="my-orders-list-shell flex min-w-0 flex-col gap-3">
-                <ExitsTableToolbar
-                  className="my-orders-list-toolbar"
-                  search={
-                    <ExitsOutlineInput
-                      label={t("orders.search")}
-                      placeholder={t("orders.search")}
-                      placeholderOnly
-                      icon={Search}
-                      type="search"
-                      value={search}
-                      onChange={setSearch}
-                      clearable
-                      testId="my-orders-search-list"
-                    />
-                  }
-                />
-                <ul
-                  className="utang-relationship-list pc-orders-list m-0 flex list-none flex-col p-0"
-                  data-testid="my-orders-list"
-                >
-                  {filteredItems.map((order) => {
-                    const tone = orderStatusChipTone(order);
-                    const statusLabel = t(displayOrderStatusKey(order) as MessageKey);
-                    const storeTitle = orderStoreTitle(order);
-                    const branchLabel = order.branchNameSnapshot.trim();
-                    const showBranchRibbon =
-                      Boolean(branchLabel) &&
-                      branchLabel.localeCompare(storeTitle, undefined, { sensitivity: "accent" }) !== 0;
-                    return (
-                      <li key={order.orderId}>
-                        <Link
-                          to={`/personal/orders/${order.orderId}`}
-                          className={cn("pc-order-card text-foreground no-underline", orderCardToneClass(tone))}
-                          data-testid="my-order-card"
-                          data-shell="soft-glass"
-                        >
-                          <span className="pc-order-card__ribbon">
-                            <span className="pc-order-card__ribbon-label truncate uppercase">{statusLabel}</span>
-                          </span>
-                          {showBranchRibbon ? (
-                            <span
-                              className="pc-order-card__ribbon pc-order-card__ribbon--branch"
-                              data-testid="my-order-card-branch-ribbon"
-                            >
-                              <span className="pc-order-card__ribbon-label truncate">{branchLabel}</span>
-                            </span>
-                          ) : null}
-                          <div className="pc-order-card__body min-w-0 flex-1">
-                            <p className="pc-order-card__title m-0 truncate">{storeTitle}</p>
-                            <PersonalOrderFactChips
-                              paymentStatus={order.paymentStatus}
-                              paymentMethod={order.paymentMethod}
-                              itemCount={order.lineCount}
-                              fulfillmentType={order.fulfillmentType}
-                              itemsLabel={t("orders.items")}
-                              t={t}
-                            />
-                            <p className="pc-order-card__schedule m-0 truncate">
-                              <span className="pc-order-card__schedule-label">{t("orders.placedAt")}</span>
-                              <span className="pc-order-card__schedule-value">
-                                {new Date(order.createdAtUtc).toLocaleString()}
-                              </span>
-                            </p>
-                          </div>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {query.hasNextPage ? (
-                  <CommerceLoadMore
-                    label={t("inventory.loadMore")}
-                    loadingLabel={t("loading.label")}
-                    busy={query.isFetchingNextPage}
-                    testId="my-orders-load-more-list"
-                    onClick={() => void query.fetchNextPage()}
-                  />
-                ) : null}
-              </div>
-            }
-          />
-        </section>
-      )}
-      </PersonalCommerceNav>
-    </div>
+    <OrdersRecords
+      filteredItems={filteredItems}
+      filterCounts={filterCounts}
+      totalCount={items.length}
+      search={search}
+      searchOpen={searchOpen}
+      filter={filter}
+      onSearchChange={(next) => setOrders({ search: next })}
+      onSearchOpenChange={(next) => setOrders({ searchOpen: next })}
+      onFilterChange={(next) => setOrders({ filter: next })}
+      storeNameByOrgId={storeNameByOrgId}
+      hasNextPage={Boolean(query.hasNextPage)}
+      isFetchingNextPage={query.isFetchingNextPage}
+      onLoadMore={() => void query.fetchNextPage()}
+    />
   );
 }

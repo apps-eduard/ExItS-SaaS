@@ -47,10 +47,12 @@
 }
 
 /*
- * Compact heading switch — Option B (Lent / Owe / Store ~166px)
- * Visible track ~32px; buttons keep ≥44px touch via vertical overflow.
+ * Compact heading switch — ExitsSegmentedControl size="sm" (32 / 28).
+ * Sizing from shared SM recipe; selected fill uses Preferences primary accent
+ * (--exs-primary / --exits-primary), not --exs-primary-solid. White FG.
  */
-.exits-sig-fin__segment.exits-appearance__field {
+.exits-sig-fin__segment.exits-appearance__field,
+.exits-sig-fin__segment[data-slot="exits-segmented-control"] {
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -59,78 +61,40 @@
   max-width: 100%;
 }
 
-.exits-sig-fin__segment .exits-appearance__segment {
-  display: grid;
+.exits-sig-fin__segment .exits-segmented-overflow {
   width: max-content;
-  height: 2rem; /* 32px visible track */
-  gap: 0;
-  padding: 0.125rem; /* 2px */
-  border-radius: 9999px;
-  border: none;
-  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 72%, transparent);
-  box-shadow: none;
+  max-width: 100%;
 }
 
-.exits-sig-fin__segment .exits-appearance__segment-btn {
-  position: relative;
-  z-index: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  height: 1.75rem; /* 28px visual segment inside 32px track */
+.exits-sig-fin__segment .exits-segmented[data-size="sm"],
+.exits-sig-fin__segment .exits-appearance__segment[data-size="sm"] {
+  margin-inline: 0;
+  border: none;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 72%, transparent);
+}
+
+.exits-sig-fin__segment .exits-segmented[data-appearance="solid"] .exits-segmented__pill,
+.exits-sig-fin__segment .exits-appearance__segment[data-appearance="solid"] .exits-appearance__segment-pill {
+  background: var(--exs-primary, var(--exits-primary, var(--primary)));
+}
+
+.exits-sig-fin__segment .exits-segmented[data-appearance="solid"] .exits-segmented__btn.is-selected,
+.exits-sig-fin__segment
+  .exits-appearance__segment[data-appearance="solid"]
+  .exits-appearance__segment-btn.is-selected,
+.exits-sig-fin__segment
+  .exits-appearance__segment[data-appearance="solid"]
+  .exits-appearance__segment-btn.is-selected
+  .exits-appearance__segment-label {
+  color: var(--exs-primary-foreground, #ffffff);
+}
+
+.exits-sig-fin__segment .exits-segmented[data-size="sm"] .exits-segmented__btn,
+.exits-sig-fin__segment .exits-appearance__segment[data-size="sm"] .exits-appearance__segment-btn {
+  /* Expand hit area without changing visible 28px pill height */
   min-height: 44px;
   margin-block: calc((44px - 1.75rem) / -2);
-  padding-inline: 0.55rem; /* tighter for three options ~166px */
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--exs-muted-foreground, var(--muted-foreground));
-  font-size: 0.75rem; /* 12px */
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: none;
-}
-
-.exits-sig-fin__segment .exits-appearance__segment-pill {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: 9999px;
-  border: none;
-  background: var(--exs-card, var(--card, #fff));
-  box-shadow: none;
-  pointer-events: none;
-}
-
-.exits-sig-fin__segment .exits-appearance__segment-label {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  font-size: inherit;
-  font-weight: inherit;
-}
-
-.exits-sig-fin__segment .exits-appearance__segment-btn.is-selected,
-.exits-sig-fin__segment .exits-appearance__segment-btn.is-selected .exits-appearance__segment-label {
-  color: var(--exs-foreground, var(--foreground)) !important;
-  font-weight: 600;
-}
-
-.exits-sig-fin__segment .exits-appearance__segment-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 45%, transparent);
-  z-index: 1;
-}
-
-[data-exs-theme="dark"] .exits-sig-fin__segment .exits-appearance__segment-pill,
-.dark .exits-sig-fin__segment .exits-appearance__segment-pill {
-  background: color-mix(in srgb, var(--exs-card, #1e293b) 92%, #fff 8%);
-  box-shadow: none;
 }
 
 @media (max-width: 360px) {
@@ -148,7 +112,8 @@
     margin-inline-start: auto;
   }
 
-  .exits-sig-fin__segment .exits-appearance__segment-btn {
+  .exits-sig-fin__segment .exits-segmented[data-size="sm"] .exits-segmented__btn,
+  .exits-sig-fin__segment .exits-appearance__segment[data-size="sm"] .exits-appearance__segment-btn {
     padding-inline: 0.625rem; /* 10px at narrow widths */
   }
 }
@@ -203,7 +168,7 @@
   margin-inline: auto;
   padding: 1.05rem 1.25rem 0.75rem; /* ~17/20 — main pad 20px */
   border: none;
-  border-radius: 1.375rem; /* 22px */
+  border-radius: var(--exs-radius-financial, 1.375rem); /* 22px locked */
   overflow: hidden;
   color: #ffffff;
   isolation: isolate;
@@ -250,6 +215,15 @@
   min-width: 0;
 }
 
+.exits-sig-fin__ownership-caption {
+  margin: 0;
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: rgb(255 255 255 / 0.62);
+}
+
 .exits-sig-fin__main-label {
   margin: 0;
   font-size: 0.75rem; /* 12px */
@@ -257,6 +231,10 @@
   line-height: 1.2;
   letter-spacing: 0.01em;
   color: rgb(255 255 255 / 0.78);
+}
+
+.exits-sig-fin--ownership .exits-sig-fin__main-label {
+  margin-top: 0.2rem;
 }
 
 .exits-sig-fin__main-amount {
@@ -408,9 +386,20 @@
   pointer-events: none;
 }
 
+/* Ownership pager — stronger side lines · active 24×6 · inactive 6px */
+.exits-sig-fin--ownership .exits-sig-fin__pager-line {
+  height: 1.5px;
+  background: color-mix(in srgb, var(--exs-muted-foreground, var(--muted-foreground)) 48%, transparent);
+}
+
 [data-exs-theme="dark"] .exits-sig-fin__pager-line,
 .dark .exits-sig-fin__pager-line {
   background: color-mix(in srgb, var(--exs-muted-foreground, var(--muted-foreground)) 34%, transparent);
+}
+
+[data-exs-theme="dark"] .exits-sig-fin--ownership .exits-sig-fin__pager-line,
+.dark .exits-sig-fin--ownership .exits-sig-fin__pager-line {
+  background: color-mix(in srgb, var(--exs-muted-foreground, var(--muted-foreground)) 55%, transparent);
 }
 
 .exits-sig-fin__dots {
@@ -462,6 +451,18 @@
   background: color-mix(in srgb, var(--exs-foreground, var(--foreground)) 72%, transparent);
 }
 
+.exits-sig-fin--ownership .exits-sig-fin__dot {
+  width: 0.375rem; /* 6px */
+  height: 0.375rem; /* 6px */
+}
+
+.exits-sig-fin--ownership .exits-sig-fin__dot.is-active {
+  width: 1.5rem; /* 24px */
+  height: 0.375rem; /* 6px */
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--exs-foreground, var(--foreground)) 78%, transparent);
+}
+
 [data-reduced-motion="true"] .exits-sig-fin__dot,
 .exits-sig-fin[data-reduced-motion="true"] .exits-sig-fin__dot {
   transition: none;
@@ -486,6 +487,96 @@
   .exits-sig-fin__card {
     max-width: 22.5rem;
   }
+}
+
+/* Ownership carousel — side-by-side on desktop (Mine teal · Shared blue) */
+@media (min-width: 768px) {
+  .exits-sig-fin--ownership .exits-sig-fin__track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    overflow: visible;
+    scroll-snap-type: none;
+    touch-action: auto;
+  }
+
+  .exits-sig-fin--ownership .exits-sig-fin__slide {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    scroll-snap-align: unset;
+    scroll-snap-stop: normal;
+  }
+
+  .exits-sig-fin--ownership .exits-sig-fin__card {
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  .exits-sig-fin--ownership .exits-sig-fin__pager {
+    display: none;
+  }
+
+  /* Keep ownership switch beside the heading on desktop (not under the title). */
+  .exits-sig-fin--ownership .exits-sig-fin__head-actions {
+    display: inline-flex;
+  }
+}
+
+/* Ownership Animate UI filled-pill — Solid Primary selected · white text */
+.exits-sig-fin__ownership-tabs {
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exits-sig-fin__ownership-tabs-list.exits-tabs-list--filled-pill,
+.exits-sig-fin__ownership-tabs [data-slot="tabs-list"] {
+  min-height: 2rem;
+  height: auto;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.125rem;
+  gap: 0;
+  border: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 88%, transparent);
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 70%, var(--exs-card, var(--card)) 30%);
+  box-shadow: none;
+}
+
+.exits-sig-fin__ownership-tabs [data-slot="tabs-trigger"] {
+  min-height: 1.75rem;
+  height: 1.75rem;
+  padding-inline: 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  /* Unselected — neutral foreground (not washed muted) */
+  color: var(--exs-foreground, var(--foreground));
+  opacity: 0.72;
+}
+
+.exits-sig-fin__ownership-tabs [data-slot="tabs-trigger"]:hover {
+  opacity: 0.9;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.exits-sig-fin__ownership-tabs [data-slot="tabs-trigger"][data-state="active"] {
+  /* Indicator copies primary fill; force accessible white label */
+  opacity: 1;
+  color: var(--exs-primary-foreground, #ffffff) !important;
+}
+
+.exits-sig-fin--ownership {
+  gap: 0;
+}
+
+.exits-sig-fin--ownership .exits-sig-fin__head {
+  margin-bottom: 0.5rem;
+}
+
+.exits-sig-fin--ownership .exits-sig-fin__pager {
+  margin-top: 0.75rem; /* 12px — card → indicator */
 }
 
 /* Empty / unavailable panel (shared Lent · Owe · Store) */

@@ -1,6 +1,7 @@
 ---
-description: Org EHG Quick Action glass global default (Stores to pay lock)
-alwaysApply: true
+description: ARCHIVED — Org EHG Quick Action glass global default (Stores to pay lock)
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Org EHG Quick Action glass (LOCKED — global)

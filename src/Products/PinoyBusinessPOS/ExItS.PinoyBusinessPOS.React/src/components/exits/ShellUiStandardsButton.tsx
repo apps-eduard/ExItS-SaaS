@@ -1,5 +1,6 @@
 import { Building2, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ExitsTooltip } from "@/components/exits/ExitsTooltip";
 import { isFrontendLocalValidationMode } from "@/api/platform/local-validation-gate";
 import {
   uiStandardsHref,
@@ -36,19 +37,20 @@ export function ShellUiStandardsButton({
   const Icon = product === "organization" ? Building2 : UserRound;
 
   return (
-    <Link
-      to={href}
-      data-testid={testId}
-      data-ui-standards-product={product}
-      aria-label={label}
-      title={label}
-      className={cn(
-        "relative inline-flex size-11 min-w-11 shrink-0 items-center justify-center rounded-full text-foreground no-underline transition-colors hover:bg-[var(--exits-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-    >
-      <Icon className="size-5" aria-hidden strokeWidth={2.25} />
-      <span className="sr-only">{label}</span>
-    </Link>
+    <ExitsTooltip content={label}>
+      <Link
+        to={href}
+        data-testid={testId}
+        data-ui-standards-product={product}
+        aria-label={label}
+        className={cn(
+          "relative inline-flex size-11 min-w-11 shrink-0 items-center justify-center rounded-full text-foreground no-underline transition-colors hover:bg-[var(--exits-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          className,
+        )}
+      >
+        <Icon className="size-5" aria-hidden strokeWidth={2.25} />
+        <span className="sr-only">{label}</span>
+      </Link>
+    </ExitsTooltip>
   );
 }

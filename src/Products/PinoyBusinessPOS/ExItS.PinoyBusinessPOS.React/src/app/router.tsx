@@ -14,7 +14,8 @@ import { HomePage } from "@/features/home/HomePage";
 import { NotFoundPage } from "@/features/not-found/NotFoundPage";
 import { PersonalHomePage } from "@/features/personal/PersonalHomePage";
 import { PersonalGuidePage } from "@/features/personal/guide/PersonalGuidePage";
-import { PersonalMorePage, PersonalUtangHubPage } from "@/features/personal/PersonalHubPages";
+import { PersonalUtangHubPage } from "@/features/personal/PersonalHubPages";
+import { PersonalMorePage } from "@/features/personal/more/PersonalMorePage";
 import { PersonalOwnershipTransfersPage } from "@/features/personal/ownership/PersonalOwnershipTransfersPage";
 import { PersonalStaffInvitationsPage } from "@/features/personal/staff/PersonalStaffInvitationsPage";
 import { PersonalWorkplacesPage } from "@/features/personal/workplaces/PersonalWorkplacesPage";
@@ -52,6 +53,7 @@ import { NotificationsPage } from "@/features/personal/NotificationsPage";
 import { ArchivedNotificationsPage } from "@/features/personal/ArchivedNotificationsPage";
 import { PeoplePage } from "@/features/personal/PeoplePage";
 import { PersonDetailPage } from "@/features/personal/PersonDetailPage";
+import { DeletedContactsPage } from "@/features/personal/DeletedContactsPage";
 import { PersonalConnectPage } from "@/features/personal/social/PersonalConnectPage";
 import {
   PersonalInvitationsPage,
@@ -74,7 +76,9 @@ import { LinkedMerchantReceiptPage } from "@/features/personal/linked-merchants/
 import { LinkedMerchantStatementPage } from "@/features/personal/linked-merchants/LinkedMerchantStatementPage";
 import { PersonalRewardsPage } from "@/features/personal/linked-merchants/PersonalRewardsPage";
 import { MerchantShopPage } from "@/features/customer-ordering/MerchantShopPage";
+import { MerchantShopCartPage } from "@/features/customer-ordering/MerchantShopCartPage";
 import { MerchantCheckoutPage } from "@/features/customer-ordering/MerchantCheckoutPage";
+import { PersonalCommerceLayout } from "@/features/customer-ordering/PersonalCommerceLayout";
 import { MyOrdersPage } from "@/features/customer-ordering/MyOrdersPage";
 import { MyOrderDetailPage } from "@/features/customer-ordering/MyOrderDetailPage";
 import { SellerOrdersPage } from "@/features/customer-ordering/SellerOrdersPage";
@@ -303,6 +307,13 @@ const PersonalConceptsPage = import.meta.env.DEV
     )
   : null;
 
+const DockClearanceProbePage = import.meta.env.DEV
+  ? lazy(() =>
+      import("@/features/personal/dev/DockClearanceProbePage").then((module) => ({
+        default: module.DockClearanceProbePage,
+      })),
+    )
+  : null;
 
 const uiStandardsDevRoutes = UiStandardsPage
   ? [
@@ -342,6 +353,18 @@ const shadcnStandardsDevRoutes = [
           element: (
             <Suspense fallback={null}>
               <PersonalConceptsPage />
+            </Suspense>
+          ),
+        },
+      ]
+    : []),
+  ...(DockClearanceProbePage
+    ? [
+        {
+          path: "/dev/dock-clearance-probe",
+          element: (
+            <Suspense fallback={null}>
+              <DockClearanceProbePage />
             </Suspense>
           ),
         },
@@ -530,6 +553,7 @@ export const appRoutes = [
               { path: "people/new", element: <PersonCreatePage /> },
               { path: "people/add/local", element: <AddLocalPersonPage /> },
               { path: "people/add", element: <AddPersonPage /> },
+              { path: "people/deleted", element: <DeletedContactsPage /> },
               { path: "people/:contactId", element: <PersonDetailPage /> },
               { path: "invitations", element: <InvitationsPage /> },
               { path: "utang/lent", element: <PersonalLentPage /> },
@@ -566,9 +590,15 @@ export const appRoutes = [
                 path: "start-business",
                 element: <PersonalStartBusinessPage />,
               },
-              { path: "customer-links", element: <PersonalCustomerLinksPage /> },
+              {
+                element: <PersonalCommerceLayout />,
+                children: [
+                  { path: "linked-merchants", element: <LinkedMerchantsPage /> },
+                  { path: "orders", element: <MyOrdersPage /> },
+                  { path: "customer-links", element: <PersonalCustomerLinksPage /> },
+                ],
+              },
               { path: "blocked-businesses", element: <PersonalBlockedBusinessesPage /> },
-              { path: "linked-merchants", element: <LinkedMerchantsPage /> },
               {
                 path: "linked-merchants/:organizationId/:businessCustomerId",
                 element: <LinkedMerchantStatementPage />,
@@ -582,10 +612,13 @@ export const appRoutes = [
                 element: <MerchantShopPage />,
               },
               {
+                path: "linked-merchants/:organizationId/shop/cart",
+                element: <MerchantShopCartPage />,
+              },
+              {
                 path: "linked-merchants/:organizationId/shop/checkout",
                 element: <MerchantCheckoutPage />,
               },
-              { path: "orders", element: <MyOrdersPage /> },
               { path: "orders/:orderId", element: <MyOrderDetailPage /> },
               { path: "rewards", element: <PersonalRewardsPage /> },
             ],

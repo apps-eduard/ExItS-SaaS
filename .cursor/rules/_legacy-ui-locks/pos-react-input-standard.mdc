@@ -1,6 +1,6 @@
 ---
-description: PinoyBusinessPOS React ExItS Input — locked playground command ext input; follow exits-input-standard.md
-globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/**,src/Products/PinoyBusinessPOS/Docs/UI/**
+description: ARCHIVED (Org/POS scope) — PinoyBusinessPOS React ExItS Input — locked playground command ext input; follow exits-input-standard.md
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/organization/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/sell/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
 alwaysApply: false
 ---
 

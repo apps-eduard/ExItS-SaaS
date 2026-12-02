@@ -1,6 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, ChevronDown, Clock3, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { CalendarClock, CalendarDays, Clock3, X } from "lucide-react";
+import "@/components/exits/date/exits-date-field.css";
 import { Button } from "@/components/shadcn/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/shadcn/dialog";
 import {
   Popover,
   PopoverContent,
@@ -9,19 +16,18 @@ import {
 import {
   Sheet,
   SheetContent,
-  SheetHeader,
   SheetTitle,
 } from "@/components/shadcn/sheet";
+import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { ExitsCalendar } from "@/components/exits/date/ExitsCalendar";
-import { ExitsTimeLivePreview } from "@/components/exits/date/ExitsTimePicker";
+import { ExitsPickerCloseButton } from "@/components/exits/date/ExitsPickerCloseButton";
 import { ExitsTimeWheel } from "@/components/exits/date/ExitsTimeWheel";
 import {
   clampDateTime,
   combineDateAndTime,
   EXITS_DEFAULT_MINUTE_STEP,
-  formatDisplayDate,
   formatDisplayDateTime,
-  formatTimeValue,
+  formatSelectedDateTimeHeader,
   getLocalNowDateTime,
   isDateTimeAfter,
   isDateTimeBefore,
@@ -32,7 +38,12 @@ import {
   startOfDay,
   type ExitsTimeValue,
 } from "@/components/exits/date/exits-date-utils";
+import { exitsSpring, exitsTween } from "@/lib/motion/exits-motion-presets";
 import { cn } from "@/lib/utils";
+import {
+  usePickerOverlayNesting,
+  type PickerNestedOverlayMode,
+} from "@/components/exits/exits-overlay-nesting";
 
 type ControlSize = "sm" | "md" | "lg" | "default";
 type PanelTab = "date" | "time";
@@ -55,7 +66,14 @@ type Props = {
   size?: ControlSize;
   className?: string;
   testId?: string;
-  surface?: "auto" | "popover" | "sheet";
+  /**
+   * Surface mode:
+   * - `auto` — Floating Bottom Sheet ≤767px, 360px popover ≥768px
+   * - `floating` / `sheet` / `dialog` / `popover` — forced
+   */
+  surface?: "auto" | "popover" | "sheet" | "dialog" | "floating";
+  /** Nested overlay stacking. Default `auto` detects Form Sheet / Modal hosts. */
+  nestedInOverlay?: PickerNestedOverlayMode;
 };
 
 function useIsNarrow(enabled: boolean) {
@@ -71,20 +89,13 @@ function useIsNarrow(enabled: boolean) {
   return narrow;
 }
 
-function useIsDesktop(enabled: boolean) {
-  const [desktop, setDesktop] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const sync = () => setDesktop(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, [enabled]);
-  return desktop;
-}
-
 const DEFAULT_TIME: ExitsTimeValue = { hours: 9, minutes: 0 };
+
+function sameDateTime(a: Date | null, b: Date | null) {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return a.getTime() === b.getTime();
+}
 
 export function ExitsDateTimePicker({
   value,
@@ -105,15 +116,19 @@ export function ExitsDateTimePicker({
   className,
   testId = "exits-datetime-picker",
   surface = "auto",
+  nestedInOverlay = "auto",
 }: Props) {
+  const titleId = useId();
+  const reduceMotion = useReducedMotion();
+  const nesting = usePickerOverlayNesting(nestedInOverlay);
   const [uncontrolled, setUncontrolled] = useState<Date | null>(defaultValue);
   const selected = value !== undefined ? value : uncontrolled;
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<PanelTab>("date");
   const split = splitDateTime(selected);
   const [draftDate, setDraftDate] = useState<Date | null>(split.date);
-  const [draftTime, setDraftTime] = useState<ExitsTimeValue>(
-    split.time ? snapTimeValue(split.time, minuteStep) : DEFAULT_TIME,
+  const [draftTime, setDraftTime] = useState<ExitsTimeValue | null>(
+    split.time ? snapTimeValue(split.time, minuteStep) : null,
   );
   const [month, setMonth] = useState(() =>
     monthStart(
@@ -122,21 +137,22 @@ export function ExitsDateTimePicker({
     ),
   );
   const [nowError, setNowError] = useState<string | null>(null);
+  /** Ignore wheel settle while empty time draft mounts. */
+  const wheelArmedRef = useRef(false);
   const narrow = useIsNarrow(surface === "auto");
-  const desktop = useIsDesktop(true);
-  const useSheet = surface === "sheet" || (surface === "auto" && narrow);
-  const sideBySide = !useSheet && desktop;
+  const useFloating =
+    surface === "floating" || (surface === "auto" && narrow);
+  const useStandardSheet = surface === "sheet";
+  const useSheet = useFloating || useStandardSheet;
+  const useDialog = surface === "dialog";
+  const density = useSheet || narrow ? "mobile" : "desktop";
+  const sheetAppearance = useFloating ? "floating" : "standard";
+  const compactConfirm = density === "mobile";
   const triggerSize =
     size === "sm" ? "sm" : size === "lg" ? "lg" : size === "default" ? "default" : "md";
 
-  const minDate = useMemo(
-    () => (minDateTime ? startOfDay(minDateTime) : null),
-    [minDateTime],
-  );
-  const maxDate = useMemo(
-    () => (maxDateTime ? startOfDay(maxDateTime) : null),
-    [maxDateTime],
-  );
+  const minDate = minDateTime ? startOfDay(minDateTime) : null;
+  const maxDate = maxDateTime ? startOfDay(maxDateTime) : null;
 
   const isDayBlocked = (day: Date) => {
     if (minDate && day.getTime() < minDate.getTime()) return true;
@@ -146,14 +162,27 @@ export function ExitsDateTimePicker({
     return disabledDates.some((d) => isSameDay(d, day));
   };
 
-  const summary = useMemo(() => {
-    const combined = combineDateAndTime(draftDate, draftTime);
-    if (!combined) {
-      if (draftDate) return `${formatDisplayDate(draftDate)} · —`;
-      return "No date selected";
+  const header = formatSelectedDateTimeHeader(draftDate, draftTime, hour12);
+  const wheelValue = draftTime ?? DEFAULT_TIME;
+  const draftCombined = combineDateAndTime(draftDate, draftTime);
+  const clearDisabled =
+    !clearable || (!draftDate && !draftTime && !selected);
+  const setDisabled =
+    !draftDate ||
+    !draftTime ||
+    sameDateTime(draftCombined, selected);
+
+  useEffect(() => {
+    if (!open) {
+      wheelArmedRef.current = false;
+      return;
     }
-    return formatDisplayDateTime(combined, hour12);
-  }, [draftDate, draftTime, hour12]);
+    wheelArmedRef.current = false;
+    const timer = window.setTimeout(() => {
+      wheelArmedRef.current = true;
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [open, tab]);
 
   const commit = (next: Date | null) => {
     if (value === undefined) setUncontrolled(next);
@@ -163,11 +192,33 @@ export function ExitsDateTimePicker({
   const resetDraftFromCommitted = () => {
     const next = splitDateTime(selected);
     setDraftDate(next.date);
-    setDraftTime(next.time ? snapTimeValue(next.time, minuteStep) : DEFAULT_TIME);
+    setDraftTime(next.time ? snapTimeValue(next.time, minuteStep) : null);
     const anchor = next.date ?? new Date();
     setMonth(monthStart(anchor.getFullYear(), anchor.getMonth()));
     setTab("date");
     setNowError(null);
+  };
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      resetDraftFromCommitted();
+      setOpen(false);
+      return;
+    }
+    if (disabled || readOnly) return;
+    resetDraftFromCommitted();
+    setOpen(true);
+  };
+
+  const openPicker = () => {
+    if (disabled || readOnly) return;
+    resetDraftFromCommitted();
+    setOpen(true);
+  };
+
+  const onWheelChange = (next: ExitsTimeValue) => {
+    if (!wheelArmedRef.current && draftTime === null) return;
+    setDraftTime(snapTimeValue(next, minuteStep));
   };
 
   const applyNow = () => {
@@ -187,31 +238,26 @@ export function ExitsDateTimePicker({
     }
     const parts = splitDateTime(candidate);
     setDraftDate(parts.date);
-    setDraftTime(parts.time ?? DEFAULT_TIME);
+    setDraftTime(parts.time ? snapTimeValue(parts.time, minuteStep) : DEFAULT_TIME);
     if (parts.date) {
       setMonth(monthStart(parts.date.getFullYear(), parts.date.getMonth()));
     }
     setNowError(null);
-    if (!sideBySide) setTab("time");
   };
 
-  const openPicker = () => {
-    if (disabled || readOnly) return;
-    resetDraftFromCommitted();
-    setOpen(true);
-  };
-
-  const dismiss = (next: boolean) => {
-    if (!next) resetDraftFromCommitted();
-    else resetDraftFromCommitted();
-    setOpen(next);
+  const clearDraft = () => {
+    if (clearDisabled) return;
+    setDraftDate(null);
+    setDraftTime(null);
+    setNowError(null);
   };
 
   const apply = () => {
-    if (!draftDate) return;
+    if (!draftDate || !draftTime) return;
     let combined = combineDateAndTime(draftDate, draftTime);
     if (!combined) return;
     combined = clampDateTime(combined, minDateTime, maxDateTime);
+    if (isDayBlocked(startOfDay(combined))) return;
     commit(combined);
     setOpen(false);
   };
@@ -220,16 +266,17 @@ export function ExitsDateTimePicker({
     <button
       type="button"
       data-slot="exits-date-trigger"
+      data-exits-field-trigger=""
       data-size={triggerSize}
       data-testid={`${testId}-trigger`}
-      disabled={disabled || readOnly}
+      disabled={disabled}
+      aria-readonly={readOnly || undefined}
       aria-invalid={invalid || undefined}
       aria-haspopup="dialog"
       aria-expanded={open}
       className={cn("exits-date-field__trigger", className)}
       onClick={openPicker}
     >
-      <CalendarClock className="size-4 shrink-0 opacity-70" aria-hidden />
       <span
         className={cn(
           "exits-date-field__value",
@@ -260,39 +307,96 @@ export function ExitsDateTimePicker({
           <X className="size-3.5" aria-hidden />
         </span>
       ) : null}
-      <ChevronDown className="size-4 shrink-0 opacity-55" aria-hidden />
+      <CalendarClock className="size-4 shrink-0 opacity-70" aria-hidden />
     </button>
   );
 
-  const tabs = !sideBySide ? (
-    <div className="exits-datetime__tabs" role="tablist" aria-label="Date and time">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === "date"}
-        data-testid={`${testId}-tab-date`}
-        className={cn("exits-datetime__tab", tab === "date" && "is-active")}
-        onClick={() => setTab("date")}
-      >
-        Date
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === "time"}
-        data-testid={`${testId}-tab-time`}
-        className={cn("exits-datetime__tab", tab === "time" && "is-active")}
-        onClick={() => setTab("time")}
-      >
-        Time
-      </button>
+  const dismissClose = (
+    <ExitsPickerCloseButton
+      className="exits-picker-close--surface"
+      testId={`${testId}-close`}
+      onClick={() => handleOpenChange(false)}
+    />
+  );
+
+  const selectedHeader = (
+    <div
+      className={cn(
+        "exits-date-field__selected-header exits-datetime__selected-header",
+        header.empty && "is-empty",
+        header.partial && "is-partial",
+      )}
+      data-testid={`${testId}-selected-header`}
+      data-empty={header.empty ? "true" : "false"}
+      data-partial={header.partial ? "true" : "false"}
+    >
+      <div className="exits-date-field__selected-header-main">
+        <p className="exits-date-field__selected-caption">Selected date & time</p>
+        <div className="exits-date-field__selected-copy">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${header.primary}|${header.secondary}`}
+              className="exits-date-field__selected-copy-inner"
+              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={reduceMotion ? exitsTween.fast : exitsSpring.soft}
+            >
+              <p
+                className="exits-date-field__selected-primary"
+                aria-live="polite"
+                data-testid={`${testId}-selected-primary`}
+              >
+                {header.primary}
+              </p>
+              <p
+                className="exits-date-field__selected-secondary"
+                data-testid={`${testId}-selected-secondary`}
+              >
+                {header.secondary}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
     </div>
-  ) : null;
+  );
+
+  const tabs = (
+    <Tabs
+      value={tab}
+      onValueChange={(next) => setTab(next as PanelTab)}
+      className="exits-datetime__tabs-root"
+    >
+      <TabsList
+        appearance="filled-pill"
+        className="exits-datetime__tabs"
+        aria-label="Date and time"
+        data-testid={`${testId}-tabs`}
+      >
+        <TabsTrigger
+          value="date"
+          data-testid={`${testId}-tab-date`}
+          className="exits-datetime__tab"
+        >
+          <CalendarDays className="size-3.5" aria-hidden />
+          Date
+        </TabsTrigger>
+        <TabsTrigger
+          value="time"
+          data-testid={`${testId}-tab-time`}
+          className="exits-datetime__tab"
+        >
+          <Clock3 className="size-3.5" aria-hidden />
+          Time
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
 
   const datePane = (
     <div
-      className="exits-datetime__pane"
-      hidden={!sideBySide && tab !== "date"}
+      className="exits-datetime__pane exits-datetime__pane--date"
       data-testid={`${testId}-date-pane`}
     >
       <ExitsCalendar
@@ -306,138 +410,109 @@ export function ExitsDateTimePicker({
         openKey={open}
         onSelectDay={(day) => {
           setDraftDate(day);
-          if (!sideBySide) setTab("time");
+          setNowError(null);
         }}
         testId={`${testId}-calendar`}
       />
     </div>
   );
 
-  const timeVisible = sideBySide || tab === "time";
   const timePane = (
     <div
       className="exits-datetime__pane exits-datetime__pane--time"
-      hidden={!timeVisible}
       data-testid={`${testId}-time-pane`}
     >
-      {timeVisible ? (
-        <>
-          <ExitsTimeWheel
-            key={`time-wheel-${hour12 ? "12" : "24"}-${minuteStep}`}
-            value={draftTime}
-            onChange={setDraftTime}
-            hour12={hour12}
-            minuteStep={minuteStep}
-            testId={`${testId}-wheel`}
-          />
-          <ExitsTimeLivePreview
-            value={draftTime}
-            hour12={hour12}
-            testId={`${testId}-time-preview`}
-          />
-        </>
-      ) : null}
+      <ExitsTimeWheel
+        key={`time-wheel-${hour12 ? "12" : "24"}-${minuteStep}`}
+        value={wheelValue}
+        onChange={onWheelChange}
+        hour12={hour12}
+        minuteStep={minuteStep}
+        testId={`${testId}-wheel`}
+      />
     </div>
   );
-
-  const footerSecondary = (
-    <div className="exits-datetime__secondary-actions">
-      {!sideBySide && tab === "time" ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          data-testid={`${testId}-back-date`}
-          onClick={() => setTab("date")}
-        >
-          Back
-        </Button>
-      ) : null}
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        data-testid={`${testId}-cancel`}
-        onClick={() => {
-          resetDraftFromCommitted();
-          setOpen(false);
-        }}
-      >
-        Cancel
-      </Button>
-    </div>
-  );
-
-  const footerPrimary =
-    !sideBySide && tab === "date" ? (
-      <Button
-        type="button"
-        size="sm"
-        className="exits-date-field__action--primary"
-        data-testid={`${testId}-next-time`}
-        disabled={!draftDate}
-        onClick={() => setTab("time")}
-      >
-        Next: Select time
-      </Button>
-    ) : (
-      <Button
-        type="button"
-        size="sm"
-        className="exits-date-field__action--primary"
-        data-testid={`${testId}-set`}
-        disabled={!draftDate}
-        onClick={apply}
-      >
-        Set date & time
-      </Button>
-    );
 
   const footer = (
-    <div className="exits-datetime__footer">
-      <p className="exits-datetime__summary" aria-live="polite" data-testid={`${testId}-summary`}>
-        {summary}
-        {!draftDate ? null : (
-          <span className="sr-only">
-            {formatTimeValue(draftTime, hour12)}
-          </span>
-        )}
-      </p>
-      {nowError ? (
-        <p className="exits-datetime__now-error" role="alert" data-testid={`${testId}-now-error`}>
-          {nowError}
-        </p>
-      ) : null}
-      <div className="exits-date-field__actions exits-date-field__actions--sticky exits-datetime__actions exits-datetime__actions--tri">
-        {footerSecondary}
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="exits-time-field__footer-now"
-          data-testid={`${testId}-now`}
-          onClick={applyNow}
-        >
-          <Clock3 className="size-3.5 opacity-80" aria-hidden />
-          Now
-        </Button>
-        {footerPrimary}
-      </div>
+    <div
+      className="exits-date-field__footer exits-datetime__footer"
+      data-testid={`${testId}-footer`}
+    >
+      <Button
+        type="button"
+        size="md"
+        shape="auto"
+        variant="outline"
+        tone="neutral"
+        className="exits-date-field__footer-btn"
+        data-testid={`${testId}-footer-clear`}
+        disabled={clearDisabled}
+        onClick={clearDraft}
+      >
+        Clear
+      </Button>
+      <Button
+        type="button"
+        size="md"
+        shape="auto"
+        variant="soft"
+        tone="primary"
+        className="exits-date-field__footer-btn"
+        data-testid={`${testId}-now`}
+        onClick={applyNow}
+      >
+        Now
+      </Button>
+      <Button
+        type="button"
+        size="md"
+        shape="auto"
+        variant="solid"
+        tone="primary"
+        className="exits-date-field__footer-btn"
+        data-testid={`${testId}-set`}
+        disabled={setDisabled}
+        onClick={apply}
+      >
+        {compactConfirm ? "Set" : "Set date & time"}
+      </Button>
     </div>
   );
 
   const panel = (
     <div
-      className={cn(
-        "exits-date-field__panel exits-datetime__panel",
-        sideBySide && "exits-datetime__panel--split",
-      )}
+      className="exits-date-field__panel exits-datetime__panel"
+      data-density={density}
+      data-tab={tab}
     >
+      {useSheet ? null : dismissClose}
+      {selectedHeader}
+      <div className="exits-date-field__separator" role="separator" />
       {tabs}
-      <div className={cn("exits-datetime__body", sideBySide && "is-split")}>
-        {datePane}
-        {timePane}
+      <div className="exits-datetime__body" data-tab={tab}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={tab}
+            className="exits-datetime__body-inner"
+            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+            transition={reduceMotion ? exitsTween.fast : exitsTween.normal}
+          >
+            {tab === "date" ? datePane : timePane}
+          </motion.div>
+        </AnimatePresence>
       </div>
+      {nowError ? (
+        <p
+          className="exits-datetime__now-error"
+          role="alert"
+          data-testid={`${testId}-now-error`}
+        >
+          {nowError}
+        </p>
+      ) : null}
+      <div className="exits-date-field__separator" role="separator" />
       {footer}
     </div>
   );
@@ -450,26 +525,64 @@ export function ExitsDateTimePicker({
       {useSheet ? (
         <>
           {trigger}
-          <Sheet open={open} onOpenChange={dismiss}>
-            <SheetContent side="bottom" className="exits-date-field__sheet">
-              <SheetHeader>
-                <SheetTitle>{label ?? "Select date & time"}</SheetTitle>
-              </SheetHeader>
+          <Sheet open={open} onOpenChange={handleOpenChange}>
+            <SheetContent
+              side="bottom"
+              appearance={sheetAppearance}
+              showCloseButton={false}
+              aria-labelledby={titleId}
+              overlayClassName={cn("backdrop-blur-none", nesting.backdropClass)}
+              {...nesting.surfaceProps}
+              className={cn(
+                "exits-date-field__sheet exits-datetime__sheet gap-0",
+                nesting.contentClass,
+                useFloating
+                  ? "exits-date-field__sheet--floating max-h-[min(88dvh,42rem)]"
+                  : "exits-date-field__sheet--premium",
+              )}
+            >
+              <div className="exits-date-field__handle" aria-hidden>
+                <span className="exits-date-field__handle-bar" />
+              </div>
+              {dismissClose}
+              <SheetTitle id={titleId} className="sr-only">
+                {label ?? "Select date & time"}
+              </SheetTitle>
               {panel}
             </SheetContent>
           </Sheet>
         </>
+      ) : useDialog ? (
+        <>
+          {trigger}
+          <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogContent
+              showCloseButton={false}
+              aria-labelledby={titleId}
+              overlayClassName={nesting.backdropClass}
+              {...nesting.surfaceProps}
+              className={cn(
+                "exits-date-field__dialog exits-datetime__dialog w-[360px] max-w-[min(100vw-1.5rem,360px)] gap-0 p-0 sm:max-w-[360px]",
+                nesting.contentClass,
+              )}
+            >
+              <DialogTitle id={titleId} className="sr-only">
+                {label ?? "Select date & time"}
+              </DialogTitle>
+              {panel}
+            </DialogContent>
+          </Dialog>
+        </>
       ) : (
-        <Popover open={open} onOpenChange={dismiss}>
+        <Popover open={open} onOpenChange={handleOpenChange}>
           <PopoverTrigger asChild>{trigger}</PopoverTrigger>
           <PopoverContent
             align="start"
             collisionPadding={12}
+            {...nesting.surfaceProps}
             className={cn(
-              "w-auto p-3",
-              sideBySide
-                ? "max-w-[min(100vw-1.5rem,40rem)]"
-                : "max-w-[min(100vw-1.5rem,23.75rem)]",
+              "exits-date-field__popover exits-datetime__popover w-[360px] max-w-[min(100vw-1.5rem,360px)] p-0 overflow-hidden",
+              nesting.contentClass,
             )}
           >
             {panel}

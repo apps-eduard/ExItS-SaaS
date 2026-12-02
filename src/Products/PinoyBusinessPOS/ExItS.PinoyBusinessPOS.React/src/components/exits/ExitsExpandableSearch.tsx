@@ -9,6 +9,7 @@ import {
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { Search, X } from "lucide-react";
 import {
+  EXPANDABLE_SEARCH_GLOBAL_COLLAPSED_WIDTH,
   EXPANDABLE_SEARCH_GLOBAL_EXPAND_ON_FOCUS,
   EXPANDABLE_SEARCH_GLOBAL_EXPANDED_WIDTH,
   EXPANDABLE_SEARCH_GLOBAL_SHAPE,
@@ -31,15 +32,18 @@ export type ExitsExpandableSearchProps = {
   clearAriaLabel?: string;
   closeAriaLabel?: string;
   /**
+   * Collapsed width (CSS length).
+   * Global default: `fit-content` (Utang). Toolbar hosts (To-do) pass `100%` for equal slots.
+   */
+  collapsedWidth?: string | number;
+  /**
    * Expanded surface width (CSS length).
-   * Global default: `100%` of the host slot. Collapsed stays content-sized (`auto`).
+   * Global default: `100%` of the host slot.
    */
   expandedWidth?: string | number;
   /**
-   * Surface corner shape. Global default: `pill` (To-do recipe).
-   * - `auto` — inherit Field preference (`--exs-radius-field`)
-   * - `pill` — full capsule (999px)
-   * - `soft` — Soft control radius
+   * Surface corner shape. Global default: `auto` (Preferences Field radius).
+   * Soft / Pill only when the user explicitly requests a Custom override.
    */
   shape?: "auto" | "pill" | "soft";
   /** Uncontrolled initial expanded state. */
@@ -58,8 +62,8 @@ export type ExitsExpandableSearchProps = {
 };
 
 /**
- * Shared expandable search — To-do global default.
- * Collapsed content-sized pill → focus/click morphs to field+clear (240ms / 200ms).
+ * Shared expandable search — Auto Field radius global default.
+ * Collapsed content-sized → focus/click morphs to field+clear (240ms / 200ms).
  */
 export function ExitsExpandableSearch({
   value,
@@ -69,6 +73,7 @@ export function ExitsExpandableSearch({
   searchAriaLabel,
   clearAriaLabel = "Clear search",
   closeAriaLabel = "Close search",
+  collapsedWidth = EXPANDABLE_SEARCH_GLOBAL_COLLAPSED_WIDTH,
   expandedWidth = EXPANDABLE_SEARCH_GLOBAL_EXPANDED_WIDTH,
   shape = EXPANDABLE_SEARCH_GLOBAL_SHAPE,
   defaultExpanded = false,
@@ -171,11 +176,10 @@ export function ExitsExpandableSearch({
     }
   }
 
-  const widthStyle: CSSProperties = expanded
-    ? {
-        width: typeof expandedWidth === "number" ? `${expandedWidth}px` : expandedWidth,
-      }
-    : { width: "fit-content" };
+  const resolvedWidth = expanded ? expandedWidth : collapsedWidth;
+  const widthStyle: CSSProperties = {
+    width: typeof resolvedWidth === "number" ? `${resolvedWidth}px` : resolvedWidth,
+  };
 
   const layoutTransition = reduceMotion
     ? { duration: 0 }
@@ -222,6 +226,7 @@ export function ExitsExpandableSearch({
           layoutId={`exits-expandable-search-surface-${uid}`}
           transition={layoutTransition}
           data-testid={`${testId}-surface`}
+          data-focus-motion="signature-accent-edge"
         >
           {expanded ? (
             <>

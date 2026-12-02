@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Menu, MoreHorizontal } from "lucide-react";
 import {
   buildPersonalSidebarGroups,
   flattenPersonalNavItems,
@@ -7,20 +8,35 @@ import {
 import {
   buildHomeV3MoreTab,
   buildHomeV3PrimaryNavItems,
+  buildHomeV3SideNavTab,
   buildHomeV3SidebarGroups,
   flattenHomeV3NavItems,
   matchHomeV3NavItem,
   PERSONAL_HOME_V3_PATH,
+  PERSONAL_MORE_PATH,
   productionFlattenedIds,
 } from "@/features/personal/home-v3/personal-home-v3-nav";
 
 describe("Home V3 navigation parity", () => {
-  it("keeps the same primary destination count as production (4 + More)", () => {
+  it("uses five BottomNav destinations: primary four + More", () => {
     const primary = buildHomeV3PrimaryNavItems();
-    expect(primary).toHaveLength(PERSONAL_PRIMARY_NAV_ITEMS.length);
-    expect(primary.map((i) => i.id)).toEqual(PERSONAL_PRIMARY_NAV_ITEMS.map((i) => i.id));
+    expect(primary).toHaveLength(PERSONAL_PRIMARY_NAV_ITEMS.length + 1);
+    expect(primary.map((i) => i.id)).toEqual([
+      ...PERSONAL_PRIMARY_NAV_ITEMS.map((i) => i.id),
+      "more",
+    ]);
     const more = buildHomeV3MoreTab();
     expect(more.id).toBe("more");
+    expect(more.to).toBe(PERSONAL_MORE_PATH);
+    expect(more.matchPrefixes).toEqual([PERSONAL_MORE_PATH]);
+    expect(more.icon).toBe(MoreHorizontal);
+  });
+
+  it("uses Menu accessory for SideNav (not the More route tab)", () => {
+    const sidenav = buildHomeV3SideNavTab();
+    expect(sidenav.id).toBe("sidenav");
+    expect(sidenav.to).toBeUndefined();
+    expect(sidenav.icon).toBe(Menu);
   });
 
   it("maps Home to the canonical Personal Home path", () => {
@@ -51,10 +67,12 @@ describe("Home V3 navigation parity", () => {
     }
   });
 
-  it("matches active home on the V3 path", () => {
+  it("matches active home and More on their routes", () => {
     const items = buildHomeV3PrimaryNavItems();
     expect(matchHomeV3NavItem(PERSONAL_HOME_V3_PATH, items)).toBe("home");
     expect(matchHomeV3NavItem("/personal/utang", items)).toBe("utang");
+    expect(matchHomeV3NavItem(PERSONAL_MORE_PATH, items)).toBe("more");
+    expect(matchHomeV3NavItem(`${PERSONAL_MORE_PATH}/x`, items)).toBe("more");
   });
 
   it("keeps commerce / social / business accordion groups", () => {

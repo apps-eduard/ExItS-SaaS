@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   buildStudioShapeCssVars,
   EXS_RADIUS_CONTAINER,
+  EXS_RADIUS_FINANCIAL,
   EXS_RADIUS_MENU,
+  EXS_RADIUS_OPTION,
+  EXS_RADIUS_SIDENAV,
   isStudioShape,
   SEMANTIC_CARD_SHAPE,
   SEMANTIC_OVERLAY_SHAPE,
@@ -17,7 +20,7 @@ describe("studio component shapes", () => {
     expect(STUDIO_SHAPE_PX.control.soft).toBe(12);
     expect(STUDIO_SHAPE_PX.control.pill).toBe(9999);
     expect(STUDIO_SHAPE_PX.card.pill).toBe(28);
-    expect(STUDIO_SHAPE_PX.overlay.soft).toBe(20);
+    expect(STUDIO_SHAPE_PX.overlay.soft).toBe(24);
     expect(STUDIO_SHAPE_PX.overlay.pill).toBe(32);
   });
 
@@ -36,7 +39,7 @@ describe("studio component shapes", () => {
     expect(studioShapeCssValue("field", "soft")).toBe("0.75rem");
     expect(studioShapeCssValue("badge", "pill")).toBe("9999px");
     expect(studioShapeCssValue("card", "pill")).toBe("1.75rem");
-    expect(studioShapeCssValue("overlay", "soft")).toBe("1.25rem");
+    expect(studioShapeCssValue("overlay", "soft")).toBe("1.5rem");
   });
 
   it("builds global Button/Field/Badge vars and keeps Card/Overlay semantic Soft", () => {
@@ -57,6 +60,9 @@ describe("studio component shapes", () => {
       studioShapeCssValue("overlay", SEMANTIC_OVERLAY_SHAPE),
     );
     expect(vars["--exs-radius-menu"]).toBe(EXS_RADIUS_MENU);
+    expect(vars["--exs-radius-option"]).toBe(EXS_RADIUS_OPTION);
+    expect(vars["--exs-radius-financial"]).toBe(EXS_RADIUS_FINANCIAL);
+    expect(vars["--exs-radius-sidenav"]).toBe(EXS_RADIUS_SIDENAV);
     expect(vars["--studio-radius"]).toBe(vars["--exs-radius-card"]);
     expect(vars["--radius"]).toBe(vars["--exs-radius-field"]);
   });
@@ -81,14 +87,15 @@ describe("studio component shapes", () => {
     expect(isStudioShape("round")).toBe(false);
   });
 
-  it("keeps select menu radius Soft when Field is Pill", () => {
+  it("keeps select menu / option radii structural when Field is Pill", () => {
     const vars = buildStudioShapeCssVars({
       buttonShape: "soft",
       fieldShape: "pill",
       badgeShape: "pill",
     });
     expect(vars["--exs-radius-field"]).toBe("9999px");
-    expect(vars["--exs-radius-menu"]).toBe("0.6875rem");
+    expect(vars["--exs-radius-menu"]).toBe("0.75rem");
+    expect(vars["--exs-radius-option"]).toBe("0.5rem");
     expect(vars["--exs-radius-menu"]).not.toBe(vars["--exs-radius-field"]);
   });
 });

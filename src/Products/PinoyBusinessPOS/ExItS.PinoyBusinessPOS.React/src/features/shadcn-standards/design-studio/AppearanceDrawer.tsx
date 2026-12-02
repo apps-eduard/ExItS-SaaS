@@ -18,6 +18,18 @@ import { EXITS_DESIGN_SYSTEM_VALUE } from "@/features/shadcn-standards/design-st
 import { STUDIO_SHAPE_OPTIONS } from "@/features/shadcn-standards/design-studio/studio-shapes";
 import { StudioSegmentedControl } from "@/features/shadcn-standards/design-studio/StudioSegmentedControl";
 import { DESIGN_STUDIO_HREF } from "@/components/exits/ShellDesignStudioButton";
+import {
+  INPUT_FOCUS_MOTION_LABELS,
+  INPUT_FOCUS_MOTION_PRESETS,
+  type InputFocusMotion,
+} from "@/components/shadcn/input-focus-motion";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/shadcn/select";
 import type { ThemePreference } from "@/lib/preferences/ui-preferences";
 import { cn } from "@/lib/utils";
 import "@/features/shadcn-standards/design-studio/appearance-drawer.css";
@@ -175,6 +187,46 @@ export function AppearanceDrawer({ open, onOpenChange }: Props) {
         </PreferencesSection>
 
         <PreferencesSection index={3} reduceMotion={reduceMotion}>
+          <div
+            className="exits-appearance__field"
+            data-testid="appearance-field-focus-motion"
+          >
+            <Label
+              htmlFor="appearance-field-focus"
+              className="exits-appearance__label"
+            >
+              Field focus animation
+            </Label>
+            <p className="exits-appearance__hint mb-2">
+              Global Auto preset for Input · Textarea · fields using
+              focusMotion=&quot;auto&quot;. Default: Signature Accent Edge.
+            </p>
+            <Select
+              value={controls.fieldFocusMotion}
+              onValueChange={(value) =>
+                controls.setFieldFocusMotion(value as InputFocusMotion)
+              }
+            >
+              <SelectTrigger
+                id="appearance-field-focus"
+                size="sm"
+                data-testid="appearance-field-focus-select"
+                aria-label="Field focus animation"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {INPUT_FOCUS_MOTION_PRESETS.map((preset) => (
+                  <SelectItem key={preset} value={preset}>
+                    {INPUT_FOCUS_MOTION_LABELS[preset]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </PreferencesSection>
+
+        <PreferencesSection index={4} reduceMotion={reduceMotion}>
           <div className="exits-appearance__field exits-appearance__switch-row">
             <div>
               <Label htmlFor="appearance-reduced-motion" className="exits-appearance__label">

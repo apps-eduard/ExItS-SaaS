@@ -85,7 +85,8 @@ describe("2030 design-system boundary", () => {
     expect(document.documentElement.getAttribute(EXS_THEME_ATTR)).toBeNull();
     expect(document.documentElement.getAttribute(EXS_PRIMARY_ATTR)).toBeNull();
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(document.documentElement.style.getPropertyValue("--exs-radius-button")).toBe("");
+    // Production independent shapes restored via applyUiPreferences (Soft button default).
+    expect(document.documentElement.style.getPropertyValue("--exs-radius-button")).toBe("0.75rem");
     expect(document.documentElement.dataset.primary).toBe("teal");
   });
 

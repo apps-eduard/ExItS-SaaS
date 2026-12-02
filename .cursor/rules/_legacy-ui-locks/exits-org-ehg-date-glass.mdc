@@ -1,6 +1,7 @@
 ---
-description: Org EHG Date glass Quasar medium datetime global default
-alwaysApply: true
+description: ARCHIVED — Org EHG Date glass Quasar medium datetime global default
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Org EHG Date glass (LOCKED)

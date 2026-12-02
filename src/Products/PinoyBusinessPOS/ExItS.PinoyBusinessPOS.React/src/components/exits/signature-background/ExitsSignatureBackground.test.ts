@@ -14,10 +14,13 @@ describe("ExitsSignatureBackground", () => {
     expect(src).not.toContain("M0 36C168 12");
   });
 
-  it("wires PersonalShell as the Home-only silk owner", () => {
+  it("wires PersonalShell Signature Silk for Home, To-do, and Utang routes", () => {
     const shell = read("features/personal/PersonalShell.tsx");
     expect(shell).toContain("ExitsSignatureBackground");
-    expect(shell).toContain('data-signature-silk={isHomeV3 ? "true" : undefined}');
+    expect(shell).toContain("showSignatureSilk");
+    expect(shell).toContain('data-signature-silk={showSignatureSilk ? "true" : undefined}');
+    expect(shell).toContain('"/personal/todo"');
+    expect(shell).toContain('"/personal/utang"');
     expect(shell).toContain("applyPersonalDesignSystemDocument");
   });
 

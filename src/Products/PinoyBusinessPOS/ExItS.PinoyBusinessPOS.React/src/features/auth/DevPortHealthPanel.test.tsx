@@ -17,6 +17,7 @@ vi.mock("@/api/local-validation-supervisor-client", () => ({
   LOCAL_VALIDATION_SUPERVISOR_ORIGIN: "http://127.0.0.1:8099",
   LOCAL_VALIDATION_SUPERVISOR_PROXY_PREFIX: "/__dev__/lv-supervisor",
   resolveSupervisorBaseUrl: () => "/__dev__/lv-supervisor",
+  resolveLocalValidationProfile: () => "validation" as const,
   isLocalValidationControlHost: () => true,
   fetchSupervisorHealth: (...args: unknown[]) => fetchSupervisorHealth(...args),
   fetchSupervisorOperation: (...args: unknown[]) => fetchSupervisorOperation(...args),

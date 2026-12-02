@@ -8,7 +8,11 @@ import {
   EXITS_DEFAULT_MINUTE_STEP,
   formatDisplayDateTime,
   formatDraftRangePreview,
+  formatSelectedDateHeader,
+  formatSelectedDateTimeHeader,
+  formatSelectedRangeHeader,
   formatTimeValue,
+  inclusiveRangeDayCount,
   fromHour12Parts,
   getLocalNowDateTime,
   getLocalNowTime,
@@ -71,6 +75,35 @@ describe("exits-date-utils", () => {
       ),
     ).toBeNull();
     expect(matchRangePreset({ from: null, to: null }, anchor)).toBeNull();
+    const last6 = resolveRangePreset("last-6-months", anchor);
+    expect(last6.from?.getMonth()).toBe(5); // Jun when anchor is Nov
+    expect(matchRangePreset(last6, anchor)).toBe("last-6-months");
+  });
+
+  it("formats selected range header empty / partial / complete", () => {
+    expect(formatSelectedRangeHeader({ from: null, to: null })).toEqual({
+      primary: "Select a date range",
+      secondary: "Choose a start and end date",
+      empty: true,
+      partial: false,
+    });
+    const partial = formatSelectedRangeHeader({
+      from: new Date(2026, 9, 1),
+      to: null,
+    });
+    expect(partial.primary).toMatch(/1 Oct – …|Oct 1 – …/);
+    expect(partial.secondary).toBe("Choose an end date");
+    expect(partial.partial).toBe(true);
+
+    const complete = formatSelectedRangeHeader({
+      from: new Date(2026, 9, 1),
+      to: new Date(2026, 9, 17),
+    });
+    expect(complete.primary).toMatch(/1 Oct – 17 Oct|Oct 1 – Oct 17/);
+    expect(complete.secondary).toBe("2026 · 17 days");
+    expect(inclusiveRangeDayCount(new Date(2026, 9, 1), new Date(2026, 9, 17))).toBe(
+      17,
+    );
   });
 
   it("resolves this-week Mon–Sun around the anchor", () => {
@@ -106,12 +139,14 @@ describe("exits-date-utils", () => {
     expect(feb.getDate()).toBe(1);
   });
 
-  it("buildYearWindow returns a 12-year aligned block", () => {
+  it("buildYearWindow returns a 16-year aligned block", () => {
     expect(buildYearWindow(2026)).toEqual([
       2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027,
+      2028, 2029, 2030, 2031,
     ]);
     expect(buildYearWindow(2015)).toEqual([
-      2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015,
+      2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011,
+      2012, 2013, 2014, 2015,
     ]);
   });
 
@@ -180,5 +215,48 @@ describe("exits-date-utils", () => {
     expect(combined?.getHours()).toBe(9);
     expect(combined?.getMinutes()).toBe(30);
     expect(formatDisplayDateTime(combined, true)).toContain("9:30 AM");
+  });
+
+  it("formats selected-date header empty + selected", () => {
+    expect(formatSelectedDateHeader(null)).toEqual({
+      primary: "Select a date",
+      secondary: "Choose from the calendar",
+      empty: true,
+    });
+    const header = formatSelectedDateHeader(new Date(2026, 10, 5), "en-US");
+    expect(header.empty).toBe(false);
+    expect(header.secondary).toBe("2026");
+    expect(header.primary).toMatch(/^\w{3}, 5 \w{3}/);
+    expect(header.primary.toLowerCase()).toContain("nov");
+  });
+
+  it("formats selected date & time header empty / partial / complete", () => {
+    expect(formatSelectedDateTimeHeader(null, null, true)).toEqual({
+      primary: "Select date & time",
+      secondary: "Choose a date and time",
+      empty: true,
+      partial: false,
+    });
+    const dateOnly = formatSelectedDateTimeHeader(
+      new Date(2026, 10, 28),
+      null,
+      true,
+      "en-US",
+    );
+    expect(dateOnly.empty).toBe(false);
+    expect(dateOnly.partial).toBe(true);
+    expect(dateOnly.primary).toMatch(/^\w{3}, 28 \w{3}/);
+    expect(dateOnly.secondary).toBe("2026 · Choose a time");
+
+    const complete = formatSelectedDateTimeHeader(
+      new Date(2026, 10, 28),
+      { hours: 17, minutes: 30 },
+      true,
+      "en-US",
+    );
+    expect(complete.empty).toBe(false);
+    expect(complete.partial).toBe(false);
+    expect(complete.secondary).toContain("2026");
+    expect(complete.secondary).toMatch(/5:30\s*PM/i);
   });
 });

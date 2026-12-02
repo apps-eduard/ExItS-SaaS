@@ -1,5 +1,14 @@
 import { useState, type ReactNode } from "react";
+import {
+  ExitsActionSheet,
+  EXITS_ACTION_SHEET_SAMPLE_ACTIONS,
+} from "@/components/exits/ExitsActionSheet";
+import { ExitsFormSheet } from "@/components/exits/ExitsFormSheet";
+import { ExitsSelect } from "@/components/exits/ExitsSelect";
+import { ExitsDatePicker } from "@/components/exits/date/ExitsDatePicker";
+import { ExitsDateTimePicker } from "@/components/exits/date/ExitsDateTimePicker";
 import { Button } from "@/components/shadcn/button";
+import { Label } from "@/components/shadcn/label";
 import {
   ExitsMotionSheet,
   EXITS_MOTION_SHEET_DISMISS_PX,
@@ -10,6 +19,7 @@ import {
   useDesignStudioControls,
   type StudioPalette,
 } from "@/features/shadcn-standards/design-studio/studio-controls";
+import { buttonPropsFromActionPreset } from "@/lib/design-system/exits-button-action-presets";
 import "@/features/shadcn-standards/design-studio/appearance-drawer.css";
 
 function StudioCard({
@@ -47,6 +57,15 @@ export function StudioMotionSheetSection() {
   const [longOpen, setLongOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [tallOpen, setTallOpen] = useState(false);
+  const [actionOpen, setActionOpen] = useState(false);
+  const [formShortOpen, setFormShortOpen] = useState(false);
+  const [formLongOpen, setFormLongOpen] = useState(false);
+  const [formNestedOpen, setFormNestedOpen] = useState(false);
+  const [nestedDate, setNestedDate] = useState<Date | null>(null);
+  const [nestedDateTime, setNestedDateTime] = useState<Date | null>(null);
+  const [nestedPriority, setNestedPriority] = useState("Normal");
+  const cancelProps = buttonPropsFromActionPreset("cancel");
+  const saveProps = buttonPropsFromActionPreset("save");
 
   return (
     <div data-testid="studio-motion-sheet">
@@ -84,6 +103,14 @@ export function StudioMotionSheetSection() {
             >
               Max 70dvh
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setActionOpen(true)}
+              data-testid="studio-action-sheet-open"
+            >
+              Action sheet
+            </Button>
           </div>
           <ul className="mt-3 m-0 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
             <li>
@@ -94,6 +121,41 @@ export function StudioMotionSheetSection() {
             <li>Desktop: right panel · Mobile: bottom sheet (90dvh max)</li>
             <li>Reduced-motion preview: {controls.reducedMotionPreview ? "on" : "off"}</li>
           </ul>
+        </StudioCard>
+
+        <StudioCard
+          title="Form Sheet (shared)"
+          description="Production ExitsFormSheet — content-driven height · expands to viewport max · body scrolls only at max · sticky header/footer · scroll resets on open."
+          wide
+        >
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              onClick={() => setFormShortOpen(true)}
+              data-testid="studio-form-sheet-short"
+            >
+              Short form
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setFormLongOpen(true)}
+              data-testid="studio-form-sheet-long"
+            >
+              Long form
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setFormNestedOpen(true)}
+              data-testid="studio-form-sheet-nested-picker"
+            >
+              Nested overlays
+            </Button>
+          </div>
+          <p className="mt-2 m-0 text-xs text-muted-foreground">
+            Nested Select / pickers auto-detect the Form Sheet host — open above the sheet without page z-index props.
+          </p>
         </StudioCard>
 
         <StudioCard
@@ -189,6 +251,159 @@ export function StudioMotionSheetSection() {
           maxHeight=&quot;70dvh&quot; — content-driven up to the cap.
         </p>
       </ExitsMotionSheet>
+
+      <ExitsActionSheet
+        open={actionOpen}
+        onOpenChange={setActionOpen}
+        title="Add person"
+        actions={EXITS_ACTION_SHEET_SAMPLE_ACTIONS}
+        testId="studio-action-sheet-panel"
+        panelId="studio-action-sheet"
+      />
+
+      <ExitsFormSheet
+        open={formShortOpen}
+        onOpenChange={setFormShortOpen}
+        title="Short form sheet"
+        testId="studio-form-sheet-short-panel"
+        formTestId="studio-form-sheet-short-form"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant={cancelProps?.variant ?? "outline"}
+              tone={cancelProps?.tone ?? "neutral"}
+              className="w-full min-w-0"
+              onClick={() => setFormShortOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant={saveProps?.variant ?? "solid"}
+              tone={saveProps?.tone ?? "primary"}
+              className="w-full min-w-0"
+            >
+              Save
+            </Button>
+          </>
+        }
+        onSubmit={(event) => {
+          event.preventDefault();
+          setFormShortOpen(false);
+        }}
+      >
+        <p className="m-0 text-sm text-muted-foreground">
+          Compact content — sheet height hugs this block; no empty full-viewport stretch.
+        </p>
+      </ExitsFormSheet>
+
+      <ExitsFormSheet
+        open={formNestedOpen}
+        onOpenChange={setFormNestedOpen}
+        title="Nested overlay form"
+        testId="studio-form-sheet-nested-panel"
+        formTestId="studio-form-sheet-nested-form"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant={cancelProps?.variant ?? "outline"}
+              tone={cancelProps?.tone ?? "neutral"}
+              className="w-full min-w-0"
+              onClick={() => setFormNestedOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant={saveProps?.variant ?? "solid"}
+              tone={saveProps?.tone ?? "primary"}
+              className="w-full min-w-0"
+            >
+              Save
+            </Button>
+          </>
+        }
+        onSubmit={(event) => {
+          event.preventDefault();
+          setFormNestedOpen(false);
+        }}
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="studio-nested-priority">Priority</Label>
+            <ExitsSelect
+              id="studio-nested-priority"
+              value={nestedPriority}
+              onChange={setNestedPriority}
+              options={[
+                { value: "Low", label: "Low" },
+                { value: "Normal", label: "Normal" },
+                { value: "High", label: "High" },
+              ]}
+              testId="studio-nested-priority"
+              aria-label="Priority"
+            />
+          </div>
+          <ExitsDatePicker
+            label="Due date"
+            value={nestedDate}
+            onChange={setNestedDate}
+            clearable
+            testId="studio-nested-date"
+          />
+          <ExitsDateTimePicker
+            label="Reminder"
+            value={nestedDateTime}
+            onChange={setNestedDateTime}
+            clearable
+            testId="studio-nested-datetime"
+          />
+        </div>
+      </ExitsFormSheet>
+
+      <ExitsFormSheet
+        open={formLongOpen}
+        onOpenChange={setFormLongOpen}
+        title="Long form sheet"
+        testId="studio-form-sheet-long-panel"
+        formTestId="studio-form-sheet-long-form"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant={cancelProps?.variant ?? "outline"}
+              tone={cancelProps?.tone ?? "neutral"}
+              className="w-full min-w-0"
+              onClick={() => setFormLongOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant={saveProps?.variant ?? "solid"}
+              tone={saveProps?.tone ?? "primary"}
+              className="w-full min-w-0"
+            >
+              Save
+            </Button>
+          </>
+        }
+        onSubmit={(event) => {
+          event.preventDefault();
+          setFormLongOpen(false);
+        }}
+      >
+        <div className="flex flex-col gap-3 text-sm text-muted-foreground">
+          {Array.from({ length: 28 }, (_, i) => (
+            <p key={i} className="m-0">
+              Form line {i + 1}. Header and footer stay fixed; body scrolls after max height.
+            </p>
+          ))}
+        </div>
+      </ExitsFormSheet>
     </div>
   );
 }
+

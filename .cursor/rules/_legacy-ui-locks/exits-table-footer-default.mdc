@@ -1,6 +1,7 @@
 ---
-description: Locked table footer pagination chrome (page size + carets)
-alwaysApply: true
+description: ARCHIVED — Locked table footer pagination chrome (page size + carets)
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Table footer (LOCKED)

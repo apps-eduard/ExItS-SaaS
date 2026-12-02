@@ -14,6 +14,13 @@ import {
   createEnterpriseDemoExportColumns,
 } from "@/features/shadcn-standards/design-studio/enterprise-table-columns";
 import {
+  RESPONSIVE_RECORDS_DEFAULT_STRATEGY,
+  RESPONSIVE_RECORDS_GLOBAL_DEFAULT_COMMAND,
+  RESPONSIVE_RECORDS_MOBILE_LIST_APPEARANCE,
+  RESPONSIVE_RECORDS_TABLE_MIN_LG,
+  RESPONSIVE_RECORDS_TABLE_MIN_MD,
+} from "@/features/ui-standards/responsive-records-global-default";
+import {
   generateEnterpriseFixtureRows,
   useEnterpriseTable,
   type EnterpriseFixtureRow,
@@ -33,7 +40,10 @@ export function StudioTablesSection() {
   const toolbarButtonSize = controls.size;
   const columns = useMemo(() => createEnterpriseDemoColumns(), []);
   const allRows = useMemo(() => generateEnterpriseFixtureRows(120), []);
-  const { layout } = useResponsiveDataLayout({ tableMinWidthPx: 768 });
+  const { layout } = useResponsiveDataLayout({
+    strategy: RESPONSIVE_RECORDS_DEFAULT_STRATEGY,
+    tableMinWidthPx: RESPONSIVE_RECORDS_TABLE_MIN_MD,
+  });
   const exportConfig = useMemo<EnterpriseExportConfig<EnterpriseFixtureRow>>(
     () => ({
       title: "ExItS Design Studio · DEV Fixture Table",
@@ -115,6 +125,16 @@ export function StudioTablesSection() {
           Live preview of the shared EnterpriseDataTable — Footer V4, fill-width
           columns, Print and Export. Appearance tokens apply immediately. Soft Glass
           ExitsTable remains unchanged in production.
+        </p>
+        <p
+          className="exs-type-caption mt-2"
+          data-testid="studio-responsive-records-standard"
+        >
+          {RESPONSIVE_RECORDS_GLOBAL_DEFAULT_COMMAND} · Auto · mobile{" "}
+          {RESPONSIVE_RECORDS_MOBILE_LIST_APPEARANCE} list · tablet ≥
+          {RESPONSIVE_RECORDS_TABLE_MIN_MD}px when content fits · desktop table ≥
+          {RESPONSIVE_RECORDS_TABLE_MIN_LG}px · one dataset · Card List only on
+          request · no page migration / no Clean↔Card preference yet
         </p>
       </div>
 

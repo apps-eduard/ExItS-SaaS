@@ -5,7 +5,9 @@ import {
 } from "@/lib/preferences/ui-preferences";
 import {
   applyStudioShapeVars,
+  buildStudioShapeCssVars,
   clearStudioShapeVars,
+  type StudioShape,
   type StudioShapeCssVars,
 } from "@/features/shadcn-standards/design-studio/studio-shapes";
 
@@ -60,10 +62,13 @@ export function applyStudioDesignSystemDocument(options: {
 /** Document flag — PersonalShell owns the 2030 design-system boundary while mounted. */
 export const PERSONAL_DS_OWNER_ATTR = "data-personal-ds";
 
-/** Apply Preferences onto the 2030 document boundary (theme + primary). */
+/** Apply Preferences onto the 2030 document boundary (theme + primary + independent shapes). */
 export function applyPersonalDesignSystemDocument(options: {
   theme: ThemePreference;
   primaryColor: string;
+  buttonShape?: StudioShape;
+  fieldShape?: StudioShape;
+  badgeShape?: StudioShape;
 }): void {
   const root = document.documentElement;
   const resolved = resolveExsTheme(options.theme);
@@ -73,6 +78,16 @@ export function applyPersonalDesignSystemDocument(options: {
   root.setAttribute(EXS_PRIMARY_ATTR, palette);
   root.setAttribute(PERSONAL_DS_OWNER_ATTR, "true");
   root.classList.toggle("dark", resolved === "dark");
+  if (options.buttonShape && options.fieldShape && options.badgeShape) {
+    applyStudioShapeVars(
+      root,
+      buildStudioShapeCssVars({
+        buttonShape: options.buttonShape,
+        fieldShape: options.fieldShape,
+        badgeShape: options.badgeShape,
+      }),
+    );
+  }
 }
 
 /** Tear down PersonalShell design-system ownership (shell unmount). */
@@ -96,6 +111,9 @@ export function clearStudioDesignSystemDocument(): void {
     applyPersonalDesignSystemDocument({
       theme: prefs.theme,
       primaryColor: prefs.primaryColor,
+      buttonShape: prefs.buttonShape,
+      fieldShape: prefs.fieldShape,
+      badgeShape: prefs.badgeShape,
     });
     return;
   }

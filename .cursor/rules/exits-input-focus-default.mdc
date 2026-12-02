@@ -1,0 +1,22 @@
+---
+description: ExItS 2030 Input focus — Signature Accent Edge
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/personal/**/*
+alwaysApply: false
+---
+
+# Input focus default (LOCKED — ExItS 2030)
+
+When creating an Input, use Signature Accent Edge.
+
+Lock file: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/input-focus-motion.ts`
+
+Locked command: `ext input focus signature-accent-edge`
+
+- Default: `INPUT_FOCUS_MOTION_DEFAULT` = **`signature-accent-edge`**
+- New `<Input />` omits `focusMotion` — inherits the lock
+- Opt out only with `focusMotion="none"` (plain focus ring)
+- Do not invent a different focus motion for new product Inputs unless the user names one
+
+## Required label asterisk (LOCKED)
+
+Required fields must show a visible asterisk on the label (not only `aria-required`). Prefer shared Field / Input label patterns used in Design Studio.

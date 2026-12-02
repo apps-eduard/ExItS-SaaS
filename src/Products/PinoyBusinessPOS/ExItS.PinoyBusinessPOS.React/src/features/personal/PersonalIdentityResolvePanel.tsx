@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
+import { Badge } from "@/components/shadcn/badge";
+import { PersonAvatar } from "@/components/exits/PersonAvatar";
 import { QrScanOrEnter } from "@/features/qr/QrScanOrEnter";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { PersonalContactDto, ResolvedPublicUserDto } from "@/api/platform/personal-types";
+import { buttonPropsFromActionPreset } from "@/lib/design-system/exits-button-action-presets";
 
 type Props = {
   disabled?: boolean;
@@ -10,6 +13,7 @@ type Props = {
   resolved: ResolvedPublicUserDto | null;
   existingContact: PersonalContactDto | null;
   busy?: boolean;
+  sheetActive?: boolean;
   onResolve: (subjectOrPayload: string) => void;
   onClear: () => void;
 };
@@ -21,12 +25,14 @@ export function PersonalIdentityResolvePanel({
   resolved,
   existingContact,
   busy,
+  sheetActive = true,
   onResolve,
   onClear,
 }: Props) {
   const { t } = useI18n();
   const [seeded, setSeeded] = useState(false);
   const seededInitialSubject = useRef(false);
+  const clearProps = buttonPropsFromActionPreset("reset");
 
   useEffect(() => {
     const seed = initialSubject?.trim();
@@ -43,7 +49,8 @@ export function PersonalIdentityResolvePanel({
       {!resolved ? (
         <QrScanOrEnter
           expectedPurpose="personal"
-          entryChooser="cards"
+          entryChooser="segmented"
+          sheetActive={sheetActive}
           disabled={disabled || busy}
           onResolvedPayload={(value) => onResolve(value)}
         />
@@ -51,30 +58,44 @@ export function PersonalIdentityResolvePanel({
 
       {resolved ? (
         <div
-          className="customer-personal-link__confirm"
+          className="people-add-search-sheet__result"
           data-testid="identity-confirmation"
         >
-          <h3 className="m-0 text-[length:var(--exits-text-md)] font-semibold">
+          <PersonAvatar name={resolved.displayName} size="directory" soft />
+          <div className="people-add-search-sheet__result-copy min-w-0 flex-1">
+            <p className="people-add-search-sheet__result-name m-0 font-semibold">
+              {existingContact
+                ? t("people.add.alreadyAddedTitle")
+                : t("people.add.identityFound")}
+            </p>
+            <p className="people-add-search-sheet__result-name m-0">{resolved.displayName}</p>
+            <p className="people-add-search-sheet__result-id m-0 break-all">
+              {resolved.publicUserId}
+            </p>
+            {resolved.maskedEmail ? (
+              <p className="people-add-search-sheet__result-meta m-0">{resolved.maskedEmail}</p>
+            ) : null}
+            {!existingContact ? (
+              <p className="people-add-search-sheet__result-meta m-0">
+                {t("people.identityPanel.confirmHint")}
+              </p>
+            ) : null}
+          </div>
+          <Badge
+            variant="outline"
+            size="sm"
+            tone={existingContact ? "warning" : "success"}
+          >
             {existingContact
               ? t("people.add.alreadyAddedTitle")
-              : t("people.add.identityFound")}
-          </h3>
-          <p className="m-0 text-[length:var(--exits-text-sm)] font-semibold">{resolved.displayName}</p>
-          <p className="m-0 break-all text-[length:var(--exits-text-xs)] text-muted">
-            {resolved.publicUserId}
-          </p>
-          {resolved.maskedEmail ? (
-            <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">{resolved.maskedEmail}</p>
-          ) : null}
-          {!existingContact ? (
-            <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
-              {t("people.identityPanel.confirmHint")}
-            </p>
-          ) : null}
-          <div className="mt-2 flex flex-wrap gap-2">
+              : t("people.connectSheet.ready")}
+          </Badge>
+          <div className="people-add-search-sheet__result-clear mt-1 w-full">
             <Button
               type="button"
-              variant="ghost"
+              variant={clearProps?.variant ?? "ghost"}
+              tone={clearProps?.tone ?? "neutral"}
+              size="sm"
               data-testid="personal-identity-clear"
               disabled={busy}
               onClick={onClear}

@@ -168,6 +168,8 @@ export async function enqueuePersonalContactCreate(
     linkedMaskedEmail: null,
     linkedMaskedPhone: null,
     status: "Active",
+    isDeleted: false,
+    deletedAtUtc: null,
     createdAtUtc: operation.createdAt,
   };
   await cacheLocalPersonalContact(input.db, input.scopeBinding, contact);

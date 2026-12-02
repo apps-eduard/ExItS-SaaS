@@ -82,14 +82,15 @@ describe("Design Studio shape controls persistence", () => {
 
   it("Home V3 cards use container/card tokens — not Button radius", () => {
     const css = read("features/personal/home-v3/personal-home-v3-page.css");
+    const qaCss = read("components/exits/exits-quick-actions.css");
     expect(css).toContain("--hv3-radius: var(--exs-radius-card");
     expect(css).toContain("--hv3-radius-sm: var(--exs-radius-container");
     expect(css).not.toMatch(/--hv3-radius-sm:\s*var\(--exs-radius-button/);
-    expect(css).toContain(
+    expect(qaCss).toContain(
       "border-radius: var(--exs-radius-button, 0.75rem);",
     );
-    expect(css).toMatch(
-      /\.home-v3-qa__icon\s*\{[^}]*border-radius:\s*var\(--exs-radius-button/s,
+    expect(qaCss).toMatch(
+      /\.exits-quick-actions__icon[^}]*border-radius:\s*var\(--exs-radius-button/s,
     );
     expect(css).toMatch(
       /\.home-v3-finance-card\s*\{[^}]*border-radius:\s*var\(--hv3-radius\)/s,

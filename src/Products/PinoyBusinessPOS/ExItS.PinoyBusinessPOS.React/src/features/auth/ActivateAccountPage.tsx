@@ -53,11 +53,10 @@ export function ActivateAccountPage() {
         onTabChange={() => {
           void navigate("/sign-in", { replace: true });
         }}
+        showModeChrome={false}
+        formTitle={t("auth.activateTitle")}
       >
         <div className="flex flex-col gap-4" data-testid="activate-account-missing-token">
-          <h2 className="m-0 text-[length:var(--exits-text-lg)] font-bold text-foreground">
-            {t("auth.activateTitle")}
-          </h2>
           <p className="m-0 text-[length:var(--exits-text-sm)] text-destructive" role="alert">
             {t("auth.activationLinkInvalid")}
           </p>
@@ -81,16 +80,13 @@ export function ActivateAccountPage() {
       onTabChange={() => {
         void navigate("/sign-in", { replace: true });
       }}
+      showModeChrome={false}
+      formTitle={t("auth.activateTitle")}
+      formLede={t("auth.createPassword")}
     >
       <div className="flex flex-col gap-4" data-testid="activate-account-page">
         <div>
-          <h2 className="m-0 text-[length:var(--exits-text-lg)] font-bold text-foreground">
-            {t("auth.activateTitle")}
-          </h2>
-          <p className="m-0 mt-2 text-[length:var(--exits-text-sm)] leading-relaxed text-muted">
-            {t("auth.createPassword")}
-          </p>
-          <p className="m-0 mt-1 text-[length:var(--exits-text-xs)] text-muted">
+          <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
             {t(
               isFrontendLocalValidationMode()
                 ? "auth.passwordRequirementsLocalValidation"

@@ -2,8 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Runs against the live ExItS-Shadcn Vite server on :2030.
- * Does not start a production preview build.
+ * Bundled Chromium headless — never system Chrome (`channel: "chrome"`).
+ * Does not start a production preview build or duplicate :2030.
  */
+const headed = process.env.PW_HEADED === "1" || process.env.PW_HEADED === "true";
+
 export default defineConfig({
   testDir: "./e2e",
   testMatch: [
@@ -38,6 +41,13 @@ export default defineConfig({
     "**/personal-home-v2.spec.ts",
     "**/personal-home-v2-todo-tabs.spec.ts",
     "**/personal-home-v2-theme-toggler.spec.ts",
+    "**/_agent-todo-delete-lifecycle.spec.ts",
+    "**/_agent-stores-responsive-records.spec.ts",
+    "**/_agent-stores-more-actions.spec.ts",
+    "**/_agent-shop-catalog-modernize.spec.ts",
+    "**/_agent-tab-overflow-active.spec.ts",
+    "**/_agent-toast-animate-ui.spec.ts",
+    "**/_agent-deleted-contacts-restore.spec.ts",
   ],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
@@ -46,17 +56,9 @@ export default defineConfig({
   timeout: 90_000,
   use: {
     baseURL: process.env.SHADCN_BASE_URL ?? "http://127.0.0.1:2030",
+    headless: !headed,
     trace: "on-first-retry",
   },
-  projects: [
-    {
-      name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
-        // Prefer system Chrome when Playwright's bundled Chromium is locked/unavailable on Windows.
-        channel: process.env.PW_CHANNEL ?? "chrome",
-      },
-    },
-  ],
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });
 

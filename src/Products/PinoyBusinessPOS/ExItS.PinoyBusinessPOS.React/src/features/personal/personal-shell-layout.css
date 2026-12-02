@@ -8,9 +8,11 @@
   --personal-safe-bottom: env(safe-area-inset-bottom, 0px);
   --personal-safe-left: env(safe-area-inset-left, 0px);
   --personal-safe-right: env(safe-area-inset-right, 0px);
-  /* Scroll-end clearance only (60 + 6 + 8 = 74px) — not a reserved layout row */
-  --personal-mobile-dock-offset: 4.625rem;
+  /* Scroll-end clearance only (60 + 6 + 12 = 78px) — not a reserved layout row */
+  --personal-mobile-dock-height: 3.75rem;
   --personal-mobile-dock-bottom-clearance: 6px;
+  --personal-mobile-dock-content-gap: 12px;
+  --personal-mobile-dock-offset: 4.875rem;
   /* Dynamic viewport with fallback for older engines */
   --personal-shell-vh: 100vh;
   --personal-shell-vh: 100dvh;
@@ -45,21 +47,54 @@
 }
 
 /*
- * Scroll-end clearance — padding inside the scrollport only.
- * Opt-in class from PersonalShell (reserveMobileDockSpace). Does not shrink the
- * visible viewport; does not change on dock minimize.
+ * Scroll-end clearance — real DOM spacer inside the scrollport content flow
+ * (PersonalShellDockClearance). Not a reserved layout row; not a ::after
+ * (pseudo-elements are unreliable when the scroller is flex / padding is zeroed).
+ * Height = expanded dock (60) + bottom offset (6) + content gap (12) + safe-area.
+ * Does not change on dock minimize (no layout jump).
  */
-/* Class marker + CSS fallback (PersonalShell also sets inline paddingBottom for cascade safety). */
 .personal-shell__content.personal-shell__content--dock-clearance {
-  padding-bottom: calc(
-    var(--personal-mobile-dock-offset, 4.625rem) +
+  /* Stack routed content above the real clearance spacer (never row-flex). */
+  display: block;
+  padding-bottom: 0;
+}
+
+.personal-shell__dock-clearance {
+  box-sizing: border-box;
+  display: block;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  width: 100%;
+  height: calc(
+    var(--personal-mobile-dock-offset, 4.875rem) +
       var(--personal-safe-bottom, env(safe-area-inset-bottom, 0px))
   );
+  min-height: calc(
+    var(--personal-mobile-dock-offset, 4.875rem) +
+      var(--personal-safe-bottom, env(safe-area-inset-bottom, 0px))
+  );
+  max-height: calc(
+    var(--personal-mobile-dock-offset, 4.875rem) +
+      var(--personal-safe-bottom, env(safe-area-inset-bottom, 0px))
+  );
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+  visibility: hidden;
+  overflow: hidden;
 }
 
 @media (min-width: 1024px) {
   .personal-shell__content.personal-shell__content--dock-clearance {
     padding-bottom: 0 !important;
+  }
+
+  .personal-shell__dock-clearance {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
   }
 }
 

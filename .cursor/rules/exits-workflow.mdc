@@ -35,6 +35,15 @@ alwaysApply: true
 - Never target an unknown or production database.
 - Do not automatically apply production migrations at API startup (`Migrate()` forbidden on production paths).
 
+## Shared development / validation database (LOCKED)
+
+- Shared Local Validation PostgreSQL on **:15533** (`exits_platform`) is **approved** for current development and validation (2030 + 5177). No separate DB is required at this stage.
+- **Non-destructive / additive** development migrations (new columns/tables/indexes) may be applied to the shared DB after **backup** + compatibility check. Do **not** repeatedly re-ask for approval of routine additive migrations.
+- Keep **local Platform API :5288** and **Docker Platform API :8091** schema-compatible with that shared DB.
+- Port mapping: **2030 → :5288**; **5177 → :8091**; preserve **:5178**; do not publish React to 5177 unless asked.
+- **Destructive** migrations, data removal, volume resets, and production DB changes still require **explicit** approval.
+- **Test data cleanup (LOCKED):** Never leave artificial test contacts, transactions, or records in shared development user accounts after verification. Prefer isolated fixtures with guaranteed cleanup. Do **not** create a permanent-delete API solely for test cleanup; remove verified orphan fixtures via controlled local DB cleanup only when ownership and zero dependencies are confirmed.
+
 ## Security and Architecture
 
 - Do not commit credentials, secrets, payment credentials, card data, PHI, or production configuration.

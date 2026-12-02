@@ -475,6 +475,39 @@ public sealed class PersonalUtangDomainTests
     }
 
     [Fact]
+    public void Opening_loan_persists_transaction_date_on_relationship_and_entry()
+    {
+        var user = PlatformUserId.New();
+        var contact = PersonalContact.Create(user, "Friend", null, null, DateTimeOffset.UtcNow);
+        var transactionDate = new DateOnly(2026, 11, 30);
+        var relationship = PersonalDebtRelationship.Create(
+            user,
+            creditorUserIdentityId: user,
+            creditorContactId: null,
+            debtorUserIdentityId: null,
+            debtorContactId: contact.Id,
+            "PHP",
+            DateTimeOffset.UtcNow,
+            dueDateUtc: null,
+            id: null,
+            transactionDate: transactionDate);
+
+        var loan = relationship.RecordEntry(
+            user,
+            PersonalUtangEntryType.Loan,
+            800m,
+            800m,
+            DateTimeOffset.UtcNow,
+            expectedVersion: null,
+            notes: "School fees",
+            dueDateUtc: null,
+            transactionDate: transactionDate);
+
+        Assert.Equal(transactionDate, relationship.TransactionDate);
+        Assert.Equal(transactionDate, loan.TransactionDate);
+    }
+
+    [Fact]
     public void Legacy_rehydrated_entries_default_to_confirmed()
     {
         var entry = PersonalUtangEntry.Rehydrate(

@@ -7,12 +7,12 @@ import {
   INVITATION_REQUIRES_AUTHENTICATED_PERSONAL,
   type AcceptInvitationResultWire,
 } from "@/api/platform/staff-invitation-client";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/exits/ErrorState";
 import { PageHeader } from "@/components/exits/PageHeader";
 import { StatusChip } from "@/components/exits/StatusChip";
+import { Button } from "@/components/shadcn/button";
+import { Input } from "@/components/shadcn/input";
+import { Label } from "@/components/shadcn/label";
 import { useI18n } from "@/i18n/I18nProvider";
 import { sessionAccountClass } from "@/session/account-class";
 import { useSession } from "@/session/SessionProvider";
@@ -67,13 +67,20 @@ export function StaffInvitationAcceptPage() {
 
   if (success) {
     return (
-      <div className="flex min-w-0 flex-col gap-4" data-testid="staff-accept-success">
+      <div
+        className="personal-page exits-page flex min-w-0 flex-col gap-3"
+        data-testid="staff-accept-success"
+        data-design="premium-balanced"
+        data-migrated-route="personal-staff-invitation-accept"
+      >
         <PageHeader
           title={t("staffAccept.successTitle")}
           description={t("staffAccept.successLede")}
         />
-        <StatusChip tone="success">{t("staffAccept.successBadge")}</StatusChip>
-        <Card className="flex flex-col gap-3">
+        <StatusChip tone="success" appearance="soft">
+          {t("staffAccept.successBadge")}
+        </StatusChip>
+        <section className="catalog-form-section exits-animate-panel personal-section flex flex-col gap-3">
           <p className="m-0">
             <span className="font-semibold">{t("staffAccept.orgLabel")}: </span>
             {success.organizationDisplayName}
@@ -90,6 +97,10 @@ export function StaffInvitationAcceptPage() {
             {t("staffAccept.separateCredentials")}
           </p>
           <Button
+            type="button"
+            variant="solid"
+            tone="primary"
+            shape="auto"
             className="w-full sm:w-auto"
             onClick={() => {
               void (async () => {
@@ -105,25 +116,30 @@ export function StaffInvitationAcceptPage() {
           >
             {t("staffAccept.signInStaff")}
           </Button>
-        </Card>
+        </section>
       </div>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4" data-testid="staff-accept-page">
+    <div
+      className="personal-page exits-page flex min-w-0 flex-col gap-3"
+      data-testid="staff-accept-page"
+      data-design="premium-balanced"
+      data-migrated-route="personal-staff-invitation-accept"
+    >
       <PageHeader title={t("staffAccept.title")} description={t("staffAccept.lede")} />
-      <StatusChip tone="info">
+      <StatusChip tone="info" appearance="soft">
         {isPersonal ? t("staffAccept.modePersonal") : t("staffAccept.modeAnonymous")}
       </StatusChip>
       {error ? <ErrorState title={t("error.title")} detail={error} /> : null}
       {requiresPersonal ? (
         <div data-testid="staff-accept-requires-personal">
-          <Card className="flex flex-col gap-3">
+          <section className="catalog-form-section exits-animate-panel personal-section flex flex-col gap-3">
             <p className="m-0 text-[length:var(--exits-text-sm)] leading-relaxed">
               {t("staffAccept.requiresPersonalDetail")}
             </p>
-            <Button asChild className="w-full sm:w-auto">
+            <Button asChild variant="solid" tone="primary" shape="auto" className="w-full sm:w-auto">
               <Link
                 to="/sign-in"
                 state={{ from: `/personal/invitations/accept?token=${encodeURIComponent(token)}` }}
@@ -131,35 +147,57 @@ export function StaffInvitationAcceptPage() {
                 {t("staffAccept.signInPersonal")}
               </Link>
             </Button>
-          </Card>
+          </section>
         </div>
       ) : null}
-      <Card>
+      <section className="catalog-form-section exits-animate-panel personal-section">
         <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
-          <Input
-            label={t("staffAccept.tokenLabel")}
-            name="token"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            required
-          />
-          <Input
-            label={t("staffAccept.passwordLabel")}
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="staff-accept-token">{t("staffAccept.tokenLabel")}</Label>
+            <Input
+              id="staff-accept-token"
+              name="token"
+              value={token}
+              required
+              shape="auto"
+              size="md"
+              focusMotion="auto"
+              data-testid="staff-accept-token"
+              onChange={(event) => setToken(event.target.value)}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="staff-accept-password">{t("staffAccept.passwordLabel")}</Label>
+            <Input
+              id="staff-accept-password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              required
+              shape="auto"
+              size="md"
+              focusMotion="auto"
+              data-testid="staff-accept-password"
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </div>
           <p className="m-0 text-[length:var(--exits-text-sm)] leading-relaxed text-muted">
             {t("staffAccept.passwordHint")}
           </p>
-          <Button type="submit" className="w-full sm:w-auto" disabled={submitting}>
+          <Button
+            type="submit"
+            variant="solid"
+            tone="primary"
+            shape="auto"
+            className="w-full sm:w-auto"
+            disabled={submitting}
+            data-testid="staff-accept-submit"
+          >
             {submitting ? t("staffAccept.submitting") : t("staffAccept.submit")}
           </Button>
         </form>
-      </Card>
+      </section>
     </div>
   );
 }

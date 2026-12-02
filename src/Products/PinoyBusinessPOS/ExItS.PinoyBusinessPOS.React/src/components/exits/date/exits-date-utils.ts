@@ -8,7 +8,8 @@ export type ExitsRangePresetId =
   | "this-week"
   | "this-month"
   | "previous-month"
-  | "last-3-months";
+  | "last-3-months"
+  | "last-6-months";
 
 export function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -94,9 +95,12 @@ export function isYearFullyDisabled(
 }
 
 /** 12-year window starting at a multiple of 12 (e.g. 2016–2027). */
+/** Year picker shows a 4×4 grid (16 years). Arrows step by this size. */
+export const YEAR_WINDOW_SIZE = 16;
+
 export function buildYearWindow(anchorYear: number): number[] {
-  const start = Math.floor(anchorYear / 12) * 12;
-  return Array.from({ length: 12 }, (_, index) => start + index);
+  const start = Math.floor(anchorYear / YEAR_WINDOW_SIZE) * YEAR_WINDOW_SIZE;
+  return Array.from({ length: YEAR_WINDOW_SIZE }, (_, index) => start + index);
 }
 
 export const MONTH_LABELS_SHORT = [
@@ -133,6 +137,32 @@ export function formatDisplayDate(date: Date | null, locale = "en-PH"): string {
     month: "short",
     day: "numeric",
   }).format(date);
+}
+
+/**
+ * Selected-date header (LOCKED).
+ * Empty: "Select a date" + "Choose from the calendar"
+ * Selected: "Thu, 5 Nov" + year
+ */
+export function formatSelectedDateHeader(
+  date: Date | null,
+  locale = "en-PH",
+): { primary: string; secondary: string; empty: boolean } {
+  if (!date) {
+    return {
+      primary: "Select a date",
+      secondary: "Choose from the calendar",
+      empty: true,
+    };
+  }
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" }).format(date);
+  const month = new Intl.DateTimeFormat(locale, { month: "short" }).format(date);
+  const day = date.getDate();
+  return {
+    primary: `${weekday}, ${day} ${month}`,
+    secondary: String(date.getFullYear()),
+    empty: false,
+  };
 }
 
 export function formatDisplayRange(
@@ -183,11 +213,85 @@ export function formatDraftRangePreview(
   )}`;
 }
 
+/** Inclusive day count between two local calendar dates. */
+export function inclusiveRangeDayCount(from: Date, to: Date): number {
+  const a = startOfDay(from).getTime();
+  const b = startOfDay(to).getTime();
+  return Math.floor(Math.abs(b - a) / 86_400_000) + 1;
+}
+
+/**
+ * Selected-range header (LOCKED).
+ * Empty: Select a date range / Choose a start and end date
+ * Partial: 1 Oct – … / Choose an end date
+ * Complete: 1 Oct – 17 Oct / 2026 · 17 days
+ */
+export function formatSelectedRangeHeader(
+  range: ExitsDateRange,
+  locale = "en-PH",
+): {
+  primary: string;
+  secondary: string;
+  empty: boolean;
+  partial: boolean;
+} {
+  const shortDay = (date: Date) =>
+    new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(
+      date,
+    );
+
+  if (!range.from && !range.to) {
+    return {
+      primary: "Select a date range",
+      secondary: "Choose a start and end date",
+      empty: true,
+      partial: false,
+    };
+  }
+
+  if (range.from && !range.to) {
+    return {
+      primary: `${shortDay(range.from)} – …`,
+      secondary: "Choose an end date",
+      empty: false,
+      partial: true,
+    };
+  }
+
+  if (!range.from && range.to) {
+    return {
+      primary: `… – ${shortDay(range.to)}`,
+      secondary: "Choose a start date",
+      empty: false,
+      partial: true,
+    };
+  }
+
+  const from = range.from!;
+  const to = range.to!;
+  const days = inclusiveRangeDayCount(from, to);
+  const year =
+    from.getFullYear() === to.getFullYear()
+      ? String(from.getFullYear())
+      : `${from.getFullYear()}–${to.getFullYear()}`;
+  const dayLabel = days === 1 ? "1 day" : `${days} days`;
+
+  return {
+    primary: isSameDay(from, to)
+      ? shortDay(from)
+      : `${shortDay(from)} – ${shortDay(to)}`,
+    secondary: `${year} · ${dayLabel}`,
+    empty: false,
+    partial: false,
+  };
+}
+
 const RANGE_PRESET_IDS: readonly ExitsRangePresetId[] = [
   "this-week",
   "this-month",
   "previous-month",
   "last-3-months",
+  "last-6-months",
 ] as const;
 
 /** Which named preset matches a draft range, or null when empty / custom. */
@@ -245,9 +349,16 @@ export function resolveRangePreset(
       to: new Date(prevYear, prev, daysInMonth(prevYear, prev)),
     };
   }
-  // last-3-months: inclusive calendar months ending this month
-  const startMonth = month - 2;
-  const from = new Date(year, startMonth, 1);
+  if (id === "last-3-months") {
+    // Inclusive calendar months ending this month
+    const from = new Date(year, month - 2, 1);
+    return {
+      from,
+      to: new Date(year, month, daysInMonth(year, month)),
+    };
+  }
+  // last-6-months: inclusive calendar months ending this month
+  const from = new Date(year, month - 5, 1);
   return {
     from,
     to: new Date(year, month, daysInMonth(year, month)),
@@ -444,6 +555,67 @@ export function formatDisplayDateTime(
     hour12,
   );
   return `${datePart} · ${timePart}`;
+}
+
+/**
+ * Selected date & time header (LOCKED).
+ * Empty: Select date & time / Choose a date and time
+ * Date only: Sat, 28 Nov / 2026 · Choose a time
+ * Time only: Select a date / 5:30 PM
+ * Complete: Sat, 28 Nov / 2026 · 5:30 PM
+ */
+export function formatSelectedDateTimeHeader(
+  date: Date | null,
+  time: ExitsTimeValue | null,
+  hour12 = true,
+  locale = "en-PH",
+): {
+  primary: string;
+  secondary: string;
+  empty: boolean;
+  partial: boolean;
+} {
+  if (!date && !time) {
+    return {
+      primary: "Select date & time",
+      secondary: "Choose a date and time",
+      empty: true,
+      partial: false,
+    };
+  }
+
+  if (date && time) {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" }).format(
+      date,
+    );
+    const month = new Intl.DateTimeFormat(locale, { month: "short" }).format(date);
+    return {
+      primary: `${weekday}, ${date.getDate()} ${month}`,
+      secondary: `${date.getFullYear()} · ${formatTimeValue(time, hour12)}`,
+      empty: false,
+      partial: false,
+    };
+  }
+
+  if (date) {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" }).format(
+      date,
+    );
+    const month = new Intl.DateTimeFormat(locale, { month: "short" }).format(date);
+    return {
+      primary: `${weekday}, ${date.getDate()} ${month}`,
+      secondary: `${date.getFullYear()} · Choose a time`,
+      empty: false,
+      partial: true,
+    };
+  }
+
+  return {
+    primary: "Select a date",
+    secondary: formatTimeValue(time!, hour12),
+    empty: false,
+    partial: true,
+  };
 }
 
 export function isDateTimeBefore(a: Date, b: Date): boolean {

@@ -1,5 +1,6 @@
 export {
   ExitsSignatureFinancialCarousel,
+  ExitsSignatureFinancialDirectionCard,
   SignatureFinancialCarouselDemo,
   SIGNATURE_FIN_FIXTURE_REFERENCE,
   SIGNATURE_FIN_FIXTURE_ZERO,

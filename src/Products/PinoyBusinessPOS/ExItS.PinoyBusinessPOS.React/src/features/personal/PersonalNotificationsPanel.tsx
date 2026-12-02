@@ -1,13 +1,17 @@
-import { Users } from "lucide-react";
+import { Archive, Bell, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PlatformApiError } from "@/api/platform/platform-http";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
-import { UnderlineTabBar } from "@/components/exits/UnderlineTabBar";
-import { Button } from "@/components/ui/button";
+import {
+  ExitsCleanList,
+  ExitsCleanListRows,
+} from "@/components/exits/ExitsCleanList";
+import { ExitsSegmentedControl } from "@/components/exits/ExitsSegmentedControl";
 import { LoadingState } from "@/components/ui/skeleton";
 import { groupNotificationsByDay } from "@/features/personal/notification-archive";
+import { PersonalNotificationRow } from "@/features/personal/PersonalNotificationRow";
 import {
   useMarkNotificationReadMutation,
   usePersonalNotificationsQuery,
@@ -16,16 +20,15 @@ import {
   localizePersonalNotification,
   resolveNotificationDeepLink,
 } from "@/features/personal/personal-notifications";
-import { formatShortDate } from "@/features/personal/people-status";
 import { useI18n } from "@/i18n/I18nProvider";
-import { cn } from "@/lib/cn";
+import "@/features/personal/personal-notifications-ui.css";
 
 type PersonalNotificationsPanelProps = {
   /** Called after navigating to a notification destination (e.g. close overlay). */
   onNavigateAway?: () => void;
 };
 
-/** Shared personal notifications body — page and floating drawer. */
+/** Shared personal notifications body — page and floating drawer / sheet. */
 export function PersonalNotificationsPanel({ onNavigateAway }: PersonalNotificationsPanelProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -53,22 +56,38 @@ export function PersonalNotificationsPanel({ onNavigateAway }: PersonalNotificat
   const groups = groupNotificationsByDay(visible);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3" data-testid="personal-notifications-panel">
-      <UnderlineTabBar
-        items={[
-          { key: "all", label: t("notifications.tabAll"), testId: "notifications-tab-all" },
-          { key: "unread", label: t("notifications.tabUnread"), testId: "notifications-tab-unread" },
-        ]}
-        activeKey={tab}
-        onChange={(key) => setTab(key as "all" | "unread")}
-        ariaLabel={t("notifications.title")}
-      />
+    <div
+      className="personal-notifications-panel"
+      data-testid="personal-notifications-panel"
+    >
+      <div className="personal-notifications-filter">
+        <ExitsSegmentedControl
+          label={t("notifications.title")}
+          hideLabel
+          appearance="solid"
+          shape="pill"
+          size="md"
+          fitContent
+          value={tab}
+          onChange={(value) => setTab(value)}
+          options={[
+            { value: "all", label: t("notifications.tabAll"), testId: "notifications-tab-all" },
+            {
+              value: "unread",
+              label: t("notifications.tabUnread"),
+              testId: "notifications-tab-unread",
+            },
+          ]}
+        />
+      </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="personal-notifications-panel__list">
         {visible.length === 0 ? (
           <EmptyState
+            appearance="clean"
             align="center"
-            icon={<Users className="size-5" strokeWidth={1.75} />}
+            className="personal-notifications-empty"
+            icon={<Bell strokeWidth={1.75} aria-hidden />}
             title={
               tab === "unread" ? t("notifications.unreadEmptyTitle") : t("notifications.emptyTitle")
             }
@@ -77,11 +96,11 @@ export function PersonalNotificationsPanel({ onNavigateAway }: PersonalNotificat
             }
           />
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
             {groups.map((group) => (
               <section
                 key={group.key}
-                className="flex flex-col gap-2"
+                className="personal-notifications-panel__group"
                 aria-label={
                   group.key === "today"
                     ? t("notifications.group.today")
@@ -90,90 +109,76 @@ export function PersonalNotificationsPanel({ onNavigateAway }: PersonalNotificat
                       : t("notifications.group.earlier")
                 }
               >
-                <h2 className="m-0 text-[length:var(--exits-text-sm)] font-semibold text-muted">
+                <h2 className="personal-notifications-panel__group-title">
                   {group.key === "today"
                     ? t("notifications.group.today")
                     : group.key === "yesterday"
                       ? t("notifications.group.yesterday")
                       : t("notifications.group.earlier")}
                 </h2>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                  {group.items.map((item) => {
-                    const localized = localizePersonalNotification(item, t);
-                    const unread = !item.isRead;
-                    const destination = resolveNotificationDeepLink(item.relatedType, item.relatedId);
-                    const hasActionDestination = destination !== "/personal/notifications";
-                    return (
-                      <li key={item.id}>
-                        <article
-                          className={cn(
-                            "flex flex-col gap-1 border-b border-border py-3",
-                            unread && "bg-[color-mix(in_srgb,var(--exits-info)_8%,transparent)] px-2",
-                          )}
-                          data-testid={`notification-row-${item.id}`}
-                        >
-                          <button
-                            type="button"
-                            className="flex min-h-[var(--exits-row-min-height)] w-full flex-col items-start gap-1 bg-transparent p-0 text-left text-inherit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            aria-label={
-                              unread
-                                ? `${localized.title}. ${t("notifications.unread")}. ${localized.preview}`
-                                : `${localized.title}. ${localized.preview}`
+                <ExitsCleanList ownInlineInset={false} data-testid={`notifications-group-${group.key}`}>
+                  <ExitsCleanListRows>
+                    {group.items.map((item) => {
+                      const localized = localizePersonalNotification(item, t);
+                      const destination = resolveNotificationDeepLink(
+                        item.relatedType,
+                        item.relatedId,
+                      );
+                      const navigable = destination !== "/personal/notifications";
+                      return (
+                        <PersonalNotificationRow
+                          key={item.id}
+                          item={item}
+                          title={localized.title}
+                          preview={localized.preview}
+                          navigable={navigable}
+                          testId={`notification-row-${item.id}`}
+                          markReadAction={
+                            !item.isRead && !navigable
+                              ? {
+                                  pending: markRead.isPending,
+                                  onMarkRead: () => {
+                                    void markRead.mutateAsync(item.id);
+                                  },
+                                }
+                              : null
+                          }
+                          onActivate={() => {
+                            if (!item.isRead) {
+                              markRead.mutate(item.id);
                             }
-                            onClick={() => {
-                              if (!item.isRead) {
-                                markRead.mutate(item.id);
-                              }
-                              onNavigateAway?.();
-                              navigate(destination);
-                            }}
-                          >
-                            <span className={cn("font-semibold", unread && "font-bold")}>
-                              {localized.title}
-                            </span>
-                            <span className="break-words text-muted">{localized.preview}</span>
-                            <span className="inline-flex items-center gap-2 text-[length:var(--exits-text-sm)] text-muted">
-                              {formatShortDate(item.createdAtUtc)}
-                              {unread ? (
-                                <span className="inline-flex items-center gap-1 font-semibold text-[var(--exits-info)]">
-                                  <span
-                                    className="size-1.5 rounded-full bg-[var(--exits-info)]"
-                                    aria-hidden="true"
-                                  />
-                                  {t("notifications.unread")}
-                                </span>
-                              ) : null}
-                            </span>
-                          </button>
-                          {unread && !hasActionDestination ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              disabled={markRead.isPending}
-                              onClick={() => void markRead.mutateAsync(item.id)}
-                            >
-                              {t("notifications.markRead")}
-                            </Button>
-                          ) : null}
-                        </article>
-                      </li>
-                    );
-                  })}
-                </ul>
+                            onNavigateAway?.();
+                            navigate(destination);
+                          }}
+                        />
+                      );
+                    })}
+                  </ExitsCleanListRows>
+                </ExitsCleanList>
               </section>
             ))}
           </div>
         )}
       </div>
 
-      <div className="shrink-0 border-t border-border pt-3">
+      <div className="personal-notifications-panel__archive">
         <Link
           to="/personal/notifications/archived"
-          className="inline-flex min-h-[var(--exits-touch-target-min)] items-center text-[length:var(--exits-text-sm)] font-semibold text-[var(--exits-primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="personal-notifications-panel__archive-link"
           data-testid="notifications-view-archived"
           onClick={() => onNavigateAway?.()}
         >
-          {t("notifications.viewArchived")}
+          <span className="personal-notifications-panel__archive-icon" aria-hidden>
+            <Archive strokeWidth={2.25} />
+          </span>
+          <span className="personal-notifications-panel__archive-label">
+            {t("notifications.viewArchived")}
+          </span>
+          <ChevronRight
+            className="personal-notifications-panel__archive-chevron"
+            aria-hidden
+            strokeWidth={2.25}
+          />
         </Link>
       </div>
     </div>

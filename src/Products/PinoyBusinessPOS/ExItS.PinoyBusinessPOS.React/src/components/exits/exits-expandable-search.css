@@ -1,6 +1,8 @@
 /**
  * ExitsExpandableSearch — shared expandable search surface.
- * Height 40px · type 14px · icons 18px · Field shape via --exs-radius-field.
+ * Height 40px · type 14px · icons 18px · Soft/Pill shape.
+ * Focus: Signature Accent Edge (4px leading + dual runners) — same as Field Foundation.
+ * Surface owns the single 1px border + overflow clip; no outer focus ring.
  */
 
 .exits-expandable-search {
@@ -12,33 +14,43 @@
   max-width: 100%;
   min-width: 0;
   vertical-align: top;
+  /* Do not clip Motion morph or focus chrome on the host */
+  overflow: visible;
 }
 
 .exits-expandable-search--expanded {
   display: flex;
   flex: 1 1 auto;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
 .exits-expandable-search__surface {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 0.5rem; /* 8px */
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   height: 2.5rem; /* 40px — locked */
   min-height: 2.5rem;
   max-height: 2.5rem;
   padding-block: 0;
   padding-inline: 0.875rem;
-  border: 0;
+  /* Single visible border — Signature Accent Edge shell */
+  border: 1px solid var(--exs-input, var(--input, color-mix(in srgb, var(--exs-foreground) 16%, transparent)));
   border-radius: var(--exs-radius-field, 0.75rem);
-  background: var(--exs-card, #fff);
+  background: var(--exs-field-surface, var(--exs-card, #ffffff));
   box-shadow: none;
+  outline: none;
+  /* Clip 4px accent + runners within Soft/Pill — do NOT use outer ring */
   overflow: hidden;
+  isolation: isolate;
   color: var(--exs-muted-foreground, var(--muted-foreground));
+  transition: border-color 180ms var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
 }
 
 .exits-expandable-search[data-shape="pill"] .exits-expandable-search__surface {
@@ -49,8 +61,104 @@
   border-radius: var(--exs-radius-soft, 0.6875rem);
 }
 
+/* ---- Signature Accent Edge (4px) — focus-within ---- */
+.exits-expandable-search__surface::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background: var(--exs-primary, var(--primary));
+  transform: scaleY(0);
+  transform-origin: center center;
+  transition: transform 180ms var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+  pointer-events: none;
+  z-index: 1;
+}
+
 .exits-expandable-search__surface:focus-within {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-primary, var(--primary)) 28%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--exs-primary, var(--primary)) 55%,
+    var(--exs-input, var(--input, transparent))
+  );
+  box-shadow: none;
+  outline: none;
+}
+
+.exits-expandable-search__surface:focus-within::before {
+  transform: scaleY(1);
+}
+
+.exits-expandable-search__surface::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4px;
+  inset-inline-end: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--exs-primary, var(--primary)) 35%, transparent) 28%,
+      var(--exs-primary, var(--primary)) 50%,
+      color-mix(in srgb, var(--exs-primary, var(--primary)) 70%, #fff) 62%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--exs-primary, var(--primary)) 35%, transparent) 28%,
+      var(--exs-primary, var(--primary)) 50%,
+      color-mix(in srgb, var(--exs-primary, var(--primary)) 70%, #fff) 62%,
+      transparent 100%
+    ),
+    linear-gradient(
+      var(--exs-primary, var(--primary)),
+      color-mix(in srgb, var(--exs-primary, var(--primary)) 70%, #fff),
+      var(--exs-primary, var(--primary))
+    );
+  background-repeat: no-repeat;
+  background-size: 2.75rem 2px, 2.75rem 2px, 2px 0%;
+  background-position: 0% 0, 0% 100%, 100% 50%;
+}
+
+.exits-expandable-search__surface:focus-within::after {
+  animation-name: exits-expandable-search-signature-edge-run;
+  animation-duration: 1000ms;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-delay: 180ms;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+@keyframes exits-expandable-search-signature-edge-run {
+  0% {
+    opacity: 0.45;
+    background-size: 2.75rem 2px, 2.75rem 2px, 2px 0%;
+    background-position: 0% 0, 0% 100%, 100% 50%;
+  }
+  10% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+    background-size: 2.75rem 2px, 2.75rem 2px, 2px 0%;
+    background-position: 100% 0, 100% 100%, 100% 50%;
+  }
+  82% {
+    opacity: 1;
+    background-size: 2.75rem 2px, 2.75rem 2px, 2px 100%;
+    background-position: 100% 0, 100% 100%, 100% 50%;
+  }
+  100% {
+    opacity: 0;
+    background-size: 2.75rem 2px, 2.75rem 2px, 2px 100%;
+    background-position: 100% 0, 100% 100%, 100% 50%;
+  }
 }
 
 .exits-expandable-search--disabled .exits-expandable-search__surface {
@@ -59,6 +167,8 @@
 }
 
 .exits-expandable-search__icon-slot {
+  position: relative;
+  z-index: 0;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -74,6 +184,8 @@
 }
 
 .exits-expandable-search__trigger {
+  position: relative;
+  z-index: 0;
   box-sizing: border-box;
   display: inline-flex;
   flex: 1 1 auto;
@@ -90,6 +202,14 @@
   color: inherit;
   cursor: pointer;
   text-align: start;
+  outline: none;
+  box-shadow: none;
+}
+
+.exits-expandable-search__trigger:focus,
+.exits-expandable-search__trigger:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .exits-expandable-search__surface:has(.exits-expandable-search__trigger) {
@@ -112,6 +232,8 @@
 }
 
 .exits-expandable-search__input {
+  position: relative;
+  z-index: 0;
   box-sizing: border-box;
   flex: 1 1 auto;
   align-self: stretch;
@@ -158,6 +280,8 @@
 }
 
 .exits-expandable-search__clear {
+  position: relative;
+  z-index: 0;
   box-sizing: border-box;
   display: inline-flex;
   flex-shrink: 0;
@@ -172,6 +296,14 @@
   background: transparent;
   color: var(--exits-primary, var(--exs-primary, var(--primary)));
   cursor: pointer;
+  outline: none;
+  box-shadow: none;
+}
+
+.exits-expandable-search__clear:focus,
+.exits-expandable-search__clear:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .exits-expandable-search__clear:hover {
@@ -193,4 +325,30 @@
   .exits-expandable-search__surface {
     transition: none !important;
   }
+
+  .exits-expandable-search__surface::before {
+    transition: none;
+  }
+
+  .exits-expandable-search__surface:focus-within::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .exits-expandable-search__surface:focus-within::before {
+    transform: scaleY(1);
+  }
+}
+
+[data-reduced-motion="true"] .exits-expandable-search__surface::before {
+  transition: none;
+}
+
+[data-reduced-motion="true"] .exits-expandable-search__surface:focus-within::after {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+[data-reduced-motion="true"] .exits-expandable-search__surface:focus-within::before {
+  transform: scaleY(1);
 }

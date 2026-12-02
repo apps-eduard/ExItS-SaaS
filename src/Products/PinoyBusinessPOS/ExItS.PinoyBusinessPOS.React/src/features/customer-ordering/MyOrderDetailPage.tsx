@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Ban, Clock3, Info, Loader2, MapPin, Users } from "lucide-react";
+import {
+  Ban,
+  Clock3,
+  Copy,
+  MapPin,
+  Package,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { listLinkedMerchants } from "@/api/platform/linked-merchants-client";
 import { ensurePersonalBuyerPosToken } from "@/api/platform/personal-buyer-token";
 import {
@@ -12,41 +20,48 @@ import {
   sellerWorkspace,
 } from "@/api/pos/pos-customer-orders-client";
 import { PosApiError } from "@/api/pos/pos-http";
-import { Button } from "@/components/ui/button";
+import { ExitsCardTitleIcon } from "@/components/exits/ExitsCardTitleIcon";
+import { ExitsCompactOrderSummary } from "@/components/exits/ExitsCompactOrderSummary";
+import { ExitsConfirmDialog } from "@/components/exits/ExitsConfirmDialog";
+import { ExitsOrderProgress } from "@/components/exits/ExitsOrderProgress";
+import { ExitsRecordMoreActions } from "@/components/exits/ExitsRecordMoreActions";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
-import { MoneyDisplay } from "@/components/exits/MoneyQuantity";
+import { MoneyDisplay } from "@/components/exits/MoneyDisplay";
 import { PageHeader } from "@/components/exits/PageHeader";
+import { useExitsToast } from "@/components/exits/ToastProvider";
+import { Button } from "@/components/shadcn/button";
 import { useBrowserOnline } from "@/connectivity/browser-online";
+import { resolveBuyerOrderGuidanceKey } from "@/features/customer-ordering/buyer-order-guidance";
 import { personalStoreDisplayName } from "@/features/customer-ordering/format-personal-store-label";
-import {
-  isDeliveryFulfillment,
-  orderCardToneClass,
-  PersonalOrderFactChips,
-  PersonalOrderTimelineRow,
-} from "@/features/customer-ordering/personal-order-card";
+import { MerchantShopStoreSummary } from "@/features/customer-ordering/MerchantShopStoreSummary";
 import {
   formatOrderEventDateTime,
   formatPreferredFulfillmentLabel,
 } from "@/features/customer-ordering/preferred-fulfillment-display";
 import {
-  displayOrderStatusKey,
-  orderStatusChipTone,
-} from "@/features/customer-ordering/seller-order-actions";
+  fulfillmentLabel,
+  isDeliveryFulfillment,
+  paymentMethodLabel,
+  paymentStatusLabel,
+} from "@/features/customer-ordering/personal-order-card";
+import { CARD_TITLE_ICON_SECTION_TONE } from "@/features/ui-standards/card-title-icon-global-default";
+import { PersonalTopBarExtension } from "@/features/personal/PersonalTopBarExtension";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { MessageKey } from "@/i18n/messages";
-import { cn } from "@/lib/cn";
 import { personalPageBackNav } from "@/navigation/page-back-nav";
 import { usePosRealtimeOrderWatch } from "@/realtime/usePosRealtime";
+import "@/features/customer-ordering/my-order-detail.css";
 
 export function MyOrderDetailPage() {
   const { t } = useI18n();
+  const toast = useExitsToast();
   const online = useBrowserOnline();
   const { orderId = "" } = useParams();
   const [tokenReady, setTokenReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   useEffect(() => {
     void ensurePersonalBuyerPosToken().then((r) => setTokenReady(r.ok));
@@ -93,6 +108,7 @@ export function MyOrderDetailPage() {
         query.data.sellerOrganizationId,
         orderId,
       );
+      setCancelOpen(false);
       await query.refetch();
     } catch (err) {
       setActionError(
@@ -157,14 +173,27 @@ export function MyOrderDetailPage() {
     }
   }
 
-  const pageShell =
-    "personal-page personal-commerce-page my-order-detail-page exits-page flex min-w-0 flex-col gap-3";
+  async function copyOrderNumber(orderNumber: string) {
+    try {
+      await navigator.clipboard.writeText(orderNumber);
+      toast.success(
+        t("orders.orderNumberCopied"),
+        t("orders.orderNumberCopiedDetail"),
+      );
+    } catch {
+      toast.error(t("orders.error"));
+    }
+  }
+
+  const pageShell = "personal-page personal-commerce-page my-order-detail-page exits-page";
 
   if (!tokenReady || (online && query.isLoading)) {
     return (
       <div className={pageShell}>
         <PageHeader
-          title={t("personal.myOrdersTitle")}
+          title={t("orders.orderDetailsTitle")}
+          variant="compact"
+          contextual
           backTo={personalPageBackNav.orders.to}
           backLabel={t("orders.backToQueue")}
           backTestId="page-header-back-order-detail"
@@ -178,15 +207,17 @@ export function MyOrderDetailPage() {
     return (
       <div className={pageShell} data-testid="my-order-detail-offline">
         <PageHeader
-          title={t("personal.myOrdersTitle")}
+          title={t("orders.orderDetailsTitle")}
+          variant="compact"
+          contextual
           backTo={personalPageBackNav.orders.to}
           backLabel={t("orders.backToQueue")}
           backTestId="page-header-back-order-detail"
         />
         <EmptyState
-              variant="setup"
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
+          variant="setup"
+          align="center"
+          icon={<Users className="size-5" strokeWidth={1.75} />}
           title={t("offline.internetRequiredTitle")}
           detail={t("offline.internetRequiredDetail")}
         />
@@ -198,7 +229,9 @@ export function MyOrderDetailPage() {
     return (
       <div className={pageShell}>
         <PageHeader
-          title={t("personal.myOrdersTitle")}
+          title={t("orders.orderDetailsTitle")}
+          variant="compact"
+          contextual
           backTo={personalPageBackNav.orders.to}
           backLabel={t("orders.backToQueue")}
           backTestId="page-header-back-order-detail"
@@ -212,15 +245,16 @@ export function MyOrderDetailPage() {
   const storeTitle =
     storeNameByOrgId.get(order.sellerOrganizationId) ?? order.branchNameSnapshot;
   const branchLabel = order.branchNameSnapshot.trim();
-  const showBranchRibbon =
-    Boolean(branchLabel) &&
-    branchLabel.localeCompare(storeTitle, undefined, { sensitivity: "accent" }) !== 0;
+  const showBranch =
+    Boolean(branchLabel)
+    && branchLabel.localeCompare(storeTitle, undefined, { sensitivity: "accent" }) !== 0;
   const canCancel =
     !order.pendingScheduleProposal
     && (order.status.localeCompare("Submitted", undefined, { sensitivity: "accent" }) === 0
       || (order.status.localeCompare("Accepted", undefined, { sensitivity: "accent" }) === 0
-        && order.fulfillmentStatus.localeCompare("Pending", undefined, { sensitivity: "accent" }) === 0));
-  const tone = orderStatusChipTone(order);
+        && order.fulfillmentStatus.localeCompare("Pending", undefined, {
+          sensitivity: "accent",
+        }) === 0));
   const isDeliveryOrder = isDeliveryFulfillment(order.fulfillmentType);
   const eventTimeZone =
     order.preferredFulfillmentTimeZoneId
@@ -241,11 +275,9 @@ export function MyOrderDetailPage() {
   const preferredLabel = isDeliveryOrder
     ? t("orders.preferredDeliverySummary")
     : t("orders.preferredPickupSummary");
-  // Ready = when the seller marked the order ready (not the preferred window).
   const readyAtLabel = order.readyAtUtc
     ? formatOrderEventDateTime(order.readyAtUtc, eventTimeZone)
     : null;
-  // Pickup / Delivered = when the customer collected or delivery completed.
   const completedAtIso = isDeliveryOrder ? order.deliveredAtUtc : order.collectedAtUtc;
   const completedAtLabel = completedAtIso
     ? formatOrderEventDateTime(completedAtIso, eventTimeZone)
@@ -253,36 +285,77 @@ export function MyOrderDetailPage() {
   const completedLabel = isDeliveryOrder
     ? t("orders.fulfillmentDeliveredLabel")
     : t("orders.fulfillmentPickedUpLabel");
-  const hasSchedule = Boolean(preferredValue || readyAtLabel || completedAtLabel);
-  const adjustmentEvents = (order.activity ?? []).filter(
-    (e) =>
-      e.action === "QuantityReduced"
-      || e.action === "ItemCancelled"
-      || e.action === "OrderTotalAdjusted"
-      || e.action === "OrderCancelled"
-      || e.action === "CustomerRefused"
-      || e.action === "PaymentConfirmed",
-  );
+  const guidance = t(resolveBuyerOrderGuidanceKey(order));
+  const productCount = order.lines.length;
+  const productCountLabel = `${productCount} ${
+    productCount === 1 ? t("orders.productSingular") : t("orders.productPlural")
+  }`;
+  const showDeliveryFee = isDeliveryOrder || order.deliveryFee > 0;
+
+  const moreActions = [
+    {
+      id: "copy",
+      title: t("orders.copyOrderNumber"),
+      Icon: Copy,
+      tone: "blue" as const,
+      onSelect: () => {
+        void copyOrderNumber(order.orderNumber);
+      },
+      testId: "order-more-copy",
+    },
+    ...(canCancel
+      ? [
+          {
+            id: "cancel",
+            title: t("orders.cancelOrder"),
+            Icon: Ban,
+            tone: "danger" as const,
+            destructive: true,
+            separatorBefore: true,
+            onSelect: () => setCancelOpen(true),
+            testId: "order-more-cancel",
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div className={pageShell} data-testid="my-order-detail-page">
       <PageHeader
-        title={`#${order.orderNumber}`}
+        title={t("orders.orderDetailsTitle")}
+        variant="compact"
+        contextual
         backTo={personalPageBackNav.orders.to}
         backLabel={t("orders.backToQueue")}
         backTestId="page-header-back-order-detail"
+        actions={
+          <ExitsRecordMoreActions
+            title={t("orders.orderOptions")}
+            subtitle={`#${order.orderNumber}`}
+            actions={moreActions}
+            data-testid="order-detail-more"
+          />
+        }
       />
+
+      <PersonalTopBarExtension data-testid="order-detail-store-summary-extension">
+        <MerchantShopStoreSummary
+          storeName={storeTitle}
+          branchName={showBranch ? branchLabel : null}
+          itemCountLabel={productCountLabel}
+          data-testid="order-detail-store-summary"
+        />
+      </PersonalTopBarExtension>
 
       {actionError ? <ErrorState title={t("orders.error")} detail={actionError} /> : null}
 
       {order.hasLineAdjustments ? (
         <section
-          className="pc-checkout-section exits-animate-panel"
+          className="my-order-detail-page__section"
           data-testid="order-updated-notice"
-          data-shell="soft-glass"
         >
-          <h2 className="pc-checkout-section__title">{t("orders.orderUpdated")}</h2>
-          <ul className="m-0 list-none space-y-1 p-0 text-[length:var(--exits-text-sm)]">
+          <h2 className="my-order-detail-page__section-title">{t("orders.orderUpdated")}</h2>
+          <ul className="m-0 list-none space-y-1 p-0 text-sm">
             {order.lines
               .filter((line) => (line.originalQuantity ?? 0) > line.quantity)
               .map((line) => (
@@ -295,14 +368,20 @@ export function MyOrderDetailPage() {
                         .replace("{name}", line.nameSnapshot)
                         .replace("{from}", `${line.originalQuantity} ${line.unitSnapshot}`)
                         .replace("{to}", `${line.quantity} ${line.unitSnapshot}`)
-                        .replace("{reason}", (line.adjustmentReason ?? "").replace(/([A-Z])/g, " $1").trim().toLowerCase())}
+                        .replace(
+                          "{reason}",
+                          (line.adjustmentReason ?? "")
+                            .replace(/([A-Z])/g, " $1")
+                            .trim()
+                            .toLowerCase(),
+                        )}
                 </li>
               ))}
           </ul>
           {order.originalTotal > order.total ? (
-            <p className="mb-0 mt-2 text-[length:var(--exits-text-sm)]" data-testid="order-updated-total">
+            <p className="m-0 text-sm" data-testid="order-updated-total">
               {t("orders.newTotal")}: <MoneyDisplay amount={order.total} />
-              <span className="text-muted">
+              <span className="text-muted-foreground">
                 {" "}
                 ({t("orders.originalAmount")}: <MoneyDisplay amount={order.originalTotal} />)
               </span>
@@ -311,245 +390,215 @@ export function MyOrderDetailPage() {
         </section>
       ) : null}
 
+      <section className="my-order-detail-page__section" data-testid="order-status-section">
+        <ExitsOrderProgress
+          order={order}
+          orderNumber={order.orderNumber}
+          onCopyOrderNumber={() => {
+            void copyOrderNumber(order.orderNumber);
+          }}
+          guidance={guidance}
+        />
+      </section>
+
       <section
-        className={cn("pc-order-card exits-animate-panel", orderCardToneClass(tone))}
-        data-testid="order-facts"
-        data-shell="soft-glass"
+        className="my-order-detail-page__section"
+        data-testid="order-fulfillment-section"
       >
-        <span className="pc-order-card__ribbon" data-testid="my-order-status">
-          <span className="pc-order-card__ribbon-label truncate uppercase">
-            {t(displayOrderStatusKey(order) as MessageKey)}
-          </span>
-        </span>
-        {showBranchRibbon ? (
-          <span
-            className="pc-order-card__ribbon pc-order-card__ribbon--branch"
-            data-testid="my-order-detail-branch-ribbon"
-          >
-            <span className="pc-order-card__ribbon-label truncate">{branchLabel}</span>
-          </span>
-        ) : null}
-        <div className="pc-order-card__body min-w-0 flex-1">
-          <p className="pc-order-card__title m-0 truncate">{storeTitle}</p>
-          <PersonalOrderFactChips
-            paymentStatus={order.paymentStatus}
-            paymentMethod={order.paymentMethod}
-            itemCount={order.lines.length}
-            fulfillmentType={order.fulfillmentType}
-            itemsLabel={t("orders.items")}
-            t={t}
+        <h2 className="my-order-detail-page__section-title exits-card-title">
+          <ExitsCardTitleIcon
+            icon={Package}
+            tone={CARD_TITLE_ICON_SECTION_TONE.fulfillment}
+            data-testid="order-fulfillment-icon"
           />
-          {hasSchedule ? (
-            <>
-              <div className="pc-order-card__divider" aria-hidden />
-              <div className="pc-order-card__schedule-stack" data-testid="order-fulfillment-schedule">
-                {preferredValue ? (
-                  <PersonalOrderTimelineRow
-                    icon="preferred"
-                    label={preferredLabel}
-                    value={preferredValue}
-                    tone="muted"
-                    testId="order-preferred-fulfillment"
-                  />
-                ) : null}
-                {readyAtLabel ? (
-                  <PersonalOrderTimelineRow
-                    icon="ready"
-                    label={t("orders.readyForPickup")}
-                    value={readyAtLabel}
-                    tone="ready"
-                    testId="order-ready-at"
-                  />
-                ) : null}
-                {completedAtLabel ? (
-                  <PersonalOrderTimelineRow
-                    icon="completed"
-                    label={completedLabel}
-                    value={completedAtLabel}
-                    tone="completed"
-                    testId="order-completed-at"
-                  />
-                ) : null}
-              </div>
-            </>
-          ) : null}
-          {order.paymentReference ? (
-            <div className="pc-order-kv" data-testid="order-payment-reference">
-              <span className="pc-order-kv__label">{t("orders.paymentRefShort")}</span>
-              <span className="pc-order-kv__value">{order.paymentReference}</span>
-            </div>
-          ) : null}
-        </div>
-      </section>
-
-      {order.pendingScheduleProposal ? (
-        <section
-          className="pc-checkout-section exits-animate-panel"
-          data-testid="schedule-proposal-panel"
-          data-shell="soft-glass"
-        >
-          <h2 className="pc-checkout-section__title flex items-center gap-2">
-            <Clock3 className="size-4 shrink-0 text-muted" aria-hidden />
-            {t("orders.sellerProposedSchedule")}
-          </h2>
-          {requestedLocal ? (
-            <div className="pc-order-kv" data-testid="proposal-requested">
-              <span className="pc-order-kv__label">{t("orders.requestedScheduleLabel")}</span>
-              <span className="pc-order-kv__value">{requestedLocal}</span>
-            </div>
-          ) : null}
-          <div className="pc-order-kv" data-testid="proposal-proposed">
-            <span className="pc-order-kv__label">{t("orders.proposedScheduleLabel")}</span>
-            <span className="pc-order-kv__value">{order.pendingScheduleProposal.local}</span>
-          </div>
-          {order.pendingScheduleProposal.note ? (
-            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="proposal-note">
-              {order.pendingScheduleProposal.note}
-            </p>
-          ) : null}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button
-              type="button"
-              intent="primary"
-              appearance="glossy"
-              data-testid="accept-schedule-proposal"
-              disabled={busy}
-              onClick={() => void acceptScheduleProposal()}
-            >
-              {busy ? (
-                <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-              ) : null}
-              {t("orders.acceptNewSchedule")}
-            </Button>
-            <Button
-              type="button"
-              intent="danger"
-              appearance="glossy"
-              emphasis="strong"
-              data-testid="decline-schedule-proposal"
-              disabled={busy}
-              onClick={() => void declineScheduleProposal()}
-            >
-              {t("orders.declineNewSchedule")}
-            </Button>
-          </div>
-        </section>
-      ) : null}
-
-      <section
-        className="pc-order-items exits-animate-panel"
-        data-testid="order-lines"
-        data-shell="soft-glass"
-      >
-        <h2 className="pc-order-items__title">
-          <span className="pc-order-items__title-text">{t("orders.orderItems")}</span>
-          <span className="pc-order-items__title-rule" aria-hidden />
+          <span>{t("orders.fulfillmentAndScheduleSection")}</span>
         </h2>
-        <ul className="pc-order-items__list">
-          {order.lines.map((line) => (
-            <li key={line.lineId} className="pc-order-items__line">
-              <span className="pc-order-items__name">
-                {line.isCancelled ? (
-                  <>
-                    {line.nameSnapshot}
-                    <span className="pc-order-items__meta"> · {t("orders.itemCancelled")}</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="pc-order-items__qty">{line.quantity}x</span>{" "}
-                    {line.nameSnapshot}
-                    {line.unitSnapshot ? (
-                      <span className="pc-order-items__meta"> ({line.unitSnapshot})</span>
-                    ) : null}
-                  </>
-                )}
-                {(line.originalQuantity ?? 0) > line.quantity ? (
-                  <span className="pc-order-items__adjusted">
-                    {t("orders.originalQtySecondary")
-                      .replace("{qty}", String(line.originalQuantity))
-                      .replace("{unit}", line.unitSnapshot)}
-                  </span>
-                ) : null}
-              </span>
-              <MoneyDisplay amount={line.lineTotal} className="pc-order-items__amount" />
-            </li>
-          ))}
-        </ul>
-        <div className="pc-order-items__totals">
-          <div className="pc-order-items__row">
-            <span>{t("orders.subtotal")}</span>
-            <MoneyDisplay amount={order.merchandiseSubtotal} className="pc-order-items__amount" />
+        <dl className="my-order-detail-page__kv">
+          <dt>{t("orders.fulfillmentType")}</dt>
+          <dd data-testid="order-fulfillment-type">{fulfillmentLabel(order.fulfillmentType, t)}</dd>
+        </dl>
+        {preferredValue ? (
+          <dl className="my-order-detail-page__kv" data-testid="order-preferred-fulfillment">
+            <dt>{preferredLabel}</dt>
+            <dd>{preferredValue}</dd>
+          </dl>
+        ) : null}
+        {readyAtLabel ? (
+          <dl className="my-order-detail-page__kv" data-testid="order-ready-at">
+            <dt>{t("orders.readyForPickup")}</dt>
+            <dd>{readyAtLabel}</dd>
+          </dl>
+        ) : null}
+        {completedAtLabel ? (
+          <dl className="my-order-detail-page__kv" data-testid="order-completed-at">
+            <dt>{completedLabel}</dt>
+            <dd>{completedAtLabel}</dd>
+          </dl>
+        ) : null}
+
+        {order.pendingScheduleProposal ? (
+          <div className="my-order-detail-page__stack" data-testid="schedule-proposal-panel">
+            <p className="my-order-detail-page__muted flex items-center gap-2">
+              <Clock3 className="size-4 shrink-0" aria-hidden />
+              {t("orders.sellerProposedSchedule")}
+            </p>
+            {requestedLocal ? (
+              <dl className="my-order-detail-page__kv" data-testid="proposal-requested">
+                <dt>{t("orders.requestedScheduleLabel")}</dt>
+                <dd>{requestedLocal}</dd>
+              </dl>
+            ) : null}
+            <dl className="my-order-detail-page__kv" data-testid="proposal-proposed">
+              <dt>{t("orders.proposedScheduleLabel")}</dt>
+              <dd>{order.pendingScheduleProposal.local}</dd>
+            </dl>
+            {order.pendingScheduleProposal.note ? (
+              <p className="my-order-detail-page__muted" data-testid="proposal-note">
+                {order.pendingScheduleProposal.note}
+              </p>
+            ) : null}
+            <div className="my-order-detail-page__actions">
+              <Button
+                type="button"
+                variant="default"
+                tone="primary"
+                data-testid="accept-schedule-proposal"
+                disabled={busy}
+                onClick={() => void acceptScheduleProposal()}
+              >
+                {t("orders.acceptNewSchedule")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                data-testid="decline-schedule-proposal"
+                disabled={busy}
+                onClick={() => void declineScheduleProposal()}
+              >
+                {t("orders.declineNewSchedule")}
+              </Button>
+            </div>
           </div>
-          <div className="pc-order-items__row">
-            <span>{t("orders.deliveryFeeLabel")}</span>
-            <MoneyDisplay amount={order.deliveryFee} className="pc-order-items__amount" />
+        ) : null}
+
+        {order.delivery ? (
+          <div className="my-order-detail-page__stack" data-testid="order-delivery">
+            <p className="my-order-detail-page__muted flex items-center gap-2">
+              <MapPin className="size-4 shrink-0" aria-hidden />
+              {t("orders.deliveryAddress")}
+            </p>
+            <p className="m-0 font-semibold">{order.delivery.recipientName}</p>
+            <p className="m-0 text-sm">{order.delivery.addressLine1}</p>
+            {order.delivery.addressLine2 ? (
+              <p className="m-0 text-sm">{order.delivery.addressLine2}</p>
+            ) : null}
           </div>
-          <div className="pc-order-items__row pc-order-items__row--grand">
-            <span>{t("orders.total")}</span>
-            <MoneyDisplay amount={order.total} className="pc-order-items__grand" />
-          </div>
-        </div>
+        ) : null}
       </section>
 
-      {order.delivery ? (
-        <section className="pc-checkout-section exits-animate-panel" data-testid="order-delivery">
-          <h2 className="pc-checkout-section__title flex items-center gap-2">
-            <MapPin className="size-4 shrink-0 text-muted" aria-hidden />
-            {t("orders.deliveryAddress")}
-          </h2>
-          <p className="m-0 font-semibold">{order.delivery.recipientName}</p>
-          <p className="m-0 text-[length:var(--exits-text-sm)]">{order.delivery.addressLine1}</p>
-          {order.delivery.addressLine2 ? (
-            <p className="m-0 text-[length:var(--exits-text-sm)]">{order.delivery.addressLine2}</p>
-          ) : null}
-        </section>
-      ) : null}
-
-      {adjustmentEvents.length > 0 ? (
-        <section
-          className="pc-checkout-section exits-animate-panel"
-          data-testid="order-activity-timeline"
-          data-shell="soft-glass"
-        >
-          <h2 className="pc-checkout-section__title">{t("orders.activityTimeline")}</h2>
-          <ol className="m-0 list-none space-y-2 p-0">
-            {adjustmentEvents.map((event) => (
-              <li key={event.eventId} className="text-[length:var(--exits-text-sm)]">
-                <p className="m-0 font-medium">{event.summary ?? event.action}</p>
-                <p className="mb-0 mt-0.5 text-muted">
-                  {new Date(event.atUtc).toLocaleString()}
-                  {event.note ? ` · ${event.note}` : ""}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
-
-      <p className="exits-animate-toolbar m-0 flex items-start gap-2 text-[length:var(--exits-text-sm)] text-muted">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>{t("orders.noLiveTracking")}</span>
-      </p>
-
-      {canCancel ? (
-        <div className="exits-animate-toolbar">
-          <Button
-            type="button"
-            variant="destructive"
-            className="pc-order-cancel gap-2"
-            data-testid="cancel-order"
-            disabled={busy}
-            onClick={() => void cancelOrder()}
+      <section className="my-order-detail-page__section" data-testid="order-payment-section">
+        <h2 className="my-order-detail-page__section-title exits-card-title">
+          <ExitsCardTitleIcon
+            icon={Wallet}
+            tone={CARD_TITLE_ICON_SECTION_TONE.payment}
+            data-testid="order-payment-icon"
+          />
+          <span>{t("orders.paymentSection")}</span>
+        </h2>
+        <dl className="my-order-detail-page__kv">
+          <dt>{t("orders.paymentMethod")}</dt>
+          <dd data-testid="order-payment-method">
+            {paymentMethodLabel(order.paymentMethod, t)}
+          </dd>
+          <dt>{t("orders.paymentStatus")}</dt>
+          <dd data-testid="order-payment-status">
+            {paymentStatusLabel(order.paymentStatus, t, order.paymentMethod)}
+          </dd>
+        </dl>
+        {order.paymentReference ? (
+          <div
+            className="my-order-detail-page__reference-row"
+            data-testid="order-payment-reference"
           >
-            {busy ? (
-              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-            ) : (
-              <Ban className="size-4 shrink-0" aria-hidden />
-            )}
-            {t("orders.cancel")}
-          </Button>
-        </div>
-      ) : null}
+            <dl className="my-order-detail-page__kv">
+              <dt>{t("orders.paymentRefShort")}</dt>
+              <dd>{order.paymentReference}</dd>
+            </dl>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              shape="pill"
+              aria-label={t("orders.copyPaymentReference")}
+              data-testid="copy-payment-reference"
+              onClick={() => {
+                void (async () => {
+                  try {
+                    await navigator.clipboard.writeText(order.paymentReference!);
+                    toast.success(
+                      t("orders.paymentReferenceCopied"),
+                      t("orders.paymentReferenceCopiedDetail"),
+                    );
+                  } catch {
+                    toast.error(t("orders.error"));
+                  }
+                })();
+              }}
+            >
+              <Copy className="size-4" strokeWidth={2.25} aria-hidden />
+            </Button>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="my-order-detail-page__section" data-testid="order-lines">
+        <ExitsCompactOrderSummary
+          title={t("orders.orderSummary")}
+          productCountLabel={productCountLabel}
+          lines={order.lines.map((line) => ({
+            id: line.lineId,
+            quantity: line.quantity,
+            name: line.nameSnapshot,
+            unit: line.unitSnapshot || null,
+            amount: line.lineTotal,
+            cancelled: line.isCancelled,
+            meta:
+              (line.originalQuantity ?? 0) > line.quantity
+                ? line.isCancelled
+                  ? t("orders.itemCancelled")
+                  : t("orders.originalQtySecondary")
+                      .replace("{qty}", String(line.originalQuantity))
+                      .replace("{unit}", line.unitSnapshot)
+                : undefined,
+          }))}
+          subtotalLabel={t("orders.subtotal")}
+          subtotal={order.merchandiseSubtotal}
+          deliveryFeeLabel={t("orders.deliveryFeeLabel")}
+          deliveryFee={showDeliveryFee ? order.deliveryFee : null}
+          totalLabel={t("orders.total")}
+          total={order.total}
+          showTotal
+          data-testid="order-compact-summary"
+        />
+      </section>
+
+      <p className="my-order-detail-page__muted">{t("orders.noLiveTracking")}</p>
+
+      <ExitsConfirmDialog
+        open={cancelOpen}
+        onOpenChange={(next) => {
+          if (!busy) setCancelOpen(next);
+        }}
+        variant="danger"
+        icon={Ban}
+        title={t("orders.cancelOrderConfirmTitle")}
+        description={t("orders.cancelOrderConfirmDetail")}
+        confirmLabel={t("orders.cancelOrderConfirmAction")}
+        cancelLabel={t("people.add.cancel")}
+        pending={busy}
+        onConfirm={() => void cancelOrder()}
+        data-testid="cancel-order-confirm"
+      />
     </div>
   );
 }

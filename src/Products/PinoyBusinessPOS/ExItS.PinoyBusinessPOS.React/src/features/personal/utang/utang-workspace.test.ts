@@ -4,16 +4,84 @@ import {
   filterUtangAccounts,
   isActiveUtangAccount,
   mergeUtangAccounts,
+  resolveRelationshipContactId,
   resolveRelationshipContactName,
+  resolveUtangListRecordDate,
   sortUtangAccounts,
+  toUtangAccountRow,
   type UtangAccountRow,
 } from "@/features/personal/utang/utang-workspace";
+import { formatUtangRecordDate } from "@/features/personal/utang/UtangListMeta";
 
 const contactId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const meId = "11111111-1111-1111-1111-111111111111";
 const otherUserId = "22222222-2222-2222-2222-222222222222";
 
 describe("utang-workspace", () => {
+  it("resolveUtangListRecordDate prefers transaction over created", () => {
+    expect(
+      resolveUtangListRecordDate({
+        transactionDate: "2026-11-19",
+        createdAtUtc: "2026-08-01T00:00:00Z",
+      }),
+    ).toEqual({ listRecordDate: "2026-11-19", listRecordDateKind: "transaction" });
+  });
+
+  it("prefers transactionDate over createdAtUtc for list meta", () => {
+    const contacts = [{ id: contactId, displayName: "Ana", linkedUserIdentityId: null }];
+    const row = toUtangAccountRow(
+      {
+        id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        perspective: "Lent",
+        creditorUserIdentityId: meId,
+        creditorContactId: null,
+        debtorUserIdentityId: null,
+        debtorContactId: contactId,
+        currencyCode: "PHP",
+        currentBalance: 100,
+        dueDateUtc: null,
+        status: "Active",
+        version: 1,
+        updatedAtUtc: "2026-11-20T00:00:00Z",
+        createdAtUtc: "2026-11-18T00:00:00Z",
+        transactionDate: "2026-11-19",
+        isSharedLedger: false,
+        isPrivate: true,
+      } as never,
+      contacts,
+    );
+    expect(row.listRecordDateKind).toBe("transaction");
+    expect(row.listRecordDate).toBe("2026-11-19");
+    expect(formatUtangRecordDate(row.listRecordDate!)).toBe("19 Nov 2026");
+  });
+
+  it("maps optional createdAtUtc to created fallback for list meta", () => {
+    const contacts = [{ id: contactId, displayName: "Ana", linkedUserIdentityId: null }];
+    const row = toUtangAccountRow(
+      {
+        id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        perspective: "Lent",
+        creditorUserIdentityId: meId,
+        creditorContactId: null,
+        debtorUserIdentityId: null,
+        debtorContactId: contactId,
+        currencyCode: "PHP",
+        currentBalance: 100,
+        dueDateUtc: null,
+        status: "Active",
+        version: 1,
+        updatedAtUtc: "2026-11-20T00:00:00Z",
+        createdAtUtc: "2026-11-19T00:00:00Z",
+        isSharedLedger: false,
+        isPrivate: true,
+      } as never,
+      contacts,
+    );
+    expect(row.listRecordDateKind).toBe("created");
+    expect(row.listRecordDate).toBe("2026-11-19T00:00:00Z");
+    expect(formatUtangRecordDate(row.listRecordDate!)).toBe("19 Nov 2026");
+  });
+
   it("merges lent and borrowed summaries without duplicating ids", () => {
     const contacts = [{ id: contactId, displayName: "Ana", linkedUserIdentityId: null }];
     const lent = [
@@ -75,6 +143,31 @@ describe("utang-workspace", () => {
       debtorUserIdentityId: meId,
     };
     expect(resolveRelationshipContactName(contacts, sharedBorrowed as never)).toBe("Kizy");
+    expect(resolveRelationshipContactId(contacts, sharedLent as never)).toBe(contactId);
+    expect(resolveRelationshipContactId(contacts, sharedBorrowed as never)).toBe(contactId);
+  });
+
+  it("does not match a contact by display name", () => {
+    const sameName = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2";
+    const contacts = [
+      { id: contactId, displayName: "Ana", linkedUserIdentityId: null },
+      { id: sameName, displayName: "Ana", linkedUserIdentityId: otherUserId },
+    ];
+    const lent = {
+      id: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+      perspective: "Lent",
+      creditorUserIdentityId: meId,
+      creditorContactId: null,
+      debtorUserIdentityId: null,
+      debtorContactId: contactId,
+      currencyCode: "PHP",
+      currentBalance: 10,
+      dueDateUtc: null,
+      status: "Active",
+      version: 1,
+      updatedAtUtc: "2026-08-21T00:00:00Z",
+    };
+    expect(resolveRelationshipContactId(contacts, lent)).toBe(contactId);
   });
 
   it("sorts overdue before upcoming", () => {

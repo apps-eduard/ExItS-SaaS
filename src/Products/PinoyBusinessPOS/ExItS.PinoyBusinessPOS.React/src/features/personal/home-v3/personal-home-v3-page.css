@@ -31,8 +31,8 @@
   --hv3-qa-stores-fg: var(--exs-ct-violet-vibrant-solid-fg, #ffffff);
   --hv3-qa-people-bg: var(--exs-ct-blue-vibrant-solid-bg, #0284c7);
   --hv3-qa-people-fg: var(--exs-ct-blue-vibrant-solid-fg, #ffffff);
-  --hv3-qa-badge-bg: #ef4444;
-  --hv3-qa-badge-fg: #ffffff;
+  --hv3-qa-badge-bg: var(--exits-qa-badge-bg);
+  --hv3-qa-badge-fg: var(--exits-qa-badge-fg);
   --hv3-qa-elev: var(--exs-elev-subtle);
 
   display: flex;
@@ -66,60 +66,15 @@
   --hv3-qa-stores-fg: var(--exs-ct-violet-vibrant-solid-fg, #ffffff);
   --hv3-qa-people-bg: var(--exs-ct-blue-vibrant-solid-bg, #0284c7);
   --hv3-qa-people-fg: var(--exs-ct-blue-vibrant-solid-fg, #ffffff);
-  --hv3-qa-badge-bg: #ef4444;
-  --hv3-qa-badge-fg: #ffffff;
+  --hv3-qa-badge-bg: var(--exits-qa-badge-bg);
+  --hv3-qa-badge-fg: var(--exits-qa-badge-fg);
   --hv3-qa-elev: var(--exs-elev-subtle);
 }
 
 /*
- * Compact Personal Top Bar — Premium Balanced (mobile content height 56px).
- * Safe-area excluded (handled by shell). Desktop keeps slightly roomier chrome.
+ * Personal Top Bar band styles live in personal-top-bar-contextual.css
+ * (imported by PersonalTopBar). Keep greeting *content* chrome below.
  */
-.personal-top-bar--home {
-  --hv3-surface: var(--exs-card, var(--card));
-  --hv3-surface-2: var(--exs-surface-elevated, var(--exs-muted, #f8fafc));
-  --hv3-ink: var(--exs-foreground, var(--foreground));
-  --hv3-muted: var(--exs-muted-foreground, var(--muted-foreground));
-  --hv3-border: var(--exs-border, var(--border));
-  display: flex;
-  align-items: center;
-  min-height: 3.5rem; /* 56px content */
-  padding: 0 1rem; /* 16px horizontal */
-  color: var(--hv3-ink);
-  box-sizing: border-box;
-}
-
-@media (min-width: 1024px) {
-  .personal-top-bar--home {
-    min-height: 3.5rem;
-    padding: 0 1.25rem;
-  }
-}
-
-.personal-top-bar--page {
-  /* Ordinary Personal pages — same 56px content band on mobile */
-}
-
-.personal-top-bar__page-header {
-  padding: 0.35rem 1rem 0.35rem;
-}
-
-@media (min-width: 768px) {
-  .personal-top-bar__page-header {
-    padding: 0.45rem 1.25rem 0.45rem;
-  }
-}
-
-.personal-top-bar__page-header .page-header {
-  margin: 0;
-}
-
-@media (max-width: 1023px) {
-  .personal-top-bar--page .app-top-bar--personal .app-top-bar__row--personal {
-    min-height: 3.5rem; /* 56px */
-    align-items: center;
-  }
-}
 
 .home-v3-page__header {
   display: flex;
@@ -188,29 +143,31 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.75rem; /* 12px utility spacing */
+  gap: 0.125rem; /* 2px — tight cluster, match personal top-bar actions */
   margin-inline-start: auto;
 }
 
 @media (max-width: 359px) {
   .home-v3-page__header-actions {
-    gap: 0.35rem; /* narrow: shrink gaps before icons */
+    gap: 0;
   }
 }
 
 .home-v3-page__header-actions .exits-theme-toggler,
 .home-v3-page__header-actions .home-v3-page__ui-standards-trigger,
-.home-v3-page__header-actions .home-v3-page__account-menu {
-  width: 2.75rem; /* 44px touch */
-  height: 2.75rem;
-  min-width: 44px;
-  min-height: 44px;
+.home-v3-page__header-actions .home-v3-page__account-menu,
+.home-v3-page__header-actions .home-v3-page__connection,
+.home-v3-page__header-actions [data-testid="personal-home-notification-bell"] {
+  width: 2.5rem; /* 40px — closer glyph spacing without losing tap area */
+  height: 2.5rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
 }
 
 .home-v3-page__header-actions .home-v3-page__account-menu {
   width: auto;
-  min-width: 44px;
-  padding-inline: 0.15rem;
+  min-width: 2.5rem;
+  padding-inline: 0.1rem;
 }
 
 .home-v3-page__header-actions .home-v3-page__ui-standards-trigger {
@@ -603,153 +560,7 @@
   }
 }
 
-/* —— Quick actions (cardless soft-solid icon strip) —— */
-.home-v3-qa {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: 0.75rem;
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: 0.35rem;
-  /* Room so badges / focus rings / subtle elevation are not clipped */
-  padding-block: 0.5rem;
-  padding-inline: 0.35rem;
-  margin-block: -0.5rem;
-  margin-inline: -0.35rem;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.home-v3-qa::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-.home-v3-qa__item {
-  display: flex;
-  flex: 0 0 auto;
-  box-sizing: border-box;
-  width: 3.75rem;
-  min-width: 3.75rem;
-  min-height: 4.75rem;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.4375rem; /* 7px — within 6–8px */
-  padding: 0.15rem 0.1rem 0.2rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background: transparent;
-  box-shadow: none;
-  color: var(--hv3-ink);
-  text-decoration: none;
-  text-align: center;
-  scroll-snap-align: start;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform var(--exs-motion-fast, 120ms) var(--exs-ease-out, ease);
-}
-
-.home-v3-qa__item:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--exs-state-focus-ring, color-mix(in srgb, var(--exs-ring) 45%, transparent));
-}
-
-.home-v3-qa__item:hover .home-v3-qa__icon {
-  filter: brightness(0.97);
-}
-
-.home-v3-qa__item:active {
-  transform: scale(0.96);
-}
-
-.home-v3-qa__icon {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border: 0;
-  /* Follows Global Button Shape — Pill → perfect circle on square chips */
-  border-radius: var(--exs-radius-button, 0.75rem);
-  box-shadow: var(--hv3-qa-elev, var(--exs-elev-subtle));
-  background: var(--hv3-qa-business-bg);
-  color: var(--hv3-qa-business-fg);
-}
-
-.home-v3-qa__icon > svg {
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-}
-
-.home-v3-qa__item--business .home-v3-qa__icon {
-  background: var(--hv3-qa-business-bg);
-  color: var(--hv3-qa-business-fg);
-}
-.home-v3-qa__item--lent .home-v3-qa__icon {
-  background: var(--hv3-qa-lent-bg);
-  color: var(--hv3-qa-lent-fg);
-}
-.home-v3-qa__item--owe .home-v3-qa__icon {
-  background: var(--hv3-qa-owe-bg);
-  color: var(--hv3-qa-owe-fg);
-}
-.home-v3-qa__item--stores .home-v3-qa__icon {
-  background: var(--hv3-qa-stores-bg);
-  color: var(--hv3-qa-stores-fg);
-}
-.home-v3-qa__item--people .home-v3-qa__icon {
-  background: var(--hv3-qa-people-bg);
-  color: var(--hv3-qa-people-fg);
-}
-
-.home-v3-qa__badge {
-  position: absolute;
-  top: -4px;
-  inset-inline-end: -4px;
-  z-index: 1;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--hv3-qa-badge-bg);
-  color: var(--hv3-qa-badge-fg);
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  letter-spacing: 0;
-  text-align: center;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transform: none;
-  box-shadow: 0 0 0 1.5px var(--hv3-surface, #fff);
-}
-
-.home-v3-qa__label {
-  max-width: 3.75rem;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--hv3-ink);
-}
+/* Quick Actions layout — shared ExitsQuickActions (`exits-quick-actions.css`) */
 
 /* —— Attention (neutral outer card + Accent Edge items) —— */
 .home-v3-attention {
@@ -1138,12 +949,3 @@
   background: var(--hv3-surface-2);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .home-v3-qa__item {
-    transition: none !important;
-  }
-
-  .home-v3-qa__item:active {
-    transform: none;
-  }
-}

@@ -5,7 +5,7 @@ import {
   unblockPersonalBusiness,
 } from "@/api/platform/customer-link-requests-client";
 import { PlatformApiError } from "@/api/platform/platform-http";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { ActionTileGrid } from "@/components/exits/ActionTileGrid";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
@@ -139,7 +139,10 @@ export function PersonalBlockedBusinessesPage() {
                     </p>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="soft"
+                      tone="primary"
+                      size="md"
+                      shape="auto"
                       className="mt-3"
                       disabled={unblock.isPending}
                       data-testid={`unblock-business-${row.organizationId}`}

@@ -1,0 +1,285 @@
+/**
+ * ExItS 2030 Button Foundation — appearance × tone × elevation.
+ * Structural size/shape stay in button.tsx (Tailwind + Field-aligned MD).
+ * Motion stays in button-motion.css / Animate UI.
+ */
+
+/*
+ * Primary tone always tracks the live global accent
+ * (--exs-primary / --primary / --exits-primary from Preferences · Studio).
+ */
+/*
+ * Tone tokens: solid-action fill + white on-tone for Solid/Raised/Gradient;
+ * ink for Soft/Outline/Ghost. Approved accent stays on --exs-primary (ring/nav).
+ */
+.exits-button,
+.exits-button[data-tone="primary"],
+[data-slot="button"][data-tone="primary"] {
+  --exs-btn-tone: var(
+    --exs-primary-solid,
+    var(--exs-primary, var(--primary, var(--exits-primary)))
+  );
+  --exs-btn-on-tone: var(
+    --exs-primary-foreground,
+    var(--primary-foreground, #ffffff)
+  );
+  --exs-btn-ink: var(--exs-primary-ink, var(--exs-primary));
+  --exs-btn-soft: var(
+    --exs-primary-soft,
+    color-mix(in srgb, var(--exs-primary, var(--exs-btn-tone)) 14%, transparent)
+  );
+  --exs-btn-soft-hover: color-mix(
+    in srgb,
+    var(--exs-primary, var(--exs-btn-tone)) 22%,
+    transparent
+  );
+  --exs-btn-border: var(
+    --exs-primary-border,
+    color-mix(in srgb, var(--exs-primary, var(--exs-btn-tone)) 45%, transparent)
+  );
+}
+.exits-button[data-tone="neutral"] {
+  --exs-btn-tone: var(--exs-neutral-solid, var(--exs-muted-foreground, var(--muted-foreground)));
+  --exs-btn-on-tone: var(--exs-neutral-solid-foreground, #ffffff);
+  --exs-btn-ink: var(--exs-neutral-foreground, var(--exs-foreground, var(--foreground)));
+  --exs-btn-soft: var(--exs-neutral-bg, var(--exs-muted, var(--muted)));
+  --exs-btn-soft-hover: var(--exs-muted, var(--muted));
+  --exs-btn-border: var(--exs-neutral-border, var(--exs-border, var(--border)));
+}
+.exits-button[data-tone="success"] {
+  --exs-btn-tone: var(--exs-success-solid, var(--exs-success));
+  --exs-btn-on-tone: var(--exs-success-solid-foreground, #ffffff);
+  --exs-btn-ink: var(--exs-success-foreground, var(--exs-success));
+  --exs-btn-soft: var(--exs-success-bg);
+  --exs-btn-border: var(--exs-success-border);
+}
+.exits-button[data-tone="warning"] {
+  --exs-btn-tone: var(--exs-warning-solid, var(--exs-warning));
+  --exs-btn-on-tone: var(--exs-warning-solid-foreground, #ffffff);
+  --exs-btn-ink: var(--exs-warning-foreground, var(--exs-warning));
+  --exs-btn-soft: var(--exs-warning-bg);
+  --exs-btn-border: var(--exs-warning-border);
+}
+.exits-button[data-tone="danger"] {
+  --exs-btn-tone: var(--exs-danger-solid, var(--exs-destructive, var(--destructive)));
+  --exs-btn-on-tone: var(--exs-danger-solid-foreground, var(--exs-destructive-foreground, #ffffff));
+  --exs-btn-ink: var(--exs-danger-foreground, var(--exs-danger));
+  --exs-btn-soft: var(--exs-danger-bg);
+  --exs-btn-border: var(--exs-danger-border);
+}
+.exits-button[data-tone="info"] {
+  --exs-btn-tone: var(--exs-info-solid, var(--exs-info));
+  --exs-btn-on-tone: var(--exs-info-solid-foreground, #ffffff);
+  --exs-btn-ink: var(--exs-info-foreground, var(--exs-info));
+  --exs-btn-soft: var(--exs-info-bg);
+  --exs-btn-border: var(--exs-info-border);
+}
+
+/* ---- Appearances ---- */
+.exits-button[data-appearance="solid"],
+.exits-button[data-appearance="raised"],
+[data-slot="button"][data-appearance="solid"],
+[data-slot="button"][data-appearance="raised"] {
+  background-color: var(--exs-btn-tone);
+  background-image: none;
+  color: var(--exs-btn-on-tone);
+  border-color: transparent;
+}
+.exits-button[data-appearance="solid"]:hover:not(:disabled),
+.exits-button[data-appearance="raised"]:hover:not(:disabled),
+[data-slot="button"][data-appearance="solid"]:hover:not(:disabled),
+[data-slot="button"][data-appearance="raised"]:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.exits-button[data-appearance="soft"] {
+  background-color: var(--exs-btn-soft);
+  color: var(--exs-btn-ink, var(--exs-btn-tone));
+  border-color: transparent;
+}
+.exits-button[data-appearance="soft"]:hover:not(:disabled) {
+  background-color: var(--exs-btn-soft-hover);
+}
+
+.exits-button[data-appearance="outline"] {
+  background-color: transparent;
+  color: var(--exs-btn-ink, var(--exs-btn-tone));
+  border: 1px solid var(--exs-btn-border);
+  box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+}
+.exits-button[data-appearance="outline"]:hover:not(:disabled) {
+  background-color: var(--exs-btn-soft);
+}
+
+.exits-button[data-appearance="soft-outline"] {
+  background-color: var(--exs-btn-soft);
+  color: var(--exs-btn-ink, var(--exs-btn-tone));
+  border: 1px solid var(--exs-btn-border);
+}
+.exits-button[data-appearance="soft-outline"]:hover:not(:disabled) {
+  background-color: var(--exs-btn-soft-hover);
+}
+
+.exits-button[data-appearance="neutral"] {
+  background-color: var(--exs-secondary, var(--secondary));
+  color: var(--exs-foreground, var(--exs-secondary-foreground, var(--secondary-foreground)));
+  border-color: transparent;
+}
+.exits-button[data-appearance="neutral"]:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.exits-button[data-appearance="ghost"] {
+  background-color: transparent;
+  color: var(--exs-btn-ink, var(--exs-btn-tone));
+  border-color: transparent;
+  box-shadow: none;
+}
+.exits-button[data-appearance="ghost"]:hover:not(:disabled) {
+  background-color: var(--exs-btn-soft);
+}
+
+/*
+ * Gradient — tonal stops from live --exs-btn-tone (primary palette or semantic).
+ * Default Diagonal 135°. Directions via data-gradient-direction.
+ * No glossy sheen; hover/press use filter only (no layout shift).
+ */
+.exits-button,
+[data-slot="button"] {
+  /* Tonal darken only — keep white FG AA across stops (no lighten toward white). */
+  --exs-btn-gradient-angle: 135deg;
+  --exs-btn-gradient-from: var(--exs-btn-tone);
+  --exs-btn-gradient-mid: color-mix(in srgb, var(--exs-btn-tone) 92%, #0f172a);
+  --exs-btn-gradient-to: color-mix(in srgb, var(--exs-btn-tone) 78%, #0f172a);
+}
+
+.exits-button[data-gradient-direction="horizontal"],
+[data-slot="button"][data-gradient-direction="horizontal"] {
+  --exs-btn-gradient-angle: 90deg;
+}
+.exits-button[data-gradient-direction="vertical"],
+[data-slot="button"][data-gradient-direction="vertical"] {
+  --exs-btn-gradient-angle: 180deg;
+}
+.exits-button[data-gradient-direction="reverse-vertical"],
+[data-slot="button"][data-gradient-direction="reverse-vertical"] {
+  --exs-btn-gradient-angle: 0deg;
+}
+.exits-button[data-gradient-direction="diagonal"],
+[data-slot="button"][data-gradient-direction="diagonal"] {
+  --exs-btn-gradient-angle: 135deg;
+}
+.exits-button[data-gradient-direction="reverse-diagonal"],
+[data-slot="button"][data-gradient-direction="reverse-diagonal"] {
+  --exs-btn-gradient-angle: 45deg;
+}
+
+.exits-button[data-appearance="gradient"],
+[data-slot="button"][data-appearance="gradient"] {
+  background-color: var(--exs-btn-tone);
+  background-image: linear-gradient(
+    var(--exs-btn-gradient-angle),
+    var(--exs-btn-gradient-from) 0%,
+    var(--exs-btn-gradient-mid) 52%,
+    var(--exs-btn-gradient-to) 100%
+  );
+  color: var(--exs-btn-on-tone);
+  border-color: transparent;
+}
+.exits-button[data-appearance="gradient"]:hover:not(:disabled),
+[data-slot="button"][data-appearance="gradient"]:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.exits-button[data-appearance="gradient"]:active:not(:disabled),
+[data-slot="button"][data-appearance="gradient"]:active:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+[data-exs-theme="dark"] .exits-button,
+[data-theme="dark"] .exits-button,
+[data-exs-theme="dark"] [data-slot="button"],
+[data-theme="dark"] [data-slot="button"] {
+  --exs-btn-gradient-from: var(--exs-btn-tone);
+  --exs-btn-gradient-mid: color-mix(in srgb, var(--exs-btn-tone) 90%, #020617);
+  --exs-btn-gradient-to: color-mix(in srgb, var(--exs-btn-tone) 72%, #020617);
+}
+
+/* Disabled — neutral surface + muted FG (not faded primary). */
+.exits-button:disabled,
+.exits-button[aria-disabled="true"],
+[data-slot="button"]:disabled,
+[data-slot="button"][aria-disabled="true"] {
+  background-color: var(--exs-muted, var(--muted)) !important;
+  background-image: none !important;
+  color: var(--exs-muted-foreground, var(--muted-foreground)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+  opacity: 1;
+}
+
+/* Legacy link treatment */
+.exits-button[data-variant="link"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--exs-btn-ink, var(--exs-btn-tone));
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+  height: auto !important;
+  min-height: 0 !important;
+  padding-inline: 0.25rem !important;
+}
+.exits-button[data-variant="link"]:hover:not(:disabled) {
+  filter: none;
+  background: transparent !important;
+}
+
+/* ---- Raised: elevation + hover lift + tactile press ---- */
+.exits-button[data-appearance="raised"] {
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.08),
+    0 4px 10px rgb(15 23 42 / 0.1);
+}
+.exits-button[data-appearance="raised"]:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 4px rgb(15 23 42 / 0.1),
+    0 8px 16px rgb(15 23 42 / 0.12);
+}
+.exits-button[data-appearance="raised"]:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.08),
+    0 2px 6px rgb(15 23 42 / 0.1);
+}
+
+/* ---- Elevation overrides (independent of appearance) ---- */
+.exits-button[data-elevation="none"] {
+  box-shadow: none !important;
+}
+.exits-button[data-elevation="subtle"] {
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
+}
+.exits-button[data-elevation="medium"] {
+  box-shadow:
+    0 1px 3px rgb(15 23 42 / 0.1),
+    0 4px 10px rgb(15 23 42 / 0.1);
+}
+.exits-button[data-elevation="high"] {
+  box-shadow:
+    0 4px 8px rgb(15 23 42 / 0.12),
+    0 12px 24px rgb(15 23 42 / 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-button[data-appearance="raised"]:hover:not(:disabled),
+  .exits-button[data-appearance="raised"]:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+[data-reduced-motion="true"] .exits-button[data-appearance="raised"]:hover:not(:disabled),
+[data-reduced-motion="true"] .exits-button[data-appearance="raised"]:active:not(:disabled) {
+  transform: none;
+}

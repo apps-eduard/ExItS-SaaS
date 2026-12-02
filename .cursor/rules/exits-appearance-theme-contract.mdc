@@ -1,0 +1,49 @@
+---
+description: Authoritative Personal appearance, theme, shapes, and PersonalShell background contract (2030)
+globs:
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/personal/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/lib/preferences/**
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/hooks/usePreferences.tsx
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/exits/ShellPreferencesButton.tsx
+  - src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/exits-2030-design-system.css
+alwaysApply: true
+---
+
+# Appearance · Theme · PersonalShell (LOCKED)
+
+Command: `ext appearance theme personal-shell global-default`
+
+## Authoritative store
+
+- Production: `exits.pos-client.ui-preferences.v1` via `ui-preferences.ts` + `PreferencesProvider` / `usePreferences`.
+- Independent shapes: `buttonShape` · `fieldShape` · `badgeShape` (Standard / Soft / Pill).
+- Legacy `controlShape` remains a POS/Org adapter (`data-control-shape` → Button radius only). Do **not** merge Button/Field/Badge into one Personal control.
+- Studio preview: `exits.design-studio.v1` — never overwrite production Preferences.
+
+## Personal Appearance UI
+
+- Personal opens **only** `PersonalAppearanceHost` → `PersonalAppearanceSheet`.
+- Do **not** open `PreferencesOverlay` / legacy Preferences drawer from Personal gear, More, or sidebar Preferences.
+- Design Studio / UI Standards keep `AppearanceDrawer` + `UiStandardsAppearanceHost` (Studio storage).
+
+## PersonalShell ownership
+
+- `PersonalShell` exclusively owns page background + continuous Silk Ribbon (`ExitsSignatureBackground`).
+- Applies theme / primary / independent shapes via `applyPersonalDesignSystemDocument`.
+- Page containers stay transparent; preserve intentional financial card gradients / component surfaces.
+
+## Auto appearance
+
+- Unspecified `shape` / field appearance = Auto → `--exs-radius-button|field|badge`.
+- Personal Tabs: omit `appearance` (default Auto), except Home To-do → `filled-pill` Soft-neutral Pill preset (`tabs-filled-pill-global-default.ts`). DateTime + Studio also use that preset.
+- Intentional circular icon controls stay Pill (Sort Toggle, sheet Close, picker Close, calendar nav).
+- Structural radii (card / container / overlay / menu) never follow Soft/Pill Preferences.
+
+## Token pipeline
+
+1. User changes Personal Appearance Sheet → `usePreferences` → `writeUiPreferences` + `applyUiPreferences`.
+2. `PersonalShell` layout effect re-applies `data-exits-design-system` / `data-exs-*` + shape CSS vars.
+3. Portals inherit document tokens; do not fork page-level theme wrappers.
+
+Detail: `appearance-auto-global-default.ts`, `ui-preferences.ts`, `PersonalAppearanceHost.tsx`.
+Coordinate with `exits-shadcn-shared-ui.mdc` RULE 5–6 and `exits-shadcn-theme.mdc`.

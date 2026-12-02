@@ -13,6 +13,7 @@ import {
   MONTH_LABELS_SHORT,
   monthStart,
   startOfDay,
+  YEAR_WINDOW_SIZE,
   type ExitsDateRange,
 } from "@/components/exits/date/exits-date-utils";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,13 @@ type Props = {
   selected?: Date | null;
   range?: ExitsDateRange;
   onSelectDay?: (day: Date) => void;
+  /**
+   * Optional feedback when the user activates a muted/unavailable day.
+   * When set, unavailable days stay non-selectable but remain activatable
+   * (aria-disabled) for keyboard/touch feedback. Without a callback, days
+   * stay natively `disabled` (current behavior).
+   */
+  onUnavailableDayAttempt?: (day: Date) => void;
   minDate?: Date | null;
   maxDate?: Date | null;
   disabledDates?: ReadonlyArray<Date> | ((day: Date) => boolean);
@@ -61,6 +69,7 @@ export function ExitsCalendar({
   selected = null,
   range,
   onSelectDay,
+  onUnavailableDayAttempt,
   minDate,
   maxDate,
   disabledDates,
@@ -68,6 +77,7 @@ export function ExitsCalendar({
   className,
   testId = "exits-calendar",
 }: Props) {
+  const allowUnavailableAttempt = typeof onUnavailableDayAttempt === "function";
   const [internalMonth, setInternalMonth] = useState(() =>
     monthStart(
       (monthProp ?? selected ?? range?.from ?? new Date()).getFullYear(),
@@ -102,29 +112,30 @@ export function ExitsCalendar({
   const monthLabel = new Intl.DateTimeFormat("en-PH", { month: "long" }).format(
     new Date(year, month, 1),
   );
+  const yearRangeLabel = `${yearWindow[0]}–${yearWindow[yearWindow.length - 1]}`;
   const liveLabel =
     navView === "day"
       ? `${monthLabel} ${year}`
       : navView === "month"
-        ? `Select month · ${year}`
-        : `Select year · ${yearWindow[0]}–${yearWindow[11]}`;
+        ? `Choose month · ${year}`
+        : `Choose year · ${yearRangeLabel}`;
 
   const prevAria =
     navView === "year"
-      ? "Previous years"
+      ? `Previous ${YEAR_WINDOW_SIZE} years`
       : navView === "month"
         ? "Previous year"
         : "Previous month";
   const nextAria =
     navView === "year"
-      ? "Next years"
+      ? `Next ${YEAR_WINDOW_SIZE} years`
       : navView === "month"
         ? "Next year"
         : "Next month";
 
   const goPrev = () => {
     if (navView === "year") {
-      setYearWindowAnchor((y) => y - 12);
+      setYearWindowAnchor((y) => y - YEAR_WINDOW_SIZE);
       return;
     }
     if (navView === "month") {
@@ -136,7 +147,7 @@ export function ExitsCalendar({
 
   const goNext = () => {
     if (navView === "year") {
-      setYearWindowAnchor((y) => y + 12);
+      setYearWindowAnchor((y) => y + YEAR_WINDOW_SIZE);
       return;
     }
     if (navView === "month") {
@@ -145,6 +156,8 @@ export function ExitsCalendar({
     }
     setMonth(addMonths(view, 1));
   };
+
+  const backToCalendar = () => setNavView("day");
 
   const focusOffset = (delta: number) => {
     const root = gridRef.current;
@@ -162,7 +175,7 @@ export function ExitsCalendar({
   };
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const cols = navView === "day" ? 7 : 3;
+    const cols = navView === "day" ? 7 : navView === "year" ? 4 : 3;
     if (event.key === "ArrowRight") {
       event.preventDefault();
       focusOffset(1);
@@ -190,11 +203,33 @@ export function ExitsCalendar({
       data-testid={testId}
       data-view={navView}
     >
+      {navView !== "day" ? (
+        <div className="exits-calendar__picker-toolbar">
+          <p
+            className="exits-calendar__picker-label"
+            data-testid={`${testId}-picker-label`}
+          >
+            {navView === "month" ? "Choose month" : "Choose year"}
+          </p>
+          <button
+            type="button"
+            className="exits-calendar__back"
+            data-testid={`${testId}-back`}
+            onClick={backToCalendar}
+          >
+            Back to Calendar
+          </button>
+        </div>
+      ) : null}
+
       <div className="exits-calendar__header">
         <Button
           type="button"
           size="icon-sm"
           variant="ghost"
+          tone="neutral"
+          shape="pill"
+          className="exits-calendar__chevron"
           aria-label={prevAria}
           data-testid={`${testId}-prev`}
           onClick={goPrev}
@@ -230,19 +265,12 @@ export function ExitsCalendar({
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              className="exits-calendar__nav-btn"
+            <span
+              className="exits-calendar__title"
               data-testid={`${testId}-nav-title`}
-              aria-label={
-                navView === "month"
-                  ? `Back to day view for ${monthLabel} ${year}`
-                  : `Back to month view for ${year}`
-              }
-              onClick={() => setNavView(navView === "year" ? "month" : "day")}
             >
-              <span className="exits-calendar__title">{liveLabel}</span>
-            </button>
+              {navView === "month" ? year : yearRangeLabel}
+            </span>
           )}
         </div>
 
@@ -250,6 +278,9 @@ export function ExitsCalendar({
           type="button"
           size="icon-sm"
           variant="ghost"
+          tone="neutral"
+          shape="pill"
+          className="exits-calendar__chevron"
           aria-label={nextAria}
           data-testid={`${testId}-next`}
           onClick={goNext}
@@ -275,27 +306,31 @@ export function ExitsCalendar({
           >
             {grid.map((day) => {
               const inMonth = day.getMonth() === month;
-              const disabled = isDayDisabled(day, minDate, maxDate, disabledDates);
+              const unavailable = isDayDisabled(day, minDate, maxDate, disabledDates);
               const isToday = isSameDay(day, today);
+              const isRangeStart =
+                mode === "range" && Boolean(range?.from && isSameDay(day, range.from));
+              const isRangeEnd =
+                mode === "range" && Boolean(range?.to && isSameDay(day, range.to));
               const isSelected =
                 mode === "single"
                   ? isSameDay(day, selected)
-                  : Boolean(
-                      (range?.from && isSameDay(day, range.from)) ||
-                        (range?.to && isSameDay(day, range.to)),
-                    );
+                  : isRangeStart || isRangeEnd;
               const inRange =
                 mode === "range" &&
                 range?.from &&
                 range?.to &&
                 isDayInRange(day, range.from, range.to);
+              const rangeComplete = Boolean(range?.from && range?.to);
+              const softUnavailable = unavailable && allowUnavailableAttempt;
 
               return (
                 <button
                   key={`${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`}
                   type="button"
                   role="gridcell"
-                  disabled={disabled}
+                  disabled={unavailable && !allowUnavailableAttempt}
+                  aria-disabled={softUnavailable || undefined}
                   aria-selected={isSelected || undefined}
                   aria-current={isToday ? "date" : undefined}
                   tabIndex={isSelected || (isToday && !selected) ? 0 : -1}
@@ -305,12 +340,26 @@ export function ExitsCalendar({
                     isToday && "exits-calendar__day--today",
                     isSelected && "exits-calendar__day--selected",
                     inRange && "exits-calendar__day--in-range",
+                    isRangeStart && rangeComplete && "exits-calendar__day--range-start",
+                    isRangeEnd && rangeComplete && "exits-calendar__day--range-end",
+                    isRangeStart &&
+                      isRangeEnd &&
+                      "exits-calendar__day--range-single",
+                    softUnavailable && "exits-calendar__day--unavailable",
                   )}
                   onClick={() => {
-                    if (!disabled) onSelectDay?.(startOfDay(day));
+                    const next = startOfDay(day);
+                    if (unavailable) {
+                      onUnavailableDayAttempt?.(next);
+                      return;
+                    }
+                    onSelectDay?.(next);
                   }}
                 >
-                  {day.getDate()}
+                  <span className="exits-calendar__day-num">{day.getDate()}</span>
+                  {isToday ? (
+                    <span className="exits-calendar__day-dot" aria-hidden />
+                  ) : null}
                 </button>
               );
             })}
@@ -321,7 +370,7 @@ export function ExitsCalendar({
       {navView === "month" ? (
         <div
           ref={gridRef}
-          className="exits-calendar__picker-grid"
+          className="exits-calendar__picker-grid exits-calendar__picker-grid--month"
           role="listbox"
           aria-label={`Months in ${year}`}
           data-testid={`${testId}-month-grid`}
@@ -329,18 +378,18 @@ export function ExitsCalendar({
         >
           {MONTH_LABELS_SHORT.map((label, index) => {
             const disabled = isMonthFullyDisabled(year, index, minDate, maxDate);
-            const active = index === month;
+            const current = index === month;
             return (
               <button
                 key={label}
                 type="button"
                 role="option"
-                aria-selected={active}
+                aria-selected={current}
                 disabled={disabled}
-                tabIndex={active ? 0 : -1}
+                tabIndex={current ? 0 : -1}
                 className={cn(
                   "exits-calendar__picker-cell",
-                  active && "is-active",
+                  current && "is-current",
                 )}
                 onClick={() => {
                   if (disabled) return;
@@ -358,26 +407,26 @@ export function ExitsCalendar({
       {navView === "year" ? (
         <div
           ref={gridRef}
-          className="exits-calendar__picker-grid"
+          className="exits-calendar__picker-grid exits-calendar__picker-grid--year"
           role="listbox"
-          aria-label={`Years ${yearWindow[0]} to ${yearWindow[11]}`}
+          aria-label={`Years ${yearWindow[0]} to ${yearWindow[yearWindow.length - 1]}`}
           data-testid={`${testId}-year-grid`}
           onKeyDown={onGridKeyDown}
         >
           {yearWindow.map((y) => {
             const disabled = isYearFullyDisabled(y, minDate, maxDate);
-            const active = y === year;
+            const current = y === year;
             return (
               <button
                 key={y}
                 type="button"
                 role="option"
-                aria-selected={active}
+                aria-selected={current}
                 disabled={disabled}
-                tabIndex={active ? 0 : -1}
+                tabIndex={current ? 0 : -1}
                 className={cn(
                   "exits-calendar__picker-cell",
-                  active && "is-active",
+                  current && "is-current",
                 )}
                 onClick={() => {
                   if (disabled) return;

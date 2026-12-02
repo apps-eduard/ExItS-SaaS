@@ -20,15 +20,16 @@ import type { SignatureStoreFinancialAmounts } from "@/components/exits/signatur
 export function usePersonalHomeFintechModel() {
   const base = usePersonalHomeV2Model();
 
+  const activeUtangBuckets = useMemo(() => {
+    if (!base.lentQuery.data || !base.oweQuery.data) return null;
+    return countActivePersonalHomeKpiRelationships(
+      mergePersonalUtangRelationships(base.lentQuery.data, base.oweQuery.data),
+    );
+  }, [base.lentQuery.data, base.oweQuery.data]);
+
   const yourRecordCounts = useMemo(() => {
-    if (base.lentQuery.data && base.oweQuery.data) {
-      const relationships = mergePersonalUtangRelationships(
-        base.lentQuery.data,
-        base.oweQuery.data,
-      );
-      return summarizePersonalYourRecordCounts(
-        countActivePersonalHomeKpiRelationships(relationships),
-      );
+    if (activeUtangBuckets) {
+      return summarizePersonalYourRecordCounts(activeUtangBuckets);
     }
     const dashboard = base.dashboardQuery.data;
     if (!dashboard) return { myRecords: 0, shared: 0 };
@@ -36,7 +37,16 @@ export function usePersonalHomeFintechModel() {
       myRecords: dashboard.activeRelationshipCount,
       shared: dashboard.sharedWithMeActiveCount ?? 0,
     };
-  }, [base.dashboardQuery.data, base.lentQuery.data, base.oweQuery.data]);
+  }, [activeUtangBuckets, base.dashboardQuery.data]);
+
+  /** Active relationship counts for Home Quick Action badges (I lent / I owe). */
+  const utangQuickActionCounts = useMemo(() => {
+    if (!activeUtangBuckets) return { lent: 0, owe: 0 };
+    return {
+      lent: activeUtangBuckets["my-record-lent"] + activeUtangBuckets["shared-lent"],
+      owe: activeUtangBuckets["my-record-owe"] + activeUtangBuckets["shared-owe"],
+    };
+  }, [activeUtangBuckets]);
 
   const dashboard = base.dashboardQuery.data;
 
@@ -114,6 +124,7 @@ export function usePersonalHomeFintechModel() {
     storeFinancialLoading: base.storesToPayQuery.isPending,
     storeFinancialError: base.storesToPayQuery.isError,
     yourRecordCounts,
+    utangQuickActionCounts,
     todosForTab,
     unreadNotificationCount,
   };

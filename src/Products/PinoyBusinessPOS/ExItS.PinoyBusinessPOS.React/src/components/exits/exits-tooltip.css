@@ -1,0 +1,57 @@
+/**
+ * Global ExItS tooltip surface (LOCKED) — Animate UI Radix Content.
+ * Matches Home TopBar Preferences tip: solid foreground fill · background text ·
+ * 8px radius · 12px/500 · 6×10 padding · directional arrow · subtle elevation · no border/blur.
+ */
+
+.exits-tooltip[data-slot="tooltip-content"],
+.exits-tooltip {
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: normal;
+  white-space: normal;
+  text-wrap: balance;
+  max-width: min(18rem, calc(100vw - 24px));
+  z-index: 50;
+  border: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  /* Preferences / solid recipe — theme-aware invert (dark tip in light, light tip in dark). */
+  background: var(--exs-foreground, var(--foreground));
+  color: var(--exs-background, var(--background));
+  box-shadow:
+    0 4px 14px color-mix(in srgb, #0f172a 22%, transparent),
+    0 1px 2px color-mix(in srgb, #0f172a 12%, transparent);
+}
+
+.exits-tooltip [data-slot="tooltip-arrow"],
+.exits-tooltip svg[class*="size-2"] {
+  background: var(--exs-foreground, var(--foreground));
+  fill: var(--exs-foreground, var(--foreground));
+}
+
+[data-theme="dark"] .exits-tooltip[data-slot="tooltip-content"],
+[data-theme="dark"] .exits-tooltip,
+[data-exs-theme="dark"] .exits-tooltip[data-slot="tooltip-content"],
+[data-exs-theme="dark"] .exits-tooltip {
+  box-shadow:
+    0 6px 18px color-mix(in srgb, #000 42%, transparent),
+    0 1px 2px color-mix(in srgb, #000 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-tooltip {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+[data-reduced-motion="true"] .exits-tooltip,
+[data-motion="reduced"] .exits-tooltip,
+html[data-motion="reduced"] .exits-tooltip {
+  animation: none !important;
+  transition: none !important;
+}

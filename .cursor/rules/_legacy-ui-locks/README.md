@@ -1,10 +1,20 @@
-# Legacy UI locks (archived)
+# Legacy UI locks (ARCHIVED)
 
-These Soft Glass / Org EHG / POS visual locks came from the 5178 tree and conflict with the shadcn migration.
+Soft Glass / Org EHG / POS visual locks from the 5178 tree. They **conflict** with ExItS-Shadcn (:2030) Personal modernization.
 
-They are **not** always-applied in this worktree. Prefer:
+## Status (enforced)
 
-- `.cursor/rules/exits-shadcn-*.mdc`
-- `docs/design/exits-shadcn-foundation.md`
+- All Soft Glass / Org EHG / table / modal creation locks in this folder are **`alwaysApply: false`**.
+- Descriptions are prefixed **ARCHIVED**.
+- Globs are limited to UI Standards playground + `Docs/UI` (historical reference), **not** Personal feature work.
+- Broader `pos-react-*` / `exits-ui-*` locks remain `alwaysApply: false` with React/Docs globs for Org/POS edits only — they must **not** be re-enabled as always-applied.
 
-Keep these files for historical reference while migrating screens. Do not re-enable them as always-applied without an explicit decision.
+## Prefer instead
+
+- `.cursor/rules/exits-personal-modernization-contract.mdc` (Personal migrated UI)
+- `.cursor/rules/exits-shadcn-*.mdc` / `exits-shadcn-shared-ui.mdc`
+- `.cursor/rules/exits-2030-ui-standards.mdc`
+- `docs/design/exits-2030-component-registry.md`
+- `docs/design/exits-personal-ui-modernization-inventory.md`
+
+Do **not** re-enable these as `alwaysApply: true` without an explicit product decision.

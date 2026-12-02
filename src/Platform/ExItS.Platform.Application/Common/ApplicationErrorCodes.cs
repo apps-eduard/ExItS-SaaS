@@ -183,6 +183,7 @@ public static class ApplicationErrorCodes
     public const string PersonalProfileNotVisible = "application.personal.profile.not_visible";
     public const string PersonalAddressNotFound = "application.personal.address.not_found";
     public const string PersonalContactNotFound = "application.personal.contact.not_found";
+    public const string PersonalContactDeleteBlocked = "application.personal.contact.delete_blocked";
     public const string PersonalContactEmailConflict = "application.personal.contact.email.conflict";
     public const string PersonalContactIdentityConflict = "application.personal.contact.identity.conflict";
     public const string PersonalContactLinkConflict = "application.personal.contact.link.conflict";

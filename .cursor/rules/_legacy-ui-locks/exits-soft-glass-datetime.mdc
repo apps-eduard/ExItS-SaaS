@@ -1,6 +1,7 @@
 ---
-description: Soft Glass date and date-time roll global default
-alwaysApply: true
+description: ARCHIVED — Soft Glass date and date-time roll global default
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Soft Glass date / date-time (LOCKED)

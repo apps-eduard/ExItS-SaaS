@@ -1,0 +1,32 @@
+/**
+ * Personal Your Businesses — section layout only.
+ * Card chrome / product identity tiles reuse Subscriptions foundations
+ * (`personal-subscriptions.css` · `.subscriptions-card` / `.subscriptions-product-icon`).
+ */
+
+.businesses-page {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.businesses-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.businesses-section__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.businesses-card[data-ready="false"] {
+  opacity: 0.92;
+}

@@ -94,6 +94,7 @@ Barrel: `components/exits/enterprise-table/index.ts`.
 | `ExitsBreadcrumb` | `components/exits/ExitsBreadcrumb.tsx` |
 | `ExitsTimeline` | `components/exits/ExitsTimeline.tsx` |
 | `ExitsExpandableSearch` | `components/exits/ExitsExpandableSearch.tsx` |
+| `PersonalTopBarExtension` | `features/personal/PersonalTopBarExtension.tsx` (hosted by `PersonalTopBar`) |
 | `ExitsMobileBottomNav` | `components/exits/mobile-nav/ExitsMobileBottomNav.tsx` |
 | `ExitsSignatureFinancialCarousel` | `components/exits/signature-financial/` |
 | `MoneyDisplay` | `components/exits/MoneyDisplay.tsx` |
@@ -101,6 +102,7 @@ Barrel: `components/exits/enterprise-table/index.ts`.
 **Propagation**
 
 - Change `ExitsExpandableSearch` → Personal To-do sticky search + Design Studio Input → Expandable Search (and every future expandable toolbar search).
+- Change `PersonalTopBarExtension` / Top Bar scrolled chrome → Personal To-do extension band + Design Studio Input → Top Bar Extension (and future People / Utang / Orders when migrated).
 - Change `ExitsMobileBottomNav` → Design Studio mobile dock (and future Personal / POS / Loan / Admin docks that mount it).
 - Change `ExitsSignatureFinancialCarousel` → Personal Home Financial Overview + Studio Signature Financial section.
 
@@ -110,7 +112,7 @@ Barrel: `components/exits/enterprise-table/index.ts`.
 | --- | --- | --- |
 | Components / primitives | `StudioSections.tsx` | Button (+ Button Animations playground), Input, Select, Dialog, Sheet, Tabs, … |
 | Pickers | `StudioPickersSection.tsx` | Date / Range / Time / TimeWheel / DateTime, Breadcrumb, Timeline, Popover |
-| Tables | `StudioTablesSection.tsx` | `EnterpriseDataTable` |
+| Tables | `StudioTablesSection.tsx` | `EnterpriseDataTable` + Responsive Records Auto (`responsive-records-global-default.ts`) |
 | Enterprise Table | `StudioEnterpriseTableSection.tsx` | same `EnterpriseDataTable` |
 | Charts | `StudioChartsSection.tsx` | shared chart wrappers + shadcn chrome |
 | Signature Financial | `StudioSignatureFinancialSection.tsx` | `ExitsSignatureFinancialCarousel` (fixtures only) |

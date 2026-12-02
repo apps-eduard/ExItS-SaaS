@@ -1,10 +1,9 @@
-import { SlidersHorizontal } from "lucide-react";
-import { ExitsThemeToggler } from "@/components/exits/ExitsThemeToggler";
-import { ExitsTooltip } from "@/components/exits/ExitsTooltip";
 import { AccountMenu } from "@/components/exits/AccountMenu";
-import { Button } from "@/components/shadcn/button";
+import { ExitsThemeToggler } from "@/components/exits/ExitsThemeToggler";
+import { ShellConnectionButton } from "@/components/exits/ShellConnectionButton";
+import { ShellNotificationButton } from "@/components/exits/ShellNotificationButton";
+import { ShellPreferencesButton } from "@/components/exits/ShellPreferencesButton";
 import type { PersonalHomeGreetingChrome } from "@/features/personal/personal-page-chrome";
-import { useOptionalPersonalAppearance } from "@/features/personal/appearance/PersonalAppearanceHost";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import "@/features/personal/home-v3/personal-home-v3-page.css";
@@ -15,11 +14,19 @@ type PersonalHomeGreetingBarProps = PersonalHomeGreetingChrome & {
   /** Studio preview — fixture identity, no real logout/navigation. */
   demo?: boolean;
   className?: string;
+  badge?: string | null;
+  unreadCount?: number;
+  onOpenNotifications?: () => void;
+  showConnectionSync?: boolean;
+  showNotifications?: boolean;
+  showPreferences?: boolean;
+  showAvatar?: boolean;
 };
 
 /**
  * Approved Home V3 greeting chrome — Option B (profile on the right).
- * Mounted by PersonalTopBar (shell-owned).
+ * Mounted by PersonalTopBar (shell-owned). Home-only: Connection, Notifications,
+ * Preferences, Avatar (visibility from top-bar contract).
  */
 export function PersonalHomeGreetingBar({
   displayName,
@@ -29,9 +36,15 @@ export function PersonalHomeGreetingBar({
   onSignOut,
   demo = false,
   className,
+  badge = null,
+  unreadCount = 0,
+  onOpenNotifications,
+  showConnectionSync = true,
+  showNotifications = true,
+  showPreferences = true,
+  showAvatar = true,
 }: PersonalHomeGreetingBarProps) {
   const { t } = useI18n();
-  const personalAppearance = useOptionalPersonalAppearance();
   const shortName = displayName.trim().split(/\s+/)[0] || displayName;
 
   return (
@@ -51,34 +64,40 @@ export function PersonalHomeGreetingBar({
         </div>
       </div>
       <div className="home-v3-page__header-actions">
-        {personalAppearance && !demo ? (
-          <ExitsTooltip content="Preferences" placement="bottom">
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Preferences"
-              aria-haspopup="dialog"
-              aria-expanded={personalAppearance.open}
-              data-testid="personal-appearance-trigger"
-              onClick={() => personalAppearance.openAppearance()}
-              className={cn("size-10 shrink-0", "home-v3-page__ui-standards-trigger")}
-            >
-              <SlidersHorizontal className="size-4" aria-hidden strokeWidth={2.25} />
-            </Button>
-          </ExitsTooltip>
+        {showConnectionSync && !demo ? (
+          <ShellConnectionButton className="home-v3-page__connection" />
+        ) : null}
+        {showNotifications && !demo ? (
+          <ShellNotificationButton
+            to="/personal/notifications"
+            label={t("shell.notifications.label")}
+            unreadLabel={t("shell.notifications.unreadLabel")}
+            badge={badge}
+            unreadCount={unreadCount}
+            testId="personal-home-notification-bell"
+            onNavigate={onOpenNotifications}
+          />
+        ) : null}
+        {showPreferences && !demo ? (
+          <ShellPreferencesButton
+            label={t("topbar.preferences")}
+            className="home-v3-page__ui-standards-trigger"
+            testId="personal-appearance-trigger"
+          />
         ) : null}
         <ExitsThemeToggler cycle="light-dark" data-testid="personal-home-v3-theme-toggler" />
-        <AccountMenu
-          variant="home"
-          compact
-          signingOut={signingOut}
-          onSignOut={onSignOut ?? (() => undefined)}
-          demo={demo}
-          demoDisplayName={demo ? displayName : undefined}
-          demoAvatarSrc={demo ? avatarPhotoSrc : undefined}
-          className="home-v3-page__account-menu"
-        />
+        {showAvatar ? (
+          <AccountMenu
+            variant="home"
+            compact
+            signingOut={signingOut}
+            onSignOut={onSignOut ?? (() => undefined)}
+            demo={demo}
+            demoDisplayName={demo ? displayName : undefined}
+            demoAvatarSrc={demo ? avatarPhotoSrc : undefined}
+            className="home-v3-page__account-menu"
+          />
+        ) : null}
       </div>
     </header>
   );

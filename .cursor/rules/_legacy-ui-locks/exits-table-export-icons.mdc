@@ -1,6 +1,7 @@
 ---
-description: Locked table export icons for CSV, Excel, PDF, and Print
-alwaysApply: true
+description: ARCHIVED — Locked table export icons for CSV, Excel, PDF, and Print
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Table export icons (LOCKED)

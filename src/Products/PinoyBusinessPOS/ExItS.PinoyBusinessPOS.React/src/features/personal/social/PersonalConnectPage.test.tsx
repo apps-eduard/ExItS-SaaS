@@ -54,6 +54,7 @@ function renderConnect(path = "/connect/EX-4827-1936") {
               <Route path="/connect/:publicUserId" element={<PersonalConnectPage />} />
               <Route path="/sign-in" element={<SignInProbe />} />
               <Route path="/personal" element={<div data-testid="personal-home" />} />
+              <Route path="/personal/home" element={<div data-testid="personal-home" />} />
             </Routes>
           </MemoryRouter>
         </I18nProvider>

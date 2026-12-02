@@ -6,8 +6,6 @@
 @import "./org-ehg-qa-glass.css";
 @import "./personal-main-card-header.css";
 @import "./personal-shell-premium-chrome.css";
-@import "./personal-home-surface-style.css";
-@import "./personal-contact-stacked-sheets.css";
 
 /*
  * POS global visual theme (POS-REACT-GLOBAL-SURFACE-THEME-V2)
@@ -8461,47 +8459,7 @@ html[data-exs-theme="dark"] #root:has(.personal-crystal-screen) {
   }
 }
 
-/* MAUI-inspired auth shell (LOGIN-UX-01 visual reference). */
-.auth-experience__hero-shape {
-  position: absolute;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--exits-primary-contrast) 12%, transparent);
-}
-
-.auth-experience__hero-shape--one {
-  top: -2.5rem;
-  right: -1.5rem;
-  width: 9rem;
-  height: 9rem;
-}
-
-.auth-experience__hero-shape--two {
-  top: 2.5rem;
-  left: -2.75rem;
-  width: 7rem;
-  height: 7rem;
-  background: color-mix(in srgb, var(--exits-primary-contrast) 8%, transparent);
-}
-
-.auth-experience__hero-shape--three {
-  right: 18%;
-  bottom: -3rem;
-  width: 10rem;
-  height: 10rem;
-  background: color-mix(in srgb, var(--exits-primary-contrast) 10%, transparent);
-}
-
-.auth-experience .auth-remember-checkbox {
-  width: 1.125rem;
-  height: 1.125rem;
-  accent-color: var(--exits-primary);
-}
-
-.auth-experience .auth-submit-button {
-  min-height: 3rem;
-  border-radius: 0.75rem;
-  font-size: var(--exits-text-md);
-}
+/* Auth shell styles live in features/auth/auth-experience.css (premium split layout). */
 
 /* POS-EXPIRY â€” Expiring Stock page */
 .inventory-expiration-page > header h1 {
@@ -14706,115 +14664,7 @@ button.personal-todo-tasklist-row__icon-btn--reset {
     0 4px 12px rgba(0, 0, 0, 0.26) !important;
 }
 
-/*
- * My QR — Soft Glass people identity (soft-glass-card-global-default).
- * Actions: 2×2 on small screens; one row on wider viewports.
- */
-.personal-my-qr-page .personal-my-qr-glass[data-shell="soft-glass"] {
-  --qr-glass-chip: #4169e1;
-  --qr-glass-deep: #1e3a8a;
-  --qr-glass-soft: #a5b4fc;
-  --qr-glass-wash: #eef2ff;
-  --qr-glass-mid: #e0e7ff;
-  --qr-glass-ink: #312e81;
-  width: 100%;
-  max-width: 100%;
-  border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--qr-glass-soft));
-  border-radius: 1.1rem;
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 42%, transparent) 0%,
-    color-mix(in srgb, var(--qr-glass-wash) 52%, transparent) 48%,
-    color-mix(in srgb, var(--qr-glass-mid) 46%, transparent) 100%
-  );
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.78) inset,
-    0 4px 12px color-mix(in srgb, var(--qr-glass-chip) 8%, transparent);
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
-}
-
-.personal-my-qr-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  width: 100%;
-  max-width: 22rem;
-}
-
-@media (min-width: 640px) {
-  .personal-my-qr-actions {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    max-width: 36rem;
-  }
-}
-
-.personal-my-qr-actions__btn {
-  width: 100%;
-  min-width: 0;
-  justify-content: center;
-  border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--qr-glass-soft, #a5b4fc)) !important;
-  color: var(--qr-glass-ink, #312e81) !important;
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 42%, transparent) 0%,
-    color-mix(in srgb, var(--qr-glass-wash, #eef2ff) 52%, transparent) 48%,
-    color-mix(in srgb, var(--qr-glass-mid, #e0e7ff) 46%, transparent) 100%
-  ) !important;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.78) inset,
-    0 4px 12px color-mix(in srgb, var(--qr-glass-chip, #4169e1) 8%, transparent) !important;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease !important;
-}
-
-.personal-my-qr-actions__btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, #cbd5e1 55%, var(--qr-glass-soft, #a5b4fc)) !important;
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 36%, transparent) 0%,
-    color-mix(in srgb, var(--qr-glass-wash, #eef2ff) 58%, transparent) 48%,
-    color-mix(in srgb, var(--qr-glass-mid, #e0e7ff) 52%, transparent) 100%
-  ) !important;
-  transform: none !important;
-}
-
-[data-theme="dark"] .personal-my-qr-page .personal-my-qr-glass[data-shell="soft-glass"] {
-  --qr-glass-chip: #3730a3;
-  --qr-glass-deep: #1e1b4b;
-  --qr-glass-soft: #a5b4fc;
-  --qr-glass-wash: color-mix(in srgb, #3730a3 14%, #1e293b);
-  --qr-glass-mid: color-mix(in srgb, #3730a3 18%, #1e293b);
-  --qr-glass-ink: #e2e8f0;
-  border-color: color-mix(in srgb, #fff 16%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, #fff 7%, #1e293b) 0%,
-    color-mix(in srgb, #fff 3%, #1e293b) 48%,
-    color-mix(in srgb, #0f172a 55%, #1e293b) 100%
-  );
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 9%, transparent) inset,
-    0 8px 20px rgba(0, 0, 0, 0.28);
-}
-
-[data-theme="dark"] .personal-my-qr-actions__btn {
-  border-color: color-mix(in srgb, #fff 16%, transparent) !important;
-  color: #e2e8f0 !important;
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 8%, transparent) 0%,
-    color-mix(in srgb, var(--qr-glass-chip, #3730a3) 18%, #1e293b) 48%,
-    color-mix(in srgb, var(--qr-glass-deep, #1e1b4b) 22%, #0f172a) 100%
-  ) !important;
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 9%, transparent) inset,
-    0 4px 12px rgba(0, 0, 0, 0.26) !important;
-}
+/* My QR styles live in features/personal/social/personal-my-qr.css (Premium Balanced). */
 
 .customer-link-card {
   display: flex;
@@ -20630,7 +20480,7 @@ a.dashboard-metric-card:focus-visible {
  * Legacy padding only — 2030 shadcn Input (`data-slot="input"`) uses Tailwind
  * ps/pe/py so leading icons (Search ps-9) are not crushed by this shorthand.
  */
-.exits-input:not([data-slot="input"]):not([data-slot="large-currency-input"]) {
+.exits-input:not([data-slot="input"]):not([data-slot="large-currency-input"]):not([data-slot="qw-enter-input"]) {
   padding: 0.55rem 0.75rem;
 }
 
@@ -25195,7 +25045,10 @@ a.exits-chip--primary:hover {
 }
 
 .personal-profile-section--personal .ui-standards-qinput,
-.personal-profile-section--personal .ui-standards-qdropdown {
+.personal-profile-section--personal .ui-standards-qdropdown,
+.personal-profile-section--personal .org-ehg-qa-input-glass,
+.personal-profile-section--personal .org-ehg-qa-select-glass,
+.personal-profile-section--privacy .org-ehg-qa-select-glass {
   width: 100%;
   max-width: none;
   min-width: 0;
@@ -30381,57 +30234,53 @@ html:has(.operations-shell) #root,
   box-shadow: none;
 }
 
-.personal-profile-page .personal-profile-section--personal.person-ribbon-card.catalog-form-section,
-.personal-profile-page .personal-profile-section--address.person-ribbon-card.catalog-form-section,
-.personal-profile-page .personal-profile-section--privacy.person-ribbon-card.catalog-form-section {
-  position: relative;
-  overflow: visible;
-  padding-top: 3.6rem;
-}
-
 .personal-address-dialog.exits-modal-panel {
   max-width: min(48rem, calc(100vw - 2rem));
 }
 
+.personal-address-dialog.personal-address-dialog--premium.exits-modal-panel {
+  background: var(--exits-surface);
+  border-color: var(--exits-border);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--exits-text) 8%, transparent);
+}
+
+[data-theme="dark"] .personal-address-dialog.personal-address-dialog--premium.exits-modal-panel {
+  background: var(--exits-surface);
+  border-color: color-mix(in srgb, var(--exits-border) 88%, #475569);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+/* Mobile-first: single column. Desktop 3-col + areas at 768px+. */
 .personal-address-dialog-fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 1rem;
-  row-gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
   align-items: end;
 }
 
-.personal-address-slot--type { grid-area: 1 / 1; }
-.personal-address-slot--country { grid-area: 1 / 2; }
-.personal-address-slot--province { grid-area: 1 / 3; }
-.personal-address-slot--city { grid-area: 2 / 1; }
-.personal-address-slot--barangay { grid-area: 2 / 2; }
-.personal-address-slot--line1 { grid-area: 2 / 3; }
-.personal-address-slot--line2 { grid-area: 3 / 1; }
-.personal-address-slot--postal { grid-area: 3 / 2; }
-.personal-address-slot--primary { grid-area: 3 / 3; }
+@media (min-width: 768px) {
+  .personal-address-dialog-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 1rem;
+    row-gap: 0.75rem;
+  }
+
+  .personal-address-slot--type { grid-area: 1 / 1; }
+  .personal-address-slot--country { grid-area: 1 / 2; }
+  .personal-address-slot--province { grid-area: 1 / 3; }
+  .personal-address-slot--city { grid-area: 2 / 1; }
+  .personal-address-slot--barangay { grid-area: 2 / 2; }
+  .personal-address-slot--line1 { grid-area: 2 / 3; }
+  .personal-address-slot--line2 { grid-area: 3 / 1; }
+  .personal-address-slot--postal { grid-area: 3 / 2; }
+  .personal-address-slot--primary { grid-area: 3 / 3; }
+}
 
 .personal-address-slot > .ui-standards-qinput,
-.personal-address-slot > .ui-standards-qdropdown {
+.personal-address-slot > .ui-standards-qdropdown,
+.personal-address-slot > .org-ehg-qa-input-glass,
+.personal-address-slot > .org-ehg-qa-select-glass {
   width: 100%;
-}
-
-.personal-profile-page .personal-address-add,
-.personal-profile-page .personal-address-show-all {
-  position: absolute;
-  top: 0.45rem;
-  right: 0.75rem;
-  z-index: 3;
-  width: auto;
-}
-
-.personal-address-show-all__chevron {
-  transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 0.9s !important;
-}
-
-.personal-address-show-all__chevron--open {
-  transform: rotate(180deg);
 }
 
 [data-theme="dark"] .personal-home-page .tracker-summary:not(.tracker-summary--pendant),
@@ -41001,7 +40850,7 @@ html[data-navigation-mode="hidden"] {
   line-height: 1.3;
 }
 
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .utang-reminders-dialog__name {
+[data-theme="dark"] .utang-reminders-dialog--premium .utang-reminders-dialog__name {
   color: #f1f5f9;
 }
 
@@ -41154,7 +41003,7 @@ html[data-navigation-mode="hidden"] {
  */
 .people-add-dialog.people-add-dialog--soft-glass.exits-modal-panel,
 .utang-record-dialog.utang-record-dialog--soft-glass.exits-modal-panel,
-.utang-reminders-dialog.utang-reminders-dialog--soft-glass.exits-modal-panel,
+.utang-reminders-dialog.utang-reminders-dialog--premium.exits-modal-panel,
 .utang-view-contact-dialog.utang-view-contact-dialog--soft-glass.exits-modal-panel,
 .utang-edit-contact-dialog.utang-edit-contact-dialog--soft-glass.exits-modal-panel,
 .utang-entry-dialog.utang-entry-dialog--soft-glass.exits-modal-panel,
@@ -41182,7 +41031,7 @@ html[data-navigation-mode="hidden"] {
 
 .people-add-dialog--soft-glass .exits-modal__ribbon,
 .utang-record-dialog--soft-glass .exits-modal__ribbon,
-.utang-reminders-dialog--soft-glass .exits-modal__ribbon,
+.utang-reminders-dialog--premium .exits-modal__ribbon,
 .utang-view-contact-dialog--soft-glass .exits-modal__ribbon,
 .utang-edit-contact-dialog--soft-glass .exits-modal__ribbon,
 .utang-entry-dialog--soft-glass .exits-modal__ribbon,
@@ -41203,7 +41052,7 @@ html[data-navigation-mode="hidden"] {
 
 .people-add-dialog--soft-glass .exits-modal__ribbon::after,
 .utang-record-dialog--soft-glass .exits-modal__ribbon::after,
-.utang-reminders-dialog--soft-glass .exits-modal__ribbon::after,
+.utang-reminders-dialog--premium .exits-modal__ribbon::after,
 .utang-view-contact-dialog--soft-glass .exits-modal__ribbon::after,
 .utang-edit-contact-dialog--soft-glass .exits-modal__ribbon::after,
 .utang-entry-dialog--soft-glass .exits-modal__ribbon::after,
@@ -41213,7 +41062,7 @@ html[data-navigation-mode="hidden"] {
 
 .people-add-dialog--soft-glass .exits-modal__pennant,
 .utang-record-dialog--soft-glass .exits-modal__pennant,
-.utang-reminders-dialog--soft-glass .exits-modal__pennant,
+.utang-reminders-dialog--premium .exits-modal__pennant,
 .utang-view-contact-dialog--soft-glass .exits-modal__pennant,
 .utang-edit-contact-dialog--soft-glass .exits-modal__pennant,
 .utang-entry-dialog--soft-glass .exits-modal__pennant,
@@ -41233,7 +41082,7 @@ html[data-navigation-mode="hidden"] {
 
 .people-add-dialog--soft-glass > .border-b,
 .utang-record-dialog--soft-glass > .border-b,
-.utang-reminders-dialog--soft-glass > .border-b,
+.utang-reminders-dialog--premium > .border-b,
 .utang-view-contact-dialog--soft-glass > .border-b,
 .utang-edit-contact-dialog--soft-glass > .border-b,
 .utang-entry-dialog--soft-glass > .border-b,
@@ -41293,7 +41142,7 @@ html[data-navigation-mode="hidden"] {
 [data-shell="soft-glass"] .ui-standards-qdate,
 .people-add-dialog--soft-glass .ui-standards-qdate,
 .utang-record-dialog--soft-glass .ui-standards-qdate,
-.utang-reminders-dialog--soft-glass .ui-standards-qdate,
+.utang-reminders-dialog--premium .ui-standards-qdate,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qdate,
 .utang-entry-dialog--soft-glass .ui-standards-qdate,
 .ui-standards-qdate.ui-standards-qdate--soft-glass {
@@ -41377,7 +41226,7 @@ html[data-navigation-mode="hidden"] {
 [data-shell="soft-glass"] .ui-standards-qdate__header,
 .people-add-dialog--soft-glass .ui-standards-qdate__header,
 .utang-record-dialog--soft-glass .ui-standards-qdate__header,
-.utang-reminders-dialog--soft-glass .ui-standards-qdate__header,
+.utang-reminders-dialog--premium .ui-standards-qdate__header,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qdate__header,
 .utang-entry-dialog--soft-glass .ui-standards-qdate__header,
 .ui-standards-qdate--soft-glass .ui-standards-qdate__header {
@@ -41398,7 +41247,7 @@ html[data-navigation-mode="hidden"] {
 [data-shell="soft-glass"] .ui-standards-qdate__day--selected,
 .people-add-dialog--soft-glass .ui-standards-qdate__day--selected,
 .utang-record-dialog--soft-glass .ui-standards-qdate__day--selected,
-.utang-reminders-dialog--soft-glass .ui-standards-qdate__day--selected,
+.utang-reminders-dialog--premium .ui-standards-qdate__day--selected,
 .utang-edit-contact-dialog--soft-glass .ui-standards-qdate__day--selected,
 .utang-entry-dialog--soft-glass .ui-standards-qdate__day--selected,
 .ui-standards-qdate--soft-glass .ui-standards-qdate__day--selected,
@@ -42436,7 +42285,7 @@ html[data-navigation-mode="hidden"] {
 [data-theme="dark"] [data-shell="soft-glass"] .ui-standards-qdate,
 [data-theme="dark"] .people-add-dialog--soft-glass .ui-standards-qdate,
 [data-theme="dark"] .utang-record-dialog--soft-glass .ui-standards-qdate,
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .ui-standards-qdate,
+[data-theme="dark"] .utang-reminders-dialog--premium .ui-standards-qdate,
 [data-theme="dark"] .utang-edit-contact-dialog--soft-glass .ui-standards-qdate,
 [data-theme="dark"] .todo-create-dialog--soft-glass .ui-standards-qdate,
 [data-theme="dark"] .utang-entry-dialog--soft-glass .ui-standards-qdate,
@@ -42673,11 +42522,11 @@ html[data-navigation-mode="hidden"] {
 }
 
 /* Reminders Soft Glass — when field, actions, scheduled cards. */
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__label {
+.utang-reminders-dialog--premium .utang-reminders-dialog__label {
   color: var(--personal-qa-chip-ink, var(--exits-primary));
 }
 
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__when {
+.utang-reminders-dialog--premium .utang-reminders-dialog__when {
   box-sizing: border-box;
   min-height: var(--exits-control-height, 2.25rem);
   border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--personal-qa-chip-soft));
@@ -42695,8 +42544,8 @@ html[data-navigation-mode="hidden"] {
     0 4px 12px color-mix(in srgb, var(--personal-qa-chip) 8%, transparent);
 }
 
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__when:hover,
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__when:focus-visible {
+.utang-reminders-dialog--premium .utang-reminders-dialog__when:hover,
+.utang-reminders-dialog--premium .utang-reminders-dialog__when:focus-visible {
   outline: none;
   border-color: color-mix(in srgb, #cbd5e1 55%, var(--personal-qa-chip-soft));
   background: linear-gradient(
@@ -42707,7 +42556,7 @@ html[data-navigation-mode="hidden"] {
   );
 }
 
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__card {
+.utang-reminders-dialog--premium .utang-reminders-dialog__card {
   border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--personal-qa-chip-soft));
   /* LOCKED: SOFT_GLASS_FIELD_RADIUS */
   border-radius: var(--soft-glass-field-radius, var(--exits-radius-soft, 0.6875rem));
@@ -42955,7 +42804,7 @@ html[data-navigation-mode="hidden"] {
 
 .people-add-dialog--soft-glass .people-add-dialog__btn,
 .utang-record-dialog--soft-glass .utang-record-dialog__btn,
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn,
+.utang-reminders-dialog--premium .utang-reminders-dialog__btn,
 .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn,
 .utang-entry-dialog--soft-glass .utang-entry-dialog__btn {
   --btn-glass-chip: var(--exits-primary);
@@ -42976,7 +42825,7 @@ html[data-navigation-mode="hidden"] {
 /* Soft Glass wash — other Soft Glass dialogs; todo footer uses its own recipe below. */
 .people-add-dialog--soft-glass .people-add-dialog__btn,
 .utang-record-dialog--soft-glass .utang-record-dialog__btn,
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn,
+.utang-reminders-dialog--premium .utang-reminders-dialog__btn,
 .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn,
 .utang-entry-dialog--soft-glass .utang-entry-dialog__btn {
   border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--btn-glass-soft)) !important;
@@ -42994,7 +42843,7 @@ html[data-navigation-mode="hidden"] {
 
 .people-add-dialog--soft-glass .people-add-dialog__btn--danger,
 .utang-record-dialog--soft-glass .utang-record-dialog__btn--danger,
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn--danger,
+.utang-reminders-dialog--premium .utang-reminders-dialog__btn--danger,
 .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn--danger,
 .utang-entry-dialog--soft-glass .utang-entry-dialog__btn--danger {
   --btn-glass-chip: var(--exits-severity-danger, #ef4444);
@@ -43093,7 +42942,7 @@ html[data-navigation-mode="hidden"] {
 
 .people-add-dialog--soft-glass .people-add-dialog__btn:hover:not(:disabled),
 .utang-record-dialog--soft-glass .utang-record-dialog__btn:hover:not(:disabled),
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn:hover:not(:disabled),
+.utang-reminders-dialog--premium .utang-reminders-dialog__btn:hover:not(:disabled),
 .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn:hover:not(:disabled),
 .todo-create-dialog--soft-glass
   .todo-create-dialog__btn:not(
@@ -43111,7 +42960,7 @@ html[data-navigation-mode="hidden"] {
 
 .people-add-dialog--soft-glass .people-add-dialog__btn:disabled,
 .utang-record-dialog--soft-glass .utang-record-dialog__btn:disabled,
-.utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn:disabled,
+.utang-reminders-dialog--premium .utang-reminders-dialog__btn:disabled,
 .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn:disabled,
 .utang-entry-dialog--soft-glass .utang-entry-dialog__btn:disabled {
   opacity: 0.55;
@@ -43119,7 +42968,7 @@ html[data-navigation-mode="hidden"] {
 
 [data-theme="dark"] .people-add-dialog.people-add-dialog--soft-glass.exits-modal-panel,
 [data-theme="dark"] .utang-record-dialog.utang-record-dialog--soft-glass.exits-modal-panel,
-[data-theme="dark"] .utang-reminders-dialog.utang-reminders-dialog--soft-glass.exits-modal-panel,
+[data-theme="dark"] .utang-reminders-dialog.utang-reminders-dialog--premium.exits-modal-panel,
 [data-theme="dark"] .utang-view-contact-dialog.utang-view-contact-dialog--soft-glass.exits-modal-panel,
 [data-theme="dark"] .utang-edit-contact-dialog.utang-edit-contact-dialog--soft-glass.exits-modal-panel,
 [data-theme="dark"] .todo-create-dialog.todo-create-dialog--soft-glass.exits-modal-panel,
@@ -43146,7 +42995,7 @@ html[data-navigation-mode="hidden"] {
 
 [data-theme="dark"] .people-add-dialog--soft-glass .exits-modal__ribbon,
 [data-theme="dark"] .utang-record-dialog--soft-glass .exits-modal__ribbon,
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .exits-modal__ribbon,
+[data-theme="dark"] .utang-reminders-dialog--premium .exits-modal__ribbon,
 [data-theme="dark"] .utang-view-contact-dialog--soft-glass .exits-modal__ribbon,
 [data-theme="dark"] .utang-edit-contact-dialog--soft-glass .exits-modal__ribbon,
 [data-theme="dark"] .todo-create-dialog--soft-glass .exits-modal__ribbon,
@@ -43167,7 +43016,7 @@ html[data-navigation-mode="hidden"] {
 
 [data-theme="dark"] .people-add-dialog--soft-glass .exits-modal__ribbon::after,
 [data-theme="dark"] .utang-record-dialog--soft-glass .exits-modal__ribbon::after,
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .exits-modal__ribbon::after,
+[data-theme="dark"] .utang-reminders-dialog--premium .exits-modal__ribbon::after,
 [data-theme="dark"] .utang-view-contact-dialog--soft-glass .exits-modal__ribbon::after,
 [data-theme="dark"] .utang-edit-contact-dialog--soft-glass .exits-modal__ribbon::after,
 [data-theme="dark"] .todo-create-dialog--soft-glass .exits-modal__ribbon::after,
@@ -43208,7 +43057,7 @@ html[data-navigation-mode="hidden"] {
 
 [data-theme="dark"] .people-add-dialog--soft-glass > .border-b,
 [data-theme="dark"] .utang-record-dialog--soft-glass > .border-b,
-[data-theme="dark"] .utang-reminders-dialog--soft-glass > .border-b,
+[data-theme="dark"] .utang-reminders-dialog--premium > .border-b,
 [data-theme="dark"] .utang-view-contact-dialog--soft-glass > .border-b,
 [data-theme="dark"] .utang-edit-contact-dialog--soft-glass > .border-b,
 [data-theme="dark"] .utang-edit-contact-dialog--soft-glass > .border-t,
@@ -43287,11 +43136,11 @@ html[data-navigation-mode="hidden"] {
   color: #e2e8f0;
 }
 
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .utang-reminders-dialog__label {
+[data-theme="dark"] .utang-reminders-dialog--premium .utang-reminders-dialog__label {
   color: #e2e8f0;
 }
 
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .utang-reminders-dialog__when {
+[data-theme="dark"] .utang-reminders-dialog--premium .utang-reminders-dialog__when {
   border-color: color-mix(in srgb, #fff 14%, #475569);
   color: #e2e8f0;
   background: linear-gradient(
@@ -43306,7 +43155,7 @@ html[data-navigation-mode="hidden"] {
   color-scheme: dark;
 }
 
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .utang-reminders-dialog__card {
+[data-theme="dark"] .utang-reminders-dialog--premium .utang-reminders-dialog__card {
   border-color: color-mix(in srgb, #fff 14%, #475569);
   background: linear-gradient(
     180deg,
@@ -43437,7 +43286,7 @@ html[data-navigation-mode="hidden"] {
 
 [data-theme="dark"] .people-add-dialog--soft-glass .people-add-dialog__btn,
 [data-theme="dark"] .utang-record-dialog--soft-glass .utang-record-dialog__btn,
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn,
+[data-theme="dark"] .utang-reminders-dialog--premium .utang-reminders-dialog__btn,
 [data-theme="dark"] .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn,
 [data-theme="dark"]
   .todo-create-dialog--soft-glass
@@ -43460,7 +43309,7 @@ html[data-navigation-mode="hidden"] {
 
 [data-theme="dark"] .people-add-dialog--soft-glass .people-add-dialog__btn--danger,
 [data-theme="dark"] .utang-record-dialog--soft-glass .utang-record-dialog__btn--danger,
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn--danger,
+[data-theme="dark"] .utang-reminders-dialog--premium .utang-reminders-dialog__btn--danger,
 [data-theme="dark"] .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn--danger,
 [data-theme="dark"] .todo-create-dialog--soft-glass .todo-create-dialog__btn--danger,
 [data-theme="dark"] .utang-entry-dialog--soft-glass .utang-entry-dialog__btn--danger {
@@ -43477,7 +43326,7 @@ html[data-navigation-mode="hidden"] {
 
 [data-theme="dark"] .people-add-dialog--soft-glass .people-add-dialog__btn:hover:not(:disabled),
 [data-theme="dark"] .utang-record-dialog--soft-glass .utang-record-dialog__btn:hover:not(:disabled),
-[data-theme="dark"] .utang-reminders-dialog--soft-glass .utang-reminders-dialog__btn:hover:not(:disabled),
+[data-theme="dark"] .utang-reminders-dialog--premium .utang-reminders-dialog__btn:hover:not(:disabled),
 [data-theme="dark"] .utang-edit-contact-dialog--soft-glass .utang-edit-contact-dialog__btn:hover:not(:disabled),
 [data-theme="dark"]
   .todo-create-dialog--soft-glass

@@ -1,6 +1,7 @@
 ---
-description: Use a locked ExItS component when one already exists
-alwaysApply: true
+description: ARCHIVED — Use a locked ExItS component when one already exists
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # ExItS component priority (LOCKED)
@@ -20,6 +21,9 @@ Search `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/component
 | Tabs | `ExitsTabs` |
 | Table / responsive rows | `ExitsTable`, `ExitsResponsiveDataView` |
 | Quantity | `QuantityStepper` with `variant="outline"` |
+| Pill ± quantity / weight (Cart · Product Selection) | `ExitsPillStepper` Full/Compact (`ext pill-stepper soft-neutral full|compact global-default`) |
+| Add / edit weight or quantity (Personal shop) | `ExitsProductSelectionSheet` + `ExitsQuantityWeightInput` (`ext quantity-weight-input enter-stepper global-default`) |
+| Personal shopping cart | `MerchantShopCartPage` (`/shop/cart`) — not the legacy cart overlay |
 | Status | `StatusChip` |
 | Confirm | `ConfirmActionDialog` |
 | Create or edit | `FormDrawer` |
@@ -32,12 +36,12 @@ Search `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/component
 | Org EHG input / search | `ExitsOrgEhgInput` locked input-glass (`exits-org-ehg-input-glass.mdc`) |
 | Org EHG button | `ExitsOrgEhgButton` locked btn-glass (`exits-org-ehg-btn-glass.mdc`) |
 | Quick Action | `SoftGlassQuickAction` Org EHG default (`exits-org-ehg-qa-glass.mdc`; Stores to pay lock) |
-| Tooltip | `ExitsTooltip` (lock: `exits-tooltip-default.mdc`) |
+| Tooltip | `ExitsTooltip` solid Preferences recipe (RULE 25 / `exits-tooltip-default.mdc`) |
 
 A table filter is Org EHG Select glass multi (or Soft Glass `ExitsMultiSelect` only when the user names Soft Glass). Empty selection means all rows.
 New Personal / Utang cards use Soft Glass (light + dark) — not flat Material cards.
 
 New inputs/searches use `ExitsOrgEhgInput` / Org EHG Search glass (`exits-input-default.mdc` / `exits-org-ehg-input-glass.mdc`). New buttons use `ExitsOrgEhgButton` (`exits-org-ehg-btn-glass.mdc`). New selects use `ExitsOrgEhgSelect` (`exits-select-default.mdc`). Soft Glass primary field groups stay under `exits-soft-glass-primary-fields.mdc`.
-Icon-only actions use Soft Glass `ExitsTooltip` (`exits-tooltip-default.mdc`), not native `title` alone.
+Icon-only actions use solid `ExitsTooltip` (`ext tooltip solid top`), not native `title` alone.
 
 Detail: `.cursor/rules/exits-ui-architecture.mdc`.

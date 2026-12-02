@@ -382,9 +382,21 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 50%, transparent);
 }
 
-/* Minimized — ~236px group; labels hidden; equal 48px dock / More */
+/* Narrow 5-tab dock — keep labels legible on 320–390px */
+@media (max-width: 390px) {
+  .exits-mobile-nav--floating .exits-mobile-nav__item {
+    font-size: 0.625rem;
+    padding-inline: 0.05rem;
+  }
+
+  .exits-mobile-nav--floating .exits-mobile-nav__label {
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Minimized — 5 equal icons + Menu; labels hidden; equal 48px dock / Menu */
 .exits-mobile-nav-float-host[data-minimized="true"] .exits-mobile-nav--floating {
-  width: 236px;
+  width: 280px;
   max-width: calc(100% - 24px);
 }
 

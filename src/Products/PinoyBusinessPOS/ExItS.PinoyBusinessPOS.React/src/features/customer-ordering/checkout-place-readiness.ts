@@ -7,6 +7,10 @@ import {
   pickupAvailable,
   resolveFulfillmentSelection,
 } from "@/features/customer-ordering/personal-merchant-cart";
+import {
+  resolveCheckoutSchedulePolicy,
+  resolveShopCheckoutScheduleMode,
+} from "@/features/customer-ordering/checkout-schedule-policy";
 
 export type CheckoutPlaceState = {
   busy: boolean;
@@ -21,13 +25,28 @@ export type CheckoutPlaceState = {
   fulfillmentAvailability: string | null;
   paymentMethod: string;
   utangInsufficient: boolean;
+  /** Utang selected but no longer offered (credit withdrawn / unapproved). */
+  utangIneligible?: boolean;
+  /**
+   * Manual GCash “already transferred” without a valid reference (required, max 64).
+   * Entering a reference never marks payment Paid — seller confirmation only.
+   */
+  gcashReferenceInvalid?: boolean;
   deliveryIncomplete: boolean;
   deliveryQuoteUnavailable: boolean;
   buyerIdentityMissing: boolean;
   linkedCustomerMissing: boolean;
-  /** When true, date and time are required before place (closed store or schedule checkout). */
+  /** When true, date and period are required before place (closed store with scheduling). */
   scheduleRequired?: boolean;
   scheduleComplete?: boolean;
+  /** Closed and seller disabled scheduled orders while closed. */
+  schedulingDisabledWhileClosed?: boolean;
+  /** Price changes pending customer acknowledgment. */
+  priceChangesPending?: boolean;
+  /** Cart lines unavailable or over stock after refresh. */
+  cartSyncBlocked?: boolean;
+  /** Uncertain prior place must be reconciled first. */
+  placeIntentUncertain?: boolean;
 };
 
 export type ShopCheckoutUiMode = "open" | "schedule" | "paused" | "closed" | "blocked";
@@ -38,26 +57,23 @@ export function shopCheckoutUiMode(
   fulfillmentAvailability?: string | null,
   selectedBranch?: CustomerStorefrontBranchDto | null,
 ): ShopCheckoutUiMode {
-  const availability = fulfillmentAvailability ?? null;
-  if (selectedBranch?.onlineOrdersPaused || availability === "paused") {
-    return "paused";
-  }
-
-  const immediate = branches.some(
-    (branch) =>
-      !branch.onlineOrdersPaused
-      && branch.customerOrderingOperational
-      && ((branch.pickupEnabled && branch.pickupOperational)
-        || (canCustomerDelivery && branch.deliveryEnabled && branch.deliveryOperational)),
+  return resolveShopCheckoutScheduleMode(
+    branches,
+    canCustomerDelivery,
+    fulfillmentAvailability,
+    selectedBranch,
   );
-  if (immediate) {
-    return "open";
-  }
-  // Closed-by-hours is informational only — customer may still schedule & checkout.
-  if (availability === "schedule-available" || availability === "store-closed") {
-    return "schedule";
-  }
-  return "blocked";
+}
+
+export function checkoutSchedulePolicyForSelection(input: {
+  fulfillmentAvailability: string | null | undefined;
+  selectedBranch: CustomerStorefrontBranchDto | null | undefined;
+  fulfillmentType: string;
+  canCustomerDelivery: boolean;
+  canPlace: boolean;
+  scheduleCheckoutIntent?: boolean;
+}) {
+  return resolveCheckoutSchedulePolicy(input);
 }
 
 export function checkoutPlaceBlocker(state: CheckoutPlaceState): MessageKey | null {
@@ -76,11 +92,23 @@ export function checkoutPlaceBlocker(state: CheckoutPlaceState): MessageKey | nu
   if (state.linkedCustomerMissing) {
     return "orders.missingLinkedCustomer";
   }
+  if (state.placeIntentUncertain) {
+    return "orders.placeUncertainPending";
+  }
   if (state.selectionMissing || !state.branchId) {
     return fulfillmentBlockerMessage(state.fulfillmentAvailability, state.fulfillmentType);
   }
   if (state.onlineOrdersPaused) {
     return "orders.placePaused";
+  }
+  if (state.schedulingDisabledWhileClosed) {
+    return "orders.closedNoScheduling";
+  }
+  if (state.cartSyncBlocked) {
+    return "orders.stockConflict";
+  }
+  if (state.priceChangesPending) {
+    return "orders.priceChangesAcknowledgeRequired";
   }
   if (state.scheduleRequired && !state.scheduleComplete) {
     return "orders.scheduleDateTimeRequired";
@@ -95,9 +123,14 @@ export function checkoutPlaceBlocker(state: CheckoutPlaceState): MessageKey | nu
       );
     }
   }
-  // Manual GCash: buyer does not enter a reference at checkout; seller verifies receipt later.
+  if (state.paymentMethod === "Utang" && state.utangIneligible) {
+    return "orders.utangNoLongerAvailable";
+  }
   if (state.paymentMethod === "Utang" && state.utangInsufficient) {
     return "orders.utangInsufficient";
+  }
+  if (state.paymentMethod === "ManualGCash" && state.gcashReferenceInvalid) {
+    return "orders.gcashReferenceRequired";
   }
   if (state.fulfillmentType === FulfillmentDelivery && state.deliveryIncomplete) {
     return "orders.deliveryFieldsRequired";
@@ -126,7 +159,7 @@ export function fulfillmentBlockerMessage(
     case "no-method":
       return "orders.placeNoFulfillmentMethod";
     case "store-closed":
-      return "orders.placeStoreClosed";
+      return "orders.closedNoScheduling";
     case "schedule-available":
       return "orders.scheduleDateTimeRequired";
     case "delivery-unavailable":
@@ -146,8 +179,19 @@ export function shopCheckoutBlocker(
   fulfillmentAvailability?: string | null,
 ): MessageKey | null {
   const availability = fulfillmentAvailability ?? null;
-  if (availability === "schedule-available" || availability === "store-closed") {
+  if (availability === "schedule-available") {
     return null;
+  }
+  if (availability === "store-closed") {
+    return "orders.closedNoScheduling";
+  }
+
+  const mode = shopCheckoutUiMode(branches, canCustomerDelivery, availability);
+  if (mode === "schedule") {
+    return null;
+  }
+  if (mode === "closed") {
+    return "orders.closedNoScheduling";
   }
 
   const placeable = branches.some(
@@ -161,7 +205,7 @@ export function shopCheckoutBlocker(
     return null;
   }
 
-  if (availability === "paused") {
+  if (availability === "paused" || mode === "paused") {
     return "orders.placePaused";
   }
 
@@ -177,4 +221,32 @@ export function shopCheckoutBlocker(
     return fulfillmentBlockerMessage(availability ?? "no-method", selection.fulfillmentType);
   }
   return fulfillmentBlockerMessage(availability, selection.fulfillmentType);
+}
+
+export function isUtangPaymentEligible(input: {
+  creditStatus?: string | null;
+  availableCredit?: number | null;
+}): boolean {
+  return input.creditStatus === "Approved" && (input.availableCredit ?? 0) > 0;
+}
+
+/** Compare payable total (merchandise + delivery fee) against available credit. */
+export function isUtangCreditInsufficient(input: {
+  availableCredit: number;
+  merchandiseSubtotal: number;
+  deliveryFee: number;
+}): boolean {
+  const total = Math.round((input.merchandiseSubtotal + input.deliveryFee) * 100) / 100;
+  return total > input.availableCredit;
+}
+
+export function resolveCheckoutPaymentMethod(input: {
+  selected: string;
+  utangEligible: boolean;
+  fallback?: string;
+}): { paymentMethod: string; resetFromUtang: boolean } {
+  if (input.selected === "Utang" && !input.utangEligible) {
+    return { paymentMethod: input.fallback ?? "Cash", resetFromUtang: true };
+  }
+  return { paymentMethod: input.selected, resetFromUtang: false };
 }

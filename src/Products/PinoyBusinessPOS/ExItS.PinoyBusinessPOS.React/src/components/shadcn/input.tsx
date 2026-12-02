@@ -12,27 +12,28 @@ import {
   type ExitsSizeProp,
 } from "@/lib/design/exits-token-inheritance";
 import {
-  INPUT_FOCUS_MOTION_DEFAULT,
+  inputFocusMotionUsesRunning,
+  inputFocusMotionUsesSignatureAccent,
   type InputFocusMotion,
 } from "@/components/shadcn/input-focus-motion";
+import { useResolvedFieldFocusMotion } from "@/lib/design/exits-field-focus-context";
+import type { FieldFocusMotionProp } from "@/features/ui-standards/field-focus-global-default";
+import { EXITS_FIELD_SURFACE_CLASS } from "@/components/exits/exits-field-appearance";
 import "@/components/shadcn/input-focus-motion.css";
 
 /**
- * ExItS shadcn Input — sizes match Button: sm 36px · md/default 40px · lg 48px
- * Focus default: single 2px ring (no border-ring + thick ring double stack).
- * Optional `focusMotion` presets (default `none`) — decorative focus border only.
+ * ExItS shadcn Input — unified field appearance: 40px · 14px · 12px padding.
+ * Focus: `auto` inherits global Signature Accent Edge (`field-focus-global-default`).
+ * Custom overrides win; `none` opts out to the plain focus ring.
  */
 const inputVariants = cva(
   [
-    "exits-input w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none",
-    "transition-[color,box-shadow,border-color,background-color] duration-[180ms] ease-[cubic-bezier(0.215,0.61,0.355,1)]",
+    // ps/pe (not px) so leading/trailing icon padding (ps-9 / pe-9) merges cleanly
+    "exits-input w-full min-w-0 ps-3 pe-3",
+    EXITS_FIELD_SURFACE_CLASS,
     "selection:bg-primary selection:text-primary-foreground",
     "file:inline-flex file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground",
-    "placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30",
-    "hover:border-ring/40",
-    "focus-visible:border-input focus-visible:ring-2 focus-visible:ring-ring/45",
-    "aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/25 dark:aria-invalid:ring-destructive/35",
-    "motion-reduce:transition-none",
+    "disabled:pointer-events-none",
   ],
   {
     variants: {
@@ -55,8 +56,11 @@ type InputOwnProps = Omit<VariantProps<typeof inputVariants>, "size"> & {
   density?: ExitsDensityProp;
   /** `auto` (default) follows Field shape token; standard|soft|pill is Custom. */
   shape?: ExitsShapeProp;
-  /** Decorative focus-border preset. Default `none` keeps legacy focus ring. */
-  focusMotion?: InputFocusMotion;
+  /**
+   * Focus animation. `auto` (default) inherits Studio/global preset
+   * (`FIELD_FOCUS_MOTION_DEFAULT` = Signature Accent Edge).
+   */
+  focusMotion?: FieldFocusMotionProp | InputFocusMotion;
 };
 
 export type InputProps = Omit<React.ComponentProps<"input">, "size"> & InputOwnProps;
@@ -79,7 +83,7 @@ function Input({
   size: sizeProp = "default",
   density = "auto",
   shape = "auto",
-  focusMotion = INPUT_FOCUS_MOTION_DEFAULT,
+  focusMotion: focusMotionProp = "auto",
   disabled,
   readOnly,
   ref,
@@ -91,6 +95,7 @@ function Input({
 }: InputProps) {
   const reduceMotion = useExitsReducedMotion();
   const appearance = useExitsAppearance();
+  const focusMotion = useResolvedFieldFocusMotion(focusMotionProp);
   const size = resolveControlSize({
     size: sizeProp === "auto" || sizeProp == null ? "auto" : sizeProp,
     density,
@@ -115,7 +120,10 @@ function Input({
 
   const resolvedMotion: InputFocusMotion = decorative ? focusMotion : "none";
   const needsShell =
-    decorative && (focusMotion === "running" || focusMotion === "underline");
+    decorative &&
+    (focusMotion === "running" ||
+      focusMotion === "underline" ||
+      inputFocusMotionUsesSignatureAccent(focusMotion));
 
   const cancelRunRaf = React.useCallback(() => {
     if (runRafRef.current != null) {
@@ -133,7 +141,7 @@ function Input({
   }, [cancelRunRaf]);
 
   React.useEffect(() => {
-    if (!decorative || focusMotion !== "running") {
+    if (!decorative || !inputFocusMotionUsesRunning(focusMotion)) {
       cancelRunRaf();
       setRunning(false);
     }
@@ -142,7 +150,11 @@ function Input({
   const handleFocus = React.useCallback(
     (event: React.FocusEvent<HTMLInputElement>) => {
       onFocus?.(event);
-      if (event.defaultPrevented || !decorative || focusMotion !== "running") {
+      if (
+        event.defaultPrevented ||
+        !decorative ||
+        !inputFocusMotionUsesRunning(focusMotion)
+      ) {
         return;
       }
       // Restart one-shot perimeter: drop then re-apply so rapid focus/blur is clean
@@ -181,6 +193,7 @@ function Input({
       ref={setRefs}
       type={type}
       data-slot="input"
+      data-exits-field=""
       data-size={size}
       data-exs-shape={shapeAttr}
       data-focus-motion={resolvedMotion === "none" ? focusMotion : resolvedMotion}
@@ -199,16 +212,29 @@ function Input({
     return inputEl;
   }
 
+  const shellRadius =
+    mergedStyle &&
+    typeof mergedStyle === "object" &&
+    "borderRadius" in mergedStyle
+      ? { borderRadius: mergedStyle.borderRadius as string | number }
+      : undefined;
+
   return (
     <span
       className="exits-input-shell"
       data-slot="input-shell"
       data-focus-motion={focusMotion}
+      data-exs-shape={shapeAttr}
       data-running={
-        focusMotion === "running" && running ? "true" : undefined
+        inputFocusMotionUsesRunning(focusMotion) && running
+          ? "true"
+          : undefined
       }
+      style={shellRadius}
       onAnimationEnd={
-        focusMotion === "running" ? handleShellAnimationEnd : undefined
+        inputFocusMotionUsesRunning(focusMotion)
+          ? handleShellAnimationEnd
+          : undefined
       }
     >
       {inputEl}

@@ -1,11 +1,13 @@
 /**
- * ExItS Toast — Animate UI Base UI Toast chrome.
- * Motion / stack / swipe / progress timing owned by Animate UI.
- * This file owns ExItS semantic surfaces, type, placement, and progress tint.
+ * ExItS Toast — Animate UI Base UI Toast chrome (compact lock).
+ * Motion / stack / swipe / timeout owned by Animate UI + Base UI.
+ * This file owns ExItS semantic surfaces, compact row layout, and Gradient Fuse.
  */
 
 :root {
   --exits-toast-dock-lift: 0px;
+  --exits-toast-fuse-thickness: 2px;
+  --exits-toast-fuse-glow: 3.6px; /* 0.45 intensity × 8px */
 }
 
 /* Personal mobile floating dock visible — lift above dock; 12px gap is in bottom calc */
@@ -22,11 +24,12 @@ html[data-exits-has-mobile-dock="true"] {
 
 .exits-toast-viewport {
   --exits-toast-max-width: 26rem;
-  --exits-toast-pad: 0.8125rem;
+  --exits-toast-pad-block: 0.625rem;
+  --exits-toast-pad-inline: 0.75rem;
   --exits-toast-radius: 0.75rem; /* 12px lock */
-  --exits-toast-accent: 0.21875rem;
+  --exits-toast-icon-size: 2rem; /* 32px lock */
   position: fixed;
-  z-index: 80;
+  z-index: 95; /* above nested overlay hosts (80/85) · sheets · dialogs */
   left: 1rem;
   right: 1rem;
   bottom: calc(
@@ -73,53 +76,43 @@ html[data-exits-has-mobile-dock="true"] {
   width: min(var(--exits-toast-max-width), calc(100vw - 2rem));
   margin-inline: 0;
   transform: translate(-50%, -50%);
-  z-index: 90;
+  z-index: 96;
 }
 
 .exits-toast {
-  --exits-toast-ink: var(--exits-text, var(--foreground));
-  --exits-toast-muted: var(--exits-muted, var(--muted-foreground));
-  --exits-toast-tone: var(--exits-text-secondary, var(--exits-muted));
-  --exits-toast-wash: 8%;
-  --exits-toast-border-mix: 22%;
-  --exits-toast-icon-mix: 14%;
+  --exits-toast-bg: #e8f3e9;
+  --exits-toast-icon-bg: #d5e9d9;
+  --exits-toast-fg: #21843a;
+  --exits-toast-ink: #1a2e1f;
+  --exits-toast-muted: color-mix(in srgb, var(--exits-toast-ink) 62%, transparent);
+  --exits-toast-border: color-mix(in srgb, var(--exits-toast-fg) 16%, transparent);
   position: relative;
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   pointer-events: auto;
   border-radius: var(--exits-toast-radius);
-  border: 1px solid
-    color-mix(in srgb, var(--exits-toast-tone) var(--exits-toast-border-mix), var(--exits-border, var(--border)));
-  background: color-mix(
-    in srgb,
-    var(--exits-toast-tone) var(--exits-toast-wash),
-    var(--exits-surface-elevated, var(--exits-surface, var(--card)))
-  );
+  border: 1px solid var(--exits-toast-border);
+  background: var(--exits-toast-bg);
   color: var(--exits-toast-ink);
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 55%, transparent),
-    0 6px 18px color-mix(in srgb, #0f172a 10%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, #0f172a 8%, transparent);
   font-family: inherit;
   overflow: hidden;
 }
 
 .exits-toast__chrome {
   display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  padding: var(--exits-toast-pad) 0.55rem var(--exits-toast-pad) 0.9rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: var(--exits-toast-pad-block) var(--exits-toast-pad-inline);
+  padding-bottom: calc(
+    var(--exits-toast-pad-block) + var(--exits-toast-fuse-thickness, 2px)
+  ); /* room above fuse */
 }
 
-.exits-toast::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--exits-toast-accent);
-  background: var(--exits-toast-tone);
-  border-radius: var(--exits-toast-radius) 0 0 var(--exits-toast-radius);
-  pointer-events: none;
-  z-index: 1;
+/* Undo-protected toast — no Close slot reserved */
+.exits-toast[data-undo-protected="true"] .exits-toast__close {
+  display: none;
 }
 
 .exits-toast__icon {
@@ -127,16 +120,11 @@ html[data-exits-has-mobile-dock="true"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  margin-top: 0.05rem;
-  border-radius: 0.55rem;
-  background: color-mix(
-    in srgb,
-    var(--exits-toast-tone) var(--exits-toast-icon-mix),
-    var(--exits-surface-elevated, var(--exits-surface, var(--card)))
-  );
-  color: var(--exits-toast-tone);
+  width: var(--exits-toast-icon-size);
+  height: var(--exits-toast-icon-size);
+  border-radius: 0.5rem;
+  background: var(--exits-toast-icon-bg);
+  color: var(--exits-toast-fg);
 }
 
 .exits-toast__glyph {
@@ -147,49 +135,59 @@ html[data-exits-has-mobile-dock="true"] {
 .exits-toast__body {
   min-width: 0;
   flex: 1 1 auto;
-  padding-top: 0.1rem;
 }
 
 .exits-toast__title {
   font-size: 0.875rem; /* 14px */
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
   letter-spacing: 0.01em;
   color: var(--exits-toast-ink);
-  padding-right: 0.15rem;
   overflow-wrap: anywhere;
 }
 
 .exits-toast__description {
-  margin-top: 0.2rem;
+  margin-top: 0.125rem;
   font-size: 0.75rem; /* 12px */
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--exits-toast-muted);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
+/* Compact semantic outline Undo / action — inline in the row */
 .exits-toast__action {
+  flex: 0 0 auto;
   display: inline-flex;
-  margin-top: 0.45rem;
-  min-height: 1.75rem;
   align-items: center;
-  padding: 0;
-  border: 0;
+  justify-content: center;
+  min-height: 1.75rem;
+  padding: 0 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--exits-toast-fg) 42%, transparent);
+  border-radius: 0.4375rem;
   background: transparent;
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--exits-toast-tone);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  line-height: 1;
+  color: var(--exits-toast-fg);
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 button.exits-toast__action:hover,
 a.exits-toast__action:hover {
-  color: var(--exits-toast-ink);
+  background: color-mix(in srgb, var(--exits-toast-fg) 10%, transparent);
+  color: var(--exits-toast-fg);
+  text-decoration: none;
+}
+
+button.exits-toast__action:focus-visible,
+a.exits-toast__action:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exits-toast-fg) 35%, transparent);
 }
 
 .exits-toast__close {
@@ -197,12 +195,11 @@ a.exits-toast__action:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.125rem;
-  height: 2.125rem;
-  margin: -0.2rem -0.05rem 0 0;
+  width: 1.75rem;
+  height: 1.75rem;
   padding: 0;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: 0.4375rem;
   background: transparent;
   color: var(--exits-toast-muted);
   cursor: pointer;
@@ -214,71 +211,86 @@ a.exits-toast__action:hover {
 }
 
 .exits-toast__close:hover {
-  background: color-mix(in srgb, var(--exits-text, var(--foreground)) 6%, transparent);
+  background: color-mix(in srgb, var(--exits-toast-ink) 8%, transparent);
   color: var(--exits-toast-ink);
 }
 
 .exits-toast__close:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exits-ring, var(--exits-primary, var(--ring))) 55%, transparent);
-}
-
-.exits-toast--info {
-  --exits-toast-tone: var(--exits-info);
-  --exits-toast-wash: 9%;
-  --exits-toast-border-mix: 28%;
-  --exits-toast-icon-mix: 16%;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exits-toast-fg) 35%, transparent);
 }
 
 .exits-toast--success {
-  --exits-toast-tone: var(--exits-success);
-  --exits-toast-wash: 9%;
-  --exits-toast-border-mix: 28%;
-  --exits-toast-icon-mix: 16%;
+  --exits-toast-bg: #e8f3e9;
+  --exits-toast-icon-bg: #d5e9d9;
+  --exits-toast-fg: #21843a;
+  --exits-toast-ink: #1a2e1f;
 }
 
 .exits-toast--error {
-  --exits-toast-tone: var(--exits-danger);
-  --exits-toast-wash: 9%;
-  --exits-toast-border-mix: 28%;
-  --exits-toast-icon-mix: 16%;
+  --exits-toast-bg: #f8e8e8;
+  --exits-toast-icon-bg: #edd5d5;
+  --exits-toast-fg: #c62828;
+  --exits-toast-ink: #2c1515;
 }
 
 .exits-toast--warning {
-  --exits-toast-tone: var(--exits-warning);
-  --exits-toast-wash: 10%;
-  --exits-toast-border-mix: 30%;
-  --exits-toast-icon-mix: 16%;
+  --exits-toast-bg: #fff0e9;
+  --exits-toast-icon-bg: #ffddd0;
+  --exits-toast-fg: #d84315;
+  --exits-toast-ink: #2c1a12;
+}
+
+.exits-toast--info {
+  --exits-toast-bg: #e8f1f9;
+  --exits-toast-icon-bg: #d5e5f3;
+  --exits-toast-fg: #1a6fb5;
+  --exits-toast-ink: #152536;
+}
+
+[data-theme="dark"] .exits-toast--success,
+[data-exs-theme="dark"] .exits-toast--success {
+  --exits-toast-bg: #1c2b20;
+  --exits-toast-icon-bg: #274032;
+  --exits-toast-fg: #6bcb7e;
+  --exits-toast-ink: #e8f3e9;
+  --exits-toast-muted: color-mix(in srgb, #e8f3e9 68%, transparent);
+  --exits-toast-border: color-mix(in srgb, #6bcb7e 22%, transparent);
+}
+
+[data-theme="dark"] .exits-toast--error,
+[data-exs-theme="dark"] .exits-toast--error {
+  --exits-toast-bg: #2c1c1c;
+  --exits-toast-icon-bg: #3f2727;
+  --exits-toast-fg: #f07171;
+  --exits-toast-ink: #f8e8e8;
+  --exits-toast-muted: color-mix(in srgb, #f8e8e8 68%, transparent);
+  --exits-toast-border: color-mix(in srgb, #f07171 22%, transparent);
+}
+
+[data-theme="dark"] .exits-toast--warning,
+[data-exs-theme="dark"] .exits-toast--warning {
+  --exits-toast-bg: #2c211a;
+  --exits-toast-icon-bg: #3f3026;
+  --exits-toast-fg: #ff8a65;
+  --exits-toast-ink: #fff0e9;
+  --exits-toast-muted: color-mix(in srgb, #fff0e9 68%, transparent);
+  --exits-toast-border: color-mix(in srgb, #ff8a65 22%, transparent);
+}
+
+[data-theme="dark"] .exits-toast--info,
+[data-exs-theme="dark"] .exits-toast--info {
+  --exits-toast-bg: #1a2430;
+  --exits-toast-icon-bg: #273649;
+  --exits-toast-fg: #64b5f6;
+  --exits-toast-ink: #e8f1f9;
+  --exits-toast-muted: color-mix(in srgb, #e8f1f9 68%, transparent);
+  --exits-toast-border: color-mix(in srgb, #64b5f6 22%, transparent);
 }
 
 [data-theme="dark"] .exits-toast,
 [data-exs-theme="dark"] .exits-toast {
-  --exits-toast-wash: 14%;
-  --exits-toast-border-mix: 34%;
-  --exits-toast-icon-mix: 20%;
-  --exits-toast-muted: color-mix(in srgb, var(--exits-text, var(--foreground)) 68%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--exits-toast-tone) var(--exits-toast-wash),
-    var(--exits-surface-elevated, #1d222b)
-  );
-  border-color: color-mix(
-    in srgb,
-    var(--exits-toast-tone) var(--exits-toast-border-mix),
-    var(--exits-border, var(--border))
-  );
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 6%, transparent),
-    0 10px 28px color-mix(in srgb, #000 42%, transparent);
-}
-
-[data-theme="dark"] .exits-toast__icon,
-[data-exs-theme="dark"] .exits-toast__icon {
-  background: color-mix(
-    in srgb,
-    var(--exits-toast-tone) var(--exits-toast-icon-mix),
-    var(--exits-surface-elevated, #1d222b)
-  );
+  box-shadow: 0 8px 22px color-mix(in srgb, #000 40%, transparent);
 }
 
 [data-theme="dark"] .exits-toast__close:hover,
@@ -286,21 +298,73 @@ a.exits-toast__action:hover {
   background: color-mix(in srgb, #fff 8%, transparent);
 }
 
-/* Animate UI remaining-time bar — 2px flush bottom, semantic tone */
+/*
+ * Remaining-time fuse — flush bottom, clipped by toast overflow + radius.
+ * Default: Gradient Fuse (React Bits–inspired). No solid track behind the bar.
+ * Pause/resume follows Animate UI RemainingTime via Base UI data-expanded
+ * (hover + keyboard focus) and window focus.
+ */
 .exits-toast [data-animate-ui-toast-progress] {
   position: absolute;
+  inset: auto 0 0 0;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 2px;
+  top: auto;
+  height: var(--exits-toast-fuse-thickness, 2px);
   overflow: hidden;
+  background: transparent;
   border-radius: 0 0 var(--exits-toast-radius) var(--exits-toast-radius);
+  pointer-events: none;
 }
 
 .exits-toast [data-animate-ui-toast-progress-bar] {
-  height: 2px;
-  background: var(--exits-toast-tone);
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  top: auto;
+  height: var(--exits-toast-fuse-thickness, 2px);
   opacity: 1;
+  transform-origin: left center;
+  background: var(--exits-toast-fg);
+  box-shadow: none;
+}
+
+/* Gradient Fuse — semantic Accent, fading transparent edges + subtle glow */
+.exits-toast[data-progress="gradient-fuse"] [data-animate-ui-toast-progress-bar],
+.exits-toast:not([data-progress]) [data-animate-ui-toast-progress-bar] {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--exits-toast-fg) 18%, transparent) 9%,
+    color-mix(in srgb, var(--exits-toast-fg) 50%, transparent) 18%,
+    color-mix(in srgb, var(--exits-toast-fg) 84%, transparent) 28%,
+    var(--exits-toast-fg) 38%,
+    var(--exits-toast-fg) 62%,
+    color-mix(in srgb, var(--exits-toast-fg) 84%, transparent) 72%,
+    color-mix(in srgb, var(--exits-toast-fg) 50%, transparent) 82%,
+    color-mix(in srgb, var(--exits-toast-fg) 18%, transparent) 91%,
+    transparent 100%
+  );
+  box-shadow: 0 0 var(--exits-toast-fuse-glow, 3.6px)
+    color-mix(in srgb, var(--exits-toast-fg) 55%, transparent);
+}
+
+/* Solid preview (Studio) — opaque Accent bar, no glow */
+.exits-toast[data-progress="solid"] [data-animate-ui-toast-progress-bar] {
+  background: var(--exits-toast-fg);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.exits-toast[data-progress="none"] [data-animate-ui-toast-progress] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-toast [data-animate-ui-toast-progress] {
+    display: none;
+  }
 }
 
 .exits-toast[data-limited] {

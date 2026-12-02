@@ -9,27 +9,27 @@ import {
  */
 export const PRIMARY_PALETTE_ACCENTS_LIGHT: Record<PrimaryColorPreference, string> = {
   green: "#166534",
-  teal: "#0f766e",
+  teal: "#00C8B3",
   cyan: "#0e7490",
-  blue: "#1d4ed8",
+  blue: "#0088FF",
   indigo: "#4338ca",
-  violet: "#6d28d9",
+  violet: "#6155F5",
   fuchsia: "#a21caf",
-  rose: "#be123c",
-  orange: "#c2410c",
+  rose: "#FF2D55",
+  orange: "#FF8D28",
 };
 
-/** Dark-mode Primary accents (matches globals.css dark primary tokens). */
+/** Dark-mode Primary accents (2030 Apple-inspired for Studio five; others keep ambient). */
 export const PRIMARY_PALETTE_ACCENTS_DARK: Record<PrimaryColorPreference, string> = {
   green: "#4ade80",
-  teal: "#2dd4bf",
+  teal: "#00DAC3",
   cyan: "#67e8f9",
-  blue: "#60a5fa",
+  blue: "#0091FF",
   indigo: "#a5b4fc",
-  violet: "#c4b5fd",
+  violet: "#6D7CFF",
   fuchsia: "#e879f9",
-  rose: "#fb7185",
-  orange: "#fb923c",
+  rose: "#FF375F",
+  orange: "#FF9230",
 };
 
 export const AMBIENT_PRIMARY_COLORS = PRIMARY_COLOR_OPTIONS;

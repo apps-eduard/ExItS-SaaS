@@ -40,11 +40,16 @@ On Studio unmount: clear those attrs/vars and re-apply `readUiPreferences()`.
 
 | Category | Token |
 | --- | --- |
-| Buttons | `--exs-radius-button` |
-| Inputs & Selects | `--exs-radius-field` |
-| Badges | `--exs-radius-badge` |
-| Cards | `--exs-radius-card` |
-| Dialogs & Sheets | `--exs-radius-overlay` |
+| Buttons | `--exs-radius-button` (Appearance) |
+| Inputs & Selects (closed) | `--exs-radius-field` (Appearance) |
+| Badges | `--exs-radius-badge` (Appearance) |
+| Cards | `--exs-radius-card` = **16px** (structural) |
+| Dialogs & Sheets | `--exs-radius-overlay` = **24px** (structural) |
+| Dropdowns / Popovers | `--exs-radius-menu` = **12px** (structural) |
+| Options / Hover Glide / embedded search | `--exs-radius-option` = **8px** (structural) |
+| Signature Financial | `--exs-radius-financial` = **22px** (locked) |
+| Mobile SideNav exposed corners | `--exs-radius-sidenav` = **20px** (structural) |
+| Floating Bottom Nav | **pill** `9999px` (unchanged) |
 
 Defaults: button/field/card/overlay = **soft**; badge = **pill**.
 

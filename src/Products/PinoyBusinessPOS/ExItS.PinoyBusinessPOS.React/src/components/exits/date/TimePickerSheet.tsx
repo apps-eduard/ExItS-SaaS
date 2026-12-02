@@ -1,5 +1,4 @@
 import { useEffect, useId, useState } from "react";
-import { Clock3 } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
 import {
   Sheet,
@@ -35,8 +34,8 @@ export type TimePickerSheetProps = {
 };
 
 /**
- * Mobile-first V5.1 time bottom sheet — flush sheet surface, Now action,
- * open ExitsTimeWheel capsules, large live preview, Cancel / Now / Set time.
+ * Mobile-first Time bottom sheet — compact wheel, selected-time header,
+ * Clear / Now / Set time. Reuses ExitsTimeWheel + ExitsTimeLivePreview.
  */
 export function TimePickerSheet({
   isOpen,
@@ -46,7 +45,7 @@ export function TimePickerSheet({
   defaultValue = null,
   hour12: hour12Prop = true,
   minuteStep = TIME_PICKER_SHEET_DEFAULT_MINUTE_STEP,
-  title = "Pick a time",
+  title = "Select time",
   className,
   testId = "time-picker-sheet",
 }: TimePickerSheetProps) {
@@ -72,11 +71,16 @@ export function TimePickerSheet({
     onClose();
   };
 
+  const clearAll = () => {
+    setDraft(FALLBACK_TIME);
+    onClose();
+  };
+
   return (
     <Sheet open={isOpen} onOpenChange={dismiss}>
       <SheetContent
         side="bottom"
-        showCloseButton
+        showCloseButton={false}
         data-testid={testId}
         aria-labelledby={titleId}
         className={cn(
@@ -89,10 +93,7 @@ export function TimePickerSheet({
           <span className="exits-time-field__handle-bar" />
         </div>
 
-        <SheetTitle
-          id={titleId}
-          className="exits-time-field__sheet-title"
-        >
+        <SheetTitle id={titleId} className="sr-only">
           {title}
         </SheetTitle>
 
@@ -133,51 +134,62 @@ export function TimePickerSheet({
           </button>
         </div>
 
-        <ExitsTimeWheel
-          value={draft}
-          onChange={setDraft}
-          hour12={hour12}
-          minuteStep={step}
-          testId={`${testId}-wheel`}
-        />
-
-        <ExitsTimeLivePreview
-          value={draft}
-          hour12={hour12}
-          testId={`${testId}-preview`}
-        />
-
-        <div className="exits-time-field__footer exits-time-field__footer--tri">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="exits-time-field__footer-cancel"
-            data-testid={`${testId}-cancel`}
-            onClick={onClose}
+        <div className="exits-time-field__panel exits-time-field__panel--sheet exits-time-field__panel--flush exits-time-field__panel--compact">
+          <ExitsTimeLivePreview
+            value={draft}
+            hour12={hour12}
+            testId={`${testId}-preview`}
+          />
+          <div className="exits-date-field__separator" role="separator" />
+          <ExitsTimeWheel
+            value={draft}
+            onChange={setDraft}
+            hour12={hour12}
+            minuteStep={step}
+            testId={`${testId}-wheel`}
+          />
+          <div className="exits-date-field__separator" role="separator" />
+          <div
+            className="exits-date-field__footer exits-time-field__footer"
+            data-testid={`${testId}-footer`}
           >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="exits-time-field__footer-now"
-            data-testid={`${testId}-now`}
-            onClick={() => setDraft(getLocalNowTime(new Date(), step))}
-          >
-            <Clock3 className="size-3.5 opacity-80" aria-hidden />
-            Now
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className="exits-date-field__action--primary exits-time-picker-sheet__confirm exits-time-field__footer-set"
-            data-testid={`${testId}-confirm`}
-            onClick={confirm}
-          >
-            Set time
-          </Button>
+            <Button
+              type="button"
+              size="md"
+              shape="auto"
+              variant="outline"
+              tone="neutral"
+              className="exits-date-field__footer-btn"
+              data-testid={`${testId}-cancel`}
+              onClick={clearAll}
+            >
+              Clear
+            </Button>
+            <Button
+              type="button"
+              size="md"
+              shape="auto"
+              variant="soft"
+              tone="primary"
+              className="exits-date-field__footer-btn"
+              data-testid={`${testId}-now`}
+              onClick={() => setDraft(getLocalNowTime(new Date(), step))}
+            >
+              Now
+            </Button>
+            <Button
+              type="button"
+              size="md"
+              shape="auto"
+              variant="solid"
+              tone="primary"
+              className="exits-date-field__footer-btn"
+              data-testid={`${testId}-confirm`}
+              onClick={confirm}
+            >
+              Set time
+            </Button>
+          </div>
         </div>
       </SheetContent>
     </Sheet>

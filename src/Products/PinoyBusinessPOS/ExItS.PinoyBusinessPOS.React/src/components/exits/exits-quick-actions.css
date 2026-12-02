@@ -1,0 +1,264 @@
+/* ExItS Quick Actions — Vibrant Solid size ladder (shared Home / Utang / Contact) */
+
+.exits-quick-actions,
+.home-v3-qa {
+  --exits-qa-business-bg: var(--exs-ct-indigo-vibrant-solid-bg, #635bff);
+  --exits-qa-business-fg: var(--exs-ct-indigo-vibrant-solid-fg, #ffffff);
+  --exits-qa-lent-bg: var(--exs-ct-teal-vibrant-solid-bg, #0d9488);
+  --exits-qa-lent-fg: var(--exs-ct-teal-vibrant-solid-fg, #ffffff);
+  --exits-qa-owe-bg: var(--exs-ct-rose-vibrant-solid-bg, #f43f5e);
+  --exits-qa-owe-fg: var(--exs-ct-rose-vibrant-solid-fg, #ffffff);
+  --exits-qa-stores-bg: var(--exs-ct-violet-vibrant-solid-bg, #a855f7);
+  --exits-qa-stores-fg: var(--exs-ct-violet-vibrant-solid-fg, #ffffff);
+  --exits-qa-people-bg: var(--exs-ct-blue-vibrant-solid-bg, #0284c7);
+  --exits-qa-people-fg: var(--exs-ct-blue-vibrant-solid-fg, #ffffff);
+  --exits-qa-primary-bg: var(--exs-primary-solid, var(--exs-primary, #0d9488));
+  --exits-qa-primary-fg: #ffffff;
+  /* CountBadge overlay ring — opaque paints live in count-badge-foundation.css */
+  --exits-qa-badge-ring: var(--exs-card, #fff);
+  --exits-qa-elev: var(--exs-elev-subtle);
+  --exits-qa-ink: var(--exs-foreground, var(--foreground));
+  --exits-qa-container: 54px;
+  --exits-qa-icon: 28px;
+  --exits-qa-label: 12px;
+  --exits-qa-label-gap: 8px;
+  --exits-qa-soft-radius: 14px;
+  --exits-qa-count: 20px;
+  --exits-qa-row-gap: 1rem;
+
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--exits-qa-row-gap, 1rem);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.5rem;
+  /* Extra block padding so CountBadge overlay is not clipped */
+  padding-block: 0.65rem;
+  padding-inline: 0.5rem;
+  margin-block: -0.5rem;
+  margin-inline: -0.35rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* Fit: centered group. Overflow: start-align so first/last actions are reachable. */
+.exits-quick-actions[data-overflowing="true"],
+.home-v3-qa[data-overflowing="true"] {
+  justify-content: flex-start;
+}
+
+.exits-quick-actions[data-overflowing="false"],
+.home-v3-qa[data-overflowing="false"] {
+  justify-content: center;
+}
+
+.dark .exits-quick-actions,
+.dark .home-v3-qa,
+.exits-quick-actions[data-exs-theme="dark"],
+.home-v3-qa[data-exs-theme="dark"] {
+  --exits-qa-badge-ring: var(--exs-card, #1c1c1e);
+}
+
+.exits-quick-actions::-webkit-scrollbar,
+.home-v3-qa::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Compact centered group — gap lives on the track (not stretched across the row). */
+.exits-quick-actions:has(.exits-quick-actions__track) {
+  gap: 0;
+}
+
+.exits-quick-actions__track,
+.home-v3-qa__track {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--exits-qa-row-gap, 1rem);
+  min-width: min-content;
+  max-width: none;
+}
+
+.exits-quick-actions__item,
+.home-v3-qa__item {
+  display: flex;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: calc(var(--exits-qa-container) + 0.5rem);
+  min-width: calc(var(--exits-qa-container) + 0.5rem);
+  min-height: calc(var(--exits-qa-container) + var(--exits-qa-label-gap) + 1.25em);
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--exits-qa-label-gap, 8px);
+  padding: 0.15rem 0.1rem 0.2rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--exits-qa-ink);
+  text-decoration: none;
+  text-align: center;
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--exs-motion-fast, 120ms) var(--exs-ease-out, ease);
+  cursor: pointer;
+  font: inherit;
+}
+
+.exits-quick-actions__item:focus-visible,
+.home-v3-qa__item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--exs-state-focus-ring, color-mix(in srgb, var(--exs-ring) 45%, transparent));
+}
+
+.exits-quick-actions__item:hover .exits-quick-actions__icon,
+.exits-quick-actions__item:hover .home-v3-qa__icon,
+.home-v3-qa__item:hover .exits-quick-actions__icon,
+.home-v3-qa__item:hover .home-v3-qa__icon {
+  filter: brightness(0.97);
+}
+
+.exits-quick-actions__item:active,
+.home-v3-qa__item:active {
+  transform: scale(0.96);
+}
+
+.exits-quick-actions__item:disabled,
+.home-v3-qa__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.exits-quick-actions__icon,
+.home-v3-qa__icon {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-qa-container, 54px);
+  height: var(--exits-qa-container, 54px);
+  overflow: visible;
+  border: 0;
+  /* Auto inherits Preferences button radius; Soft/Custom use --exits-qa-soft-radius. */
+  border-radius: var(--exs-radius-button, var(--exits-qa-soft-radius, 14px));
+  box-shadow: var(--exits-qa-elev, var(--exs-elev-subtle));
+  background: var(--exits-qa-business-bg);
+  color: var(--exits-qa-business-fg);
+}
+
+.exits-quick-actions__icon > svg,
+.home-v3-qa__icon > svg {
+  width: var(--exits-qa-icon, 28px);
+  height: var(--exits-qa-icon, 28px);
+  flex-shrink: 0;
+}
+
+.exits-quick-actions__item--business .exits-quick-actions__icon,
+.home-v3-qa__item--business .home-v3-qa__icon {
+  background: var(--exits-qa-business-bg);
+  color: var(--exits-qa-business-fg);
+}
+
+.exits-quick-actions__item--lent .exits-quick-actions__icon,
+.home-v3-qa__item--lent .home-v3-qa__icon {
+  background: var(--exits-qa-lent-bg);
+  color: var(--exits-qa-lent-fg);
+}
+
+.exits-quick-actions__item--owe .exits-quick-actions__icon,
+.home-v3-qa__item--owe .home-v3-qa__icon {
+  background: var(--exits-qa-owe-bg);
+  color: var(--exits-qa-owe-fg);
+}
+
+.exits-quick-actions__item--stores .exits-quick-actions__icon,
+.home-v3-qa__item--stores .home-v3-qa__icon {
+  background: var(--exits-qa-stores-bg);
+  color: var(--exits-qa-stores-fg);
+}
+
+.exits-quick-actions__item--people .exits-quick-actions__icon,
+.exits-quick-actions__item--contact .exits-quick-actions__icon,
+.home-v3-qa__item--people .home-v3-qa__icon,
+.home-v3-qa__item--contact .home-v3-qa__icon {
+  background: var(--exits-qa-people-bg);
+  color: var(--exits-qa-people-fg);
+}
+
+.exits-quick-actions__item--remind .exits-quick-actions__icon,
+.home-v3-qa__item--remind .home-v3-qa__icon {
+  background: var(--exits-qa-stores-bg);
+  color: var(--exits-qa-stores-fg);
+}
+
+.exits-quick-actions__item--records .exits-quick-actions__icon,
+.home-v3-qa__item--records .home-v3-qa__icon {
+  background: var(--exits-qa-lent-bg);
+  color: var(--exits-qa-lent-fg);
+}
+
+.exits-quick-actions__item--add .exits-quick-actions__icon,
+.home-v3-qa__item--add .home-v3-qa__icon {
+  background: var(--exits-qa-business-bg);
+  color: var(--exits-qa-business-fg);
+}
+
+.exits-quick-actions__item--primary .exits-quick-actions__icon,
+.home-v3-qa__item--primary .home-v3-qa__icon {
+  background: var(--exits-qa-primary-bg);
+  color: var(--exits-qa-primary-fg);
+}
+
+.exits-quick-actions__item--neutral .exits-quick-actions__icon,
+.home-v3-qa__item--neutral .home-v3-qa__icon {
+  background: var(--exs-ct-neutral-vibrant-solid-bg, #64748b);
+  color: var(--exs-ct-neutral-vibrant-solid-fg, #ffffff);
+}
+
+/* CountBadge overlay — positioned on icon shell */
+.exits-quick-actions__badge,
+.home-v3-qa__badge,
+.exits-quick-actions__icon > [data-slot="count-badge"],
+.home-v3-qa__icon > [data-slot="count-badge"] {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -4px;
+  z-index: 1;
+}
+
+.exits-quick-actions__label,
+.home-v3-qa__label {
+  max-width: calc(var(--exits-qa-container) + 0.5rem);
+  font-size: var(--exits-qa-label, 12px);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--exits-qa-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-quick-actions__item,
+  .home-v3-qa__item {
+    transition: none !important;
+  }
+
+  .exits-quick-actions__item:active,
+  .home-v3-qa__item:active {
+    transform: none;
+  }
+}

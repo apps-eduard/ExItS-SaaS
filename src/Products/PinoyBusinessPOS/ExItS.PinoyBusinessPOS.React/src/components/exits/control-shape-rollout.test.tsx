@@ -166,7 +166,9 @@ describe("POS global Control Shape rollout", () => {
     );
 
     render(createElement(CountBadge, { tone: "primary", count: "3" }));
-    expect(screen.getByText("3").className).toContain("rounded-full");
+    expect(screen.getByText("3")).toHaveAttribute("data-slot", "count-badge");
+    expect(screen.getByText("3")).toHaveAttribute("data-geometry", "circle");
+    expect(screen.getByText("3")).toHaveAttribute("data-shape", "circle");
 
     expect(buttonVariants({ shape: "round", size: "icon" })).toContain("rounded-full");
     expect(buttonVariants({ shape: "round", size: "icon" })).not.toContain(

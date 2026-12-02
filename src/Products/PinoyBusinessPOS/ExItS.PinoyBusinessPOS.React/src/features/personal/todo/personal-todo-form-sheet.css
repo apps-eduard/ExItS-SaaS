@@ -1,0 +1,16 @@
+/**
+ * Personal To-do Create/Edit — Form Sheet field/footer spacing only.
+ * Height / overflow owned by shared exits-floating-sheet.css (do not re-cap here).
+ */
+
+.personal-todo-form-sheet__fields {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.personal-todo-form-sheet__footer-btn {
+  width: 100%;
+  min-width: 0;
+}

@@ -1,0 +1,143 @@
+/**
+ * Personal Purchase Summary — app chrome (print document stays separate).
+ */
+
+.linked-merchant-receipt-page {
+  gap: 0.75rem;
+  padding-inline: var(--personal-chrome-inline, 0.75rem);
+  padding-bottom: 0.5rem;
+}
+
+.linked-merchant-receipt-app {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem; /* 12px */
+  min-width: 0;
+}
+
+.linked-merchant-receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.linked-merchant-receipt-actions .exits-button,
+.linked-merchant-receipt-actions button {
+  min-height: 2.5rem; /* 40px compact outline */
+}
+
+.linked-merchant-receipt-section {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem; /* 12px */
+  min-width: 0;
+  margin: 0;
+  padding: 1rem; /* 16px */
+  border: 1px solid var(--exs-border, var(--border));
+  border-radius: 1rem; /* 16px */
+  background: var(--exs-card, var(--card));
+  box-shadow: none;
+}
+
+.linked-merchant-receipt-section__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.linked-merchant-receipt-txn {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.linked-merchant-receipt-txn__value {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-primary, var(--primary));
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.linked-merchant-receipt-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.linked-merchant-receipt-facts__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+}
+
+.linked-merchant-receipt-facts__row dt {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.linked-merchant-receipt-facts__row dd {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: end;
+  color: var(--exs-foreground, var(--foreground));
+  font-variant-numeric: tabular-nums;
+}
+
+.linked-merchant-receipt-store-extension {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.linked-merchant-receipt-store-extension .merchant-shop-store-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.linked-merchant-receipt-store-extension__copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.linked-merchant-receipt-store-extension__name {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--exs-foreground, var(--foreground));
+  overflow-wrap: anywhere;
+}
+
+.linked-merchant-receipt-store-extension__branch {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+/* Print host uses shared `.exits-bizdoc-print-host` (off-screen until exits-printing). */

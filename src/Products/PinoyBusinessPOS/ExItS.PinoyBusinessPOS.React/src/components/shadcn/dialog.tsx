@@ -56,17 +56,20 @@ function DialogContent({
   showCloseButton = true,
   shape = "auto",
   style,
+  overlayClassName,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
   /** `auto` → semantic --exs-radius-overlay; standard|soft|pill is local Custom. */
   shape?: ExitsShapeProp
+  /** Optional overlay classes (e.g. nested stack above another dialog). */
+  overlayClassName?: string
 }) {
   const mergedStyle = mergeShapeStyle("overlay", shape, style)
   const shapeAttr = shapeDataAttr(shape)
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-exs-shape={shapeAttr}

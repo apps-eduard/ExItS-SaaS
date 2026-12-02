@@ -380,10 +380,14 @@ export function PersonalUtangInviteAcceptPage() {
 
   return (
     <div
-      className="personal-page exits-page flex w-full min-w-0 flex-col gap-4 p-4"
+      className="personal-page exits-page flex w-full min-w-0 flex-col gap-3"
       data-testid="utang-invite-accept"
+      data-design="premium-balanced"
+      data-migrated-route="personal-utang-invitation-accept"
     >
       <PageHeader
+        variant="compact"
+        contextual
         title={t("personal.social.acceptTitle")}
         description={t("personal.social.acceptLede")}
         backTo={personalPageBackNav.home.to}
@@ -396,11 +400,15 @@ export function PersonalUtangInviteAcceptPage() {
           detail={t("personal.social.missingTokenDetail")}
         />
       ) : (
-        <section className="catalog-form-section exits-animate-panel personal-section gap-3">
+        <section className="catalog-form-section exits-animate-panel personal-section flex flex-col gap-3">
           <h2 className="catalog-form-section__title">{t("personal.social.acceptTitle")}</h2>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 sm:max-w-md">
             <Button
               type="button"
+              variant="solid"
+              tone="primary"
+              shape="auto"
+              className="w-full"
               disabled={accept.isPending || decline.isPending}
               onClick={() => accept.mutate()}
               data-testid="utang-invite-accept-btn"
@@ -411,6 +419,9 @@ export function PersonalUtangInviteAcceptPage() {
             <Button
               type="button"
               variant="ghost"
+              tone="danger"
+              shape="auto"
+              className="w-full"
               disabled={accept.isPending || decline.isPending}
               onClick={() => decline.mutate()}
               data-testid="utang-invite-decline-btn"
@@ -421,7 +432,11 @@ export function PersonalUtangInviteAcceptPage() {
           </div>
         </section>
       )}
-      {message ? <p role="status">{message}</p> : null}
+      {message ? (
+        <p className="m-0 text-[length:var(--exits-text-sm)]" role="status">
+          {message}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -832,7 +847,7 @@ export function RelationshipInviteReminderPanel({
   return (
     <div
       className="utang-reminders-dialog__panel flex flex-col gap-3"
-      data-shell="soft-glass"
+      data-shell="premium"
       data-testid="utang-invite-reminder-panel"
     >
       <div id="utang-invite-reminder-body" className="flex flex-col gap-3">

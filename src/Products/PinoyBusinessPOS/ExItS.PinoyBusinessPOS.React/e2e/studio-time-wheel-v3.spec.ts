@@ -17,22 +17,17 @@ async function openComponents(page: Page, width: number) {
     width,
     height: width >= 1024 ? 900 : width >= 768 ? 900 : 844,
   });
-  await page.goto("/ui-standards/shadcn", { waitUntil: "networkidle" });
-  if (width >= 1024) {
-    await page
-      .getByRole("navigation", { name: "Studio sections" })
-      .getByRole("button", { name: "Components", exact: true })
-      .click();
-  } else {
-    await page.getByRole("button", { name: "Open studio menu" }).click();
-    await page
-      .getByRole("navigation", { name: "Studio drawer navigation" })
-      .getByRole("button", { name: "Components", exact: true })
-      .click();
-  }
+  await page.goto("/ui-standards/shadcn?section=components", {
+    waitUntil: "networkidle",
+  });
   await expect(page.getByTestId("studio-pickers-section")).toBeVisible({
     timeout: 15_000,
   });
+  const menuDialog = page.locator('[data-slot="sheet-content"][data-side="left"]');
+  if (await menuDialog.isVisible().catch(() => false)) {
+    await page.keyboard.press("Escape");
+    await expect(menuDialog).toBeHidden({ timeout: 5_000 });
+  }
   await page.getByTestId("studio-pickers-section").scrollIntoViewIfNeeded();
 }
 
@@ -149,7 +144,7 @@ test.describe("Time Wheel V3 + DateTime Picker", () => {
     await page.keyboard.press("Escape");
   });
 
-  test("390: DateTime date → time → set / cancel restore", async ({ page }) => {
+  test("390: DateTime date → time → set / close restore", async ({ page }) => {
     await openComponents(page, 390);
     const trigger = page.getByTestId("studio-datetime-picker-trigger");
     await trigger.scrollIntoViewIfNeeded();
@@ -157,8 +152,8 @@ test.describe("Time Wheel V3 + DateTime Picker", () => {
 
     await trigger.click();
     await expect(page.getByTestId("studio-datetime-picker-tab-date")).toBeVisible();
-    await expect(page.getByTestId("studio-datetime-picker-next-time")).toBeVisible();
-    await expect(page.getByTestId("studio-datetime-picker-set")).toHaveCount(0);
+    await expect(page.getByTestId("studio-datetime-picker-set")).toBeVisible();
+    await expect(page.getByTestId("studio-datetime-picker-set")).toHaveText("Set");
     await page.screenshot({ path: path.join(shotDir, "mobile-datetime-date-390.png") });
 
     await page.getByTestId("studio-datetime-picker-tab-time").click();
@@ -168,8 +163,7 @@ test.describe("Time Wheel V3 + DateTime Picker", () => {
       "1",
     );
     await expect(page.getByTestId("studio-datetime-picker-set")).toBeVisible();
-    await expect(page.getByTestId("studio-datetime-picker-next-time")).toHaveCount(0);
-    await expect(page.getByTestId("studio-datetime-picker-back-date")).toBeVisible();
+    await expect(page.getByTestId("studio-datetime-picker-tab-date")).toBeVisible();
     await page.screenshot({ path: path.join(shotDir, "mobile-datetime-time-390.png") });
 
     await page
@@ -177,7 +171,7 @@ test.describe("Time Wheel V3 + DateTime Picker", () => {
       .locator(".exits-time-wheel__scroller")
       .focus();
     await page.keyboard.press("ArrowDown");
-    await page.getByTestId("studio-datetime-picker-cancel").click();
+    await page.getByTestId("studio-datetime-picker-close").click();
     await expect(page.getByTestId("studio-datetime-picker-wheel")).toHaveCount(0);
     expect(await trigger.innerText()).toBe(before);
 
@@ -207,10 +201,13 @@ test.describe("Time Wheel V3 + DateTime Picker", () => {
     await page.keyboard.press("Escape");
 
     await page.getByTestId("studio-datetime-picker-trigger").click();
+    await expect(page.getByTestId("studio-datetime-picker-tabs")).toBeVisible();
     await expect(page.getByTestId("studio-datetime-picker-date-pane")).toBeVisible();
-    await expect(page.getByTestId("studio-datetime-picker-time-pane")).toBeVisible();
-    await expect(page.getByTestId("studio-datetime-picker-tab-date")).toHaveCount(0);
+    await expect(page.getByTestId("studio-datetime-picker-tab-date")).toBeVisible();
     await expect(page.getByTestId("studio-datetime-picker-set")).toBeVisible();
+    await expect(page.getByTestId("studio-datetime-picker-set")).toHaveText(
+      "Set date & time",
+    );
     await page.screenshot({ path: path.join(shotDir, "desktop-datetime-1280.png") });
     await page.keyboard.press("Escape");
   });

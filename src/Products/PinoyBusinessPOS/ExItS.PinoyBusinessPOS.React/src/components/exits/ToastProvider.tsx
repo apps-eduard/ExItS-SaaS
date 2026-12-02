@@ -4,6 +4,8 @@ import {
   useContext,
   useMemo,
   useRef,
+  useState,
+  type CSSProperties,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -14,11 +16,18 @@ const { createToastManager, useToastManager } = Toast;
 import { getToastNavigate } from "@/components/exits/toast-navigation";
 import { cn } from "@/lib/cn";
 import {
+  TOAST_GLOBAL_DEDUPE_MS,
   TOAST_GLOBAL_ERROR_MS,
+  TOAST_GLOBAL_FUSE_GLOW_INTENSITY,
+  TOAST_GLOBAL_FUSE_THICKNESS_PX,
   TOAST_GLOBAL_LIMIT,
+  TOAST_GLOBAL_PROGRESS_APPEARANCE,
   TOAST_GLOBAL_SUCCESS_MS,
   TOAST_GLOBAL_UNDO_MS,
   TOAST_GLOBAL_WARNING_ACTION_MS,
+  toastFuseGlowBlurPx,
+  toastFuseThicknessPx,
+  type ToastProgressAppearance,
 } from "@/features/ui-standards/toast-global-default";
 import "@/components/exits/exits-toast.css";
 
@@ -52,6 +61,19 @@ type ExitsToastData = {
   placement: ToastPlacement;
 };
 
+/** Studio / preview-only appearance — never writes production Preferences. */
+export type ToastAppearancePreview = {
+  progressAppearance: ToastProgressAppearance;
+  fuseThicknessPx: number;
+  glowIntensity: number;
+};
+
+export const TOAST_APPEARANCE_PRODUCTION_DEFAULT: ToastAppearancePreview = {
+  progressAppearance: TOAST_GLOBAL_PROGRESS_APPEARANCE,
+  fuseThicknessPx: TOAST_GLOBAL_FUSE_THICKNESS_PX,
+  glowIntensity: TOAST_GLOBAL_FUSE_GLOW_INTENSITY,
+};
+
 /** @deprecated Prefer TOAST_GLOBAL_UNDO_MS — kept for existing imports. */
 export const TOAST_UNDO_DISMISS_MS = TOAST_GLOBAL_UNDO_MS;
 
@@ -73,6 +95,15 @@ type ToastContextValue = {
     (payload: ToastPayload): void;
   };
   toast: ExitsToastApi;
+  /** Live appearance (production defaults unless Studio preview overrides). */
+  appearance: ToastAppearancePreview;
+  /**
+   * Studio-only preview overrides. Pass `null` / omit fields to reset toward
+   * production defaults. Does not persist Preferences.
+   */
+  setAppearancePreview: (
+    next: Partial<ToastAppearancePreview> | null,
+  ) => void;
 };
 
 type PlacementManagers = Record<ToastPlacement, ReturnType<typeof createToastManager>>;
@@ -85,6 +116,11 @@ const TOAST_ICONS = {
   warning: TriangleAlert,
   error: CircleAlert,
 } as const;
+
+/** Callback Undo / in-place action → protect against accidental dismiss. */
+export function toastHasProtectedUndo(action?: ToastAction): boolean {
+  return Boolean(action?.onClick);
+}
 
 function isToastPayload(value: string | ToastPayload): value is ToastPayload {
   return typeof value === "object" && value !== null && "title" in value;
@@ -108,6 +144,15 @@ function resolveTimeout(item: {
     return TOAST_GLOBAL_ERROR_MS;
   }
   return TOAST_GLOBAL_SUCCESS_MS;
+}
+
+function appearanceCssVars(appearance: ToastAppearancePreview): CSSProperties {
+  const thickness = toastFuseThicknessPx(appearance.fuseThicknessPx);
+  const glow = toastFuseGlowBlurPx(appearance.glowIntensity);
+  return {
+    ["--exits-toast-fuse-thickness" as string]: `${thickness}px`,
+    ["--exits-toast-fuse-glow" as string]: `${glow}px`,
+  };
 }
 
 /**
@@ -179,10 +224,17 @@ function ToastActionControl({
   );
 }
 
-function ExitsToastList({ placement }: { placement: ToastPlacement }) {
+function ExitsToastList({
+  placement,
+  appearance,
+}: {
+  placement: ToastPlacement;
+  appearance: ToastAppearancePreview;
+}) {
   const { toasts, close } = useToastManager<ExitsToastData>();
-  const swipeDirection =
+  const defaultSwipe =
     placement === "top" ? ("up" as const) : ("down" as const);
+  const showProgress = appearance.progressAppearance !== "none";
 
   return (
     <>
@@ -191,12 +243,17 @@ function ExitsToastList({ placement }: { placement: ToastPlacement }) {
         const Icon = TOAST_ICONS[tone] ?? CircleCheck;
         const action = toast.data?.action;
         const useNativeAction = Boolean(action?.onClick && !action.href);
+        const undoProtected = toastHasProtectedUndo(action);
+        const swipeDirection = undoProtected
+          ? ([] as ("up" | "down" | "left" | "right")[])
+          : defaultSwipe;
 
         return (
           <Toast.Root
             key={toast.id}
             toast={toast}
             swipeDirection={swipeDirection}
+            progressBar={showProgress}
             className={cn(
               "exits-toast",
               tone === "success" && "exits-toast--success",
@@ -204,9 +261,12 @@ function ExitsToastList({ placement }: { placement: ToastPlacement }) {
               tone === "error" && "exits-toast--error",
               tone === "warning" && "exits-toast--warning",
             )}
+            style={appearanceCssVars(appearance)}
             data-testid="exits-toast"
             data-tone={tone}
             data-placement={placement}
+            data-progress={appearance.progressAppearance}
+            data-undo-protected={undoProtected ? "true" : undefined}
           >
             <Toast.Content className="exits-toast__chrome">
               <span className="exits-toast__icon" data-slot="toast-icon" aria-hidden="true">
@@ -217,23 +277,25 @@ function ExitsToastList({ placement }: { placement: ToastPlacement }) {
                 {toast.description ? (
                   <Toast.Description className="exits-toast__description" />
                 ) : null}
-                {action && !useNativeAction ? (
-                  <ToastActionControl action={action} onActivate={() => close(toast.id)} />
-                ) : null}
-                {useNativeAction ? (
-                  <Toast.Action
-                    className="exits-toast__action"
-                    data-testid="exits-toast-action"
-                  />
-                ) : null}
               </div>
-              <Toast.Close
-                className="exits-toast__close"
-                data-testid="exits-toast-close"
-                aria-label="Close"
-              >
-                <X className="exits-toast__close-glyph" aria-hidden="true" strokeWidth={2} />
-              </Toast.Close>
+              {action && !useNativeAction ? (
+                <ToastActionControl action={action} onActivate={() => close(toast.id)} />
+              ) : null}
+              {useNativeAction ? (
+                <Toast.Action
+                  className="exits-toast__action"
+                  data-testid="exits-toast-action"
+                />
+              ) : null}
+              {!undoProtected ? (
+                <Toast.Close
+                  className="exits-toast__close"
+                  data-testid="exits-toast-close"
+                  aria-label="Close"
+                >
+                  <X className="exits-toast__close-glyph" aria-hidden="true" strokeWidth={2} />
+                </Toast.Close>
+              ) : null}
             </Toast.Content>
           </Toast.Root>
         );
@@ -246,24 +308,28 @@ function ToastStack({
   manager,
   placement,
   testId,
+  appearance,
 }: {
   manager: ReturnType<typeof createToastManager>;
   placement: ToastPlacement;
   testId: string;
+  appearance: ToastAppearancePreview;
 }) {
+  const showProgress = appearance.progressAppearance !== "none";
   return (
     <Toast.Provider
       toastManager={manager}
       timeout={TOAST_GLOBAL_SUCCESS_MS}
       limit={TOAST_GLOBAL_LIMIT}
-      progressBar
+      progressBar={showProgress}
     >
       <Toast.Portal>
         <Toast.Viewport
           className={cn("exits-toast-viewport", `exits-toast-viewport--${placement}`)}
           data-testid={testId}
+          style={appearanceCssVars(appearance)}
         >
-          <ExitsToastList placement={placement} />
+          <ExitsToastList placement={placement} appearance={appearance} />
         </Toast.Viewport>
       </Toast.Portal>
     </Toast.Provider>
@@ -280,6 +346,38 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     };
   }
   const managers = managersRef.current;
+  const undoFiredRef = useRef(new Set<string>());
+  const lastToastDedupeRef = useRef<{ key: string; at: number } | null>(null);
+  const [appearance, setAppearance] = useState<ToastAppearancePreview>(
+    TOAST_APPEARANCE_PRODUCTION_DEFAULT,
+  );
+
+  const setAppearancePreview = useCallback(
+    (next: Partial<ToastAppearancePreview> | null) => {
+      if (next == null) {
+        setAppearance(TOAST_APPEARANCE_PRODUCTION_DEFAULT);
+        return;
+      }
+      setAppearance((prev) => {
+        const merged = { ...prev, ...next };
+        return {
+          progressAppearance:
+            merged.progressAppearance ?? TOAST_GLOBAL_PROGRESS_APPEARANCE,
+          fuseThicknessPx: toastFuseThicknessPx(
+            merged.fuseThicknessPx ?? TOAST_GLOBAL_FUSE_THICKNESS_PX,
+          ),
+          glowIntensity: Math.min(
+            1,
+            Math.max(
+              0,
+              merged.glowIntensity ?? TOAST_GLOBAL_FUSE_GLOW_INTENSITY,
+            ),
+          ),
+        };
+      });
+    },
+    [],
+  );
 
   const showToast = useCallback(
     (messageOrPayload: string | ToastPayload, tone: ToastTone = "success") => {
@@ -295,6 +393,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         action,
         durationMs: payload.durationMs,
       });
+
+      const dedupeKey = `${resolvedTone}|${payload.title}|${payload.description ?? ""}|${placement}`;
+      const now = Date.now();
+      const last = lastToastDedupeRef.current;
+      if (last && last.key === dedupeKey && now - last.at < TOAST_GLOBAL_DEDUPE_MS) {
+        return;
+      }
+      lastToastDedupeRef.current = { key: dedupeKey, at: now };
 
       const manager = managers[placement];
       let toastId = "";
@@ -314,6 +420,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               actionProps: {
                 children: action.label,
                 onClick: () => {
+                  if (undoFiredRef.current.has(toastId)) return;
+                  undoFiredRef.current.add(toastId);
                   action.onClick?.();
                   manager.close(toastId);
                 },
@@ -336,17 +444,36 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [showToast],
   );
 
-  const value = useMemo(() => ({ showToast, toast: toastApi }), [showToast, toastApi]);
+  const value = useMemo(
+    () => ({
+      showToast,
+      toast: toastApi,
+      appearance,
+      setAppearancePreview,
+    }),
+    [showToast, toastApi, appearance, setAppearancePreview],
+  );
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <ToastStack manager={managers.corner} placement="corner" testId="exits-toast-region" />
-      <ToastStack manager={managers.top} placement="top" testId="exits-toast-region-top" />
+      <ToastStack
+        manager={managers.corner}
+        placement="corner"
+        testId="exits-toast-region"
+        appearance={appearance}
+      />
+      <ToastStack
+        manager={managers.top}
+        placement="top"
+        testId="exits-toast-region-top"
+        appearance={appearance}
+      />
       <ToastStack
         manager={managers.center}
         placement="center"
         testId="exits-toast-region-center"
+        appearance={appearance}
       />
     </ToastContext.Provider>
   );
@@ -363,4 +490,13 @@ export function useToast(): ToastContextValue {
 /** Canonical toast helpers — same as `useToast().toast`. */
 export function useExitsToast(): ExitsToastApi {
   return useToast().toast;
+}
+
+/** Studio preview appearance controls (does not persist Preferences). */
+export function useToastAppearancePreview(): {
+  appearance: ToastAppearancePreview;
+  setAppearancePreview: ToastContextValue["setAppearancePreview"];
+} {
+  const { appearance, setAppearancePreview } = useToast();
+  return { appearance, setAppearancePreview };
 }

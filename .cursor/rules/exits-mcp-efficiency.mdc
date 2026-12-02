@@ -1,5 +1,5 @@
 ---
-description: Token-efficient on-demand MCP usage for ExItS-Shadcn
+description: Token-efficient MCP + Playwright browser automation for ExItS-Shadcn
 alwaysApply: true
 ---
 
@@ -24,7 +24,14 @@ Use MCP only when local source, tests, or already-verified knowledge cannot answ
 | Microsoft Learn | Unresolved .NET / EF Core docs |
 | NuGet | Package version / compatibility |
 | PostgreSQL | Authorized live DB inspection (read-only) |
-| Playwright | Needed browser / UI verification (prefer existing E2E) |
+| Playwright | Needed browser / UI verification (prefer focused E2E) |
 | GitHub / Origin | Remote PR, issue, or CI work |
 
-Do not disable MCP servers here. Detail stays in `.cursor/mcp.json` and surface-specific rules.
+Do not disable MCP servers here. Detail stays in `.cursor/mcp.json`.
+
+## Browser automation (LOCKED — 2030)
+
+1. **Browser:** project Playwright **Chromium**, **headless** by default. No `channel: "chrome"`, no system Chrome/`chrome.exe` overrides, no AutomationControlled system Chrome. `PW_HEADED=1` only for interactive debug.
+2. **Target:** routine verify → live **:2030** (`playwright.config.ts` / `playwright.shadcn.config.ts`). **:4177** only via `npm run test:e2e:preview` (`playwright.preview.config.ts`); rebuild unless `EXITS_E2E_REUSE_PREVIEW=1`. Never test stale preview assets.
+3. **Servers:** do not start duplicate :2030 / preview. Preserve **:5178** and public **:5177**. Never kill personal Chrome. **2030 → Platform API :5288**; **5177 → :8091**; shared DB **:15533**.
+4. **Lifecycle:** always close automation browsers (incl. failures). Prefer focused specs over full E2E for minor UI. Playwright MCP only when needed; avoid repeat screenshots / headed MCP. Auth mocks: `e2e/mock-bound-session.ts`.

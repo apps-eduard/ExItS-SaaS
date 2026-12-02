@@ -116,6 +116,13 @@ describe("ExItS 2030 new primitives", () => {
     );
     expect(screen.getByTestId("exits-confirm-dialog")).toBeInTheDocument();
     expect(screen.getByText("Delete?")).toBeInTheDocument();
+    const footer = document.querySelector(".exits-confirm-dialog__footer");
+    expect(footer).toBeTruthy();
+    expect(footer?.className).toContain("exits-confirm-dialog__footer");
+    const buttons = footer?.querySelectorAll("[data-slot='alert-dialog-cancel'], [data-slot='alert-dialog-action']");
+    expect(buttons?.length).toBe(2);
+    expect(buttons?.[0]?.getAttribute("data-slot")).toBe("alert-dialog-cancel");
+    expect(buttons?.[1]?.getAttribute("data-slot")).toBe("alert-dialog-action");
   });
 
   it("renders ExitsMultiSelectField trigger", () => {

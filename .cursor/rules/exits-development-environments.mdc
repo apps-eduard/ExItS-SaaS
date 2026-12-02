@@ -1,0 +1,37 @@
+---
+description: Permanent ExItS development environment ports, worktrees, and Local Validation boundaries
+alwaysApply: true
+---
+
+# ExItS development environments (LOCKED)
+
+Canonical document: [`docs/development-environments.md`](docs/development-environments.md).  
+Read that document whenever the user asks about environments, ports, worktrees, Local Validation, LocalDev, 2030, 5177, 5178, or deployment/preview routing.
+
+## Environment map (do not invent ports)
+
+| Environment | Worktree | UI | Platform API | POS API |
+|---|---|---|---|---|
+| Active UI development | `C:\Users\speed\Desktop\ExItS-Shadcn` | **2030** | **5288** | **5290** |
+| Original reference | same repo / linked worktree | **5178** | **5288** | **5290** |
+| Docker Local Validation | `C:\Users\speed\Desktop\ExItS-SaaS` | **5177** | **8091** | **8092** |
+
+Local Validation also uses Admin **8095**, PostgreSQL **15533/15534**, Mailpit **8025**.  
+**Port 2030 is not part of `.\tools\Start-LocalValidation.ps1`.**
+
+## Mandatory checks before code or server changes
+
+1. Verify the **current worktree path** and **branch** (`git rev-parse --show-toplevel`, `git branch --show-current`, `git worktree list`) before modifying code.
+2. Do **not** assume the Cursor workspace root is the intended environment.
+3. Before starting servers, check existing listeners on the target ports; do not start duplicate Vite/API processes.
+4. Do **not** modify the **5178** reference environment without explicit user approval.
+5. Changes under the **2030** / ExItS-Shadcn worktree do **not** automatically appear on Docker / validation **5177**. Call out publish/merge requirements when relevant.
+6. No public deployment, Cloudflare cutover, destructive database reset, or production config change without explicit approval.
+7. Prefer documented start/stop scripts: **`Start-ShadcnDev.ps1`** for port **2030** (ExItS-Shadcn), `Start-LocalDev.ps1` / `Stop-LocalDev.ps1` for reference **5178**, `Start-LocalValidation.ps1` / `Stop-LocalValidation.ps1` for Docker validation **5177**. Use `npm run dev:shadcn` only when APIs are already healthy.
+8. **Port 5177 is exclusive:** never run host Vite on **5177** while Docker `react-pos` serves public preview. Publish with `Publish-ExitsFrontend.ps1 -Apply` only after confirming no non-Docker listener on **5177** (including `0.0.0.0`). Active UI stays on **2030**.
+
+## Preserve
+
+- Existing UI locks, identity, workflow, and product-separation rules remain in force.
+- Do not “fix” outdated cheat sheets by changing launcher scripts unless the user asks; correct documentation to match verified scripts instead.
+- Shared Local Validation DB volumes are shared across fast-local and validation — treat schema/data changes as cross-environment.

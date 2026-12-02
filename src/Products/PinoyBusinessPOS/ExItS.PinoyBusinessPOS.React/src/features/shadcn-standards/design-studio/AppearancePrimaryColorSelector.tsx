@@ -47,7 +47,10 @@ export function AppearancePrimaryColorSelector({
               "exits-preferences-color-option",
               selected && "is-selected",
             )}
-            style={{ ["--swatch-color" as string]: meta.hex }}
+            style={{
+              ["--swatch-color" as string]: meta.hex,
+              ["--swatch-on-solid" as string]: meta.onSolid,
+            }}
             onClick={() => onChange(palette)}
           >
             <span className="exits-preferences-color-ring" aria-hidden>

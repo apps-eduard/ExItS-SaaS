@@ -348,7 +348,7 @@ function FloatingMoreButton({
 
 /**
  * Production-reusable mobile bottom navigation.
- * `surface="floating"` — Animate UI Bottom Navigation + ExItS floating pill + separate More.
+ * `surface="floating"` — Animate UI Bottom Navigation + ExItS floating pill + circular accessory (Menu ↔ X).
  */
 export function ExitsMobileBottomNav({
   items,

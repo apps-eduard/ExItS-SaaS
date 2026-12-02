@@ -61,9 +61,9 @@ Worktree: ExItS-Shadcn (port 2030). Studio: `/ui-standards/shadcn`.
 
 Ownership: `src/styles/exits-2030-design-system.css` (`--exs-*`).  
 Surfaces: `--exs-surface-page|primary|elevated|interactive|hover|pressed`, `--exs-overlay`, `--exs-separator`, `--exs-text-primary|secondary|muted`.  
-Shapes: `--exs-radius-button|field|badge|card|overlay|menu`.  
+Shapes: `--exs-radius-button|field|badge` (Appearance) + structural `--exs-radius-card|overlay|menu|option|financial|sidenav`.  
 **Global shapes (Appearance):** Button, Field, Badge only.  
-**Semantic (not global):** Card Soft (`--exs-radius-card` = 1rem), Overlay Soft (`--exs-radius-overlay` = 1.25rem). Local `shape` overrides only — never inherit Button Pill as a card/dialog capsule.  
+**Structural (not Appearance):** menu **12px**, option **8px**, card **16px**, financial **22px**, overlay **24px**, sidenav exposed **20px**. Local `shape` overrides only — never inherit Button/Field Pill as a card/dialog/menu capsule.  
 Motion: `--exs-motion-fast|normal|expressive` + `exits-motion-presets.ts`.
 
 ## Token inheritance (Auto / Custom / Hybrid)

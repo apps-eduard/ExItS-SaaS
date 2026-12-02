@@ -22,7 +22,12 @@
     "playwright": {
       "command": "npx",
       "args": [
-        "@playwright/mcp@latest"
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--headless",
+        "--isolated",
+        "--idle-timeout",
+        "120000"
       ]
     },
     "postgres": {

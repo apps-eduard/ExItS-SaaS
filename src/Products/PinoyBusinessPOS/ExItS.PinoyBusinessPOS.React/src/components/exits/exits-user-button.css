@@ -185,7 +185,7 @@
 }
 
 .exits-user-button__action--danger {
-  color: var(--exs-danger, var(--destructive, #ef4444));
+  color: var(--exs-danger-accent, var(--exs-danger-foreground, var(--destructive, #ff383c)));
 }
 
 .exits-user-button__action-icon {

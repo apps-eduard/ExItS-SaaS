@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { cn } from "@/lib/cn";
 
 type QrCodeImageProps = {
   payload: string;
@@ -7,6 +8,8 @@ type QrCodeImageProps = {
   testId?: string;
   /** Cap visual size so tablets/desktops do not stretch the QR. */
   maxPx?: number;
+  /** Optional image class — e.g. My QR bare chrome (no double border). */
+  className?: string;
 };
 
 export function QrCodeImage({
@@ -14,6 +17,7 @@ export function QrCodeImage({
   label,
   testId = "qr-code-image",
   maxPx = 240,
+  className,
 }: QrCodeImageProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [error, setError] = useState(false);
@@ -64,7 +68,10 @@ export function QrCodeImage({
       src={dataUrl}
       alt={label}
       data-testid={testId}
-      className="mx-auto h-auto w-full rounded border border-[var(--exits-border)] bg-white p-2"
+      className={cn(
+        "mx-auto h-auto w-full rounded border border-[var(--exits-border)] bg-white p-2",
+        className,
+      )}
       style={{ maxWidth: maxPx }}
     />
   );

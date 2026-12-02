@@ -1,6 +1,8 @@
 import { ExitsOutlineInput, ExitsOutlineSelect } from "@/components/exits/ExitsOutlineField";
-import { Input } from "@/components/ui/input";
 import { ExitsSelect } from "@/components/exits/ExitsSelect";
+import { Input } from "@/components/shadcn/input";
+import { Label } from "@/components/shadcn/label";
+import { Input as LegacyInput } from "@/components/ui/input";
 import { useAdministrativeAreas, useCities } from "@/platform/geography/useGeography";
 
 export function CitySelect({
@@ -17,6 +19,7 @@ export function CitySelect({
   searchPlaceholder = "Search",
   emptyLabel = "No matches",
   outline = false,
+  premium = false,
 }: {
   countryCode: string;
   areaCode: string;
@@ -31,10 +34,54 @@ export function CitySelect({
   searchPlaceholder?: string;
   emptyLabel?: string;
   outline?: boolean;
+  premium?: boolean;
 }) {
   const areas = useAdministrativeAreas(countryCode);
   const cities = useCities(areaCode);
   const textMode = areas.isSuccess && areas.data.length === 0;
+  const fieldDisabled = disabled || areaCode.trim().length === 0;
+
+  if (premium) {
+    if (textMode) {
+      return (
+        <div className="personal-address-field flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor={testId}>{label}</Label>
+          <Input
+            id={testId}
+            value={cityName}
+            disabled={disabled}
+            shape="auto"
+            size="md"
+            focusMotion="auto"
+            data-testid={testId}
+            onChange={(event) => onChange("", event.target.value)}
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="personal-address-field flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor={testId}>{label}</Label>
+        <ExitsSelect
+          id={testId}
+          value={cityCode}
+          options={(cities.data ?? []).map((city) => ({ value: city.id, label: city.name }))}
+          disabled={fieldDisabled}
+          searchable
+          searchPlaceholder={searchPlaceholder}
+          emptyLabel={emptyLabel}
+          placeholder={placeholder}
+          testId={testId}
+          menuLabel={label}
+          onChange={(nextCode) => {
+            const city = cities.data?.find((item) => item.id === nextCode);
+            onChange(nextCode, city?.name ?? "");
+          }}
+        />
+      </div>
+    );
+  }
+
   if (textMode) {
     return outline ? (
       <ExitsOutlineInput
@@ -46,7 +93,7 @@ export function CitySelect({
         testId={testId}
       />
     ) : (
-      <Input
+      <LegacyInput
         label={`${label} · ${requiredLabel}`}
         value={cityName}
         disabled={disabled}
@@ -63,7 +110,7 @@ export function CitySelect({
         required
         value={cityCode}
         options={(cities.data ?? []).map((city) => ({ value: city.id, label: city.name }))}
-        disabled={disabled || areaCode.trim().length === 0}
+        disabled={fieldDisabled}
         searchable
         searchPlaceholder={searchPlaceholder}
         emptyLabel={emptyLabel}
@@ -79,11 +126,13 @@ export function CitySelect({
 
   return (
     <label className="flex min-w-0 flex-col gap-1 text-[length:var(--exits-text-sm)]">
-      <span className="font-semibold">{label} · {requiredLabel}</span>
+      <span className="font-semibold">
+        {label} · {requiredLabel}
+      </span>
       <ExitsSelect
         value={cityCode}
         options={(cities.data ?? []).map((city) => ({ value: city.id, label: city.name }))}
-        disabled={disabled || areaCode.trim().length === 0}
+        disabled={fieldDisabled}
         searchable
         searchPlaceholder={searchPlaceholder}
         emptyLabel={emptyLabel}

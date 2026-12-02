@@ -1,0 +1,101 @@
+/**
+ * Card / section title icon — solid vibrant Samsung tile (LOCKED).
+ * See `card-title-icon-global-default.ts` · `ext card-title-icon solid vibrant 32 global-default`.
+ */
+
+:where(.exits-card-title-icon),
+:where(.exits-card-title) {
+  --exits-card-title-icon-size: 2rem; /* 32px */
+  --exits-card-title-icon-radius: 0.75rem; /* 12px */
+  --exits-card-title-icon-box: 1.5rem; /* 24px */
+  --exits-card-title-icon-glyph: 1.3125rem; /* 21px */
+  --exits-card-title-icon-gap: 0.75rem; /* 12px → title */
+  --exits-card-title-icon-fg: #ffffff;
+}
+
+.exits-card-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-card-title-icon-size);
+  height: var(--exits-card-title-icon-size);
+  flex-shrink: 0;
+  border-radius: var(--exits-card-title-icon-radius);
+  background: var(--exits-card-title-icon-bg);
+  color: var(--exits-card-title-icon-fg);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.exits-card-title-icon__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-card-title-icon-box);
+  height: var(--exits-card-title-icon-box);
+  line-height: 0;
+}
+
+.exits-card-title-icon__box > svg,
+.exits-card-title-icon__glyph {
+  display: block;
+  width: var(--exits-card-title-icon-glyph);
+  height: var(--exits-card-title-icon-glyph);
+  flex-shrink: 0;
+  color: inherit;
+  stroke: currentColor;
+}
+
+/* Fixed section identity fills — independent of Preferences primary. */
+.exits-card-title-icon[data-tone="orange"] {
+  --exits-card-title-icon-bg: #ff8d28;
+}
+.exits-card-title-icon[data-tone="teal"] {
+  --exits-card-title-icon-bg: #00c8b3;
+}
+.exits-card-title-icon[data-tone="violet"] {
+  --exits-card-title-icon-bg: #6155f5;
+}
+.exits-card-title-icon[data-tone="blue"] {
+  --exits-card-title-icon-bg: #0088ff;
+}
+.exits-card-title-icon[data-tone="rose"] {
+  --exits-card-title-icon-bg: #ff2d55;
+}
+.exits-card-title-icon[data-tone="neutral"] {
+  --exits-card-title-icon-bg: #8e8e93;
+}
+
+[data-theme="dark"] .exits-card-title-icon[data-tone="orange"],
+html.dark .exits-card-title-icon[data-tone="orange"] {
+  --exits-card-title-icon-bg: #ff9230;
+}
+[data-theme="dark"] .exits-card-title-icon[data-tone="teal"],
+html.dark .exits-card-title-icon[data-tone="teal"] {
+  --exits-card-title-icon-bg: #00dac3;
+}
+[data-theme="dark"] .exits-card-title-icon[data-tone="violet"],
+html.dark .exits-card-title-icon[data-tone="violet"] {
+  --exits-card-title-icon-bg: #6d7cff;
+}
+[data-theme="dark"] .exits-card-title-icon[data-tone="blue"],
+html.dark .exits-card-title-icon[data-tone="blue"] {
+  --exits-card-title-icon-bg: #0091ff;
+}
+[data-theme="dark"] .exits-card-title-icon[data-tone="rose"],
+html.dark .exits-card-title-icon[data-tone="rose"] {
+  --exits-card-title-icon-bg: #ff375f;
+}
+[data-theme="dark"] .exits-card-title-icon[data-tone="neutral"],
+html.dark .exits-card-title-icon[data-tone="neutral"] {
+  --exits-card-title-icon-bg: #8e8e93;
+}
+
+/* Title row that hosts the tile — 12px gap to label. */
+.exits-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--exits-card-title-icon-gap, 0.75rem);
+  margin: 0;
+  min-width: 0;
+}

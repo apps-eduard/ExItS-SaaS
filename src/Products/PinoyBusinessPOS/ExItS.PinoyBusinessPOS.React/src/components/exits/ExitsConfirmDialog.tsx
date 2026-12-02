@@ -1,6 +1,9 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Info, Loader2 } from "lucide-react";
+import type { ButtonTone } from "@/features/ui-standards/button-appearance-global-default";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,10 +14,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/shadcn/alert-dialog";
-import { buttonVariants } from "@/components/shadcn/button";
+import { buttonPropsFromActionPreset } from "@/lib/design-system/exits-button-action-presets";
 import { cn } from "@/lib/utils";
+import "@/components/exits/exits-confirm-dialog.css";
 
-export type ExitsConfirmVariant = "default" | "info" | "warning" | "danger";
+export type ExitsConfirmVariant = "default" | "info" | "warning" | "danger" | "success";
 
 export type ExitsConfirmDialogProps = {
   open: boolean;
@@ -24,6 +28,8 @@ export type ExitsConfirmDialogProps = {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: ExitsConfirmVariant;
+  icon?: LucideIcon;
+  supporting?: ReactNode;
   pending?: boolean;
   confirmDisabled?: boolean;
   onConfirm: () => void;
@@ -32,9 +38,24 @@ export type ExitsConfirmDialogProps = {
   "data-testid"?: string;
 };
 
+function confirmButtonTone(variant: ExitsConfirmVariant): ButtonTone {
+  switch (variant) {
+    case "danger":
+      return "danger";
+    case "warning":
+      return "warning";
+    case "success":
+      return "success";
+    case "info":
+    case "default":
+    default:
+      return "primary";
+  }
+}
+
 /**
- * ExItS 2030 confirmation — Alert Dialog + semantic confirm intent.
- * Prefer this over legacy `ConfirmActionDialog` on new 2030 surfaces.
+ * Authoritative ExItS confirmation dialog.
+ * Pages supply copy, variant, icon, supporting panel, and callbacks only.
  */
 export function ExitsConfirmDialog({
   open,
@@ -44,6 +65,8 @@ export function ExitsConfirmDialog({
   confirmLabel = "Continue",
   cancelLabel = "Cancel",
   variant = "default",
+  icon,
+  supporting,
   pending = false,
   confirmDisabled = false,
   onConfirm,
@@ -51,29 +74,63 @@ export function ExitsConfirmDialog({
   className,
   "data-testid": testId = "exits-confirm-dialog",
 }: ExitsConfirmDialogProps) {
-  const destructive = variant === "danger" || variant === "warning";
+  const Icon = icon ?? Info;
+  const cancel = buttonPropsFromActionPreset("cancel");
+  const confirmTone = confirmButtonTone(variant);
+  const destructive = variant === "danger";
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className={className} data-testid={testId}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+      <AlertDialogContent
+        className={cn("exits-confirm-dialog", className)}
+        data-testid={testId}
+        data-variant={variant}
+        onOpenAutoFocus={(event) => {
+          if (!destructive) {
+            return;
+          }
+          event.preventDefault();
+          const root = event.currentTarget as HTMLElement;
+          root.querySelector<HTMLButtonElement>("[data-exits-confirm-cancel]")?.focus();
+        }}
+      >
+        <AlertDialogHeader className="exits-confirm-dialog__header items-center gap-4 text-center sm:place-items-center sm:text-center">
+          <span className="exits-confirm-dialog__icon" data-variant={variant} aria-hidden>
+            <Icon strokeWidth={2} />
+          </span>
+          <AlertDialogTitle className="exits-confirm-dialog__title">{title}</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <p className="exits-confirm-dialog__description">{description}</p>
+          </AlertDialogDescription>
         </AlertDialogHeader>
-        {children ? <div className="px-1 text-sm">{children}</div> : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
+        {supporting ? <div className="exits-confirm-dialog__support">{supporting}</div> : null}
+        {children}
+        <AlertDialogFooter className="exits-confirm-dialog__footer">
+          <AlertDialogCancel
+            data-exits-confirm-cancel=""
+            disabled={pending}
+            className="exits-confirm-dialog__footer-btn"
+            variant={cancel?.variant ?? "outline"}
+            tone={cancel?.tone ?? "neutral"}
+            size="md"
+          >
+            {cancelLabel}
+          </AlertDialogCancel>
           <AlertDialogAction
             disabled={pending || confirmDisabled}
-            className={cn(
-              destructive &&
-                buttonVariants({ variant: "destructive" }),
-            )}
-            onClick={(e) => {
-              e.preventDefault();
+            className="exits-confirm-dialog__footer-btn"
+            variant="solid"
+            tone={confirmTone}
+            size="md"
+            onClick={(event) => {
+              event.preventDefault();
+              if (pending || confirmDisabled) {
+                return;
+              }
               onConfirm();
             }}
           >
+            {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
             {pending ? "Working…" : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

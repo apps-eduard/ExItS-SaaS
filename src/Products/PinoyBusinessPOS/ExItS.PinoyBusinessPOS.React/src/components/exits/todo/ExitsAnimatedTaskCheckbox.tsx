@@ -6,6 +6,10 @@ import {
   type ExitsTaskColorId,
 } from "@/lib/design-system/exits-task-colors";
 import { exitsTween } from "@/lib/motion/exits-motion-presets";
+import {
+  EXITS_TODO_CHECK_S,
+  EXITS_TODO_FILL_S,
+} from "@/components/exits/todo/exits-todo-motion";
 import { cn } from "@/lib/utils";
 import "@/components/exits/todo/exits-animated-task.css";
 
@@ -24,7 +28,7 @@ export type ExitsAnimatedTaskCheckboxProps = {
 };
 
 /**
- * Shared animated To-do checkbox — colored fill + SVG checkmark draw.
+ * Shared animated To-do checkbox — Motion fill + SVG checkmark pathLength draw.
  * One implementation for Home, full To-do, and Design Studio.
  */
 export function ExitsAnimatedTaskCheckbox({
@@ -61,7 +65,21 @@ export function ExitsAnimatedTaskCheckbox({
       style={{ "--exits-task-color": hex } as CSSProperties}
       onClick={() => onCheckedChange(!checked)}
     >
-      <span className="exits-task-check__box" aria-hidden>
+      <motion.span
+        className="exits-task-check__box"
+        aria-hidden
+        initial={false}
+        animate={
+          checked
+            ? { backgroundColor: hex, borderColor: hex }
+            : { backgroundColor: "rgba(0,0,0,0)", borderColor: hex }
+        }
+        transition={
+          reduceMotion
+            ? { duration: 0 }
+            : { duration: EXITS_TODO_FILL_S, ease: exitsTween.fast.ease }
+        }
+      >
         <motion.svg
           className="exits-task-check__mark"
           viewBox="0 0 14 14"
@@ -83,15 +101,15 @@ export function ExitsAnimatedTaskCheckbox({
                 ? { duration: 0 }
                 : {
                     pathLength: {
-                      duration: 0.18,
+                      duration: EXITS_TODO_CHECK_S,
                       ease: exitsTween.normal.ease,
                     },
-                    opacity: { duration: 0.12 },
+                    opacity: { duration: EXITS_TODO_FILL_S },
                   }
             }
           />
         </motion.svg>
-      </span>
+      </motion.span>
       <span id={reactId} className="sr-only">
         {label}
       </span>

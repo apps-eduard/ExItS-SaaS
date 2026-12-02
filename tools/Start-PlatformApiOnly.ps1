@@ -13,6 +13,24 @@ Get-Content -LiteralPath $envFile | ForEach-Object {
     $map[$line.Substring(0, $idx).Trim()] = $line.Substring($idx + 1).Trim()
 }
 
+# Port-conflict safeguard: refuse to bind :8091 when already occupied (does not kill processes).
+$platformApiOnlyPort = 8091
+$existing = @(Get-NetTCPConnection -LocalPort $platformApiOnlyPort -State Listen -ErrorAction SilentlyContinue)
+if ($existing.Count -gt 0) {
+    $ownerPid = [int]$existing[0].OwningProcess
+    $owner = Get-Process -Id $ownerPid -ErrorAction SilentlyContinue
+    $cmd = $null
+    try {
+        $cmd = (Get-CimInstance Win32_Process -Filter "ProcessId = $ownerPid" -ErrorAction SilentlyContinue).CommandLine
+    } catch { }
+    Write-Host "[platform-api-only] FAIL Port $platformApiOnlyPort is already in use." -ForegroundColor Red
+    Write-Host ("[platform-api-only] FAIL Process: {0} (PID {1})" -f $(if ($owner) { $owner.ProcessName } else { '?' }), $ownerPid) -ForegroundColor Red
+    if (-not [string]::IsNullOrWhiteSpace([string]$cmd)) {
+        Write-Host ("[platform-api-only] FAIL Command: {0}" -f $cmd) -ForegroundColor Red
+    }
+    throw "Free port $platformApiOnlyPort and retry. This launcher does not stop unrelated processes. Prefer Docker Platform API on 8091 for Local Validation."
+}
+
 $platformCs = "Host=127.0.0.1;Port=15533;Database=exits_platform;Username=$($map['LOCAL_VALIDATION_PLATFORM_DB_USER']);Password=$($map['LOCAL_VALIDATION_PLATFORM_DB_PASSWORD'])"
 $mailpitSmtpPort = if ($map['LOCAL_VALIDATION_MAILPIT_SMTP_HOST_PORT']) { [int]$map['LOCAL_VALIDATION_MAILPIT_SMTP_HOST_PORT'] } else { 1025 }
 $mailpitUiPort = if ($map['LOCAL_VALIDATION_MAILPIT_UI_HOST_PORT']) { [int]$map['LOCAL_VALIDATION_MAILPIT_UI_HOST_PORT'] } else { 8025 }

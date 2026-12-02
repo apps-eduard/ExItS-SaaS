@@ -1,10 +1,11 @@
 /**
  * ExItS shared Button motion presets.
- * Default `none` preserves existing consumers (CSS color/bg transitions only).
+ * Locked default: Press (Global Button Standard).
+ * Cancel / Close presets may opt into `none`.
  *
  * Owners:
  * - none / press / flip → CSS (flip = keyframes, not Motion)
- * - ripple → Animate UI Click
+ * - ripple → in-button Motion (contained; never body portal)
  * - shimmer → Animate UI Shine
  */
 
@@ -18,8 +19,8 @@ export const BUTTON_MOTION_PRESETS = [
 
 export type ButtonMotion = (typeof BUTTON_MOTION_PRESETS)[number];
 
-/** Existing buttons omit `motion` → unchanged. */
-export const BUTTON_MOTION_DEFAULT: ButtonMotion = "none";
+/** Locked Global Button Standard — Press. */
+export const BUTTON_MOTION_DEFAULT: ButtonMotion = "press";
 
 /** Subtle press scale (matches exitsPress). */
 export const BUTTON_MOTION_PRESS_SCALE = 0.98;

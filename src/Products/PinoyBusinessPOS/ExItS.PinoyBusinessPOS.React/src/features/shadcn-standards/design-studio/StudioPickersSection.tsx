@@ -156,7 +156,7 @@ export function StudioPickersSection() {
       <div className="exits-design-studio__grid exits-design-studio__grid--wide">
         <StudioCard
           title="Date Picker"
-          description="Day · Month · Year navigation in one surface. Popover ≥768 · sheet on narrow."
+          description="Floating Bottom Sheet on mobile (12px margins · 24px corners) · 336px popover desktop · month 3×4 / year 4×4 · Close discards draft · Clear / Today / Set date."
         >
           <div className="space-y-3">
             <ExitsDatePicker
@@ -165,6 +165,14 @@ export function StudioPickersSection() {
               value={date}
               onChange={setDate}
               testId="studio-date-picker"
+            />
+            <ExitsDatePicker
+              label="Dialog surface"
+              size={size}
+              value={date}
+              onChange={setDate}
+              surface="dialog"
+              testId="studio-date-picker-dialog"
             />
             <ExitsDatePicker
               label="Min / max (2024–2027)"
@@ -202,7 +210,7 @@ export function StudioPickersSection() {
 
         <StudioCard
           title="Date Range Picker"
-          description="3×2 presets · live footer draft preview · Apply commits · Cancel restores committed."
+          description="Floating Bottom Sheet on mobile · 360px popover desktop · 3×2 presets · Selected range header · Clear / Apply range. Close discards draft."
         >
           <ExitsDateRangePicker
             label="Report window"
@@ -217,7 +225,7 @@ export function StudioPickersSection() {
 
         <StudioCard
           title="Time Picker"
-          description="V5 open wheel · per-column capsules · column labels · large live preview · 1-minute default · Cancel / Set time."
+          description="Floating Bottom Sheet on mobile · 300px popover desktop · compact 220px wheel · Clear / Now / Set time. Surfaces: Auto · Floating · Standard Sheet · Dialog."
         >
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
@@ -239,14 +247,41 @@ export function StudioPickersSection() {
             <ExitsTimePicker
               label={
                 hour12
-                  ? "Reminder time (12H · 1-minute default)"
-                  : "Reminder time (24H · 1-minute default)"
+                  ? "Reminder time (12H · Auto floating)"
+                  : "Reminder time (24H · Auto floating)"
               }
               size={size}
               hour12={hour12}
               value={time}
               onChange={setTime}
               testId="studio-time-picker"
+            />
+            <ExitsTimePicker
+              label="Floating surface (forced)"
+              size={size}
+              hour12={hour12}
+              value={time}
+              onChange={setTime}
+              surface="floating"
+              testId="studio-time-picker-floating"
+            />
+            <ExitsTimePicker
+              label="Standard Sheet surface"
+              size={size}
+              hour12={hour12}
+              value={time}
+              onChange={setTime}
+              surface="sheet"
+              testId="studio-time-picker-standard-sheet"
+            />
+            <ExitsTimePicker
+              label="Dialog surface"
+              size={size}
+              hour12={hour12}
+              value={time}
+              onChange={setTime}
+              surface="dialog"
+              testId="studio-time-picker-dialog"
             />
             <ExitsTimePicker
               label="24H · 1-minute default"
@@ -286,7 +321,7 @@ export function StudioPickersSection() {
 
         <StudioCard
           title="Time Picker Sheet"
-          description="V5 bottom sheet · drag handle · Pick a time · open capsules · large live preview · default 5-min step."
+          description="Legacy TimePickerSheet demo · Standard edge sheet · 5-min step. Prefer ExitsTimePicker surface=floating for product."
         >
           <div className="space-y-3">
             <Button
@@ -321,7 +356,7 @@ export function StudioPickersSection() {
 
         <StudioCard
           title="Rolling Time Wheel"
-          description="Shared ExitsTimeWheel V5 — open surface · Hour/Minute/Period labels · independent capsules · scroll-snap · AM/PM two options."
+          description="Shared ExitsTimeWheel — continuous soft primary rail · 5 rows · 32px desktop / 44px mobile · scroll-snap · AM/PM narrow column."
         >
           <div className="space-y-3">
             <ExitsTimeWheel
@@ -339,7 +374,7 @@ export function StudioPickersSection() {
 
         <StudioCard
           title="DateTime Picker"
-          description="Shared calendar + V5 time wheel + live preview. Date: Next · Time: Set date & time. Desktop side-by-side."
+          description="Floating Sheet / 360px popover · Animate UI Date|Time tabs · shared Calendar + compact Time Wheel · Clear / Now / Set."
           wide
         >
           <div className="grid gap-3 sm:grid-cols-2">

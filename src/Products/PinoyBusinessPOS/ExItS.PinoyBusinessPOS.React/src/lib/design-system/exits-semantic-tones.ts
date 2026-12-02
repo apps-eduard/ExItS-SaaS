@@ -1,7 +1,19 @@
 /**
  * ExItS 2030 semantic status tones — independent of primary palette.
  * Token CSS lives in exits-2030-design-system.css (--exs-{tone}-*).
+ * Approved bases: see exits-2030-color-palette.ts.
+ * Lock: semantic-color-global-default.ts (`ext semantic-color apple roles global-default`).
  */
+
+import {
+  EXITS_2030_SEMANTIC_BASE,
+  EXITS_2030_SEMANTIC_BASE_DARK,
+  EXITS_2030_SEMANTIC_BORDER,
+  EXITS_2030_SEMANTIC_INK,
+  EXITS_2030_SEMANTIC_ON_SOLID,
+  EXITS_2030_SEMANTIC_SOFT,
+  EXITS_2030_SEMANTIC_SOLID,
+} from "@/lib/design-system/exits-2030-color-palette";
 
 export const EXITS_SEMANTIC_TONES = [
   "success",
@@ -23,105 +35,63 @@ export type ExitsSemanticToneMeta = {
   usage: string;
   /** Documented light reference hexes (CSS is source of truth at runtime). */
   light: {
+    /** Exact approved accent (decorative / chrome) — may differ from solid-action. */
+    accent: string;
     foreground: string;
     background: string;
+    border: string;
+    /** Accessible solid-action fill (white FG). */
     solid: string;
     solidForeground: string;
   };
   dark: {
+    accent: string;
     foreground: string;
     background: string;
+    border: string;
     solid: string;
     solidForeground: string;
   };
 };
 
+function toneMeta(
+  tone: ExitsSemanticTone,
+  label: string,
+  usage: string,
+): ExitsSemanticToneMeta {
+  return {
+    tone,
+    label,
+    usage,
+    light: {
+      accent: EXITS_2030_SEMANTIC_BASE[tone],
+      foreground: EXITS_2030_SEMANTIC_INK.light[tone],
+      background: EXITS_2030_SEMANTIC_SOFT.light[tone],
+      border: EXITS_2030_SEMANTIC_BORDER.light[tone],
+      solid: EXITS_2030_SEMANTIC_SOLID.light[tone],
+      solidForeground: EXITS_2030_SEMANTIC_ON_SOLID.light[tone],
+    },
+    dark: {
+      accent: EXITS_2030_SEMANTIC_BASE_DARK[tone],
+      foreground: EXITS_2030_SEMANTIC_INK.dark[tone],
+      background: EXITS_2030_SEMANTIC_SOFT.dark[tone],
+      border: EXITS_2030_SEMANTIC_BORDER.dark[tone],
+      solid: EXITS_2030_SEMANTIC_SOLID.dark[tone],
+      solidForeground: EXITS_2030_SEMANTIC_ON_SOLID.dark[tone],
+    },
+  };
+}
+
 export const EXITS_SEMANTIC_TONE_META: readonly ExitsSemanticToneMeta[] = [
-  {
-    tone: "success",
-    label: "Success",
-    usage: "Paid, completed, approved.",
-    light: {
-      foreground: "#15803D",
-      background: "#F0FDF4",
-      solid: "#15803D",
-      solidForeground: "#FFFFFF",
-    },
-    dark: {
-      foreground: "#4ADE80",
-      background: "#10271B",
-      solid: "#4ADE80",
-      solidForeground: "#10271B",
-    },
-  },
-  {
-    tone: "warning",
-    label: "Warning",
-    usage: "Attention required, pending review.",
-    light: {
-      foreground: "#B45309",
-      background: "#FFFBEB",
-      solid: "#B45309",
-      solidForeground: "#FFFFFF",
-    },
-    dark: {
-      foreground: "#FBBF24",
-      background: "#2C2210",
-      solid: "#FBBF24",
-      solidForeground: "#2C2210",
-    },
-  },
-  {
-    tone: "danger",
-    label: "Danger",
-    usage: "Failed, overdue, destructive.",
-    light: {
-      foreground: "#B91C1C",
-      background: "#FEF2F2",
-      solid: "#B91C1C",
-      solidForeground: "#FFFFFF",
-    },
-    dark: {
-      foreground: "#F87171",
-      background: "#301617",
-      solid: "#F87171",
-      solidForeground: "#301617",
-    },
-  },
-  {
-    tone: "info",
-    label: "Info",
-    usage: "Informational, open, processing.",
-    light: {
-      foreground: "#1D4ED8",
-      background: "#EFF6FF",
-      solid: "#1D4ED8",
-      solidForeground: "#FFFFFF",
-    },
-    dark: {
-      foreground: "#60A5FA",
-      background: "#14233B",
-      solid: "#60A5FA",
-      solidForeground: "#14233B",
-    },
-  },
-  {
-    tone: "neutral",
-    label: "Neutral",
-    usage: "Draft, inactive, secondary.",
-    light: {
-      foreground: "#475569",
-      background: "#F1F5F9",
-      solid: "#475569",
-      solidForeground: "#FFFFFF",
-    },
-    dark: {
-      foreground: "#CBD5E1",
-      background: "#1E293B",
-      solid: "#94A3B8",
-      solidForeground: "#0F172A",
-    },
-  },
+  toneMeta("success", "Success", "Paid, completed, approved."),
+  toneMeta("warning", "Warning", "Attention required, pending review."),
+  toneMeta("danger", "Danger", "Failed, overdue, destructive."),
+  toneMeta(
+    "info",
+    "Info",
+    "Informational, open, processing — cyan, distinct from Primary Blue.",
+  ),
+  toneMeta("neutral", "Neutral", "Draft, inactive, secondary."),
 ] as const;
 
 /** Relative luminance (sRGB) for WCAG contrast checks. */

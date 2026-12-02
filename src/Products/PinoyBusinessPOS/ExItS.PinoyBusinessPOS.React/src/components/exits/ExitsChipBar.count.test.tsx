@@ -33,7 +33,7 @@ describe("CountBadge filter embedding", () => {
     expect(within(people).getByText("People")).toBeInTheDocument();
     expect(within(people).getByText("0")).toBeInTheDocument();
     expect(within(people).getByText("0").closest("[data-tone]")).toHaveAttribute("data-tone", "neutral");
-    expect(within(people).getByText("0").closest("[data-shape]")).toHaveAttribute("data-shape", "pill");
+    expect(within(people).getByText("0").closest("[data-shape]")).toHaveAttribute("data-shape", "circle");
 
     const all = screen.getByTestId("kind-all");
     expect(all).toHaveAccessibleName("All, 1");

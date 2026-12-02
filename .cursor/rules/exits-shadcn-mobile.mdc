@@ -22,9 +22,10 @@ globs:
 ### Top Bar
 
 - **Owner:** `PersonalShell` mounts exactly one `PersonalTopBar` (via `PersonalPageChromeProvider`).
+- **Contract:** `personal-top-bar-contract.ts` — `ext personal-topbar shell greeting|contextual|standard`.
 - Home uses the approved greeting chrome (`PersonalHomeGreetingBar`); other routes host `PageHeader` into the shell Top Bar.
-- Pages call `PageHeader` / `setHomeGreeting` for configuration — do not remount independent navigation headers.
-- Remains mounted across Personal route changes (no remount flicker / stale chrome).
+- Pages call `PageHeader` / `setHomeGreeting` for configuration only (title, back, actions, `contextual`, `topBarVisible`) — do not remount independent navigation headers or put shared Top Bar styles in page CSS.
+- Remains mounted across Personal route changes (no remount flicker / stale chrome). Pathname must not wipe `pageHeader` after the next page registers it.
 - Header scroll behavior is typed (`fixed` | `scrolling` | `collapsing`) via `personal-shell-layout.ts`. Default remains **fixed**. Do not activate collapsing animations or branded hero headers without an explicit phase.
 
 ### Desktop sidebar

@@ -49,11 +49,16 @@ test.describe("Time Picker V5.1 — flush sheet + Now", () => {
   test("320 mobile 12H sheet — no nested card + Now centered", async ({ page }) => {
     await openComponents(page, 320);
     await openTime(page);
-    await expect(page.locator(".exits-time-field__sheet")).toBeVisible();
+    await expect(page.locator(".exits-time-field__sheet--floating")).toBeVisible();
+    await expect(page.locator('[data-slot="sheet-content"][data-appearance="floating"]')).toBeVisible();
     await expect(page.locator(".exits-time-field__panel--flush")).toBeVisible();
     await expect(page.getByTestId("studio-time-picker-now")).toBeVisible();
-    await expect(page.getByTestId("studio-time-picker-cancel")).toBeVisible();
+    await expect(page.getByTestId("studio-time-picker-footer-clear")).toBeVisible();
     await expect(page.getByTestId("studio-time-picker-set")).toBeVisible();
+    await expect(page.getByTestId("studio-time-picker-preview")).toBeVisible();
+    await expect(page.getByTestId("studio-time-picker-preview-value")).toHaveText("Select a time");
+    await expect(page.locator(".exits-time-wheel__selection").first()).toBeVisible();
+    await expect(page.locator(".exits-time-wheel__colon").first()).toBeVisible();
 
     const panelBg = await page
       .locator(".exits-time-field__panel--sheet")
@@ -75,20 +80,22 @@ test.describe("Time Picker V5.1 — flush sheet + Now", () => {
     await openTime(page);
     await page.screenshot({ path: path.join(shotDir, "390-12h-sheet.png") });
 
-    const footer = page.locator(".exits-time-field__footer--tri");
-    const cancel = page.getByTestId("studio-time-picker-cancel");
+    const footer = page.getByTestId("studio-time-picker-footer");
+    const clear = page.getByTestId("studio-time-picker-footer-clear");
     const now = page.getByTestId("studio-time-picker-now");
     const set = page.getByTestId("studio-time-picker-set");
     const fBox = await footer.boundingBox();
-    const cBox = await cancel.boundingBox();
+    const cBox = await clear.boundingBox();
     const nBox = await now.boundingBox();
     const sBox = await set.boundingBox();
     expect(fBox && cBox && nBox && sBox).toBeTruthy();
     expect(cBox!.x).toBeLessThan(nBox!.x);
     expect(nBox!.x).toBeLessThan(sBox!.x);
-    const footerMid = fBox!.x + fBox!.width / 2;
+    // Equal-width 3-col footer — Now sits in the middle third
+    const third = fBox!.width / 3;
     const nowMid = nBox!.x + nBox!.width / 2;
-    expect(Math.abs(footerMid - nowMid)).toBeLessThan(28);
+    const midThirdCenter = fBox!.x + third + third / 2;
+    expect(Math.abs(midThirdCenter - nowMid)).toBeLessThan(third * 0.55);
 
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "24H", exact: true }).first().click();
@@ -118,14 +125,15 @@ test.describe("Time Picker V5.1 — flush sheet + Now", () => {
     );
   });
 
-  test("Now updates draft only; Cancel restores; Set commits", async ({ page }) => {
+  test("Now updates draft only; dismiss discards; Set commits", async ({ page }) => {
     await openComponents(page, 390);
     const before = await page.getByTestId("studio-time-picker-trigger").innerText();
     await openTime(page);
     await page.getByTestId("studio-time-picker-now").click();
     const preview = page.getByTestId("studio-time-picker-preview-value");
     await expect(preview).not.toHaveText("");
-    await page.getByTestId("studio-time-picker-cancel").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("studio-time-picker-wheel")).toHaveCount(0);
     await expect(page.getByTestId("studio-time-picker-trigger")).toContainText(
       before.trim().split("\n").pop()!.trim().slice(0, 1),
     );
@@ -159,12 +167,15 @@ test.describe("Time Picker V5.1 — flush sheet + Now", () => {
     await page.getByTestId("studio-datetime-picker").scrollIntoViewIfNeeded();
     await page.getByTestId("studio-datetime-picker-trigger").click();
     await page.getByTestId("studio-datetime-picker-now").click();
-    await expect(page.getByTestId("studio-datetime-picker-tab-time")).toHaveAttribute(
-      "aria-selected",
-      "true",
+    await expect(
+      page.getByTestId("studio-datetime-picker-selected-header"),
+    ).toHaveAttribute("data-empty", "false");
+    await expect(page.getByTestId("studio-datetime-picker-tab-date")).toHaveAttribute(
+      "data-state",
+      "active",
     );
+    await page.getByTestId("studio-datetime-picker-tab-time").click();
     await expect(page.getByTestId("studio-datetime-picker-wheel")).toBeVisible();
-    await expect(page.getByTestId("studio-datetime-picker-time-preview")).toBeVisible();
     await page.screenshot({ path: path.join(shotDir, "390-datetime-now.png") });
     await page.keyboard.press("Escape");
   });

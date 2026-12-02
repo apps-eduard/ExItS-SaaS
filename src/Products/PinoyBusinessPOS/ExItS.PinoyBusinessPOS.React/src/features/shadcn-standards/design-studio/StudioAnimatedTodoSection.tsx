@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Ellipsis, ListChecks, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/shadcn/button";
@@ -7,7 +6,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/ta
 import {
   ExitsAnimatedTaskCheckbox,
   ExitsAnimatedTaskTitle,
+  ExitsAnimatedTodoList,
   ExitsHomeTodoEmpty,
+  ExitsHomeTodoRow,
+  useExitsTodoPresentation,
 } from "@/components/exits/todo";
 import {
   EXITS_TASK_COLOR_HEX,
@@ -92,21 +94,35 @@ export function StudioAnimatedTodoSection() {
   const reduceMotion = Boolean(controls?.reducedMotionPreview);
   const [rows, setRows] = useState(FIXTURE_SEED);
   const [tab, setTab] = useState<"today" | "upcoming" | "overdue">("today");
+  const presentation = useExitsTodoPresentation({ reduceMotion });
 
   const openRows = rows.filter((row) => !row.completed);
-  const visible = openRows.slice(0, 5);
+  const serverVisible = openRows.slice(0, 5);
+  const visible = presentation.mergeVisible(serverVisible, rows);
+
+  function toggleFixture(todo: FixtureTodo, next: boolean) {
+    if (next) {
+      presentation.beginComplete(todo.id, { willLeaveList: true, snapshot: todo });
+    } else {
+      presentation.beginReopen(todo.id, { willLeaveList: false, snapshot: todo });
+    }
+    setRows((current) =>
+      current.map((row) => (row.id === todo.id ? { ...row, completed: next } : row)),
+    );
+  }
 
   return (
     <div data-testid="studio-animated-todo">
-      <div className="exits-design-studio__section-head">
+      <header className="exits-design-studio__intro">
         <h1>Animated To-do List & Task Checkbox</h1>
         <p>
-          Production <code>ExitsAnimatedTaskCheckbox</code> and{" "}
-          <code>ExitsAnimatedTaskTitle</code> — Vibrant Solid decorative colors, pathLength
-          checkmark, colored strikethrough. Home max-five preview. Reduced-motion preview:{" "}
+          Production <code>ExitsAnimatedTaskCheckbox</code>,{" "}
+          <code>ExitsAnimatedTaskTitle</code>, and <code>ExitsAnimatedTodoList</code> — Motion
+          fill, pathLength checkmark, colored strikethrough, optimistic presentation hold.
+          Home max-five preview. Reduced-motion preview:{" "}
           {reduceMotion ? "on" : "off"}.
         </p>
-      </div>
+      </header>
 
       <div className="exits-design-studio__grid exits-design-studio__grid--wide">
         <StudioCard title="Checkbox color family" description="All six decorative colors." wide>
@@ -191,56 +207,37 @@ export function StudioAnimatedTodoSection() {
                     testId="studio-todo-empty-today"
                   />
                 ) : (
-                  <ul className="home-v3-list m-0 list-none p-0">
-                    <AnimatePresence initial={false}>
-                      {visible.map((todo) => (
-                        <motion.li
+                  <ExitsAnimatedTodoList
+                    className="home-v3-list m-0 list-none p-0"
+                    testId="studio-todo-list"
+                  >
+                    {visible.map((todo) => {
+                      const completed = presentation.visualCompleted(todo.id, todo.completed);
+                      return (
+                        <ExitsHomeTodoRow
                           key={todo.id}
-                          layout={!reduceMotion}
-                          initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                          transition={
-                            reduceMotion ? { duration: 0 } : { duration: 0.22 }
-                          }
-                          data-testid={`studio-todo-row-${todo.id}`}
-                        >
-                          <div className="exits-home-todo-row">
-                            <ExitsAnimatedTaskCheckbox
-                              taskId={todo.id}
-                              checked={todo.completed}
-                              label="Toggle fixture task"
-                              forceReducedMotion={reduceMotion}
-                              testId={`studio-todo-row-check-${todo.id}`}
-                              onCheckedChange={(next) => {
-                                setRows((current) =>
-                                  current.map((row) =>
-                                    row.id === todo.id ? { ...row, completed: next } : row,
-                                  ),
-                                );
-                              }}
-                            />
-                            <div className="exits-home-todo-row__main">
-                              <ExitsAnimatedTaskTitle
-                                taskId={todo.id}
-                                completed={todo.completed}
-                                forceReducedMotion={reduceMotion}
-                              >
-                                {todo.title}
-                              </ExitsAnimatedTaskTitle>
-                              <span className="exits-home-todo-row__detail">{todo.dueLabel}</span>
+                          id={todo.id}
+                          title={todo.title}
+                          detail={
+                            <>
+                              {todo.dueLabel}
                               <span className="sr-only">
                                 color {exitsTaskColorFromId(todo.id)}
                               </span>
-                            </div>
-                            <span className="exits-home-todo-row__menu" aria-hidden>
-                              <Ellipsis className="size-4" />
-                            </span>
-                          </div>
-                        </motion.li>
-                      ))}
-                    </AnimatePresence>
-                  </ul>
+                            </>
+                          }
+                          completed={completed}
+                          completeLabel="Toggle fixture task"
+                          reopenLabel="Toggle fixture task"
+                          forceReducedMotion={reduceMotion}
+                          testId={`studio-todo-row-${todo.id}`}
+                          checkTestId={`studio-todo-row-check-${todo.id}`}
+                          onExited={presentation.onExited}
+                          onCheckedChange={(next) => toggleFixture(todo, next)}
+                        />
+                      );
+                    })}
+                  </ExitsAnimatedTodoList>
                 )}
               </TabsContent>
               <TabsContent value="upcoming" className="mt-2">
@@ -324,21 +321,12 @@ export function StudioAnimatedTodoSection() {
           />
         </StudioCard>
 
-        <StudioCard title="Loading / unavailable">
+        <StudioCard title="Loading / error placeholders">
           <p className="m-0 text-sm text-muted-foreground" data-testid="studio-todo-loading">
             Loading to-dos…
           </p>
           <p className="mt-2 m-0 text-sm text-muted-foreground" data-testid="studio-todo-error">
-            To-do counts are unavailable right now.
-          </p>
-        </StudioCard>
-
-        <StudioCard
-          title="Drag-to-reorder"
-          description="Not enabled — Personal Todo DTO has no persistent sortOrder. Full-page ordering remains server due/updated sort."
-        >
-          <p className="m-0 text-sm text-muted-foreground">
-            FULL_TODO_DRAG_REORDER=DISABLED · PERSISTENT_ORDERING_SUPPORTED=NO
+            Could not load to-dos.
           </p>
         </StudioCard>
       </div>

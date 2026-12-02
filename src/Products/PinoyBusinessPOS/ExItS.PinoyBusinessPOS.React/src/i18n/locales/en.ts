@@ -1435,7 +1435,8 @@ export const en = {
   "staffInvite.personalTitle": "Staff invitations",
   "staffInvite.personalLede": "Review invitations to join a business as staff.",
   "staffInvite.personalEmptyTitle": "No staff invitations",
-  "staffInvite.personalEmptyDetail": "When a business invites you, it will show up here.",
+  "staffInvite.personalEmptyDetail":
+    "When a business invites you to join its team, your invitation will appear here.",
   "staffInvite.personalLoadError": "Could not load staff invitations.",
   "staffInvite.personalJoinTitle": "Join {org}?",
   "staffInvite.personalJoinDetail": "{org} invited you to join their team.",
@@ -1676,6 +1677,10 @@ export const en = {
   "personal.profile.saveFailed": "Could not save profile.",
   "personal.profile.completeBefore": "Complete your profile before accepting.",
   "personal.profile.percent": "{percent}% complete",
+  "personal.profile.completionLabel": "Profile completion",
+  "personal.profile.completionPercent": "{percent}%",
+  "personal.profile.changePhoto": "Change photo",
+  "personal.profile.addressOptions": "Address options",
   "personal.profile.missing": "Missing",
   "personal.profile.required": "Required",
   "personal.profile.optional": "Optional",
@@ -3143,6 +3148,7 @@ export const en = {
   "personal.ownershipTransfers.title": "Ownership transfers",
   "personal.ownershipTransfers.lede":
     "When someone offers you ownership of a business, review and accept or decline here.",
+  "personal.ownershipTransfers.pendingSection": "Pending transfers",
   "personal.ownershipTransfers.emptyTitle": "No pending ownership transfers",
   "personal.ownershipTransfers.emptyDetail":
     "Offers to transfer business ownership to you will appear here.",
@@ -3153,11 +3159,15 @@ export const en = {
   "personal.ownershipTransfers.cardHint":
     "Accepting makes you the Organization Owner. Business data stays with the organization.",
   "personal.ownershipTransfers.expiresAt": "Expires {date}",
+  "personal.ownershipTransfers.expiresLabel": "Expires",
+  "personal.ownershipTransfers.offeredToLabel": "Offered to",
+  "personal.ownershipTransfers.statusLabel": "Status",
   "personal.ownershipTransfers.statusPending": "Pending",
   "personal.ownershipTransfers.statusExpired": "Expired",
   "personal.ownershipTransfers.expiredDetail":
     "This offer has expired. Ask the current owner to send a new transfer if still needed.",
   "personal.ownershipTransfers.accept": "Accept",
+  "personal.ownershipTransfers.review": "Review transfer",
   "personal.ownershipTransfers.decline": "Decline",
   "personal.ownershipTransfers.cancel": "Cancel",
   "personal.ownershipTransfers.acceptTitle": "Become owner of {name}?",
@@ -3171,6 +3181,8 @@ export const en = {
     "This does not transfer Personal data, Personal Utang, payment methods, POS-local roles, or device registrations.",
   "personal.ownershipTransfers.acceptConfirm": "Accept ownership",
   "personal.ownershipTransfers.declineTitle": "Decline ownership of {name}?",
+  "personal.ownershipTransfers.declineDetail":
+    "This offer will be removed. The current owner can send a new transfer later if needed.",
   "personal.ownershipTransfers.declineConfirm": "Decline offer",
   "personal.ownershipTransfers.acceptFailed": "Could not accept this ownership transfer.",
   "personal.ownershipTransfers.declineFailed": "Could not decline this ownership transfer.",

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { IdCard, Loader2, UserPlus, UserRound } from "lucide-react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { ExitsOutlineInput } from "@/components/exits/ExitsOutlineField";
 import { PageHeader } from "@/components/exits/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
+import { Input } from "@/components/shadcn/input";
+import { Label } from "@/components/shadcn/label";
 import { Notice } from "@/components/exits/Notice";
 import { PersonalIdentityResolvePanel } from "@/features/personal/PersonalIdentityResolvePanel";
 import {
@@ -241,6 +242,7 @@ export function PersonCreateForm({
         !embedded && "exits-page personal-page w-full min-w-0",
       )}
       data-testid="person-form-page"
+      {...(!embedded ? { "data-design": "premium-balanced" } : {})}
       onSubmit={(event) => void onSubmit(event)}
     >
       {!embedded ? (
@@ -362,6 +364,9 @@ export function PersonCreateForm({
             <Button
               type="button"
               variant="ghost"
+              tone="neutral"
+              shape="auto"
+              size="sm"
               className="min-h-9 shrink-0"
               data-testid="person-create-kind-change"
               disabled={saving || resolving || Boolean(linkPublicId?.trim())}
@@ -393,7 +398,7 @@ export function PersonCreateForm({
           {(createKind === "walkin" || (createKind === "exits" && resolved && !existingContact)) ? (
             createKind === "walkin" ? (
               <div className="flex min-w-0 flex-col gap-3">
-                <ExitsOutlineInput
+                <PersonFormTextField
                   label={t("people.displayName")}
                   id="person-display-name"
                   name="personDisplayName"
@@ -402,10 +407,10 @@ export function PersonCreateForm({
                   value={displayName}
                   disabled={saving}
                   required
-                  data-exits-modal-autofocus="true"
+                  modalAutofocus={embedded}
                   onChange={setDisplayName}
                 />
-                <ExitsOutlineInput
+                <PersonFormTextField
                   label={t("people.localAdd.phone")}
                   id="person-phone"
                   name="personPhone"
@@ -416,7 +421,7 @@ export function PersonCreateForm({
                   disabled={saving}
                   onChange={setPhone}
                 />
-                <ExitsOutlineInput
+                <PersonFormTextField
                   label={t("people.localAdd.email")}
                   id="person-email"
                   name="personEmail"
@@ -434,7 +439,7 @@ export function PersonCreateForm({
                 <section className="catalog-form-section exits-animate-panel">
                   <h2 className="catalog-form-section__title">{t("people.sectionBasics")}</h2>
                   <div className="catalog-form-section__grid">
-                    <ExitsOutlineInput
+                    <PersonFormTextField
                       label={t("people.displayName")}
                       id="person-display-name"
                       name="personDisplayName"
@@ -450,7 +455,7 @@ export function PersonCreateForm({
                 <section className="catalog-form-section exits-animate-panel">
                   <h2 className="catalog-form-section__title">{t("people.sectionDetails")}</h2>
                   <div className="catalog-form-section__grid">
-                    <ExitsOutlineInput
+                    <PersonFormTextField
                       label={t("people.localAdd.phone")}
                       id="person-phone"
                       name="personPhone"
@@ -461,7 +466,7 @@ export function PersonCreateForm({
                       disabled={saving}
                       onChange={setPhone}
                     />
-                    <ExitsOutlineInput
+                    <PersonFormTextField
                       label={t("people.localAdd.email")}
                       id="person-email"
                       name="personEmail"
@@ -491,9 +496,9 @@ export function PersonCreateForm({
                 {embedded && onCancel ? (
                   <Button
                     type="button"
-                    intent="danger"
-                    appearance="glossy"
-                    emphasis="strong"
+                    variant="solid"
+                    tone="danger"
+                    shape="auto"
                     className="people-add-dialog__btn people-add-dialog__btn--danger"
                     data-testid="person-add-cancel"
                     disabled={saving || resolving}
@@ -507,11 +512,13 @@ export function PersonCreateForm({
                 ) : null}
                 <Button
                   type="submit"
-                  intent={embedded ? "primary" : undefined}
-                  appearance={embedded ? "glossy" : undefined}
+                  variant="solid"
+                  tone="primary"
+                  shape="auto"
                   className={cn(
+                    "min-w-[8rem]",
                     embedded
-                      ? "people-add-dialog__btn people-add-dialog__btn--primary min-w-[8rem]"
+                      ? "people-add-dialog__btn people-add-dialog__btn--primary"
                       : "catalog-form-actions__save",
                   )}
                   data-testid="person-save"
@@ -543,6 +550,56 @@ export function PersonCreateForm({
         </>
       ) : null}
     </form>
+  );
+}
+
+function PersonFormTextField({
+  label,
+  id,
+  name,
+  testId,
+  value,
+  onChange,
+  disabled,
+  required,
+  type = "text",
+  inputMode,
+  autoComplete,
+  modalAutofocus,
+}: {
+  label: string;
+  id: string;
+  name: string;
+  testId: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  required?: boolean;
+  type?: "text" | "email";
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  autoComplete?: string;
+  modalAutofocus?: boolean;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        name={name}
+        type={type}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
+        value={value}
+        disabled={disabled}
+        required={required}
+        shape="auto"
+        size="md"
+        focusMotion="auto"
+        data-testid={testId}
+        {...(modalAutofocus ? { "data-exits-modal-autofocus": "true" } : {})}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
   );
 }
 

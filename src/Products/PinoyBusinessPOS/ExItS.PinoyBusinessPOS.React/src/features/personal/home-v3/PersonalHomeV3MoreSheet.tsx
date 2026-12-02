@@ -39,26 +39,26 @@ function isFloatingMoreControl(target: EventTarget | null): boolean {
     target instanceof Element &&
     Boolean(
       target.closest(
-        '[data-nav-id="more"], [data-testid$="-item-more"], [data-testid="personal-mobile-bottom-nav-item-more"]',
+        '[data-nav-id="sidenav"], [data-testid$="-item-sidenav"], [data-testid="personal-mobile-bottom-nav-item-sidenav"]',
       ),
     )
   );
 }
 
-/** Overlay sits above the in-tree More until fixed stacking applies — hit-test by coordinates. */
+/** Overlay sits above the in-tree Menu until fixed stacking applies — hit-test by coordinates. */
 function isPointerOverFloatingMore(event: {
   target: EventTarget | null;
   detail?: { originalEvent?: Event };
 }): boolean {
   if (isFloatingMoreControl(event.target)) return true;
-  const more = document.querySelector<HTMLElement>(
-    '[data-testid="personal-mobile-bottom-nav-item-more"], [data-nav-id="more"].exits-mobile-nav-float__more-btn',
+  const control = document.querySelector<HTMLElement>(
+    '[data-testid="personal-mobile-bottom-nav-item-sidenav"], [data-nav-id="sidenav"].exits-mobile-nav-float__more-btn',
   );
-  if (!more) return false;
+  if (!control) return false;
   const original = event.detail?.originalEvent;
   if (!original || !("clientX" in original)) return false;
   const { clientX, clientY } = original as PointerEvent;
-  const rect = more.getBoundingClientRect();
+  const rect = control.getBoundingClientRect();
   return (
     clientX >= rect.left &&
     clientX <= rect.right &&
@@ -68,9 +68,9 @@ function isPointerOverFloatingMore(event: {
 }
 
 /**
- * Mobile More → left-side SideNav drawer.
+ * Mobile Menu accessory → left-side SideNav drawer.
  * Hosts the shared `PersonalHomeV3Sidebar` (expanded presentation) — not a Bottom Sheet redesign.
- * Visible open/close control is the floating More/X — no header close button.
+ * Visible open/close control is the floating Menu/X — no header close button.
  */
 export function PersonalHomeV3MoreSheet({
   open,
@@ -202,11 +202,11 @@ export function PersonalHomeV3MoreSheet({
               // 80% / 320px, narrowed only as needed so More/X stays clear.
               width: "min(80vw, 320px, calc(100vw - 5.25rem))",
               maxWidth: "min(320px, calc(100vw - 5.25rem))",
-              // Flush screen edge; 20px radius on the exposed (end) edge only.
+              // Flush screen edge; structural sidenav radius on the exposed (end) edge only.
               borderTopLeftRadius: 0,
               borderBottomLeftRadius: 0,
-              borderTopRightRadius: "20px",
-              borderBottomRightRadius: "20px",
+              borderTopRightRadius: "var(--exs-radius-sidenav, 1.25rem)",
+              borderBottomRightRadius: "var(--exs-radius-sidenav, 1.25rem)",
               transitionTimingFunction: EXITS_EASE_OUT_CSS,
             } as CSSProperties
           }

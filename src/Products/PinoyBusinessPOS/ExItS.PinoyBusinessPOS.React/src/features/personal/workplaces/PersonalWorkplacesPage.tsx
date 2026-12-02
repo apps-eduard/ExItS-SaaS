@@ -37,7 +37,8 @@ import { PageHeader } from "@/components/exits/PageHeader";
 import { PersonAvatar } from "@/components/exits/PersonAvatar";
 import { StatusChip } from "@/components/exits/StatusChip";
 import { Button } from "@/components/shadcn/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/shadcn/input";
+import { Label } from "@/components/shadcn/label";
 import { useBrowserOnline } from "@/connectivity/browser-online";
 import { PERSONAL_STAFF_INVITATIONS_QUERY_KEY } from "@/features/personal/staff/PersonalStaffInvitationsPage";
 import { WorkplaceSignInDialog } from "@/features/personal/workplaces/WorkplaceSignInDialog";
@@ -493,8 +494,13 @@ export function PersonalWorkplacesPage() {
                             <p className="m-0 text-[length:var(--exits-text-sm)]">
                               {t("personal.workplaces.resetApproved")}
                             </p>
+                            <Label
+                              htmlFor={`personal-workplace-new-password-${workplace.membershipId}`}
+                            >
+                              {t("personal.workplaces.newPassword")}
+                            </Label>
                             <Input
-                              label={t("personal.workplaces.newPassword")}
+                              id={`personal-workplace-new-password-${workplace.membershipId}`}
                               type="password"
                               autoComplete="new-password"
                               value={newPassword[workplace.membershipId] ?? ""}
@@ -506,8 +512,13 @@ export function PersonalWorkplacesPage() {
                               }
                               data-testid={`personal-workplace-new-password-${workplace.membershipId}`}
                             />
+                            <Label
+                              htmlFor={`personal-workplace-confirm-password-${workplace.membershipId}`}
+                            >
+                              {t("personal.workplaces.confirmPassword")}
+                            </Label>
                             <Input
-                              label={t("personal.workplaces.confirmPassword")}
+                              id={`personal-workplace-confirm-password-${workplace.membershipId}`}
                               type="password"
                               autoComplete="new-password"
                               value={confirmPassword[workplace.membershipId] ?? ""}
@@ -652,8 +663,11 @@ export function PersonalWorkplacesPage() {
                       </div>
                       {accepting ? (
                         <ExitsCleanListRowTrailing className="flex w-full flex-col gap-2">
+                          <Label htmlFor={`personal-workplaces-password-${invitation.id}`}>
+                            {t("staffInvite.personalPasswordLabel")}
+                          </Label>
                           <Input
-                            label={t("staffInvite.personalPasswordLabel")}
+                            id={`personal-workplaces-password-${invitation.id}`}
                             type="password"
                             autoComplete="new-password"
                             value={password}

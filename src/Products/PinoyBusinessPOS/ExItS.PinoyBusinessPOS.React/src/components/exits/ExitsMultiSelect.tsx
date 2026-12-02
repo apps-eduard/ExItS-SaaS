@@ -1,12 +1,27 @@
-import { useMemo, useState } from "react";
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown } from "lucide-react";
 import { CountBadge } from "@/components/exits/CountChip";
 import {
   EXITS_SELECT_TRIGGER_CLASS,
   type ExitsSelectOption,
 } from "@/components/exits/ExitsSelect";
-import { SearchField } from "@/components/exits/SearchField";
-import { DropdownMenu, useDismissibleOpen } from "@/components/ui/dropdown-menu";
+import {
+  ExitsDropdownHoverGlide,
+  ExitsDropdownHoverGlideItem,
+  EXITS_DROPDOWN_OPTION_BASE_CLASS,
+} from "@/components/exits/ExitsDropdownHoverGlide";
+import { ExitsFieldTrigger } from "@/components/exits/ExitsFieldTrigger";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/shadcn/dropdown-menu";
+import { DROPDOWN_PANEL_SIDE_OFFSET_PX } from "@/features/ui-standards/dropdown-panel-global-default";
+import { exitsTween } from "@/lib/motion/exits-motion-presets";
+import { useExitsReducedMotion } from "@/lib/motion/use-exits-reduced-motion";
 import { cn } from "@/lib/cn";
 
 export type ExitsMultiSelectProps<T extends string = string> = {
@@ -21,7 +36,9 @@ export type ExitsMultiSelectProps<T extends string = string> = {
   menuLabel?: string;
   placeholder?: string;
   searchable?: boolean;
-  /** Menu search uses the standard Search field (icon). Plain input when omitted. */
+  /**
+   * @deprecated Integrated field search is used when `searchable`. Kept for API compat.
+   */
   searchField?: boolean;
   searchPlaceholder?: string;
   /** When false, hide Select all (empty selection already means “all”). Default true. */
@@ -40,8 +57,8 @@ export type ExitsMultiSelectProps<T extends string = string> = {
 };
 
 /**
- * Themed multi-select listbox — same closed field as ExitsSelect.
- * Reuses locked receive-stock menu chrome (no new globals.css).
+ * Multi-select listbox — Field Foundation trigger + Animate UI Dropdown + Hover Glide.
+ * Same closed chrome as ExitsSelect (opaque solid · 40px · Auto shape).
  */
 export function ExitsMultiSelect<T extends string>({
   value,
@@ -55,7 +72,7 @@ export function ExitsMultiSelect<T extends string>({
   menuLabel,
   placeholder = "Select…",
   searchable = false,
-  searchField = false,
+  searchField: _searchField = false,
   searchPlaceholder = "Search…",
   showSelectAll = true,
   selectAllLabel = "Select all",
@@ -66,8 +83,10 @@ export function ExitsMultiSelect<T extends string>({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
 }: ExitsMultiSelectProps<T>) {
-  const menu = useDismissibleOpen(false);
+  const reduceMotion = useExitsReducedMotion();
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement | null>(null);
   const selected = useMemo(() => new Set(value), [value]);
 
   const filtered = useMemo(() => {
@@ -77,6 +96,17 @@ export function ExitsMultiSelect<T extends string>({
     }
     return options.filter((option) => option.label.toLocaleLowerCase().includes(q));
   }, [options, query]);
+
+  useEffect(() => {
+    if (!open || !searchable) return;
+    const t = window.setTimeout(() => searchRef.current?.focus(), 0);
+    return () => window.clearTimeout(t);
+  }, [open, searchable]);
+
+  const closeWithoutCommit = () => {
+    setOpen(false);
+    setQuery("");
+  };
 
   const allSelected =
     options.length > 0 && options.every((option) => selected.has(option.value));
@@ -100,162 +130,204 @@ export function ExitsMultiSelect<T extends string>({
   }
 
   return (
-    <DropdownMenu
-      open={menu.open && !disabled}
-      onOpenChange={(next) => {
-        if (!disabled) {
-          menu.setOpen(next);
-          if (!next) {
-            setQuery("");
-          }
-        }
-      }}
-      align="start"
-      matchTriggerWidth
-      menuZIndex={90}
-      menuLabel={menuLabel ?? ariaLabel}
-      className={cn("!block w-full", className)}
-      menuClassName="receive-stock-category-menu"
-      trigger={({ id: triggerId, expanded, controls, onClick, onKeyDown }) => (
-        <button
-          type="button"
-          id={id ?? triggerId}
-          className={cn(
-            EXITS_SELECT_TRIGGER_CLASS,
-            invalid && "border-destructive",
-            triggerClassName,
-          )}
-          aria-haspopup="menu"
-          aria-expanded={expanded}
-          aria-controls={controls}
-          aria-invalid={invalid || undefined}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledBy}
-          disabled={disabled}
-          onClick={onClick}
-          onKeyDown={onKeyDown}
-          data-testid={testId}
-        >
-          <span
+    <div className={cn("w-full min-w-0", className)}>
+      <DropdownMenu
+        open={open && !disabled}
+        onOpenChange={(next) => {
+          if (disabled) return;
+          setOpen(next);
+          if (!next) setQuery("");
+        }}
+      >
+        <DropdownMenuTrigger asChild>
+          <ExitsFieldTrigger
+            id={id}
+            disabled={disabled}
+            aria-invalid={invalid || undefined}
+            aria-label={ariaLabel ?? menuLabel}
+            aria-labelledby={ariaLabelledBy}
+            aria-haspopup="menu"
+            aria-expanded={open && !disabled}
+            data-testid={testId}
+            data-searchable={searchable ? "true" : undefined}
             className={cn(
-              "min-w-0 flex-1 truncate text-start",
-              noneSelected && "text-muted",
+              EXITS_SELECT_TRIGGER_CLASS,
+              invalid && "border-destructive",
+              triggerClassName,
             )}
           >
-            {triggerText}
-          </span>
-          <ChevronDown className="size-4 shrink-0 opacity-70" aria-hidden />
-        </button>
-      )}
-    >
-      {searchable ? (
-        <div
-          className="border-b border-border p-1.5"
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
-        >
-          {searchField ? (
-            <SearchField
-              label={searchPlaceholder}
-              value={query}
-              placeholder={searchPlaceholder}
-              onChange={(event) => setQuery(event.target.value)}
-              onClear={() => setQuery("")}
-              testId={testId ? `${testId}-search-field` : undefined}
-              data-testid={testId ? `${testId}-search` : undefined}
-            />
-          ) : (
-            <input
-              type="search"
-              className="exits-input w-full"
-              style={{ paddingInlineStart: "0.75rem" }}
-              value={query}
-              placeholder={searchPlaceholder}
-              aria-label={searchPlaceholder}
-              data-testid={testId ? `${testId}-search` : undefined}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          )}
-        </div>
-      ) : null}
-      <div className="receive-stock-category-menu__bulk" role="group">
-        {showSelectAll ? (
-          <button
-            type="button"
-            role="menuitem"
-            className="receive-stock-category-menu__bulk-action"
-            disabled={allSelected}
-            data-testid={testId ? `${testId}-select-all` : undefined}
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              onChange(options.filter((o) => !o.disabled).map((o) => o.value));
-            }}
-          >
-            {selectAllLabel}
-          </button>
-        ) : null}
-        <button
-          type="button"
-          role="menuitem"
-          className="receive-stock-category-menu__bulk-action"
-          disabled={noneSelected}
-          data-testid={testId ? `${testId}-clear` : undefined}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onChange([]);
-          }}
-        >
-          {clearAllLabel}
-        </button>
-      </div>
-      <div className="receive-stock-category-menu__list" role="group">
-        {filtered.length === 0 ? (
-          <p className="m-0 px-2 py-2 text-center text-[length:var(--exits-text-sm)] text-muted">
-            No matches
-          </p>
-        ) : (
-          filtered.map((option) => {
-            const checked = selected.has(option.value);
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={checked}
-                disabled={option.disabled}
-                className={cn(
-                  "receive-stock-category-menu__item",
-                  checked && "receive-stock-category-menu__item--checked",
-                )}
-                data-testid={testId ? `${testId}-option-${option.value}` : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (!option.disabled) {
-                    toggle(option.value);
+            {searchable && open ? (
+              <input
+                ref={searchRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeWithoutCommit();
+                    return;
                   }
+                  e.stopPropagation();
+                }}
+                placeholder={searchPlaceholder}
+                className="min-w-0 flex-1 bg-transparent text-start text-sm outline-none placeholder:text-muted-foreground"
+                data-testid={
+                  testId ? `${testId}-search` : "exits-multi-select-search"
+                }
+                autoComplete="off"
+              />
+            ) : (
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate text-start",
+                  noneSelected && "text-muted-foreground",
+                )}
+              >
+                {triggerText}
+              </span>
+            )}
+            <motion.span
+              aria-hidden
+              animate={reduceMotion ? undefined : { rotate: open ? 180 : 0 }}
+              transition={exitsTween.fast}
+              className="inline-flex shrink-0"
+            >
+              <ChevronDown className="size-[1.125rem] opacity-50" />
+            </motion.span>
+          </ExitsFieldTrigger>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          side="bottom"
+          sideOffset={DROPDOWN_PANEL_SIDE_OFFSET_PX}
+          collisionPadding={8}
+          className={cn(
+            "exits-field-menu p-0",
+            "w-[var(--radix-dropdown-menu-trigger-width)] min-w-[var(--radix-dropdown-menu-trigger-width)]",
+            "bg-[var(--exs-field-surface,var(--exs-popover,var(--popover)))]",
+          )}
+          data-testid={testId ? `${testId}-menu` : "exits-multi-select-menu"}
+          aria-label={menuLabel ?? ariaLabel}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onEscapeKeyDown={() => setQuery("")}
+        >
+          <div className="flex gap-1 border-b border-border px-1.5 py-1.5" role="group">
+            {showSelectAll ? (
+              <button
+                type="button"
+                className={cn(
+                  EXITS_DROPDOWN_OPTION_BASE_CLASS,
+                  "h-8 flex-1 justify-center text-xs font-medium",
+                  allSelected && "opacity-50",
+                )}
+                disabled={allSelected}
+                data-testid={testId ? `${testId}-select-all` : undefined}
+                onClick={() => {
+                  onChange(options.filter((o) => !o.disabled).map((o) => o.value));
                 }}
               >
-                <span
-                  className={cn(
-                    "receive-stock-category-menu__check",
-                    checked && "receive-stock-category-menu__check--on",
-                  )}
-                  aria-hidden
-                >
-                  {checked ? <Check className="size-3.5" strokeWidth={2.5} /> : null}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-start">{option.label}</span>
-                {option.count != null ? (
-                  <CountBadge count={option.count} tone={checked ? "primary" : "neutral"} />
-                ) : null}
+                {selectAllLabel}
               </button>
-            );
-          })
-        )}
-      </div>
-    </DropdownMenu>
+            ) : null}
+            <button
+              type="button"
+              className={cn(
+                EXITS_DROPDOWN_OPTION_BASE_CLASS,
+                "h-8 flex-1 justify-center text-xs font-medium",
+                noneSelected && "opacity-50",
+              )}
+              disabled={noneSelected}
+              data-testid={testId ? `${testId}-clear` : undefined}
+              onClick={() => onChange([])}
+            >
+              {clearAllLabel}
+            </button>
+          </div>
+          <ExitsDropdownHoverGlide
+            className="max-h-56 overflow-auto p-1.5"
+            enabled={filtered.length > 0}
+          >
+            <ul className="space-y-0.5" role="group">
+              {filtered.length === 0 ? (
+                <li className="px-2 py-3 text-center text-sm text-muted-foreground">
+                  No matches
+                </li>
+              ) : (
+                filtered.map((option) => {
+                  const checked = selected.has(option.value);
+                  return (
+                    <li key={option.value}>
+                      <ExitsDropdownHoverGlideItem
+                        value={option.value}
+                        disabled={option.disabled}
+                      >
+                        <button
+                          type="button"
+                          role="menuitemcheckbox"
+                          aria-checked={checked}
+                          disabled={option.disabled}
+                          className={cn(
+                            EXITS_DROPDOWN_OPTION_BASE_CLASS,
+                            option.disabled && "opacity-50",
+                            checked && "font-medium text-foreground",
+                          )}
+                          data-testid={
+                            testId ? `${testId}-option-${option.value}` : undefined
+                          }
+                          onClick={() => {
+                            if (!option.disabled) toggle(option.value);
+                          }}
+                        >
+                          <span className="inline-flex size-3.5 shrink-0 items-center justify-center text-primary">
+                            <AnimatePresence initial={false}>
+                              {checked ? (
+                                <motion.span
+                                  key="check"
+                                  initial={
+                                    reduceMotion
+                                      ? false
+                                      : { opacity: 0, scale: 0.6 }
+                                  }
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  exit={
+                                    reduceMotion
+                                      ? undefined
+                                      : { opacity: 0, scale: 0.6 }
+                                  }
+                                  transition={exitsTween.fast}
+                                  className="inline-flex text-primary"
+                                >
+                                  <Check
+                                    className="size-3.5 text-primary"
+                                    strokeWidth={2.5}
+                                    aria-hidden
+                                  />
+                                </motion.span>
+                              ) : null}
+                            </AnimatePresence>
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-start">
+                            {option.label}
+                          </span>
+                          {option.count != null ? (
+                            <CountBadge
+                              count={option.count}
+                              tone={checked ? "primary" : "neutral"}
+                            />
+                          ) : null}
+                        </button>
+                      </ExitsDropdownHoverGlideItem>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </ExitsDropdownHoverGlide>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }

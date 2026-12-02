@@ -2,16 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ShellPreferencesButton } from "@/components/exits/ShellPreferencesButton";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
 import { PreferencesOverlayProvider } from "@/features/preferences/PreferencesOverlay";
 import { UI_PREFERENCES_STORAGE_KEY } from "@/lib/preferences/ui-preferences";
 
 function renderButton() {
   return render(
-    <PreferencesOverlayProvider>
-      <MemoryRouter initialEntries={["/role/manager"]}>
-        <ShellPreferencesButton label="Preferences" />
-      </MemoryRouter>
-    </PreferencesOverlayProvider>,
+    <TooltipProvider>
+      <PreferencesOverlayProvider>
+        <MemoryRouter initialEntries={["/role/manager"]}>
+          <ShellPreferencesButton label="Preferences" />
+        </MemoryRouter>
+      </PreferencesOverlayProvider>
+    </TooltipProvider>,
   );
 }
 
@@ -44,7 +47,6 @@ describe("ShellPreferencesButton ambient settings gear", () => {
     const control = screen.getByTestId("shell-preferences-button");
     expect(control.tagName).toBe("BUTTON");
     expect(control).toHaveAttribute("aria-label", "Preferences");
-    expect(control).toHaveAttribute("title", "Preferences");
 
     await waitFor(() => {
       expect(control).toHaveAttribute("data-ambient-settings", "on");

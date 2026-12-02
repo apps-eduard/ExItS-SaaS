@@ -1,68 +1,70 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { exitsTween } from "@/lib/motion/exits-motion-presets";
+import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeft,
+  AlertTriangle,
   CalendarArrowDown,
   CalendarArrowUp,
   CalendarDays,
-  Check,
   Group,
-  Loader2,
+  MoreHorizontal,
   Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
-  Save,
   Trash2,
   Ungroup,
   Users,
-  X,
 } from "lucide-react";
 import {
   cancelPersonalTodo,
   completePersonalTodo,
-  createPersonalTodo,
   deletePersonalTodo,
   filterAndSortTodosForTab,
   getPersonalTodo,
   isTodoConcurrencyConflict,
   listPersonalTodos,
   parseTodoAgendaTab,
-  priorityTextToneClass,
   reopenPersonalTodo,
   summarizeTodoCounts,
   todoEmptyStateKeys,
-  updatePersonalTodo,
   type PersonalTodoDto,
   type TodoAgendaTab,
 } from "@/api/platform/personal-todo-client";
-import {
-  TodoFormFields,
-  TodoRelatedEntityLink,
-} from "@/features/personal/todo/TodoFormFields";
-import {
-  applyTodoDeepLinkPrefill,
-  emptyTodoForm,
-  todoFormFromDto,
-  todoFormToRequestBody,
-  type TodoFormState,
-} from "@/features/personal/todo/personal-todo-form";
+import { TodoRelatedEntityLink } from "@/features/personal/todo/TodoFormFields";
+import { PersonalTodoFormSheet } from "@/features/personal/todo/PersonalTodoFormSheet";
 import { PlatformApiError } from "@/api/platform/platform-http";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
-import { ExitsModal } from "@/components/exits/ExitsModal";
+import { ExitsConfirmDialog } from "@/components/exits/ExitsConfirmDialog";
+import { ExitsConfirmDialogSupport } from "@/components/exits/ExitsConfirmDialogSupport";
+import { EXITS_SELECT_ITEM_HIGHLIGHT_CLASS } from "@/components/exits/ExitsDropdownHoverGlide";
+import { ExitsTooltip } from "@/components/exits/ExitsTooltip";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
 import { Notice } from "@/components/exits/Notice";
 import { ExitsExpandableSearch } from "@/components/exits/ExitsExpandableSearch";
 import { PageHeader } from "@/components/exits/PageHeader";
-import { ConfirmationDialog } from "@/components/exits/SheetDialog";
+import { useExitsToast } from "@/components/exits/ToastProvider";
+import { PersonalTopBarExtension } from "@/features/personal/PersonalTopBarExtension";
+import {
+  ExitsAnimatedTaskCheckbox,
+  ExitsAnimatedTaskTitle,
+} from "@/components/exits/todo";
+import { Badge } from "@/components/shadcn/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/shadcn/dropdown-menu";
 import { useBrowserOnline } from "@/connectivity/browser-online";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
+import type { ExitsSemanticTone } from "@/lib/design-system/exits-semantic-tones";
 import { cn } from "@/lib/cn";
 import {
   PersonalTodoBoard,
@@ -70,6 +72,7 @@ import {
   PersonalTodoTaskRow,
 } from "@/features/personal/todo/PersonalTodoTasklistUi";
 import { useExitsTodoPresentation } from "@/components/exits/todo";
+import { usePersonalTodoStatusUndo } from "@/features/personal/todo/usePersonalTodoStatusUndo";
 import { personalPageBackNav } from "@/navigation/page-back-nav";
 import { usePersonalOfflineContext } from "@/offline/personal-offline-context";
 import {
@@ -81,7 +84,21 @@ import {
   type CachedPersonalTodo,
 } from "@/offline/personal-todo-cache";
 import { type PersonalTodoTransition } from "@/offline/personal-todo-offline";
+import "@/features/personal/todo/personal-todo-detail.css";
 import "@/features/personal/todo/personal-todo-clean-list.css";
+
+function priorityBadgeTone(priority: string): ExitsSemanticTone {
+  switch (priority) {
+    case "High":
+      return "danger";
+    case "Normal":
+      return "info";
+    case "Low":
+      return "neutral";
+    default:
+      return "neutral";
+  }
+}
 
 function priorityLabelKey(priority: string): MessageKey {
   switch (priority) {
@@ -120,42 +137,12 @@ function TodoConflictBanner({
       data-testid="todo-conflict-banner"
     >
       <p className="m-0 text-[length:var(--exits-text-sm)]">{t("personal.todo.concurrencyConflictDetail")}</p>
-      <Button type="button" className="w-full sm:w-auto" onClick={onReload}>
+      <Button type="button" variant="solid" tone="primary" size="md" shape="auto" className="w-full sm:w-auto" onClick={onReload}>
         <RefreshCw className="size-4 shrink-0" aria-hidden />
         {t("personal.todo.reloadAndRetry")}
       </Button>
     </div>
   );
-}
-
-function SavePlusIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-      data-testid="todo-create-save-icon"
-    >
-      <path d="M12.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V12" />
-      <path d="M16 13H8a1 1 0 0 0-1 1v7" />
-      <path d="M19 22v-6" />
-      <path d="M22 19h-6" />
-      <path d="M7 3v4a1 1 0 0 0 1 1h7" />
-    </svg>
-  );
-}
-
-function TodoActionIcon({ pending, children }: { pending: boolean; children: ReactNode }) {
-  if (pending) {
-    return <Loader2 className="personal-todo-btn-icon size-4 shrink-0 animate-spin" aria-hidden />;
-  }
-  return <>{children}</>;
 }
 
 function mutationErrorMessage(error: unknown, t: (key: MessageKey) => string): string {
@@ -212,7 +199,12 @@ export function PersonalTodoHubPage() {
   const offline = usePersonalOfflineContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState<TodoAgendaTab>(() => parseTodoAgendaTab(searchParams.get("tab")));
-  const [createFormOpen, setCreateFormOpen] = useState(() => searchParams.get("add") === "1");
+  const [formSheetOpen, setFormSheetOpen] = useState(() => searchParams.get("add") === "1");
+  const [editingTodo, setEditingTodo] = useState<PersonalTodoDto | null>(null);
+  const [createPrefill, setCreatePrefill] = useState<{
+    relatedType: string | null;
+    relatedId: string | null;
+  } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [grouped, setGrouped] = useState(true);
@@ -220,14 +212,15 @@ export function PersonalTodoHubPage() {
     "newest",
   );
   const [conflictBanner, setConflictBanner] = useState(false);
-  const [form, setForm] = useState<TodoFormState>(emptyTodoForm);
-  const [formError, setFormError] = useState<string | null>(null);
   const [cachedTodos, setCachedTodos] = useState<CachedPersonalTodo[]>([]);
   const [activeTodoId, setActiveTodoId] = useState<string | null>(null);
+  const [pendingSoftDelete, setPendingSoftDelete] = useState<PersonalTodoDto | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PersonalTodoDto | null>(null);
+  const toast = useExitsToast();
   const todoPresentation = useExitsTodoPresentation({
     reduceMotion: Boolean(reduceMotion),
   });
+  const statusUndo = usePersonalTodoStatusUndo();
 
   useEffect(() => {
     setTab(parseTodoAgendaTab(searchParams.get("tab")));
@@ -237,7 +230,8 @@ export function PersonalTodoHubPage() {
     if (searchParams.get("add") !== "1") {
       return;
     }
-    setCreateFormOpen(true);
+    setEditingTodo(null);
+    setFormSheetOpen(true);
     setSearchParams(
       (prev) => {
         const nextParams = new URLSearchParams(prev);
@@ -254,8 +248,9 @@ export function PersonalTodoHubPage() {
     if (!relatedType || !relatedId) {
       return;
     }
-    setCreateFormOpen(true);
-    setForm((current) => applyTodoDeepLinkPrefill(current, relatedType, relatedId));
+    setEditingTodo(null);
+    setCreatePrefill({ relatedType, relatedId });
+    setFormSheetOpen(true);
     setSearchParams(
       (prev) => {
         const nextParams = new URLSearchParams(prev);
@@ -313,49 +308,17 @@ export function PersonalTodoHubPage() {
 
   const usingCache = !online || todosQuery.isError;
 
-  function closeCreateDrawer() {
-    setCreateFormOpen(false);
-    setFormError(null);
-    setForm(emptyTodoForm());
+  function openCreateSheet() {
+    setEditingTodo(null);
+    setCreatePrefill(null);
+    setFormSheetOpen(true);
   }
 
-  function resetCreateForm() {
-    setFormError(null);
-    setForm(emptyTodoForm());
+  function openEditSheet(todo: PersonalTodoDto) {
+    setCreatePrefill(null);
+    setEditingTodo(todo);
+    setFormSheetOpen(true);
   }
-
-  const createFormDirty =
-    form.title.trim() !== "" ||
-    form.notes.trim() !== "" ||
-    form.dueAtLocal !== "" ||
-    form.reminderAtLocal !== "" ||
-    form.priority !== "Normal" ||
-    form.relatedEntityType !== "" ||
-    form.relatedEntityId !== "";
-
-  const createMutation = useMutation({
-    mutationFn: async () => {
-      if (!online) {
-        throw new Error("online-required");
-      }
-      await createPersonalTodo(todoFormToRequestBody(form));
-    },
-    onSuccess: async () => {
-      closeCreateDrawer();
-      setConflictBanner(false);
-      await queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
-    },
-    onError: (error) => {
-      if (error instanceof Error && error.message === "online-required") {
-        setFormError(t("offline.requiredPersonalTodo"));
-        return;
-      }
-      if (isTodoConcurrencyConflict(error)) {
-        setConflictBanner(true);
-      }
-      setFormError(mutationErrorMessage(error, t));
-    },
-  });
 
   const actionMutation = useMutation({
     mutationFn: async ({
@@ -364,66 +327,158 @@ export function PersonalTodoHubPage() {
     }: {
       action: PersonalTodoTransition;
       todo: PersonalTodoDto;
+      fromUndo?: boolean;
     }) => {
       if (!online) {
         throw new Error("online-required");
       }
       const body = { expectedVersion: todo.version };
       if (action === "complete") {
-        await completePersonalTodo(todo.id, body);
-        return;
+        return {
+          kind: "status" as const,
+          todo: await completePersonalTodo(todo.id, body),
+        };
       }
       if (action === "reopen") {
-        await reopenPersonalTodo(todo.id, body);
-        return;
+        return {
+          kind: "status" as const,
+          todo: await reopenPersonalTodo(todo.id, body),
+        };
       }
-      await cancelPersonalTodo(todo.id, body);
+      const cancelledTodo = await cancelPersonalTodo(todo.id, body);
+      return { kind: "cancel" as const, todo: cancelledTodo };
     },
     onMutate: (variables) => {
       setActiveTodoId(variables.todo.id);
-      if (variables.action === "complete") {
-        todoPresentation.beginComplete(variables.todo.id, {
-          willLeaveList: todoLeavesListOnComplete(tab),
-          snapshot: variables.todo,
-        });
-      } else if (variables.action === "reopen") {
-        todoPresentation.beginReopen(variables.todo.id, {
-          willLeaveList: todoLeavesListOnReopen(tab),
-          snapshot: variables.todo,
-        });
-      } else if (variables.action === "cancel") {
-        if (tab !== "all" && tab !== "cancelled") {
-          todoPresentation.beginExit(variables.todo.id, {
-            completed: false,
+      let generation: number | undefined;
+      if (
+        variables.action === "complete" ||
+        variables.action === "reopen" ||
+        variables.action === "cancel"
+      ) {
+        const claimed = statusUndo.beginStatusAttempt(variables.todo.id);
+        if (claimed == null) {
+          throw new Error("status-pending");
+        }
+        generation = claimed;
+        if (variables.action === "complete") {
+          todoPresentation.beginComplete(variables.todo.id, {
+            willLeaveList: todoLeavesListOnComplete(tab),
             snapshot: variables.todo,
           });
+        } else if (variables.action === "reopen") {
+          todoPresentation.beginReopen(variables.todo.id, {
+            willLeaveList: todoLeavesListOnReopen(tab),
+            snapshot: variables.todo,
+          });
+        } else if (variables.action === "cancel") {
+          if (tab !== "all" && tab !== "cancelled") {
+            todoPresentation.beginExit(variables.todo.id, {
+              completed: false,
+              snapshot: variables.todo,
+            });
+          }
         }
       }
+      return { generation };
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (data, variables, context) => {
+      setPendingSoftDelete(null);
       await queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
       if (variables.action === "cancel") {
-        setTab("cancelled");
-      } else if (variables.action === "reopen") {
-        setTab("open");
+        if (!variables.fromUndo && data?.kind === "cancel" && context?.generation != null) {
+          const generation = context.generation;
+          toast.show({
+            title: t("personal.todo.deletedToast"),
+            tone: "success",
+            durationMs: 5000,
+            action: {
+              label: t("personal.todo.undo"),
+              onClick: () => {
+                if (
+                  !statusUndo.isCurrentAttempt(data.todo.id, generation) ||
+                  statusUndo.isStatusPending(data.todo.id)
+                ) {
+                  return;
+                }
+                actionMutation.mutate({
+                  action: "reopen",
+                  todo: data.todo,
+                  fromUndo: true,
+                });
+              },
+            },
+          });
+        }
+        if (tab !== "cancelled") {
+          changeTab("cancelled");
+        }
+        return;
+      }
+      if (
+        !variables.fromUndo &&
+        data?.kind === "status" &&
+        context?.generation != null &&
+        (variables.action === "complete" || variables.action === "reopen")
+      ) {
+        const generation = context.generation;
+        if (variables.action === "reopen" && variables.todo.status === "Cancelled") {
+          toast.success(t("personal.todo.restoredToast"));
+          return;
+        }
+        statusUndo.showStatusSuccessToast({
+          todoId: variables.todo.id,
+          generation,
+          completed: variables.action === "complete",
+          afterTodo: data.todo,
+          onUndo: (afterTodo) => {
+            if (statusUndo.isStatusPending(afterTodo.id)) {
+              return;
+            }
+            actionMutation.mutate({
+              action: variables.action === "complete" ? "reopen" : "complete",
+              todo: afterTodo,
+              fromUndo: true,
+            });
+          },
+        });
       }
     },
-    onSettled: () => {
+    onSettled: (_data, error, variables) => {
+      if (
+        (variables.action === "complete" ||
+          variables.action === "reopen" ||
+          variables.action === "cancel") &&
+        !(error instanceof Error && error.message === "status-pending")
+      ) {
+        statusUndo.endStatusAttempt(variables.todo.id);
+      }
       setActiveTodoId(null);
     },
     onError: (error, variables) => {
+      if (error instanceof Error && error.message === "status-pending") {
+        return;
+      }
       todoPresentation.rollback(
         variables.todo.id,
         variables.todo.status === "Completed",
       );
+      if (variables.action === "complete" || variables.action === "reopen") {
+        statusUndo.showStatusErrorToast(
+          error instanceof Error && error.message !== "online-required"
+            ? mutationErrorMessage(error, t)
+            : t("offline.requiredPersonalTodo"),
+        );
+        return;
+      }
       if (error instanceof Error && error.message === "online-required") {
-        setFormError(t("offline.requiredPersonalTodo"));
+        statusUndo.showStatusErrorToast(t("offline.requiredPersonalTodo"));
         return;
       }
       if (isTodoConcurrencyConflict(error)) {
         setConflictBanner(true);
       }
-      setFormError(mutationErrorMessage(error, t));
+      statusUndo.showStatusErrorToast(mutationErrorMessage(error, t));
     },
   });
 
@@ -448,6 +503,7 @@ export function PersonalTodoHubPage() {
         setCachedTodos((prev) => prev.filter((row) => row.id !== todo.id));
       }
       await queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
+      toast.success(t("personal.todo.permanentlyDeletedToast"));
     },
     onSettled: () => {
       setActiveTodoId(null);
@@ -455,13 +511,13 @@ export function PersonalTodoHubPage() {
     onError: (error, todo) => {
       todoPresentation.rollback(todo.id, todo.status === "Completed");
       if (error instanceof Error && error.message === "online-required") {
-        setFormError(t("offline.requiredPersonalTodo"));
+        statusUndo.showStatusErrorToast(t("offline.requiredPersonalTodo"));
         return;
       }
       if (isTodoConcurrencyConflict(error)) {
         setConflictBanner(true);
       }
-      setFormError(mutationErrorMessage(error, t));
+      statusUndo.showStatusErrorToast(mutationErrorMessage(error, t));
     },
   });
 
@@ -524,6 +580,10 @@ export function PersonalTodoHubPage() {
         <div className="exits-animate-toolbar flex w-full justify-center">
           <Button
             type="button"
+            variant="solid"
+            tone="primary"
+            size="md"
+            shape="auto"
             className="personal-error-retry w-full"
             onClick={() => void todosQuery.refetch()}
             data-testid="todo-hub-retry"
@@ -554,10 +614,17 @@ export function PersonalTodoHubPage() {
         )}
         onExited={todoPresentation.onExited}
         onSelect={() => undefined}
-        onComplete={() => actionMutation.mutate({ action: "complete", todo: item })}
-        onCancel={() => actionMutation.mutate({ action: "cancel", todo: item })}
-        onReopen={() => actionMutation.mutate({ action: "reopen", todo: item })}
+        onComplete={() => {
+          if (statusUndo.isStatusPending(item.id)) return;
+          actionMutation.mutate({ action: "complete", todo: item });
+        }}
+        onCancel={() => setPendingSoftDelete(item)}
+        onReopen={() => {
+          if (statusUndo.isStatusPending(item.id)) return;
+          actionMutation.mutate({ action: "reopen", todo: item });
+        }}
         onDelete={() => setPendingDelete(item)}
+        onEdit={item.status === "Open" ? () => openEditSheet(item) : undefined}
       />
     );
   }
@@ -578,14 +645,14 @@ export function PersonalTodoHubPage() {
         actions={
           <Button
             type="button"
-            intent="primary"
-            appearance="solid"
+            variant="solid"
+            tone="primary"
             size="sm"
             className="personal-todo-hub__add"
             data-testid="todo-new-todo"
             aria-label={t("personal.todo.newTask")}
-            aria-pressed={createFormOpen}
-            onClick={() => setCreateFormOpen(true)}
+            aria-pressed={formSheetOpen && !editingTodo}
+            onClick={() => openCreateSheet()}
           >
             <Plus className="size-5 shrink-0" aria-hidden strokeWidth={2.5} />
           </Button>
@@ -603,140 +670,145 @@ export function PersonalTodoHubPage() {
         />
       ) : null}
 
-      <div className="personal-todo-clean-layout" data-testid="personal-todo-tasklist-layout">
-        <div className="personal-todo-clean-sticky" data-testid="personal-todo-sticky-header">
-          <div
-            className={cn(
-              "personal-todo-clean-sticky__controls",
-              searchOpen && "personal-todo-clean-sticky__controls--search-open",
-            )}
-          >
-            <div className="personal-todo-clean-sticky__search min-w-0">
-              <ExitsExpandableSearch
-                layoutGroupId="personal-todo-hub"
-                shape="pill"
-                value={searchQuery}
-                onValueChange={setSearchQuery}
-                expanded={searchOpen}
-                onExpandedChange={setSearchOpen}
-                label={t("personal.todo.searchShort")}
-                placeholder={t("personal.todo.searchPlaceholder")}
-                searchAriaLabel={t("personal.todo.searchLabel")}
-                clearAriaLabel={t("personal.todo.searchClear")}
-                closeAriaLabel={t("personal.todo.searchClose")}
-                data-testid="todo-search"
-              />
-            </div>
-            <AnimatePresence mode="popLayout" initial={false}>
-              {canGroup && !searchOpen ? (
-                <motion.div
-                  key="todo-group-slot"
-                  className="personal-todo-clean-sticky__toolbar"
-                  layout={!reduceMotion}
-                  initial={
-                    reduceMotion ? false : { opacity: 0, scale: 0.96 }
-                  }
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={
-                    reduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, scale: 0.96 }
-                  }
-                  transition={reduceMotion ? { duration: 0 } : exitsTween.normal}
-                >
-                  <Button
-                    type="button"
-                    intent="primary"
-                    appearance="ghost"
-                    size="sm"
-                    className="personal-todo-clean-sticky__tool"
-                    data-testid="todo-group"
-                    aria-pressed={grouped}
-                    onClick={() => setGrouped((current) => !current)}
-                  >
-                    {grouped ? (
-                      <Ungroup className="personal-todo-clean-sticky__icon" aria-hidden strokeWidth={2} />
-                    ) : (
-                      <Group className="personal-todo-clean-sticky__icon" aria-hidden strokeWidth={2} />
-                    )}
-                    <span className="personal-todo-clean-sticky__tool-label">
-                      {grouped ? t("personal.todo.ungroupButton") : t("personal.todo.groupButton")}
-                    </span>
-                  </Button>
-                </motion.div>
-              ) : null}
-              {showCreatedSort && !searchOpen ? (
-                <motion.div
-                  key="todo-created-slot"
-                  className="personal-todo-clean-sticky__created"
-                  layout={!reduceMotion}
-                  initial={
-                    reduceMotion ? false : { opacity: 0, scale: 0.96 }
-                  }
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={
-                    reduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, scale: 0.96 }
-                  }
-                  transition={reduceMotion ? { duration: 0 } : exitsTween.normal}
-                >
-                  <Button
-                    type="button"
-                    intent="primary"
-                    appearance="ghost"
-                    size="sm"
-                    className="personal-todo-clean-sticky__tool"
-                    data-testid="todo-sort-created"
-                    aria-pressed={createdSort !== "none"}
-                    data-sort={createdSort}
-                    aria-label={
-                      createdSort === "newest"
-                        ? t("personal.todo.dateCreatedNew")
-                        : createdSort === "oldest"
-                          ? t("personal.todo.dateCreatedOld")
-                          : t("personal.todo.dateCreatedNone")
-                    }
-                    onClick={() =>
-                      setCreatedSort((current) =>
-                        current === "newest"
-                          ? "oldest"
-                          : current === "oldest"
-                            ? "none"
-                            : "newest",
-                      )
-                    }
-                  >
-                    {createdSort === "newest" ? (
-                      <CalendarArrowDown
-                        className="personal-todo-clean-sticky__icon"
-                        aria-hidden
-                        strokeWidth={2}
-                      />
-                    ) : createdSort === "oldest" ? (
-                      <CalendarArrowUp
-                        className="personal-todo-clean-sticky__icon"
-                        aria-hidden
-                        strokeWidth={2}
-                      />
-                    ) : (
-                      <CalendarDays
-                        className="personal-todo-clean-sticky__icon"
-                        aria-hidden
-                        strokeWidth={2}
-                      />
-                    )}
-                    <span className="personal-todo-clean-sticky__tool-label">
-                      {t("personal.todo.createdShort")}
-                    </span>
-                  </Button>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+      <PersonalTopBarExtension
+        className="personal-todo-clean-sticky"
+        data-testid="personal-todo-sticky-header"
+      >
+        <div
+          className={cn(
+            "personal-todo-clean-sticky__controls",
+            searchOpen && "personal-todo-clean-sticky__controls--search-open",
+          )}
+        >
+          <div className="personal-todo-clean-sticky__search min-w-0">
+            <ExitsExpandableSearch
+              layoutGroupId="personal-todo-hub"
+              collapsedWidth="100%"
+              value={searchQuery}
+              onValueChange={setSearchQuery}
+              expanded={searchOpen}
+              onExpandedChange={setSearchOpen}
+              label={t("personal.todo.searchShort")}
+              placeholder={t("personal.todo.searchPlaceholder")}
+              searchAriaLabel={t("personal.todo.searchLabel")}
+              clearAriaLabel={t("personal.todo.searchClear")}
+              closeAriaLabel={t("personal.todo.searchClose")}
+              data-testid="todo-search"
+            />
           </div>
-          <PersonalTodoFilterRail activeTab={tab} counts={counts} onChange={changeTab} />
+          <AnimatePresence mode="popLayout" initial={false}>
+            {canGroup && !searchOpen ? (
+              <motion.div
+                key="todo-group-slot"
+                className="personal-todo-clean-sticky__toolbar"
+                layout={!reduceMotion}
+                initial={
+                  reduceMotion ? false : { opacity: 0, scale: 0.96 }
+                }
+                animate={{ opacity: 1, scale: 1 }}
+                exit={
+                  reduceMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.96 }
+                }
+                transition={reduceMotion ? { duration: 0 } : exitsTween.normal}
+              >
+                <Button
+                  type="button"
+                  variant="ghost"
+                  tone="primary"
+                  size="sm"
+                  shape="auto"
+                  className="personal-todo-clean-sticky__tool"
+                  data-testid="todo-group"
+                  aria-pressed={grouped}
+                  onClick={() => setGrouped((current) => !current)}
+                >
+                  {grouped ? (
+                    <Ungroup className="personal-todo-clean-sticky__icon" aria-hidden strokeWidth={2} />
+                  ) : (
+                    <Group className="personal-todo-clean-sticky__icon" aria-hidden strokeWidth={2} />
+                  )}
+                  <span className="personal-todo-clean-sticky__tool-label">
+                    {grouped ? t("personal.todo.ungroupButton") : t("personal.todo.groupButton")}
+                  </span>
+                </Button>
+              </motion.div>
+            ) : null}
+            {showCreatedSort && !searchOpen ? (
+              <motion.div
+                key="todo-created-slot"
+                className="personal-todo-clean-sticky__created"
+                layout={!reduceMotion}
+                initial={
+                  reduceMotion ? false : { opacity: 0, scale: 0.96 }
+                }
+                animate={{ opacity: 1, scale: 1 }}
+                exit={
+                  reduceMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.96 }
+                }
+                transition={reduceMotion ? { duration: 0 } : exitsTween.normal}
+              >
+                <Button
+                  type="button"
+                  variant="ghost"
+                  tone="primary"
+                  size="sm"
+                  shape="auto"
+                  className="personal-todo-clean-sticky__tool"
+                  data-testid="todo-sort-created"
+                  aria-pressed={createdSort !== "none"}
+                  data-sort={createdSort}
+                  aria-label={
+                    createdSort === "newest"
+                      ? t("personal.todo.dateCreatedNew")
+                      : createdSort === "oldest"
+                        ? t("personal.todo.dateCreatedOld")
+                        : t("personal.todo.dateCreatedNone")
+                  }
+                  onClick={() =>
+                    setCreatedSort((current) =>
+                      current === "newest"
+                        ? "oldest"
+                        : current === "oldest"
+                          ? "none"
+                          : "newest",
+                    )
+                  }
+                >
+                  {createdSort === "newest" ? (
+                    <CalendarArrowDown
+                      className="personal-todo-clean-sticky__icon"
+                      aria-hidden
+                      strokeWidth={2}
+                    />
+                  ) : createdSort === "oldest" ? (
+                    <CalendarArrowUp
+                      className="personal-todo-clean-sticky__icon"
+                      aria-hidden
+                      strokeWidth={2}
+                    />
+                  ) : (
+                    <CalendarDays
+                      className="personal-todo-clean-sticky__icon"
+                      aria-hidden
+                      strokeWidth={2}
+                    />
+                  )}
+                  <span className="personal-todo-clean-sticky__tool-label">
+                    {t("personal.todo.createdShort")}
+                  </span>
+                </Button>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
+        <PersonalTodoFilterRail activeTab={tab} counts={counts} onChange={changeTab} />
+      </PersonalTopBarExtension>
 
+      <div className="personal-todo-clean-layout" data-testid="personal-todo-tasklist-layout">
         <section
           className="personal-todo-clean-list"
           data-testid="personal-todo-tasklist-card"
@@ -745,7 +817,7 @@ export function PersonalTodoHubPage() {
           {listed.length === 0 ? (
             <EmptyState
               align="center"
-              shell="soft-glass"
+              appearance="clean"
               icon={<Users className="size-5" strokeWidth={1.75} />}
               title={t(emptyState.titleKey)}
               detail={t(emptyState.detailKey)}
@@ -761,129 +833,87 @@ export function PersonalTodoHubPage() {
         </section>
       </div>
 
-      <ExitsModal
-        open={createFormOpen}
+      <PersonalTodoFormSheet
+        open={formSheetOpen}
+        mode={editingTodo ? "edit" : "create"}
+        todo={editingTodo}
+        createPrefill={createPrefill}
         onOpenChange={(next) => {
+          setFormSheetOpen(next);
           if (!next) {
-            closeCreateDrawer();
-          } else {
-            setCreateFormOpen(true);
+            setEditingTodo(null);
+            setCreatePrefill(null);
           }
         }}
-        title={t("personal.todo.createTitle")}
-        description={t("personal.todo.lede")}
-        testId="todo-create-dialog"
-        className="todo-create-dialog todo-create-dialog--soft-glass"
-        closeLabel={t("personal.todo.closeDetail")}
-        busy={createMutation.isPending}
-        closeOnEscape={false}
-        size="lg"
-        fullHeightOnCompact
-        ribbon
-        ribbonIcon={Plus}
-        noValidate
-        onSubmit={() => {
-          if (!form.title.trim()) {
-            setFormError(t("personal.todo.titleRequired"));
-            return;
-          }
-          createMutation.mutate();
-        }}
-        footer={
-          <>
-            <Button
-              type="button"
-              intent="danger"
-              appearance="glossy"
-              emphasis="strong"
-              className="todo-create-dialog__btn todo-create-dialog__btn--danger"
-              disabled={createMutation.isPending}
-              data-testid="todo-create-close"
-              onClick={() => closeCreateDrawer()}
-            >
-              {t("personal.todo.closeDetail")}
-            </Button>
-            <Button
-              type="button"
-              intent="primary"
-              appearance="glossy"
-              className="todo-create-dialog__btn todo-create-dialog__btn--reset"
-              disabled={createMutation.isPending || !createFormDirty}
-              data-testid="todo-create-reset"
-              onClick={() => resetCreateForm()}
-            >
-              <RotateCcw className="size-4 shrink-0" aria-hidden />
-              {t("personal.todo.resetForm")}
-            </Button>
-            <Button
-              type="submit"
-              intent="primary"
-              appearance="glossy"
-              className="todo-create-dialog__btn todo-create-dialog__btn--primary"
-              disabled={createMutation.isPending || offlineBlocked || !form.title.trim()}
-              data-testid="todo-create-submit"
-            >
-              {createMutation.isPending ? (
-                <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-              ) : (
-                <SavePlusIcon className="size-4 shrink-0" />
-              )}
-              {t("personal.todo.add")}
-            </Button>
-          </>
-        }
-      >
-        <div
-          className="todo-create-dialog__body personal-todo-create-form flex min-w-0 flex-col gap-3.5"
-          data-shell="soft-glass"
-          data-testid="todo-create-form"
-        >
-          {formError ? (
-            <Notice tone="danger" className="mb-1" testId="todo-create-error">
-              {formError}
-            </Notice>
-          ) : null}
-          {!online ? (
-            <div className="mb-1 flex flex-col gap-2">
-              <OfflineNotice message={t("offline.requiredPersonalTodo")} />
-              {form.reminderAtLocal ? (
-                <OfflineNotice message={t("offline.todoNoReminders")} />
-              ) : null}
-            </div>
-          ) : null}
-          <TodoFormFields
-            form={form}
-            setForm={setForm}
-            idPrefix="todo-create"
-            titleAutoFocus
-            showAdvanced
-            includeTitle
-          />
-        </div>
-      </ExitsModal>
+        onSaved={() => setConflictBanner(false)}
+      />
 
-      <ConfirmationDialog
-        open={Boolean(pendingDelete)}
+      <ExitsConfirmDialog
+        open={Boolean(pendingSoftDelete)}
+        onOpenChange={(next) => {
+          if (!next && !actionMutation.isPending) {
+            setPendingSoftDelete(null);
+          }
+        }}
+        variant="danger"
+        icon={Trash2}
         title={t("personal.todo.deleteConfirmTitle")}
-        detail={t("personal.todo.deleteConfirmDetail")}
+        description={t("personal.todo.deleteConfirmDetail")}
+        supporting={
+          <ExitsConfirmDialogSupport>
+            {t("personal.todo.deleteConfirmSupport")}
+          </ExitsConfirmDialogSupport>
+        }
         confirmLabel={t("personal.todo.deleteConfirm")}
-        cancelLabel={t("personal.todo.closeDetail")}
-        confirmTone="danger"
-        busy={deleteMutation.isPending}
-        onCancel={() => {
-          if (!deleteMutation.isPending) {
+        cancelLabel={t("people.add.cancel")}
+        pending={actionMutation.isPending}
+        onConfirm={() => {
+          if (pendingSoftDelete) {
+            actionMutation.mutate({ action: "cancel", todo: pendingSoftDelete });
+          }
+        }}
+        data-testid="todo-soft-delete-confirm"
+      />
+
+      <ExitsConfirmDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(next) => {
+          if (!next && !deleteMutation.isPending) {
             setPendingDelete(null);
           }
         }}
+        variant="danger"
+        icon={Trash2}
+        title={t("personal.todo.deletePermanentConfirmTitle")}
+        description={t("personal.todo.deletePermanentConfirmDetail")}
+        supporting={
+          <ExitsConfirmDialogSupport icon={AlertTriangle}>
+            {t("personal.todo.deletePermanentConfirmSupport")}
+          </ExitsConfirmDialogSupport>
+        }
+        confirmLabel={t("personal.todo.deletePermanentConfirm")}
+        cancelLabel={t("people.add.cancel")}
+        pending={deleteMutation.isPending}
         onConfirm={() => {
           if (pendingDelete) {
             deleteMutation.mutate(pendingDelete);
           }
         }}
-        testId="todo-delete-confirm"
+        data-testid="todo-delete-confirm"
       />
     </div>
   );
+}
+
+function statusBadgeTone(status: string): ExitsSemanticTone {
+  switch (status) {
+    case "Completed":
+      return "success";
+    case "Cancelled":
+      return "neutral";
+    default:
+      return "info";
+  }
 }
 
 export function PersonalTodoDetailPage() {
@@ -895,15 +925,17 @@ export function PersonalTodoDetailPage() {
   const queryClient = useQueryClient();
   const online = useBrowserOnline();
   const offline = usePersonalOfflineContext();
-  const editFormRef = useRef<HTMLFormElement>(null);
   /** Blocks ?edit=1 from re-opening after Save/Cancel while the URL is still catching up. */
   const suppressAutoEditRef = useRef(false);
-  const [form, setForm] = useState<TodoFormState | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [conflictBanner, setConflictBanner] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [formSheetOpen, setFormSheetOpen] = useState(false);
   const [cachedTodo, setCachedTodo] = useState<CachedPersonalTodo | null>(null);
+  const [softDeleteConfirmOpen, setSoftDeleteConfirmOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const toast = useExitsToast();
+  const statusUndo = usePersonalTodoStatusUndo();
 
   function clearEditQueryParam() {
     if (searchParams.get("edit") !== "1") {
@@ -919,12 +951,10 @@ export function PersonalTodoDetailPage() {
     );
   }
 
-  function exitEditMode() {
+  function openEditSheet() {
     suppressAutoEditRef.current = true;
-    setEditing(false);
-    setForm(null);
-    setFormError(null);
     clearEditQueryParam();
+    setFormSheetOpen(true);
   }
 
   async function applyTodoUpdate(updated: PersonalTodoDto) {
@@ -951,13 +981,6 @@ export function PersonalTodoDetailPage() {
     enabled: Boolean(todoId) && online,
     meta: { suppressGlobalError: true, operation: "get personal todo" },
   });
-
-  useEffect(() => {
-    if (!editing) {
-      return;
-    }
-    editFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [editing]);
 
   useEffect(() => {
     if (!offline || !todoQuery.data) {
@@ -988,7 +1011,7 @@ export function PersonalTodoDetailPage() {
       suppressAutoEditRef.current = false;
       return;
     }
-    if (editing || suppressAutoEditRef.current) {
+    if (formSheetOpen || suppressAutoEditRef.current) {
       return;
     }
     const todo = usingCache
@@ -997,44 +1020,14 @@ export function PersonalTodoDetailPage() {
     if (!todo || todo.status !== "Open") {
       return;
     }
-    setForm(todoFormFromDto(todo));
-    setEditing(true);
-    // Consume deep-link immediately so Save cannot re-enter edit from stale ?edit=1.
+    setFormSheetOpen(true);
     clearEditQueryParam();
-  }, [cachedTodo, editing, todoQuery.data, usingCache, wantsEdit]);
+  }, [cachedTodo, formSheetOpen, todoQuery.data, usingCache, wantsEdit]);
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
     await queryClient.invalidateQueries({ queryKey: ["personal", "todos", todoId] });
   };
-
-  const saveMutation = useMutation({
-    mutationFn: async ({ current, next }: { current: PersonalTodoDto; next: TodoFormState }) => {
-      if (!online) {
-        throw new Error("online-required");
-      }
-      return updatePersonalTodo(current.id, {
-        ...todoFormToRequestBody(next),
-        expectedVersion: current.version,
-      });
-    },
-    onSuccess: async (updated) => {
-      await applyTodoUpdate(updated);
-      setConflictBanner(false);
-      exitEditMode();
-      await invalidate();
-    },
-    onError: (error) => {
-      if (error instanceof Error && error.message === "online-required") {
-        setFormError(t("offline.requiredPersonalTodo"));
-        return;
-      }
-      if (isTodoConcurrencyConflict(error)) {
-        setConflictBanner(true);
-      }
-      setFormError(mutationErrorMessage(error, t));
-    },
-  });
 
   const actionMutation = useMutation({
     mutationFn: async ({
@@ -1043,6 +1036,7 @@ export function PersonalTodoDetailPage() {
     }: {
       action: PersonalTodoTransition;
       todo: PersonalTodoDto;
+      fromUndo?: boolean;
     }) => {
       if (!online) {
         throw new Error("online-required");
@@ -1056,11 +1050,104 @@ export function PersonalTodoDetailPage() {
       }
       return cancelPersonalTodo(todo.id, body);
     },
-    onSuccess: async (updated) => {
+    onMutate: (variables) => {
+      if (
+        variables.action === "complete" ||
+        variables.action === "reopen" ||
+        variables.action === "cancel"
+      ) {
+        const generation = statusUndo.beginStatusAttempt(variables.todo.id);
+        if (generation == null) {
+          throw new Error("status-pending");
+        }
+        return { generation };
+      }
+      return {};
+    },
+    onSuccess: async (updated, variables, context) => {
+      setSoftDeleteConfirmOpen(false);
       await applyTodoUpdate(updated);
       await invalidate();
+      if (variables.action === "cancel") {
+        if (!variables.fromUndo && context?.generation != null) {
+          const generation = context.generation;
+          toast.show({
+            title: t("personal.todo.deletedToast"),
+            tone: "success",
+            durationMs: 5000,
+            action: {
+              label: t("personal.todo.undo"),
+              onClick: () => {
+                if (
+                  !statusUndo.isCurrentAttempt(updated.id, generation) ||
+                  statusUndo.isStatusPending(updated.id)
+                ) {
+                  return;
+                }
+                actionMutation.mutate({
+                  action: "reopen",
+                  todo: updated,
+                  fromUndo: true,
+                });
+              },
+            },
+          });
+        }
+        return;
+      }
+      if (
+        !variables.fromUndo &&
+        context?.generation != null &&
+        (variables.action === "complete" || variables.action === "reopen")
+      ) {
+        const generation = context.generation;
+        if (variables.action === "reopen" && variables.todo.status === "Cancelled") {
+          toast.success(t("personal.todo.restoredToast"));
+          return;
+        }
+        statusUndo.showStatusSuccessToast({
+          todoId: variables.todo.id,
+          generation,
+          completed: variables.action === "complete",
+          afterTodo: updated,
+          onUndo: (afterTodo) => {
+            if (statusUndo.isStatusPending(afterTodo.id)) {
+              return;
+            }
+            actionMutation.mutate({
+              action: variables.action === "complete" ? "reopen" : "complete",
+              todo: afterTodo,
+              fromUndo: true,
+            });
+          },
+        });
+      }
     },
-    onError: (error) => {
+    onSettled: (_data, error, variables) => {
+      if (
+        (variables.action === "complete" ||
+          variables.action === "reopen" ||
+          variables.action === "cancel") &&
+        !(error instanceof Error && error.message === "status-pending")
+      ) {
+        statusUndo.endStatusAttempt(variables.todo.id);
+      }
+    },
+    onError: (error, variables) => {
+      if (error instanceof Error && error.message === "status-pending") {
+        return;
+      }
+      if (
+        variables.action === "complete" ||
+        variables.action === "reopen" ||
+        variables.action === "cancel"
+      ) {
+        statusUndo.showStatusErrorToast(
+          error instanceof Error && error.message !== "online-required"
+            ? mutationErrorMessage(error, t)
+            : undefined,
+        );
+      }
       if (error instanceof Error && error.message === "online-required") {
         setFormError(t("offline.requiredPersonalTodo"));
         return;
@@ -1086,17 +1173,21 @@ export function PersonalTodoDetailPage() {
       }
       await queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
       await queryClient.removeQueries({ queryKey: ["personal", "todos", todo.id] });
+      toast.success(t("personal.todo.permanentlyDeletedToast"));
       navigate(personalPageBackNav.todo.to);
     },
     onError: (error) => {
       if (error instanceof Error && error.message === "online-required") {
         setFormError(t("offline.requiredPersonalTodo"));
+        toast.error(t("error.title"), t("offline.requiredPersonalTodo"));
         return;
       }
       if (isTodoConcurrencyConflict(error)) {
         setConflictBanner(true);
       }
-      setFormError(mutationErrorMessage(error, t));
+      const message = mutationErrorMessage(error, t);
+      setFormError(message);
+      toast.error(t("error.title"), message);
     },
   });
 
@@ -1107,156 +1198,260 @@ export function PersonalTodoDetailPage() {
     : (todoQuery.data ?? null);
   if (!todo) {
     return (
-      <div className="personal-page exits-page flex flex-col gap-3">
+      <div className="personal-todo-detail personal-page exits-page flex min-w-0 flex-col">
         <PageHeader
-          className="personal-page-header--glass"
+          variant="compact"
+          contextual
           title={t("personal.todo.detailTitle")}
           backTo={personalPageBackNav.todo.to}
           backLabel={t("personal.todo.back")}
           backTestId="page-header-back-todo-detail"
         />
-        <ErrorState
-          title={t("personal.todo.loadErrorTitle")}
-          detail={
-            usingCache && !todoQuery.data
-              ? t("offline.todoNotCached")
-              : loadErrorDetail(todoQuery.error, t)
-          }
-          error={usingCache ? undefined : todoQuery.error}
-          operation="get personal todo"
-        />
+        <div className="personal-todo-detail__body">
+          <ErrorState
+            title={t("personal.todo.loadErrorTitle")}
+            detail={
+              usingCache && !todoQuery.data
+                ? t("offline.todoNotCached")
+                : loadErrorDetail(todoQuery.error, t)
+            }
+            error={usingCache ? undefined : todoQuery.error}
+            operation="get personal todo"
+          />
+        </div>
       </div>
     );
   }
 
-  const activeForm = form ?? todoFormFromDto(todo);
   const offlineBlocked = !online;
+  const completed = todo.status === "Completed";
+  const checkboxDisabled =
+    todo.status === "Cancelled" || actionMutation.isPending || offlineBlocked;
+
+  type TodoMoreAction = {
+    id: string;
+    title: string;
+    Icon: LucideIcon;
+    testId: string;
+    disabled?: boolean;
+    destructive?: boolean;
+    iconClassName?: string;
+    onSelect: () => void;
+  };
+
+  const moreActions: TodoMoreAction[] = [];
+  if (todo.status === "Open") {
+    moreActions.push({
+      id: "edit",
+      title: t("personal.todo.edit"),
+      Icon: Pencil,
+      testId: "todo-detail-edit",
+      iconClassName: "text-[var(--exs-info,#0ea5e9)]",
+      onSelect: () => openEditSheet(),
+    });
+    moreActions.push({
+      id: "cancel",
+      title: t("personal.todo.delete"),
+      Icon: Trash2,
+      testId: "todo-detail-cancel",
+      disabled: offlineBlocked || actionMutation.isPending,
+      destructive: true,
+      onSelect: () => setSoftDeleteConfirmOpen(true),
+    });
+  } else if (todo.status === "Completed") {
+    moreActions.push({
+      id: "cancel-completed",
+      title: t("personal.todo.delete"),
+      Icon: Trash2,
+      testId: "todo-detail-cancel-completed",
+      disabled: offlineBlocked || actionMutation.isPending,
+      destructive: true,
+      onSelect: () => setSoftDeleteConfirmOpen(true),
+    });
+  } else if (todo.status === "Cancelled") {
+    moreActions.push({
+      id: "reactivate",
+      title: t("personal.todo.reactivate"),
+      Icon: RotateCcw,
+      testId: "todo-detail-reactivate",
+      disabled: offlineBlocked || actionMutation.isPending || deleteMutation.isPending,
+      iconClassName: "text-[var(--exs-info,#0ea5e9)]",
+      onSelect: () => actionMutation.mutate({ action: "reopen", todo }),
+    });
+    moreActions.push({
+      id: "delete",
+      title: t("personal.todo.deletePermanentConfirm"),
+      Icon: Trash2,
+      testId: "todo-detail-delete",
+      disabled: offlineBlocked || actionMutation.isPending || deleteMutation.isPending,
+      destructive: true,
+      onSelect: () => setDeleteConfirmOpen(true),
+    });
+  }
 
   return (
-    <div className="personal-page exits-page flex min-w-0 flex-col gap-3" data-testid="personal-todo-detail">
+    <div
+      className="personal-todo-detail personal-page exits-page flex min-w-0 flex-col"
+      data-testid="personal-todo-detail"
+    >
       <PageHeader
-        className="personal-page-header--glass"
+        variant="compact"
+        contextual
         title={t("personal.todo.detailTitle")}
-        subtitle={todo.title}
-        description={t("personal.todo.lede")}
         backTo={personalPageBackNav.todo.to}
         backLabel={t("personal.todo.back")}
         backTestId="page-header-back-todo-detail"
+        actions={
+          moreActions.length > 0 ? (
+            <DropdownMenu open={moreOpen} onOpenChange={setMoreOpen}>
+              <ExitsTooltip
+                content={t("personal.todo.moreOptions")}
+                placement="bottom"
+                disabled={moreOpen}
+              >
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon"
+                    shape="pill"
+                    variant="ghost"
+                    tone="neutral"
+                    aria-label={t("personal.todo.moreOptions")}
+                    aria-haspopup="menu"
+                    data-testid="todo-detail-more"
+                  >
+                    <MoreHorizontal className="size-[1.125rem]" aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+              </ExitsTooltip>
+              <DropdownMenuContent
+                align="end"
+                side="bottom"
+                sideOffset={8}
+                collisionPadding={12}
+                className="min-w-[11.5rem]"
+                data-testid="todo-detail-more-menu"
+              >
+                {moreActions.map((action) => {
+                  const Icon = action.Icon;
+                  return (
+                    <DropdownMenuItem
+                      key={action.id}
+                      disabled={action.disabled}
+                      variant={action.destructive ? "destructive" : "default"}
+                      data-testid={action.testId}
+                      className={cn(
+                        "h-9 min-h-9 gap-2 rounded-[var(--exs-radius-option,0.5rem)] px-2.5 py-0",
+                        !action.destructive && EXITS_SELECT_ITEM_HIGHLIGHT_CLASS,
+                        !action.destructive && "focus:bg-[color-mix(in_srgb,var(--exs-primary)_12%,transparent)]",
+                      )}
+                      onSelect={() => {
+                        action.onSelect();
+                      }}
+                    >
+                      <Icon
+                        className={cn(
+                          "size-4 shrink-0",
+                          action.destructive ? undefined : action.iconClassName,
+                        )}
+                        aria-hidden
+                      />
+                      {action.title}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null
+        }
       />
 
-      {usingCache ? <OfflineNotice message={t("offline.todoCachedNotice")} /> : null}
+      <div className="personal-todo-detail__body">
+        {usingCache ? <OfflineNotice message={t("offline.todoCachedNotice")} /> : null}
 
-      {conflictBanner ? (
-        <TodoConflictBanner
-          onReload={() => {
-            setConflictBanner(false);
-            void invalidate();
-          }}
-        />
-      ) : null}
-
-      <p className="m-0 flex flex-wrap items-center gap-2 text-[length:var(--exits-text-sm)] text-muted">
-        <span className="personal-todo-tasklist-row__date">
-          {t("personal.todo.status")}: {t(statusLabelKey(todo.status))}
-        </span>
-        <span
-          className={cn("personal-todo-tasklist-row__priority", priorityTextToneClass(todo.priority))}
-        >
-          {t(priorityLabelKey(todo.priority))}
-        </span>
-      </p>
-      <WaitingChip pending={cachedTodo?.pendingLocalChange === true} />
-
-      {editing ? (
-        <form
-          ref={editFormRef}
-          className={cn(
-            "catalog-form-section exits-animate-panel personal-section flex flex-col gap-2",
-            "catalog-form-section--editing",
-          )}
-          data-testid="todo-edit-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!activeForm.title.trim()) {
-              setFormError(t("personal.todo.titleRequired"));
-              return;
-            }
-            saveMutation.mutate({ current: todo, next: activeForm });
-          }}
-        >
-          <h2 className="catalog-form-section__title">{t("personal.todo.edit")}</h2>
-          <TodoFormFields
-            form={activeForm}
-            setForm={(next) => {
-              setForm(next);
+        {conflictBanner ? (
+          <TodoConflictBanner
+            onReload={() => {
+              setConflictBanner(false);
+              void invalidate();
             }}
-            idPrefix="todo-edit"
-            titleAutoFocus
           />
-          {!online ? <OfflineNotice message={t("offline.requiredPersonalTodo")} /> : null}
-          {formError ? (
-            <p
-              role="alert"
-              className="m-0 text-[length:var(--exits-text-sm)] text-[var(--exits-danger)]"
-            >
-              {formError}
-            </p>
-          ) : null}
-          <div className="personal-todo-edit-form__actions">
-            <Button
-              type="submit"
-              className="personal-todo-edit-form__action"
-              disabled={saveMutation.isPending || offlineBlocked}
-              data-testid="todo-edit-save"
-            >
-              <TodoActionIcon pending={saveMutation.isPending}>
-                <Save className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-              </TodoActionIcon>
-              {t("personal.todo.save")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="personal-todo-edit-form__action"
-              data-testid="todo-edit-cancel"
-              onClick={() => {
-                exitEditMode();
+        ) : null}
+
+        <section className="personal-todo-detail__summary" aria-label={t("personal.todo.detailTitle")}>
+          <div className="personal-todo-detail__title-row">
+            <ExitsAnimatedTaskCheckbox
+              taskId={todo.id}
+              checked={completed}
+              disabled={checkboxDisabled}
+              busy={actionMutation.isPending}
+              label={
+                completed ? t("personal.todo.reopen") : t("personal.todo.complete")
+              }
+              testId="todo-detail-complete-check"
+              onCheckedChange={(nextChecked) => {
+                if (checkboxDisabled) return;
+                if (statusUndo.isStatusPending(todo.id)) return;
+                if (nextChecked && todo.status === "Open") {
+                  actionMutation.mutate({ action: "complete", todo });
+                } else if (!nextChecked && todo.status === "Completed") {
+                  actionMutation.mutate({ action: "reopen", todo });
+                }
               }}
+            />
+            <ExitsAnimatedTaskTitle
+              taskId={todo.id}
+              completed={completed}
+              className="personal-todo-detail__title"
+              testId="todo-detail-title"
             >
-              <X className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-              {t("personal.todo.cancel")}
-            </Button>
+              {todo.title}
+            </ExitsAnimatedTaskTitle>
           </div>
-        </form>
-      ) : (
-        <section className="catalog-form-section exits-animate-panel personal-section flex flex-col gap-2">
-          <h2 className="catalog-form-section__title text-muted">{t("personal.todo.detailTitle")}</h2>
-          <p className="m-0 text-[length:var(--exits-text-md)] font-semibold" data-testid="todo-detail-title">
-            {todo.title}
-          </p>
-          {todo.notes ? <p className="m-0 whitespace-pre-wrap">{todo.notes}</p> : null}
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-            {todo.dueAtUtc
-              ? `${t("personal.todo.dueLabel")}: ${new Date(todo.dueAtUtc).toLocaleString()}`
-              : t("personal.todo.noDue")}
-          </p>
+          <div className="exits-badge-group">
+            <Badge tone={statusBadgeTone(todo.status)} appearance="soft" size="sm">
+              {t(statusLabelKey(todo.status))}
+            </Badge>
+            <Badge tone={priorityBadgeTone(todo.priority)} appearance="soft" size="sm">
+              {t(priorityLabelKey(todo.priority))}
+            </Badge>
+          </div>
+          <WaitingChip pending={cachedTodo?.pendingLocalChange === true} />
+        </section>
+
+        <section className="personal-todo-detail__meta">
+          {todo.notes ? (
+            <div>
+              <p className="personal-todo-detail__meta-label">{t("personal.todo.notes")}</p>
+              <p className="personal-todo-detail__meta-value">{todo.notes}</p>
+            </div>
+          ) : null}
+          <div>
+            <p className="personal-todo-detail__meta-label">{t("personal.todo.dueLabel")}</p>
+            <p className="personal-todo-detail__meta-value">
+              {todo.dueAtUtc
+                ? new Date(todo.dueAtUtc).toLocaleString()
+                : t("personal.todo.noDue")}
+            </p>
+          </div>
           {todo.reminderAtUtc ? (
-            <>
-              <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-                {t("personal.todo.reminderAt")}: {new Date(todo.reminderAtUtc).toLocaleString()}
+            <div>
+              <p className="personal-todo-detail__meta-label">{t("personal.todo.reminderAt")}</p>
+              <p className="personal-todo-detail__meta-value">
+                {new Date(todo.reminderAtUtc).toLocaleString()}
                 {" · "}
                 {todo.reminderNotifiedAtUtc
                   ? t("personal.todo.reminderDelivered")
                   : t("personal.todo.reminderPending")}
               </p>
               {online ? (
-                <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+                <p className="personal-todo-detail__meta-label mt-1">
                   {t("personal.todo.reminderServerHint")}
                 </p>
               ) : (
                 <OfflineNotice message={t("offline.todoNoReminders")} />
               )}
-            </>
+            </div>
           ) : null}
           {todo.relatedEntityType && todo.relatedEntityId ? (
             <TodoRelatedEntityLink
@@ -1266,165 +1461,78 @@ export function PersonalTodoDetailPage() {
             />
           ) : null}
           {formError ? (
-            <p
-              role="alert"
-              className="m-0 text-[length:var(--exits-text-sm)] text-[var(--exits-danger)]"
-            >
+            <Notice tone="danger" testId="todo-detail-error">
               {formError}
-            </p>
+            </Notice>
           ) : null}
-          <div
-            className={cn(
-              "personal-todo-row__actions",
-              todo.status === "Open" && "personal-todo-row__actions--open",
-              todo.status === "Completed" && "personal-todo-row__actions--completed",
-              todo.status === "Cancelled" && "personal-todo-row__actions--cancelled",
-            )}
-          >
-            {todo.status === "Open" ? (
-              <>
-                <Button
-                  type="button"
-                  intent="neutral"
-                  appearance="outline"
-                  className="personal-todo-row__action"
-                  data-testid="todo-detail-back"
-                  onClick={() => navigate(personalPageBackNav.todo.to)}
-                >
-                  <ArrowLeft className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-                  {t("personal.todo.back")}
-                </Button>
-                <Button
-                  type="button"
-                  intent="success"
-                  appearance="solid"
-                  emphasis="soft"
-                  className="personal-todo-row__action"
-                  data-testid="todo-detail-complete"
-                  disabled={actionMutation.isPending || offlineBlocked}
-                  onClick={() => actionMutation.mutate({ action: "complete", todo })}
-                >
-                  <TodoActionIcon pending={actionMutation.isPending}>
-                    <Check className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-                  </TodoActionIcon>
-                  {t("personal.todo.complete")}
-                </Button>
-                <Button
-                  type="button"
-                  intent="info"
-                  appearance="solid"
-                  emphasis="soft"
-                  className="personal-todo-row__action"
-                  data-testid="todo-detail-edit"
-                  onClick={() => {
-                    setForm(todoFormFromDto(todo));
-                    setEditing(true);
-                  }}
-                >
-                  <Pencil className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-                  {t("personal.todo.edit")}
-                </Button>
-                <Button
-                  type="button"
-                  intent="warning"
-                  appearance="outline"
-                  className="personal-todo-row__action"
-                  data-testid="todo-detail-cancel"
-                  disabled={actionMutation.isPending || offlineBlocked}
-                  onClick={() => actionMutation.mutate({ action: "cancel", todo })}
-                >
-                  <TodoActionIcon pending={actionMutation.isPending}>
-                    <X className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-                  </TodoActionIcon>
-                  {t("personal.todo.cancel")}
-                </Button>
-              </>
-            ) : null}
-            {todo.status === "Completed" ? (
-              <>
-                <Button
-                  type="button"
-                  intent="primary"
-                  appearance="outline"
-                  className="personal-todo-row__action"
-                  data-testid="todo-detail-reopen"
-                  disabled={actionMutation.isPending || offlineBlocked}
-                  onClick={() => actionMutation.mutate({ action: "reopen", todo })}
-                >
-                  <TodoActionIcon pending={actionMutation.isPending}>
-                    <RotateCcw className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-                  </TodoActionIcon>
-                  {t("personal.todo.reopen")}
-                </Button>
-                <Button
-                  type="button"
-                  intent="warning"
-                  appearance="outline"
-                  className="personal-todo-row__action"
-                  data-testid="todo-detail-cancel-completed"
-                  disabled={actionMutation.isPending || offlineBlocked}
-                  onClick={() => actionMutation.mutate({ action: "cancel", todo })}
-                >
-                  <TodoActionIcon pending={actionMutation.isPending}>
-                    <X className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-                  </TodoActionIcon>
-                  {t("personal.todo.cancel")}
-                </Button>
-              </>
-            ) : null}
-            {todo.status === "Cancelled" ? (
-              <>
-                <Button
-                  type="button"
-                  intent="primary"
-                  appearance="outline"
-                  className="personal-todo-reactivate personal-todo-row__action"
-                  data-testid="todo-detail-reactivate"
-                  disabled={actionMutation.isPending || deleteMutation.isPending || offlineBlocked}
-                  onClick={() => actionMutation.mutate({ action: "reopen", todo })}
-                >
-                  <TodoActionIcon pending={actionMutation.isPending}>
-                    <RotateCcw className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-                  </TodoActionIcon>
-                  {t("personal.todo.reactivate")}
-                </Button>
-                <Button
-                  type="button"
-                  intent="danger"
-                  appearance="outline"
-                  className="personal-todo-row__action"
-                  data-testid="todo-detail-delete"
-                  disabled={actionMutation.isPending || deleteMutation.isPending || offlineBlocked}
-                  onClick={() => setDeleteConfirmOpen(true)}
-                >
-                  <TodoActionIcon pending={deleteMutation.isPending}>
-                    <Trash2 className="personal-todo-btn-icon size-4 shrink-0" aria-hidden />
-                  </TodoActionIcon>
-                  {t("personal.todo.delete")}
-                </Button>
-              </>
-            ) : null}
-          </div>
         </section>
-      )}
+      </div>
 
-      <ConfirmationDialog
-        open={deleteConfirmOpen}
-        title={t("personal.todo.deleteConfirmTitle")}
-        detail={t("personal.todo.deleteConfirmDetail")}
-        confirmLabel={t("personal.todo.deleteConfirm")}
-        cancelLabel={t("personal.todo.closeDetail")}
-        confirmTone="danger"
-        busy={deleteMutation.isPending}
-        onCancel={() => {
-          if (!deleteMutation.isPending) {
-            setDeleteConfirmOpen(false);
+      <PersonalTodoFormSheet
+        open={formSheetOpen}
+        mode="edit"
+        todo={todo}
+        onOpenChange={(next) => {
+          setFormSheetOpen(next);
+          if (!next) {
+            suppressAutoEditRef.current = true;
+            clearEditQueryParam();
           }
         }}
+        onSaved={async (updated) => {
+          setConflictBanner(false);
+          await applyTodoUpdate(updated);
+        }}
+      />
+
+      <ExitsConfirmDialog
+        open={softDeleteConfirmOpen}
+        onOpenChange={(next) => {
+          if (!actionMutation.isPending) {
+            setSoftDeleteConfirmOpen(next);
+          }
+        }}
+        variant="danger"
+        icon={Trash2}
+        title={t("personal.todo.deleteConfirmTitle")}
+        description={t("personal.todo.deleteConfirmDetail")}
+        supporting={
+          <ExitsConfirmDialogSupport>
+            {t("personal.todo.deleteConfirmSupport")}
+          </ExitsConfirmDialogSupport>
+        }
+        confirmLabel={t("personal.todo.deleteConfirm")}
+        cancelLabel={t("people.add.cancel")}
+        pending={actionMutation.isPending}
+        onConfirm={() => {
+          actionMutation.mutate({ action: "cancel", todo });
+        }}
+        data-testid="todo-detail-soft-delete-confirm"
+      />
+
+      <ExitsConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={(next) => {
+          if (!deleteMutation.isPending) {
+            setDeleteConfirmOpen(next);
+          }
+        }}
+        variant="danger"
+        icon={Trash2}
+        title={t("personal.todo.deletePermanentConfirmTitle")}
+        description={t("personal.todo.deletePermanentConfirmDetail")}
+        supporting={
+          <ExitsConfirmDialogSupport icon={AlertTriangle}>
+            {t("personal.todo.deletePermanentConfirmSupport")}
+          </ExitsConfirmDialogSupport>
+        }
+        confirmLabel={t("personal.todo.deletePermanentConfirm")}
+        cancelLabel={t("people.add.cancel")}
+        pending={deleteMutation.isPending}
         onConfirm={() => {
           deleteMutation.mutate(todo);
         }}
-        testId="todo-detail-delete-confirm"
+        data-testid="todo-detail-delete-confirm"
       />
     </div>
   );

@@ -37,6 +37,20 @@ describe("Notice", () => {
     expect(screen.getByRole("button", { name: "Review" })).toBeInTheDocument();
   });
 
+  it("stacks action below copy when actionPlacement is below-end", () => {
+    const { container } = render(
+      createElement(Notice, {
+        tone: "info",
+        title: "Existing shared record",
+        actionPlacement: "below-end",
+        action: createElement("button", { type: "button" }, "View record"),
+        children: "Counterparty already shared a record.",
+      }),
+    );
+    expect(container.querySelector(".exits-notice__action-below")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View record" })).toBeInTheDocument();
+  });
+
   it("hides icon when icon={null}", () => {
     const { container } = render(
       createElement(Notice, {

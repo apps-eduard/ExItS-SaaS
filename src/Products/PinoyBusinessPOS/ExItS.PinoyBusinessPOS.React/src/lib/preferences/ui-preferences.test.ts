@@ -13,14 +13,17 @@ import {
 } from "@/lib/preferences/ui-preferences";
 
 describe("ui preferences", () => {
-  it("defaults to System, English, Balance, Green, Standard, System motion, Standard navigation", () => {
+  it("defaults to System, English, Balance, Green, Soft shapes, System motion, Standard navigation", () => {
     expect(defaultUiPreferences).toEqual({
       theme: "system",
       locale: "en",
       density: "balance",
       primaryColor: "green",
       backgroundColor: "theme",
-      controlShape: "standard",
+      controlShape: "soft",
+      buttonShape: "soft",
+      fieldShape: "soft",
+      badgeShape: "pill",
       motion: "system",
       navigationMode: "standard",
       tabStyle: "tabs",
@@ -47,7 +50,10 @@ describe("ui preferences", () => {
       density: "balance",
       primaryColor: "green",
       backgroundColor: "theme",
-      controlShape: "standard",
+      controlShape: "soft",
+      buttonShape: "soft",
+      fieldShape: "soft",
+      badgeShape: "pill",
       motion: "system",
       navigationMode: "standard",
       tabStyle: "tabs",
@@ -64,10 +70,64 @@ describe("ui preferences", () => {
       density: "balance",
       primaryColor: "green",
       backgroundColor: "theme",
-      controlShape: "standard",
+      controlShape: "soft",
+      buttonShape: "soft",
+      fieldShape: "soft",
+      badgeShape: "pill",
       motion: "system",
       navigationMode: "standard",
       tabStyle: "tabs",
+    });
+  });
+
+  it("migrates legacy controlShape into independent button/field shapes", () => {
+    expect(
+      parseUiPreferences(
+        JSON.stringify({
+          theme: "light",
+          locale: "en",
+          controlShape: "pill",
+        }),
+      ),
+    ).toMatchObject({
+      controlShape: "pill",
+      buttonShape: "pill",
+      fieldShape: "pill",
+      badgeShape: "pill",
+    });
+    expect(
+      parseUiPreferences(
+        JSON.stringify({
+          theme: "light",
+          locale: "en",
+          controlShape: "square",
+        }),
+      ),
+    ).toMatchObject({
+      controlShape: "square",
+      buttonShape: "standard",
+      fieldShape: "standard",
+      badgeShape: "pill",
+    });
+  });
+
+  it("preserves independently saved button/field/badge shapes", () => {
+    expect(
+      parseUiPreferences(
+        JSON.stringify({
+          theme: "light",
+          locale: "en",
+          controlShape: "soft",
+          buttonShape: "pill",
+          fieldShape: "standard",
+          badgeShape: "soft",
+        }),
+      ),
+    ).toMatchObject({
+      buttonShape: "pill",
+      fieldShape: "standard",
+      badgeShape: "soft",
+      controlShape: "soft",
     });
   });
 
@@ -171,9 +231,12 @@ describe("ui preferences", () => {
     applyUiPreferences(defaultUiPreferences);
     expect(document.documentElement.dataset.primary).toBe("green");
     expect(document.documentElement.dataset.background).toBe("theme");
-    expect(document.documentElement.dataset.controlShape).toBe("standard");
+    expect(document.documentElement.dataset.controlShape).toBe("soft");
     expect(document.documentElement.dataset.motion).toBe("system");
     expect(document.documentElement.dataset.navigationMode).toBe("standard");
+    expect(document.documentElement.style.getPropertyValue("--exs-radius-button")).toBe("0.75rem");
+    expect(document.documentElement.style.getPropertyValue("--exs-radius-field")).toBe("0.75rem");
+    expect(document.documentElement.style.getPropertyValue("--exs-radius-badge")).toBe("9999px");
   });
 
   it("accepts standard, compact, hidden, and reveal navigation mode", () => {

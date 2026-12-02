@@ -20,6 +20,8 @@ public sealed class PersonalDebtRelationship
     public string CurrencyCode { get; }
     public decimal CurrentBalance { get; private set; }
     public DateTimeOffset? DueDateUtc { get; private set; }
+    /// <summary>Calendar date of the opening lend/borrow (distinct from <see cref="CreatedAtUtc"/> audit time).</summary>
+    public DateOnly? TransactionDate { get; private set; }
     public PersonalDebtRelationshipStatus Status { get; private set; }
     public Guid? DestinationOrganizationId { get; private set; }
     public Guid? DestinationCreditCustomerId { get; private set; }
@@ -38,6 +40,7 @@ public sealed class PersonalDebtRelationship
         string currencyCode,
         decimal currentBalance,
         DateTimeOffset? dueDateUtc,
+        DateOnly? transactionDate,
         PersonalDebtRelationshipStatus status,
         Guid? destinationOrganizationId,
         Guid? destinationCreditCustomerId,
@@ -55,6 +58,7 @@ public sealed class PersonalDebtRelationship
         CurrencyCode = currencyCode;
         CurrentBalance = currentBalance;
         DueDateUtc = dueDateUtc;
+        TransactionDate = transactionDate;
         Status = status;
         DestinationOrganizationId = destinationOrganizationId;
         DestinationCreditCustomerId = destinationCreditCustomerId;
@@ -73,7 +77,8 @@ public sealed class PersonalDebtRelationship
         string currencyCode,
         DateTimeOffset utcNow,
         DateTimeOffset? dueDateUtc = null,
-        PersonalDebtRelationshipId? id = null)
+        PersonalDebtRelationshipId? id = null,
+        DateOnly? transactionDate = null)
     {
         ArgumentNullException.ThrowIfNull(actingUserIdentityId);
         EnsureUtc(utcNow);
@@ -112,6 +117,7 @@ public sealed class PersonalDebtRelationship
             currencyCode,
             currentBalance: 0m,
             dueDateUtc,
+            transactionDate,
             PersonalDebtRelationshipStatus.Active,
             destinationOrganizationId: null,
             destinationCreditCustomerId: null,
@@ -137,7 +143,8 @@ public sealed class PersonalDebtRelationship
         int version,
         Guid? destinationOrganizationId = null,
         Guid? destinationCreditCustomerId = null,
-        Guid? migrationBatchId = null) =>
+        Guid? migrationBatchId = null,
+        DateOnly? transactionDate = null) =>
         new(
             id,
             ledgerOwnerUserIdentityId,
@@ -148,6 +155,7 @@ public sealed class PersonalDebtRelationship
             currencyCode,
             currentBalance,
             dueDateUtc,
+            transactionDate,
             status,
             destinationOrganizationId,
             destinationCreditCustomerId,
@@ -267,6 +275,7 @@ public sealed class PersonalDebtRelationship
         int? expectedVersion,
         string? notes = null,
         DateTimeOffset? dueDateUtc = null,
+        DateOnly? transactionDate = null,
         PersonalUtangEntryId? entryId = null,
         PersonalUtangEntryIntent intent = PersonalUtangEntryIntent.Regular,
         decimal? settlementBalanceSnapshot = null)
@@ -335,6 +344,13 @@ public sealed class PersonalDebtRelationship
         UpdatedAtUtc = utcNow;
         Version++;
 
+        if (transactionDate is not null
+            && entryType is PersonalUtangEntryType.Loan
+            && TransactionDate is null)
+        {
+            TransactionDate = transactionDate;
+        }
+
         return PersonalUtangEntry.Create(
             entryId,
             Id,
@@ -347,6 +363,7 @@ public sealed class PersonalDebtRelationship
             status,
             notes,
             dueDateUtc,
+            transactionDate,
             intent,
             settlementBalanceSnapshot);
     }
@@ -397,8 +414,8 @@ public sealed class PersonalDebtRelationship
             expectedVersion,
             notes,
             dueDateUtc: null,
-            entryId,
-            PersonalUtangEntryIntent.Settlement,
+            entryId: entryId,
+            intent: PersonalUtangEntryIntent.Settlement,
             settlementBalanceSnapshot: snapshot);
     }
 

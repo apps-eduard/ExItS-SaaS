@@ -26,13 +26,13 @@ export function countUnreadPersonalNotifications(
   return items.reduce((count, item) => count + (item.isRead ? 0 : 1), 0);
 }
 
-/** Display badge: blank for 0, exact for 1–9, "9+" for 10+. */
+/** Display badge: blank for 0, exact for 1–99, "99+" for 100+. */
 export function formatUnreadNotificationBadge(unreadCount: number): string | null {
   if (unreadCount <= 0) {
     return null;
   }
-  if (unreadCount > 9) {
-    return "9+";
+  if (unreadCount > 99) {
+    return "99+";
   }
   return String(unreadCount);
 }

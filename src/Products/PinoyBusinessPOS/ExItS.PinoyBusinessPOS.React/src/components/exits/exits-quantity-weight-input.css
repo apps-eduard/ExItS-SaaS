@@ -1,0 +1,184 @@
+/**
+ * Quantity & Weight Input — Enter (64px hero) · Stepper (56px Soft/Solid).
+ * Command: `ext quantity-weight-input enter-stepper global-default`
+ *
+ * Enter typography must beat Field Foundation 14px
+ * (`[data-exits-field].exits-input` in exits-2030-design-system.css).
+ */
+
+.exits-qw-input {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.exits-qw-input__mode {
+  width: 100%;
+  min-width: 0;
+}
+
+.exits-qw-input__mode .exits-appearance__field {
+  margin: 0;
+}
+
+/* Enter — full-width centered value; absolute unit suffix (does not shift digits). */
+.exits-qw-enter.exits-input-shell {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--exits-qw-enter-h, 64px);
+  min-height: var(--exits-qw-enter-h, 64px);
+  padding-inline: 1rem;
+  border-radius: var(--exs-radius-field, 0.75rem);
+}
+
+html[data-exits-design-system="shadcn"] .exits-qw-enter [data-slot="qw-enter-input"].exits-input,
+.exits-qw-enter .exits-qw-enter__input.exits-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  /* Equal inset so caret/value stay optically centered with suffix present. */
+  padding: 0 var(--exits-qw-enter-suffix-w, 2.75rem);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+  font-size: var(--exits-qw-enter-fz, 32px);
+  font-weight: var(--exits-qw-enter-fw, 600);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--exs-foreground, var(--foreground));
+  caret-color: var(--exs-primary, var(--exits-primary));
+}
+
+html[data-exits-design-system="shadcn"] .exits-qw-enter [data-slot="qw-enter-input"].exits-input:focus,
+html[data-exits-design-system="shadcn"] .exits-qw-enter [data-slot="qw-enter-input"].exits-input:focus-visible,
+.exits-qw-enter .exits-qw-enter__input.exits-input:focus,
+.exits-qw-enter .exits-qw-enter__input.exits-input:focus-visible {
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+
+.exits-qw-enter .exits-qw-enter__input.exits-input::-webkit-outer-spin-button,
+.exits-qw-enter .exits-qw-enter__input.exits-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.exits-qw-enter .exits-qw-enter__input.exits-input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+html[data-exits-design-system="shadcn"] .exits-qw-enter [data-slot="qw-enter-input"].exits-input::placeholder,
+.exits-qw-enter .exits-qw-enter__input.exits-input::placeholder {
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  font-size: var(--exits-qw-enter-fz, 32px);
+  font-weight: 500;
+  text-align: center;
+}
+
+.exits-qw-enter__suffix {
+  position: absolute;
+  inset-inline-end: 1rem;
+  top: 50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 1.75rem;
+  transform: translateY(-50%);
+  font-size: var(--exits-qw-enter-suffix-fz, 20px);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Stepper */
+.exits-qw-stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.exits-qw-stepper__btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-qw-stepper-btn, 56px);
+  height: var(--exits-qw-stepper-btn, 56px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--exs-radius-button, 0.75rem);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    opacity 120ms ease;
+}
+
+.exits-qw-stepper__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.exits-qw-stepper__btn--minus {
+  background: var(--exs-primary-soft, color-mix(in srgb, var(--exs-primary) 14%, transparent));
+  color: var(--exs-primary-ink, var(--exs-primary));
+}
+
+.exits-qw-stepper__btn--plus {
+  background: var(--exs-primary-solid, var(--exs-primary, var(--primary)));
+  color: var(--exs-primary-foreground, #ffffff);
+}
+
+.exits-qw-stepper__btn:focus-visible {
+  outline: 2px solid var(--exs-ring, var(--exits-primary));
+  outline-offset: 2px;
+}
+
+.exits-qw-stepper__value {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--exits-qw-stepper-fz, 36px);
+  font-weight: var(--exits-qw-stepper-fw, 600);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.exits-qw-stepper__unit {
+  margin-inline-start: 0.25rem;
+  font-size: 1.25rem; /* 20px */
+  font-weight: 600;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-qw-stepper__btn {
+    transition: none;
+  }
+}

@@ -32,15 +32,25 @@ function SheetPortal({
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
 }
 
+/** Sheet chrome appearance — Floating is opt-in and does not change Standard sheets. */
+export type SheetAppearance = "standard" | "floating"
+
 function SheetOverlay({
   className,
+  appearance = "standard",
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
+}: React.ComponentProps<typeof SheetPrimitive.Overlay> & {
+  appearance?: SheetAppearance
+}) {
   return (
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
+      data-appearance={appearance}
       className={cn(
-        "fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px]",
+        "fixed inset-0 z-50",
+        appearance === "floating"
+          ? "bg-black/35 backdrop-blur-none"
+          : "bg-black/45 backdrop-blur-[1px]",
         "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         "data-[state=open]:duration-[180ms] data-[state=closed]:duration-[120ms]",
         "motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none",
@@ -57,6 +67,7 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   shape = "auto",
+  appearance = "standard",
   style,
   overlayClassName,
   onOverlayClick,
@@ -66,6 +77,11 @@ function SheetContent({
   showCloseButton?: boolean
   /** `auto` → semantic --exs-radius-overlay; standard|soft|pill is local Custom. */
   shape?: ExitsShapeProp
+  /**
+   * `standard` — edge-docked sheet (default, unchanged).
+   * `floating` — inset bottom card: 12px margins, 24px radius, max 420px, dim without blur.
+   */
+  appearance?: SheetAppearance
   /** Optional Sheet overlay classes (e.g. Personal mobile SideNav sharp dim). */
   overlayClassName?: string
   /** Fired when the dimmed overlay is clicked (used by non-modal SideNav). */
@@ -73,12 +89,18 @@ function SheetContent({
 }) {
   const mergedStyle = mergeShapeStyle("overlay", shape, style)
   const shapeAttr = shapeDataAttr(shape)
+  const isFloatingBottom = appearance === "floating" && side === "bottom"
   return (
     <SheetPortal>
-      <SheetOverlay className={overlayClassName} onClick={onOverlayClick} />
+      <SheetOverlay
+        appearance={appearance}
+        className={overlayClassName}
+        onClick={onOverlayClick}
+      />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         data-side={side}
+        data-appearance={appearance}
         data-exs-shape={shapeAttr}
         style={mergedStyle}
         className={cn(
@@ -94,7 +116,15 @@ function SheetContent({
           side === "top" &&
             "inset-x-0 top-0 h-auto border-b border-border data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
           side === "bottom" &&
+            !isFloatingBottom &&
             "inset-x-0 bottom-0 h-auto border-t border-border data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+          isFloatingBottom &&
+            cn(
+              "left-1/2 w-[calc(100%-24px)] max-w-[420px] -translate-x-1/2",
+              "bottom-[max(12px,env(safe-area-inset-bottom,0px))]",
+              "h-auto rounded-[24px] border border-border",
+              "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+            ),
           className
         )}
         {...props}

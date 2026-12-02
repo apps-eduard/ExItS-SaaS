@@ -17,6 +17,7 @@ import {
   type ExitsSemanticTone,
 } from "@/lib/design-system/exits-semantic-tones";
 import { useDesignStudioControls } from "@/features/shadcn-standards/design-studio/studio-controls";
+import { SEMANTIC_COLOR_GLOBAL_DEFAULT_COMMAND } from "@/features/ui-standards/semantic-color-global-default";
 
 function Swatch({
   label,
@@ -71,32 +72,23 @@ function ToneCard({
         <CardDescription>{usage}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <Swatch label="Accent" cssVar={`--exs-${tone}-accent`} hex={hexes.accent} />
+          <Swatch label="Solid" cssVar={`--exs-${tone}-solid`} hex={hexes.solid} />
+          <Swatch label="Soft" cssVar={`--exs-${tone}-bg`} hex={hexes.background} />
           <Swatch
-            label="Accent"
-            cssVar={tone === "info" ? "--exs-info-accent" : undefined}
-            hex={hexes.accent}
-          />
-          <Swatch
-            label="Solid action"
-            cssVar={`--exs-${tone}-solid`}
-            hex={hexes.solid}
-          />
-          <Swatch
-            label="Ink / FG"
+            label="Foreground"
             cssVar={`--exs-${tone}-foreground`}
             hex={hexes.foreground}
           />
-          <Swatch
-            label="Soft BG"
-            cssVar={`--exs-${tone}-bg`}
-            hex={hexes.background}
-          />
+          <Swatch label="Border" cssVar={`--exs-${tone}-border`} hex={hexes.border} />
         </div>
-        {hexes.accent.toLowerCase() !== hexes.solid.toLowerCase() ? (
+        {hexes.accent.toLowerCase() !== hexes.solid.toLowerCase() ||
+        hexes.accent.toLowerCase() !== hexes.foreground.toLowerCase() ? (
           <p className="m-0 text-[0.7rem] text-muted-foreground">
-            Accent is the approved brand chrome; Solid action is the AA fill for
-            white foreground (Solid / Raised / Vibrant).
+            Accent = vibrant chrome · Solid = AA action fill (white FG) · Soft =
+            tinted surface · Foreground = readable ink · Border = outline. Toast
+            washes stay on the Toast lock.
           </p>
         ) : null}
 
@@ -112,12 +104,17 @@ function ToneCard({
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">Badge · Status</p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
+            Badge · Status · Button
+          </p>
           <div className="flex flex-wrap items-center gap-3">
             <Badge tone={tone} appearance="soft">
               {label}
             </Badge>
             <ExitsStatusIndicator tone={tone} label={`${label} status`} />
+            <Button size="sm" tone={tone} variant="solid">
+              {label}
+            </Button>
           </div>
         </div>
 
@@ -150,9 +147,10 @@ export function StudioSemanticColorsSection() {
         <h2 className="text-base font-semibold tracking-tight">Semantic Colors</h2>
         <p className="text-sm text-muted-foreground">
           Five status families independent of primary ({controls.palette}). Theme:{" "}
-          {controls.theme}. Soft / solid / outline consume shared --exs-* tokens.
-          Accent = approved chrome; Solid action = accessible fill for white FG.
-          Info is cyan (#00C0E8), not Primary Blue (#0088FF).
+          {controls.theme}. Lock:{" "}
+          <code className="text-[0.7rem]">{SEMANTIC_COLOR_GLOBAL_DEFAULT_COMMAND}</code>
+          . Roles: Accent · Solid · Soft · Foreground · Border. Info cyan (#00C0E8)
+          ≠ Primary Blue (#0088FF). Toast colors remain on the Toast lock.
         </p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">

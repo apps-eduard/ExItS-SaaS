@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "motion/react";
 import { Button } from "@/components/shadcn/button";
 import { SidebarProvider } from "@/components/shadcn/sidebar";
+import { PageHeaderView } from "@/components/exits/PageHeader";
 import {
   ExitsMobileBottomNav,
   type ExitsMobileNavItem,
@@ -10,14 +11,15 @@ import { PersonalHomeGreetingBar } from "@/features/personal/PersonalHomeGreetin
 import { PersonalHomeV3MoreSheet } from "@/features/personal/home-v3/PersonalHomeV3MoreSheet";
 import { PersonalHomeV3Sidebar } from "@/features/personal/home-v3/PersonalHomeV3Sidebar";
 import {
-  buildHomeV3MoreTab,
   buildHomeV3PrimaryNavItems,
+  buildHomeV3SideNavTab,
   PERSONAL_HOME_V3_PATH,
 } from "@/features/personal/home-v3/personal-home-v3-nav";
 import { useOptionalDesignStudioControls } from "@/features/shadcn-standards/design-studio/studio-controls";
 import { useI18n } from "@/i18n/I18nProvider";
 import "@/features/personal/home-v3/personal-home-v3-nav.css";
 import "@/features/personal/home-v3/personal-home-v3-page.css";
+import "@/features/personal/personal-top-bar-contextual.css";
 
 /**
  * Design Studio live mounts of Home V3 navigation (same components as /personal/home).
@@ -36,7 +38,7 @@ export function HomeV3NavStudioPreview() {
   const scrollDemoRef = useRef<HTMLDivElement>(null);
 
   const primary = useMemo(() => buildHomeV3PrimaryNavItems(), []);
-  const more = useMemo(() => buildHomeV3MoreTab(), []);
+  const sidenav = useMemo(() => buildHomeV3SideNavTab(), []);
   const dockItems: ExitsMobileNavItem[] = useMemo(
     () => [
       ...primary.map((item) => ({
@@ -49,20 +51,20 @@ export function HomeV3NavStudioPreview() {
         },
       })),
       {
-        id: more.id,
-        label: t(more.labelKey),
-        icon: more.icon,
+        id: sidenav.id,
+        label: t(sidenav.labelKey),
+        icon: sidenav.icon,
         accessory: true,
         ariaExpanded: moreOpen,
         ariaControls: "home-v3-more-sheet",
         ariaLabel: moreOpen ? t("shell.closeNavigation") : t("shell.openNavigation"),
         onSelect: () => {
-          // Toggle SideNav drawer — do not treat More as a route.
+          // Toggle SideNav drawer — Menu ↔ X; More is a dock route.
           setMoreOpen((open) => !open);
         },
       },
     ],
-    [more, moreOpen, primary, t],
+    [moreOpen, primary, sidenav, t],
   );
 
   return (
@@ -95,8 +97,8 @@ export function HomeV3NavStudioPreview() {
         data-testid="home-v3-studio-mobile-sidenav"
       >
         <p className="m-0 border-b border-border p-3 text-sm text-muted-foreground">
-          Mobile More opens the <strong>same</strong> production{" "}
-          <code>PersonalHomeV3Sidebar</code> as a left-side drawer. Floating More morphs to X;
+          Mobile Menu opens the <strong>same</strong> production{" "}
+          <code>PersonalHomeV3Sidebar</code> as a left-side drawer. Floating Menu morphs to X;
           sharp 8% dim backdrop (no blur). Minimal account header + workspace switch footer.
         </p>
         <div className="flex flex-wrap gap-2 p-3">
@@ -142,15 +144,54 @@ export function HomeV3NavStudioPreview() {
         data-testid="home-v3-studio-topbar-page"
       >
         <p className="m-0 border-b border-border p-3 text-sm text-muted-foreground">
-          Standard page-title Top Bar — ordinary Personal routes use the same 56px mobile content
-          band with back / title / actions (shell-owned).
+          Personal Top Bar contract — pages declare via <code>PageHeader</code> /{" "}
+          <code>setHomeGreeting</code> only. Shell owns render + styles (
+          <code>ext personal-topbar shell greeting|contextual|standard</code>).
         </p>
-        <div
-          className="personal-top-bar personal-top-bar--page flex min-h-14 items-center gap-3 px-4 exits-shadcn-scope"
-          data-variant="page"
-        >
-          <span className="text-sm font-medium text-foreground">Utang</span>
-          <span className="ms-auto text-xs text-muted-foreground">Contextual actions stay in shell</span>
+        <div className="personal-top-bar personal-top-bar--page personal-top-bar--contextual exits-shadcn-scope">
+          <div className="personal-top-bar__page-header personal-top-bar__page-header--contextual">
+            <PageHeaderView
+              variant="compact"
+              contextual
+              title="Utang"
+              backTo="/personal/home"
+              backLabel="Home"
+              backTestId="page-header-back-utang-hub"
+              hostInShell={false}
+            />
+          </div>
+        </div>
+        <div className="personal-top-bar personal-top-bar--page personal-top-bar--contextual exits-shadcn-scope border-t border-border">
+          <div className="personal-top-bar__page-header personal-top-bar__page-header--contextual">
+            <PageHeaderView
+              variant="compact"
+              contextual
+              title="To-do"
+              backTo="/personal/home"
+              backLabel="Home"
+              backTestId="page-header-back-todo-hub"
+              hostInShell={false}
+              actions={
+                <button
+                  type="button"
+                  className="personal-todo-hub__add"
+                  aria-label="New to-do"
+                  style={{
+                    width: "2.5rem",
+                    height: "2.5rem",
+                    borderRadius: 999,
+                    border: 0,
+                    background: "var(--exs-primary, #0ea5e9)",
+                    color: "#fff",
+                    fontSize: "1.25rem",
+                    lineHeight: 1,
+                  }}
+                >
+                  +
+                </button>
+              }
+            />
+          </div>
         </div>
       </div>
 
@@ -248,9 +289,10 @@ export function HomeV3NavStudioPreview() {
         data-testid="home-v3-studio-dock-frame"
       >
         <p className="m-0 p-3 text-sm text-muted-foreground">
-          True floating overlay — wide expanded (viewport−24px, max 440px) / compact minimized
-          (~236px). Dock and More share equal height (60→48). 6px bottom clearance. Toggle minimize
-          or scroll the demo panel — same production <code>ExitsMobileBottomNav</code>.
+          True floating overlay — wide expanded (viewport−24px, max 440px) / compact minimized.
+          Five dock tabs (Home · Utang · To-do · Orders · More) + Menu accessory. Dock and Menu
+          share equal height (60→48). Toggle minimize or scroll the demo panel — same production{" "}
+          <code>ExitsMobileBottomNav</code>.
         </p>
         <div className="flex flex-wrap gap-2 px-3 pb-2">
           <Button

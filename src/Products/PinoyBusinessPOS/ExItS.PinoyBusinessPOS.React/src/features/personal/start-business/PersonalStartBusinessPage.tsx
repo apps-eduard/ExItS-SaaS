@@ -17,7 +17,7 @@ import {
   PLAN_BILLING_CYCLES,
   type PlanBillingCycle,
 } from "@/features/personal/start-business/plan-selection-meta";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { ErrorState } from "@/components/exits/ErrorState";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
 import { PageHeader } from "@/components/exits/PageHeader";
@@ -274,7 +274,7 @@ export function PersonalStartBusinessPage() {
           title={t("personal.startBusiness.planRequired")}
           detail={t("personal.startBusiness.planRequiredDetail")}
         />
-        <Button asChild className="w-fit" data-testid="start-business-go-explore">
+        <Button asChild className="w-fit" data-testid="start-business-go-explore" variant="solid" tone="primary" shape="auto">
           <Link to="/personal/explore-pos">{t("personal.explore.title")}</Link>
         </Button>
       </div>
@@ -301,7 +301,7 @@ export function PersonalStartBusinessPage() {
           title={t("personal.startBusiness.planLoadFailed")}
           detail={t("personal.startBusiness.planLoadFailedDetail")}
         />
-        <Button asChild className="w-fit">
+        <Button asChild className="w-fit" variant="solid" tone="primary" shape="auto">
           <Link to="/personal/explore-pos">{t("personal.explore.title")}</Link>
         </Button>
       </div>
@@ -316,7 +316,11 @@ export function PersonalStartBusinessPage() {
       : t("personal.startBusiness.modeSubscribe");
 
   return (
-    <div className="personal-page exits-page flex min-w-0 flex-col gap-3" data-testid="personal-start-business-page">
+    <div
+      className="personal-page exits-page flex min-w-0 flex-col gap-3"
+      data-testid="personal-start-business-page"
+      data-design="premium-balanced"
+    >
       <PageHeader
         title={t("personal.startBusiness.title")}
         description={t("personal.startBusiness.lede")}
@@ -330,7 +334,8 @@ export function PersonalStartBusinessPage() {
 
       <section
         aria-labelledby="start-business-type-heading"
-        className="catalog-form-section exits-animate-panel personal-section gap-3"
+        className="catalog-form-section exits-list__card exits-animate-panel personal-section gap-3"
+        data-shell="premium"
       >
         <h2 id="start-business-type-heading" className="catalog-form-section__title">
           {t("personal.startBusiness.primaryTypeTitle")}
@@ -598,6 +603,8 @@ export function PersonalStartBusinessPage() {
 
       <Button
         type="button"
+        tone="primary"
+        variant="solid"
         className="w-fit"
         disabled={mutation.isPending}
         data-testid="start-business-submit"

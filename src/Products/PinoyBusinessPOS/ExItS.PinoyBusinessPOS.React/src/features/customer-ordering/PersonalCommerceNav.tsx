@@ -82,7 +82,11 @@ export function PersonalCommerceNav({
         const Icon = tile.icon;
         return {
           key: tile.key,
-          label: tile.label,
+          /* Toolbar: short “Requests”; More section keeps full title via tiles. */
+          label:
+            tile.key === "links"
+              ? t("personal.customerLinks.navShort")
+              : tile.label,
           icon: <Icon />,
           state: tile.current ? "active" : "idle",
           testId: tile.testId,

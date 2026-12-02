@@ -1,15 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, ChevronsUpDown, X } from "lucide-react";
-import { Button } from "@/components/shadcn/button";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { ChevronDown, X } from "lucide-react";
 import { Checkbox } from "@/components/shadcn/checkbox";
-import { Input } from "@/components/shadcn/input";
+import {
+  ExitsDropdownHoverGlide,
+  ExitsDropdownHoverGlideItem,
+  EXITS_DROPDOWN_OPTION_BASE_CLASS,
+} from "@/components/exits/ExitsDropdownHoverGlide";
+import { ExitsFieldTrigger } from "@/components/exits/ExitsFieldTrigger";
+import type { ExitsFieldTriggerSize } from "@/components/exits/exits-field-trigger";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/shadcn/popover";
+import { DROPDOWN_PANEL_SIDE_OFFSET_PX } from "@/features/ui-standards/dropdown-panel-global-default";
+import { exitsTween } from "@/lib/motion/exits-motion-presets";
+import { useExitsReducedMotion } from "@/lib/motion/use-exits-reduced-motion";
 import { cn } from "@/lib/utils";
 
 export type ExitsMultiSelectOption<T extends string = string> = {
@@ -28,6 +37,8 @@ export type ExitsMultiSelectFieldProps<T extends string = string> = {
   searchPlaceholder?: string;
   disabled?: boolean;
   invalid?: boolean;
+  /** Same size ladder as SelectTrigger (sm 36 · default 40 · lg 48). */
+  size?: ExitsFieldTriggerSize;
   id?: string;
   className?: string;
   "aria-label"?: string;
@@ -36,8 +47,7 @@ export type ExitsMultiSelectFieldProps<T extends string = string> = {
 
 /**
  * ExItS 2030 multi-select — Popover + Checkbox (shared shadcn).
- * Empty selection means “none selected” at the field level; product filters
- * may still treat empty as “all” when wiring tables.
+ * Searchable: integrated filter in the field (autofocus) — not a panel textbox.
  */
 export function ExitsMultiSelectField<T extends string = string>({
   value: valueProp,
@@ -49,11 +59,14 @@ export function ExitsMultiSelectField<T extends string = string>({
   searchPlaceholder = "Search…",
   disabled = false,
   invalid = false,
+  size = "default",
   id,
   className,
   "aria-label": ariaLabel,
   "data-testid": testId = "exits-multi-select",
 }: ExitsMultiSelectFieldProps<T>) {
+  const reduceMotion = useExitsReducedMotion();
+  const searchRef = useRef<HTMLInputElement | null>(null);
   const [open, setOpen] = useState(false);
   const [uncontrolled, setUncontrolled] = useState<T[]>([...defaultValue]);
   const [query, setQuery] = useState("");
@@ -84,6 +97,17 @@ export function ExitsMultiSelectField<T extends string = string>({
         ? (labelByValue.get(selected[0]) ?? selected[0])
         : `${selected.length} selected`;
 
+  useEffect(() => {
+    if (!open || !searchable) return;
+    const t = window.setTimeout(() => searchRef.current?.focus(), 0);
+    return () => window.clearTimeout(t);
+  }, [open, searchable]);
+
+  const closeWithoutCommit = () => {
+    setOpen(false);
+    setQuery("");
+  };
+
   const toggle = (v: T) => {
     if (selected.includes(v)) {
       setSelected(selected.filter((x) => x !== v));
@@ -101,24 +125,48 @@ export function ExitsMultiSelectField<T extends string = string>({
       }}
     >
       <PopoverTrigger asChild>
-        <Button
+        <ExitsFieldTrigger
           id={id}
-          type="button"
-          variant="outline"
+          size={size}
           disabled={disabled}
           aria-invalid={invalid || undefined}
           aria-label={ariaLabel}
           aria-expanded={open}
           data-testid={testId}
+          data-searchable={searchable ? "true" : undefined}
           className={cn(
-            "h-9 w-full justify-between font-normal",
-            selected.length === 0 && "text-muted-foreground",
+            selected.length === 0 && !open && "text-muted-foreground",
             className,
           )}
         >
-          <span className="truncate">{summary}</span>
-          <span className="flex items-center gap-1">
-            {selected.length > 0 ? (
+          {searchable && open ? (
+            <input
+              ref={searchRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  closeWithoutCommit();
+                  return;
+                }
+                e.stopPropagation();
+              }}
+              placeholder={searchPlaceholder}
+              className="min-w-0 flex-1 bg-transparent text-start text-sm outline-none placeholder:text-muted-foreground"
+              data-testid={
+                testId ? `${testId}-search` : "exits-multi-select-search"
+              }
+              autoComplete="off"
+            />
+          ) : (
+            <span className="min-w-0 flex-1 truncate text-start">{summary}</span>
+          )}
+          <span className="flex shrink-0 items-center gap-1">
+            {selected.length > 0 && !(searchable && open) ? (
               <span
                 role="button"
                 tabIndex={-1}
@@ -133,52 +181,75 @@ export function ExitsMultiSelectField<T extends string = string>({
                 <X className="size-3.5 opacity-70" aria-hidden />
               </span>
             ) : null}
-            <ChevronsUpDown className="size-4 opacity-50" aria-hidden />
+            <motion.span
+              aria-hidden
+              animate={reduceMotion ? undefined : { rotate: open ? 180 : 0 }}
+              transition={exitsTween.fast}
+              className="inline-flex"
+            >
+              <ChevronDown className="size-4 opacity-50" />
+            </motion.span>
           </span>
-        </Button>
+        </ExitsFieldTrigger>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-2" align="start">
-        {searchable ? (
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={searchPlaceholder}
-            className="mb-2 h-8"
-            aria-label={searchPlaceholder}
-          />
-        ) : null}
-        <ul className="max-h-56 space-y-1 overflow-auto" role="listbox" aria-multiselectable>
-          {filtered.length === 0 ? (
-            <li className="px-2 py-3 text-center text-sm text-muted-foreground">
-              No matches
-            </li>
-          ) : (
-            filtered.map((opt) => {
-              const checked = selected.includes(opt.value);
-              return (
-                <li key={opt.value}>
-                  <label
-                    className={cn(
-                      "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-[var(--exs-state-hover)]",
-                      opt.disabled && "pointer-events-none opacity-50",
-                    )}
-                  >
-                    <Checkbox
-                      checked={checked}
+      <PopoverContent
+        className={cn(
+          "exits-field-menu w-[var(--radix-popover-trigger-width)] overflow-hidden p-0",
+          "bg-[var(--exs-field-surface,var(--exs-popover,var(--popover)))]",
+        )}
+        align="start"
+        side="bottom"
+        sideOffset={DROPDOWN_PANEL_SIDE_OFFSET_PX}
+        onOpenAutoFocus={(e) => {
+          if (searchable) e.preventDefault();
+        }}
+        onEscapeKeyDown={() => setQuery("")}
+      >
+        <ExitsDropdownHoverGlide
+          className="max-h-56 overflow-auto p-1.5"
+          enabled={filtered.length > 0}
+        >
+          <ul
+            className="space-y-0.5"
+            role="listbox"
+            aria-multiselectable
+          >
+            {filtered.length === 0 ? (
+              <li className="px-2 py-3 text-center text-sm text-muted-foreground">
+                No matches
+              </li>
+            ) : (
+              filtered.map((opt) => {
+                const checked = selected.includes(opt.value);
+                return (
+                  <li key={opt.value}>
+                    <ExitsDropdownHoverGlideItem
+                      value={opt.value}
                       disabled={opt.disabled}
-                      onCheckedChange={() => toggle(opt.value)}
-                      aria-label={opt.label}
-                    />
-                    <span className="flex-1 truncate">{opt.label}</span>
-                    {checked ? (
-                      <Check className="size-3.5 text-primary" aria-hidden />
-                    ) : null}
-                  </label>
-                </li>
-              );
-            })
-          )}
-        </ul>
+                    >
+                      <label
+                        className={cn(
+                          EXITS_DROPDOWN_OPTION_BASE_CLASS,
+                          "cursor-pointer",
+                          opt.disabled && "pointer-events-none opacity-50",
+                          checked && "font-medium text-foreground",
+                        )}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={opt.disabled}
+                          onCheckedChange={() => toggle(opt.value)}
+                          aria-label={opt.label}
+                        />
+                        <span className="flex-1 truncate">{opt.label}</span>
+                      </label>
+                    </ExitsDropdownHoverGlideItem>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </ExitsDropdownHoverGlide>
       </PopoverContent>
     </Popover>
   );

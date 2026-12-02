@@ -1,0 +1,107 @@
+/**
+ * Personal Install ExItS — premium card used on Home offer + More directory.
+ * Matches Subscriptions card density; no Soft Glass / Org EHG.
+ */
+
+.personal-install-card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--exs-border, var(--exits-border, var(--border)));
+  background: var(--exs-card, var(--exits-surface, #ffffff));
+  box-shadow: none;
+}
+
+[data-theme="dark"] .personal-install-card,
+html.dark .personal-install-card,
+.dark .personal-install-card {
+  background: var(--exs-card, var(--exits-surface, #171b22));
+  border-color: color-mix(in srgb, #fff 12%, transparent);
+}
+
+.personal-install-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.personal-install-card__copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-inline-end: 0.25rem;
+}
+
+.personal-install-card__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-install-card__detail {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+.personal-install-card__icon.exits-card-title-icon {
+  flex-shrink: 0;
+  --exits-card-title-icon-fg: #ffffff;
+  --exits-card-title-icon-size: 2.5rem;
+  --exits-card-title-icon-radius: 0.8125rem;
+  --exits-card-title-icon-box: 1.5rem;
+  --exits-card-title-icon-glyph: 1.25rem;
+}
+
+.personal-install-card__close {
+  margin-block-start: -0.15rem;
+  margin-inline-end: -0.25rem;
+}
+
+.personal-install-card__steps {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+.personal-install-card__steps li + li {
+  margin-block-start: 0.25rem;
+}
+
+.personal-install-card__actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+@media (min-width: 400px) {
+  .personal-install-card__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.personal-install-row__meta {
+  margin: 0;
+}
+
+.personal-more-install .subscriptions-other-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}

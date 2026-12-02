@@ -23,9 +23,23 @@ import {
   STUDIO_SHAPE_DEFAULTS,
   type StudioShape,
 } from "@/features/shadcn-standards/design-studio/studio-shapes";
+import {
+  FIELD_FOCUS_MOTION_DEFAULT,
+} from "@/features/ui-standards/field-focus-global-default";
+import {
+  INPUT_FOCUS_MOTION_PRESETS,
+  type InputFocusMotion,
+} from "@/components/shadcn/input-focus-motion";
 
 /** Studio-only persistence — does not write production UI preferences. */
 export const DESIGN_STUDIO_STORAGE_KEY = "exits.design-studio.v1";
+
+function isFieldFocusMotion(value: unknown): value is InputFocusMotion {
+  return (
+    typeof value === "string" &&
+    (INPUT_FOCUS_MOTION_PRESETS as readonly string[]).includes(value)
+  );
+}
 
 export type StudioSize = "sm" | "md" | "lg";
 export type StudioDensity = "compact" | "comfortable" | "spacious";
@@ -53,6 +67,11 @@ export type DesignStudioControls = {
   buttonShape: StudioShape;
   fieldShape: StudioShape;
   badgeShape: StudioShape;
+  /**
+   * Global field focus animation — Auto-inherited by fields using focusMotion="auto".
+   * Changing this updates Input / Textarea (and other Auto consumers) without per-page edits.
+   */
+  fieldFocusMotion: InputFocusMotion;
   reducedMotionPreview: boolean;
   sidebarCollapsed: boolean;
   /** Resolved light/dark for scoped Studio rendering (does not mirror legacy data-theme). */
@@ -62,6 +81,7 @@ export type DesignStudioControls = {
   setButtonShape: (shape: StudioShape) => void;
   setFieldShape: (shape: StudioShape) => void;
   setBadgeShape: (shape: StudioShape) => void;
+  setFieldFocusMotion: (motion: InputFocusMotion) => void;
   setReducedMotionPreview: (value: boolean) => void;
   setSidebarCollapsed: (value: boolean) => void;
   toggleSidebar: () => void;
@@ -74,6 +94,7 @@ type StoredStudioState = {
   buttonShape: StudioShape;
   fieldShape: StudioShape;
   badgeShape: StudioShape;
+  fieldFocusMotion: InputFocusMotion;
   reducedMotionPreview: boolean;
   sidebarCollapsed: boolean;
 };
@@ -90,10 +111,11 @@ type RetiredStudioFields = {
 
 const DEFAULTS: StoredStudioState = {
   theme: "system",
-  palette: "blue",
+  palette: "teal",
   buttonShape: STUDIO_SHAPE_DEFAULTS.button,
   fieldShape: STUDIO_SHAPE_DEFAULTS.field,
   badgeShape: STUDIO_SHAPE_DEFAULTS.badge,
+  fieldFocusMotion: FIELD_FOCUS_MOTION_DEFAULT,
   reducedMotionPreview: false,
   sidebarCollapsed: false,
 };
@@ -138,6 +160,9 @@ function readStored(): StoredStudioState {
       buttonShape: readShape(parsed.buttonShape, DEFAULTS.buttonShape),
       fieldShape: readShape(parsed.fieldShape, DEFAULTS.fieldShape),
       badgeShape: readShape(parsed.badgeShape, DEFAULTS.badgeShape),
+      fieldFocusMotion: isFieldFocusMotion(parsed.fieldFocusMotion)
+        ? parsed.fieldFocusMotion
+        : DEFAULTS.fieldFocusMotion,
     };
   } catch {
     return DEFAULTS;
@@ -212,6 +237,7 @@ export function DesignStudioControlsProvider({
       setButtonShape: (buttonShape) => patch({ buttonShape }),
       setFieldShape: (fieldShape) => patch({ fieldShape }),
       setBadgeShape: (badgeShape) => patch({ badgeShape }),
+      setFieldFocusMotion: (fieldFocusMotion) => patch({ fieldFocusMotion }),
       setReducedMotionPreview: (reducedMotionPreview) => patch({ reducedMotionPreview }),
       setSidebarCollapsed: (sidebarCollapsed) => patch({ sidebarCollapsed }),
       toggleSidebar: () =>
@@ -239,15 +265,18 @@ export function useOptionalDesignStudioControls(): DesignStudioControls | null {
   return useContext(StudioControlsContext);
 }
 
-export const STUDIO_PALETTES: StudioPalette[] = ["blue", "violet", "orange", "teal", "rose"];
+export const STUDIO_PALETTES: StudioPalette[] = ["teal", "blue", "violet", "orange", "rose"];
 
 /** Light-mode identity swatches for Appearance drawer (labels stay English). */
-export const STUDIO_PALETTE_SWATCH: Record<StudioPalette, { label: string; hex: string }> = {
-  blue: { label: "Blue", hex: "#1d4ed8" },
-  violet: { label: "Violet", hex: "#6d28d9" },
-  orange: { label: "Orange", hex: "#c2410c" },
-  teal: { label: "Teal", hex: "#0f766e" },
-  rose: { label: "Rose", hex: "#be123c" },
+export const STUDIO_PALETTE_SWATCH: Record<
+  StudioPalette,
+  { label: string; hex: string; onSolid: string }
+> = {
+  teal: { label: "Teal", hex: "#00C8B3", onSolid: "#FFFFFF" },
+  blue: { label: "Blue", hex: "#0088FF", onSolid: "#FFFFFF" },
+  violet: { label: "Violet", hex: "#6155F5", onSolid: "#FFFFFF" },
+  orange: { label: "Orange", hex: "#FF8D28", onSolid: "#FFFFFF" },
+  rose: { label: "Rose", hex: "#FF2D55", onSolid: "#FFFFFF" },
 };
 
 /** Defaults exposed for tests — size/density are locked design-system values. */

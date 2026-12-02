@@ -39,6 +39,8 @@ type Props = {
   onScan: (result: LiveQrScanResult) => void;
   onUploadFallback?: () => void;
   onManualFallback?: () => void;
+  /** Inline preview inside a parent sheet (no BottomSheet wrapper). */
+  embedded?: boolean;
 };
 
 const SCAN_INTERVAL_MS = 180;
@@ -64,6 +66,7 @@ export function LiveQrCameraScanner({
   onScan,
   onUploadFallback,
   onManualFallback,
+  embedded = false,
 }: Props) {
   const { t } = useI18n();
   const panelId = useId();
@@ -314,17 +317,12 @@ export function LiveQrCameraScanner({
     );
   }
 
-  return (
-    <BottomSheet
-      open={open}
-      onClose={handleClose}
-      title={t("qr.liveScanTitle")}
-      panelId={panelId}
-      testId="live-qr-camera-scanner"
-      closeLabel={t("qr.closeScanner")}
-    >
-      <div className="flex min-w-0 flex-col gap-3" data-testid="live-qr-camera-body">
-        {uiState === "initial" ? (
+  const scannerBody = (
+      <div
+        className="flex min-w-0 flex-col gap-3"
+        data-testid="live-qr-camera-body"
+      >
+        {uiState === "initial" && !embedded ? (
           <>
             <p className="m-0 text-[length:var(--exits-text-sm)]">{t("qr.liveScanPrompt")}</p>
             <Button
@@ -449,6 +447,32 @@ export function LiveQrCameraScanner({
           </p>
         ) : null}
       </div>
+  );
+
+  if (embedded) {
+    if (!open) {
+      return null;
+    }
+    return (
+      <div
+        className="people-connect-scan-embed w-full min-w-0"
+        data-testid="live-qr-camera-scanner-embedded"
+      >
+        {scannerBody}
+      </div>
+    );
+  }
+
+  return (
+    <BottomSheet
+      open={open}
+      onClose={handleClose}
+      title={t("qr.liveScanTitle")}
+      panelId={panelId}
+      testId="live-qr-camera-scanner"
+      closeLabel={t("qr.closeScanner")}
+    >
+      {scannerBody}
     </BottomSheet>
   );
 }

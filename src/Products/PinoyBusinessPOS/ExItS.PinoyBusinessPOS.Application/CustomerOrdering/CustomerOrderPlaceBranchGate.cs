@@ -94,7 +94,9 @@ internal static class CustomerOrderPlaceBranchGate
         CustomerOrderFulfillmentType fulfillmentType,
         bool canCustomerDelivery)
     {
-        if (!branch.CustomerOrderingEnabled || branch.OnlineOrdersPaused)
+        if (!branch.CustomerOrderingEnabled
+            || branch.OnlineOrdersPaused
+            || !branch.AcceptScheduledOrdersWhileClosed)
         {
             return false;
         }

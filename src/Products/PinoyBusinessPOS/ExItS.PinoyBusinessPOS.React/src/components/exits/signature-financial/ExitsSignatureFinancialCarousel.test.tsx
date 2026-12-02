@@ -33,6 +33,22 @@ describe("ExitsSignatureFinancialCarousel", () => {
     expect(screen.queryByTestId("sig-privacy")).toBeNull();
   });
 
+  it("uses compact SM Solid Pill segmented control (not Checkout MD 40px)", () => {
+    render(
+      <ExitsSignatureFinancialCarousel
+        lent={SIGNATURE_FIN_FIXTURE_REFERENCE.lent}
+        owe={SIGNATURE_FIN_FIXTURE_REFERENCE.owe}
+        store={SIGNATURE_FIN_FIXTURE_REFERENCE.store}
+        testId="sig"
+      />,
+    );
+
+    const track = screen.getByRole("radiogroup");
+    expect(track).toHaveAttribute("data-size", "sm");
+    expect(track).toHaveAttribute("data-shape", "pill");
+    expect(track).toHaveAttribute("data-appearance", "solid");
+  });
+
   it("switches side via segmented control and pagination including Store", async () => {
     const user = userEvent.setup();
     render(

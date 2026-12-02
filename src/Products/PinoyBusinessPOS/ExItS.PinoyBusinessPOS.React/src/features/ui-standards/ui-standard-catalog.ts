@@ -1162,8 +1162,9 @@ export const UI_STANDARD_CATALOG_ROWS: ReadonlyArray<UiStandardCatalogRow> = [
     standard: "Empty state",
     category: "states",
     status: "Locked",
-    summary: "Canonical empty content region",
-    keywords: ["empty", "emptystate"],
+    summary:
+      "Canonical empty content region — bordered (dashed panel) or clean (transparent soft-icon circle)",
+    keywords: ["empty", "emptystate", "exitsemptystate", "clean"],
   },
   {
     id: "loading",

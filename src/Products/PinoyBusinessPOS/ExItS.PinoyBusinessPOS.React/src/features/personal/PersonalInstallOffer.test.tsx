@@ -83,7 +83,7 @@ describe("Personal install offer", () => {
 describe("Personal More install entry", () => {
   it("is mounted from the More page", () => {
     const source = readFileSync(
-      path.join(path.dirname(fileURLToPath(import.meta.url)), "PersonalHubPages.tsx"),
+      path.join(path.dirname(fileURLToPath(import.meta.url)), "more", "PersonalMorePage.tsx"),
       "utf8",
     );
     expect(source).toContain("<PersonalInstallMoreEntry />");

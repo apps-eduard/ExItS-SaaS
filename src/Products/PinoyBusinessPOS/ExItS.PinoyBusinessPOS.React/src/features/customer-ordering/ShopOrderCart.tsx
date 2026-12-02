@@ -11,8 +11,9 @@ import {
   nextWeightCartQuantityKg,
 } from "@/cart/sell-cart-helpers";
 import { ConfirmationDialog } from "@/components/exits/SheetDialog";
-import { MoneyDisplay, QuantityStepper } from "@/components/exits/MoneyQuantity";
-import { Button } from "@/components/ui/button";
+import { ExitsPillStepper } from "@/components/exits/ExitsPillStepper";
+import { MoneyDisplay } from "@/components/exits/MoneyQuantity";
+import { Button } from "@/components/shadcn/button";
 import type { ShopCheckoutUiMode } from "@/features/customer-ordering/checkout-place-readiness";
 import { isKiloStorefrontProduct } from "@/features/customer-ordering/storefront-availability";
 import type { PersonalMerchantCartLine } from "@/features/customer-ordering/personal-merchant-cart";
@@ -31,6 +32,8 @@ type ShopOrderCartProps = {
   onClose?: () => void;
   onChangeQuantity: (product: CustomerStorefrontProductDto, quantity: number) => void;
   onEditWeight: (product: CustomerStorefrontProductDto) => void;
+  /** Opens shared Product Selection sheet for piece / pack quantity edit. */
+  onEditQuantity?: (product: CustomerStorefrontProductDto) => void;
   onClear: () => void;
   onContinue?: () => void;
   onScheduleOrder?: () => void;
@@ -83,20 +86,18 @@ function ShopCartLineThumb({ name }: { name: string }) {
 export function ShopOrderCart({
   lines,
   productsById,
-  workspace: _workspace,
-  sellerOrganizationId: _sellerOrganizationId,
   subtotal,
   showClose = false,
   onClose,
   onChangeQuantity,
   onEditWeight,
+  onEditQuantity,
   onClear,
   onContinue,
   onScheduleOrder,
   showPayButton = true,
   continueBlockedDetail = null,
   checkoutMode = "open",
-  storeStatusMessage: _storeStatusMessage = null,
   operatingHours = null,
 }: ShopOrderCartProps) {
   const { t } = useI18n();
@@ -128,8 +129,9 @@ export function ShopOrderCart({
           <div className="sell-cart-panel__actions flex shrink-0 items-center">
             <Button
               type="button"
-              intent="danger"
-              appearance="ghost"
+              variant="ghost"
+              tone="danger"
+              shape="auto"
               className="sell-cart-clear min-h-9 px-2.5 text-[length:var(--exits-text-md)] font-bold"
               onClick={() => setClearConfirmOpen(true)}
             >
@@ -141,8 +143,10 @@ export function ShopOrderCart({
           <ExitsTooltip content={t("sell.cartSheetClose")} placement="top">
             <Button
               type="button"
-              intent="neutral"
-              appearance="ghost"
+              variant="ghost"
+              tone="neutral"
+              shape="auto"
+              size="icon-sm"
               className="sell-cart-sheet__close size-9 min-h-9 shrink-0 p-0"
               aria-label={t("sell.cartSheetClose")}
               data-testid="shop-cart-sheet-close"
@@ -192,6 +196,9 @@ export function ShopOrderCart({
                     <Button
                       type="button"
                       variant="ghost"
+                      tone="neutral"
+                      shape="auto"
+                      size="icon-sm"
                       className="sell-cart-line__remove"
                       aria-label={t("sell.cartRemoveLine")}
                       onClick={() => onChangeQuantity(product, 0)}
@@ -199,47 +206,40 @@ export function ShopOrderCart({
                       <Trash2 className="size-4" aria-hidden strokeWidth={2} />
                     </Button>
                     <div className="sell-cart-line__qty">
-                      {kilo ? (
-                        <QuantityStepper
-                          compact
-                          variant="pill"
-                          className="quantity-stepper--soft-glass quantity-stepper--shop-pill"
-                          value={qtyLabel}
-                          decreaseLabel={t("sell.cartDecrease")}
-                          increaseLabel={t("sell.cartIncrease")}
-                          valueClickLabel={t("sell.weightEditTitle")}
-                          incrementDisabled={atStockCap}
-                          onDecrement={() =>
-                            onChangeQuantity(product, nextWeightCartQuantityKg(line.quantity, -1))
-                          }
-                          onIncrement={() =>
-                            onChangeQuantity(product, nextWeightCartQuantityKg(line.quantity, 1))
-                          }
-                          onValueClick={() => onEditWeight(product)}
-                        />
-                      ) : (
-                        <QuantityStepper
-                          compact
-                          variant="pill"
-                          className="quantity-stepper--soft-glass quantity-stepper--shop-pill"
-                          editOnClick
-                          value={qtyLabel}
-                          decreaseLabel={t("sell.cartDecrease")}
-                          increaseLabel={t("sell.cartIncrease")}
-                          valueClickLabel={t("sell.quantityDirect")}
-                          precision={0}
-                          min={1}
-                          max={
-                            product.tracksInventory && product.availableQuantity != null
-                              ? product.availableQuantity
+                      <ExitsPillStepper
+                        size="compact"
+                        value={qtyLabel}
+                        decreaseLabel={t("sell.cartDecrease")}
+                        increaseLabel={t("sell.cartIncrease")}
+                        valueClickLabel={
+                          kilo ? t("sell.weightEditTitle") : t("sell.quantityEditTitle")
+                        }
+                        incrementDisabled={atStockCap}
+                        onDecrement={() =>
+                          onChangeQuantity(
+                            product,
+                            kilo
+                              ? nextWeightCartQuantityKg(line.quantity, -1)
+                              : line.quantity - 1,
+                          )
+                        }
+                        onIncrement={() =>
+                          onChangeQuantity(
+                            product,
+                            kilo
+                              ? nextWeightCartQuantityKg(line.quantity, 1)
+                              : line.quantity + 1,
+                          )
+                        }
+                        onValueClick={
+                          kilo
+                            ? () => onEditWeight(product)
+                            : onEditQuantity
+                              ? () => onEditQuantity(product)
                               : undefined
-                          }
-                          incrementDisabled={atStockCap}
-                          onDecrement={() => onChangeQuantity(product, line.quantity - 1)}
-                          onIncrement={() => onChangeQuantity(product, line.quantity + 1)}
-                          onChange={(next) => onChangeQuantity(product, next)}
-                        />
-                      )}
+                        }
+                        testId={`shop-order-cart-stepper-${line.productId}`}
+                      />
                     </div>
                   </div>
                 </div>
@@ -265,7 +265,7 @@ export function ShopOrderCart({
               <div
                 className="pc-shop-cart-notice personal-qa-glass personal-qa-glass--info flex flex-col gap-1 p-3 text-[length:var(--exits-text-sm)]"
                 data-testid="shop-checkout-paused"
-                data-shell="soft-glass"
+                data-shell="premium"
               >
                 <p className="m-0 font-semibold">{t("orders.shopPausedTitle")}</p>
                 <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
@@ -277,7 +277,7 @@ export function ShopOrderCart({
               <div
                 className="pc-shop-cart-notice personal-qa-glass personal-qa-glass--info flex flex-col gap-1 p-3"
                 data-testid="shop-checkout-closed"
-                data-shell="soft-glass"
+                data-shell="premium"
               >
                 <p className="m-0 text-[length:var(--exits-text-sm)] font-semibold">
                   {t("orders.storeCurrentlyClosed")}
@@ -297,7 +297,7 @@ export function ShopOrderCart({
               <div
                 className="pc-shop-cart-notice personal-qa-glass personal-qa-glass--info flex flex-col gap-1 p-3"
                 data-testid="shop-checkout-closed-no-schedule"
-                data-shell="soft-glass"
+                data-shell="premium"
               >
                 <p className="m-0 text-[length:var(--exits-text-sm)] font-semibold">
                   {t("orders.storeCurrentlyClosed")}
@@ -313,9 +313,9 @@ export function ShopOrderCart({
             {checkoutMode === "open" ? (
               <Button
                 type="button"
-                intent="primary"
-                appearance="ghost"
-                emphasis="strong"
+                variant="ghost"
+                tone="primary"
+                shape="auto"
                 data-testid="shop-review"
                 disabled={!canContinue}
                 className={cn(
@@ -337,9 +337,9 @@ export function ShopOrderCart({
             {checkoutMode === "schedule" && lineCount > 0 ? (
               <Button
                 type="button"
-                intent="primary"
-                appearance="ghost"
-                emphasis="strong"
+                variant="ghost"
+                tone="primary"
+                shape="auto"
                 className="sell-cart-pay sell-cart-pay--text-arrow sell-cart-pay--ready"
                 data-testid="shop-schedule-order"
                 onClick={() => onScheduleOrder?.()}
@@ -353,8 +353,9 @@ export function ShopOrderCart({
             && onClose ? (
               <Button
                 type="button"
-                intent="neutral"
-                appearance="outline"
+                variant="outline"
+                tone="neutral"
+                shape="auto"
                 className="w-full"
                 data-testid="shop-continue-shopping"
                 onClick={() => onClose()}

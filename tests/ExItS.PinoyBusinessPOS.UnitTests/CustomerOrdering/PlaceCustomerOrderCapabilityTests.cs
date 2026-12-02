@@ -77,9 +77,23 @@ public sealed class PlaceCustomerOrderCapabilityTests
     }
 
     [Fact]
-    public async Task Closed_store_accepts_valid_schedule_without_accept_scheduled_flag()
+    public async Task Closed_store_rejects_schedule_without_accept_scheduled_flag()
     {
         var closed = ClosedSchedulableBranch() with { AcceptScheduledOrdersWhileClosed = false };
+        var useCase = CreateUseCase(canOrder: true, canDelivery: true, branch: closed);
+        var result = await useCase.ExecuteAsync(
+            Seller,
+            PickupRequest(requestedPickupDate: "2026-08-18", requestedPickupTime: "10:00"),
+            Actor);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("Scheduled orders are not available", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Closed_store_accepts_valid_schedule_when_accept_scheduled_flag_is_true()
+    {
+        var closed = ClosedSchedulableBranch() with { AcceptScheduledOrdersWhileClosed = true };
         var useCase = CreateUseCase(canOrder: true, canDelivery: true, branch: closed);
         var result = await useCase.ExecuteAsync(
             Seller,
@@ -126,8 +140,8 @@ public sealed class PlaceCustomerOrderCapabilityTests
     [Theory]
     [InlineData(null, "Cash", "Unpaid")]
     [InlineData("Cash", "Cash", "Unpaid")]
-    [InlineData("GCash", "ManualGCash", "Pending")]
-    [InlineData("ManualGCash", "ManualGCash", "Pending")]
+    [InlineData("GCash", "ManualGCash", "Unpaid")]
+    [InlineData("ManualGCash", "ManualGCash", "Unpaid")]
     public async Task Place_persists_manual_payment_method_and_initial_status(
         string? requested,
         string expected,
@@ -138,18 +152,21 @@ public sealed class PlaceCustomerOrderCapabilityTests
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.Equal(expected, result.Value!.PaymentMethod);
         Assert.Equal(expectedStatus, result.Value.PaymentStatus);
+        // Manual GCash reference is optional at place; seller confirms receipt later.
         Assert.Equal(expected == "ManualGCash" ? "GCASH-1001" : null, result.Value.PaymentReference);
         Assert.Null(result.Value.AmountReceived);
         Assert.Null(result.Value.ChangeAmount);
     }
 
     [Fact]
-    public async Task Place_manual_gcash_requires_a_reference()
+    public async Task Place_manual_gcash_allows_blank_reference_at_checkout()
     {
         var useCase = CreateUseCase(canOrder: true, canDelivery: true);
         var result = await useCase.ExecuteAsync(Seller, PickupRequest(paymentMethod: "ManualGCash", paymentReference: " "), Actor);
-        Assert.False(result.IsSuccess);
-        Assert.Equal(DomainErrorCodes.InvalidCustomerOrderPaymentReference, result.ErrorCode);
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal("ManualGCash", result.Value!.PaymentMethod);
+        Assert.Equal("Unpaid", result.Value.PaymentStatus);
+        Assert.Null(result.Value.PaymentReference);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 ---
-description: Locked font-weight and font-size shorthand. Understand fw+n, fz+n, and fwz+n on a named target immediately.
-alwaysApply: true
+description: ARCHIVED — Locked font-weight and font-size shorthand. Understand fw+n, fz+n, and fwz+n on a named target immediately.
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Typography adjust (LOCKED)

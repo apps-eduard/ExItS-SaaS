@@ -9,6 +9,8 @@ import { PreferencesProvider } from "@/hooks/usePreferences";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { OfflineSyncProvider } from "@/offline/OfflineSyncProvider";
 import { OutboxSyncHost } from "@/offline/OutboxSyncHost";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
+import { TOOLTIP_GLOBAL_HOVER_DELAY_MS } from "@/features/ui-standards/tooltip-global-default";
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => {
@@ -45,7 +47,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
               <OfflineSyncProvider>
                 <OutboxSyncHost />
                 <PreferencesOverlayProvider>
-                  <NotificationsOverlayProvider>{children}</NotificationsOverlayProvider>
+                  <NotificationsOverlayProvider>
+                    <TooltipProvider
+                      delayDuration={TOOLTIP_GLOBAL_HOVER_DELAY_MS}
+                      disableHoverableContent
+                    >
+                      {children}
+                    </TooltipProvider>
+                  </NotificationsOverlayProvider>
                 </PreferencesOverlayProvider>
               </OfflineSyncProvider>
             </ConnectivityProvider>

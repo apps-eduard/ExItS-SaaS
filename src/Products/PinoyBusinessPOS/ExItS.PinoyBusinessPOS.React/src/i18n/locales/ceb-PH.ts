@@ -9299,6 +9299,11 @@ export const cebPH: Record<keyof typeof en, string> = {
   "personal.merchants.manageConnection": "[CEB] Manage connection",
 
   "personal.merchants.more": "More",
+  "personal.merchants.moreActions": "More actions",
+  "personal.merchants.storeOptions": "Store options",
+  "personal.merchants.purchasesDescription": "Review orders and account activity for this store.",
+  "personal.merchants.disconnectDescription": "Remove this store from your list. You can reconnect later.",
+  "personal.merchants.disconnectBlockDescription": "Disconnect and block future invitations from this store.",
 
   "personal.merchants.disconnect": "Disconnect",
 
@@ -9835,6 +9840,8 @@ export const cebPH: Record<keyof typeof en, string> = {
 
   "personal.todo.complete": "Markahi nga nahuman",
 
+  "personal.todo.completedToast": "Task completed",
+
   "personal.todo.concurrencyConflict": "Nausab ang buhaton. I-refresh ug sulayi pag-usab.",
 
   "personal.todo.concurrencyConflictDetail":
@@ -9908,6 +9915,12 @@ export const cebPH: Record<keyof typeof en, string> = {
   "personal.todo.countUpcoming": "Umaabot",
 
   "personal.todo.createTitle": "Bag-ong buhaton",
+
+  "personal.todo.editTitle": "Edit to-do",
+
+  "personal.todo.createSuccess": "To-do added",
+
+  "personal.todo.createSuccessBody": "Your to-do was created.",
 
   "personal.todo.detailTitle": "Detalye sa buhaton",
 
@@ -9999,7 +10012,13 @@ export const cebPH: Record<keyof typeof en, string> = {
 
   "personal.todo.reopen": "Abliha pag-usab",
 
+  "personal.todo.reopenedToast": "Task reopened",
+
   "personal.todo.save": "I-save ang mga kausaban",
+
+  "personal.todo.saveSuccess": "Changes saved",
+
+  "personal.todo.saveSuccessBody": "Your to-do was updated.",
 
   "personal.todo.status": "Kahimtang",
 
@@ -10009,9 +10028,13 @@ export const cebPH: Record<keyof typeof en, string> = {
 
   "personal.todo.statusOpen": "Abli",
 
+  "personal.todo.statusUpdateFailed": "Could not update task status",
+
   "personal.todo.title": "Buhaton",
 
   "personal.todo.titleField": "Titulo",
+
+  "personal.todo.undo": "Undo",
 
   "personal.todo.titleRequired": "Gikinahanglan ang titulo.",
 

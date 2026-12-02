@@ -53,41 +53,60 @@ async function openTime(page: Page) {
   await expect(page.getByTestId("studio-time-picker-wheel")).toBeVisible();
 }
 
-test.describe("Time Wheel V5 — open capsules + sheet", () => {
+test.describe("Time Picker compact — continuous rail + responsive dims", () => {
   test.use({ baseURL: BASE });
 
   for (const width of WIDTHS) {
-    test(`${width}px: V5 capsules + labels + no connected rail`, async ({ page }) => {
+    test(`${width}px: continuous rail + selected header + equal footer`, async ({
+      page,
+    }) => {
       await openComponents(page, width);
       await openTime(page);
       const wheel = page.getByTestId("studio-time-picker-wheel");
-      await expect(wheel).toHaveAttribute("data-version", "v5");
+      await expect(wheel).toHaveAttribute("data-version", "v7");
       await expect(wheel).toHaveAttribute("data-hour12", "true");
       await expect(wheel).toHaveAttribute("data-minute-step", "1");
+      await expect(wheel).toHaveAttribute("data-rows", "5");
 
-      // No V4 connected rail
+      const expectedHeight = width <= 767 ? "44" : "32";
+      await expect(wheel).toHaveAttribute("data-item-height", expectedHeight);
+      await expect(wheel).toHaveAttribute(
+        "data-density",
+        width <= 767 ? "mobile" : "desktop",
+      );
+
       await expect(page.getByTestId("studio-time-picker-wheel-rail")).toHaveCount(0);
+      await expect(wheel.locator(".exits-time-wheel__selection")).toHaveCount(1);
+      await expect(wheel.locator(".exits-time-wheel__colon")).toHaveCount(1);
+      await expect(wheel.locator(".exits-time-wheel__rule")).toHaveCount(0);
 
       const hour = page.getByTestId("studio-time-picker-wheel-hour");
       const minute = page.getByTestId("studio-time-picker-wheel-minute");
       const meridiem = page.getByTestId("studio-time-picker-wheel-meridiem");
-      await expect(hour.locator(".exits-time-wheel__capsule")).toHaveCount(1);
-      await expect(minute.locator(".exits-time-wheel__capsule")).toHaveCount(1);
+      await expect(hour).toBeVisible();
+      await expect(minute).toBeVisible();
       await expect(meridiem.getByRole("option")).toHaveCount(2);
-
-      await expect(wheel.locator(".exits-time-wheel__label")).toHaveCount(3);
 
       const preview = page.getByTestId("studio-time-picker-preview");
       await expect(preview).toBeVisible();
-      await expect(preview.getByText("Live preview", { exact: true })).toBeVisible();
+      await expect(preview.getByText("Selected time", { exact: true })).toBeVisible();
       await expect(page.getByTestId("studio-time-picker-preview-value")).toBeVisible();
 
-      await expect(page.getByTestId("studio-time-picker-cancel")).toBeVisible();
+      await expect(page.getByTestId("studio-time-picker-footer-clear")).toBeVisible();
+      await expect(page.getByTestId("studio-time-picker-now")).toBeVisible();
       await expect(page.getByTestId("studio-time-picker-set")).toBeVisible();
 
       if (width <= 767) {
+        await expect(
+          page.locator('[data-slot="sheet-content"][data-appearance="floating"]'),
+        ).toBeVisible();
         await expect(page.locator(".exits-time-field__handle-bar")).toBeVisible();
-        await expect(page.getByText("Pick a time", { exact: true }).first()).toBeVisible();
+        await expect(page.getByText("Pick a time", { exact: true })).toHaveCount(0);
+      } else {
+        const panel = page.locator(".exits-time-field__panel--compact").first();
+        const box = await panel.boundingBox();
+        expect(box).toBeTruthy();
+        expect(box!.width).toBeLessThanOrEqual(301);
       }
 
       await assertNoHOverflow(page);
@@ -128,9 +147,6 @@ test.describe("Time Wheel V5 — open capsules + sheet", () => {
       "false",
     );
     await expect(page.getByTestId("studio-time-picker-wheel-meridiem")).toHaveCount(0);
-    await expect(
-      page.getByTestId("studio-time-picker-wheel").locator(".exits-time-wheel__label"),
-    ).toHaveCount(2);
     await page.screenshot({ path: path.join(shotDir, "390-24h.png") });
     await page.keyboard.press("Escape");
   });
@@ -143,9 +159,14 @@ test.describe("Time Wheel V5 — open capsules + sheet", () => {
     await expect(page.getByTestId("studio-datetime-picker-wheel")).toBeVisible();
     await expect(page.getByTestId("studio-datetime-picker-wheel")).toHaveAttribute(
       "data-version",
-      "v5",
+      "v7",
     );
-    await expect(page.getByTestId("studio-datetime-picker-time-preview")).toBeVisible();
+    await expect(
+      page.getByTestId("studio-datetime-picker-selected-header"),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Selected date & time", { exact: true }).first(),
+    ).toBeVisible();
     await page.screenshot({ path: path.join(shotDir, "390-datetime-time.png") });
     await page.keyboard.press("Escape");
   });
@@ -168,11 +189,11 @@ test.describe("Time Wheel V5 — open capsules + sheet", () => {
     await page.keyboard.press("Escape");
   });
 
-  test("Cancel restores; Set commits; large preview not in footer", async ({ page }) => {
+  test("header above footer; dismiss discards; Set commits", async ({ page }) => {
     await openComponents(page, 390);
     await openTime(page);
     const preview = page.getByTestId("studio-time-picker-preview");
-    const footer = page.locator(".exits-time-field__footer");
+    const footer = page.getByTestId("studio-time-picker-footer");
     const pBox = await preview.boundingBox();
     const fBox = await footer.boundingBox();
     expect(pBox && fBox).toBeTruthy();
@@ -183,7 +204,15 @@ test.describe("Time Wheel V5 — open capsules + sheet", () => {
       .getByTestId("studio-time-picker-wheel-meridiem")
       .getByRole("option", { name: "PM" })
       .click();
-    await page.getByTestId("studio-time-picker-cancel").click();
+    await page.keyboard.press("Escape");
     await expect(page.getByTestId("studio-time-picker-trigger")).toContainText("AM");
+
+    await openTime(page);
+    await page
+      .getByTestId("studio-time-picker-wheel-meridiem")
+      .getByRole("option", { name: "PM" })
+      .click();
+    await page.getByTestId("studio-time-picker-set").click();
+    await expect(page.getByTestId("studio-time-picker-trigger")).toContainText("PM");
   });
 });

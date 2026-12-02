@@ -1,13 +1,28 @@
 "use client"
 
 import * as React from "react"
+import { motion } from "motion/react"
 import { cn } from "@/lib/utils"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Select as SelectPrimitive } from "@animate-ui/react/primitives/radix-ui"
+import { useExitsFloatingOverlayNesting } from "@/components/exits/exits-overlay-nesting"
+import { EXITS_SELECT_ITEM_HIGHLIGHT_CLASS } from "@/components/exits/ExitsDropdownHoverGlide"
+import {
+  exitsFieldTriggerClassName,
+  normalizeExitsFieldTriggerSize,
+} from "@/components/exits/exits-field-trigger"
+import { DROPDOWN_PANEL_SIDE_OFFSET_PX } from "@/features/ui-standards/dropdown-panel-global-default"
 import {
   exitsMenuExitTransition,
   exitsMenuTransition,
+  exitsTween,
 } from "@/lib/motion/exits-motion-presets"
+import { useExitsReducedMotion } from "@/lib/motion/use-exits-reduced-motion"
+import {
+  mergeShapeStyle,
+  shapeDataAttr,
+  type ExitsShapeProp,
+} from "@/lib/design/exits-token-inheritance"
 
 function Select({
   ...props
@@ -30,34 +45,38 @@ function SelectValue({
 function SelectTrigger({
   className,
   size = "default",
+  shape = "auto",
+  style,
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "sm" | "default" | "md" | "lg"
+  /** Auto inherits Preferences Field radius; Soft/Pill are Custom overrides. */
+  shape?: ExitsShapeProp
 }) {
+  const resolvedSize = normalizeExitsFieldTriggerSize(size)
+  const mergedStyle = mergeShapeStyle("field", shape, style)
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
-      data-size={size}
+      data-exits-field-trigger=""
+      data-size={resolvedSize}
+      data-exs-shape={shapeDataAttr(shape)}
+      style={mergedStyle}
       className={cn(
-        "flex w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none",
-        "transition-[color,box-shadow,border-color,background-color] duration-[180ms] ease-[cubic-bezier(0.215,0.61,0.355,1)]",
-        "hover:border-ring/40 dark:bg-input/30 dark:hover:bg-input/50",
-        "focus-visible:border-input focus-visible:ring-2 focus-visible:ring-ring/45",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        "aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/25 dark:aria-invalid:ring-destructive/35",
-        "data-[placeholder]:text-muted-foreground",
-        "data-[size=sm]:h-9 data-[size=default]:h-10 data-[size=md]:h-10 data-[size=lg]:h-12 data-[size=lg]:text-base",
+        exitsFieldTriggerClassName(),
         "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",
-        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
-        "motion-reduce:transition-none",
+        "[&[data-state=open]>svg]:rotate-180 [&[data-state=open]_[data-slot=select-chevron]]:rotate-180",
         className
       )}
       {...props}
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="size-4 opacity-50" />
+        <ChevronDownIcon
+          data-slot="select-chevron"
+          className="size-[1.125rem] shrink-0 opacity-50 transition-transform duration-[120ms] ease-[cubic-bezier(0.215,0.61,0.355,1)] motion-reduce:transition-none"
+        />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
@@ -68,10 +87,12 @@ function SelectContent({
   children,
   position = "popper",
   align = "start",
+  sideOffset = DROPDOWN_PANEL_SIDE_OFFSET_PX,
   transition = exitsMenuTransition,
   exitTransition = exitsMenuExitTransition,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  const nesting = useExitsFloatingOverlayNesting()
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -81,16 +102,16 @@ function SelectContent({
         className={cn(
           "exits-select-content relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin)",
           "overflow-x-hidden overflow-y-auto border border-border bg-popover text-popover-foreground",
-          /* Soft menu radius — never inherit Field Pill via rounded-md / --radius */
-          "rounded-[var(--exs-radius-menu,0.6875rem)]",
+          "rounded-[var(--exs-radius-menu,0.75rem)]",
           "shadow-[var(--exs-elev-2,var(--exits-shadcn-elev-2,0_8px_24px_rgb(15_23_42/0.08)))]",
-          /* Motion via Animate UI — no competing CSS zoom/fade utilities */
-          position === "popper" &&
-            "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+          "bg-[var(--exs-field-surface,var(--exs-popover,var(--popover)))]",
+          nesting.contentClass,
           className
         )}
         position={position}
         align={align}
+        sideOffset={sideOffset}
+        {...nesting.nestedProps}
         {...props}
       >
         <SelectScrollUpButton />
@@ -127,18 +148,19 @@ function SelectItem({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Item>) {
+  const reduceMotion = useExitsReducedMotion()
+
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-2 rounded-[0.375rem] py-2 pr-8 pl-2.5 text-sm outline-hidden select-none",
-        "transition-[background-color,color] duration-[120ms] ease-[cubic-bezier(0.215,0.61,0.355,1)]",
-        "focus:bg-accent focus:text-accent-foreground",
-        "data-[state=checked]:bg-primary/10 data-[state=checked]:text-foreground data-[state=checked]:font-medium",
+        "group/select-item relative z-[1] flex h-[36px] min-h-[36px] w-full cursor-default items-center gap-2 rounded-[var(--exs-radius-option,0.5rem)] py-0 pr-8 pl-2.5 text-sm text-foreground outline-hidden select-none",
+        EXITS_SELECT_ITEM_HIGHLIGHT_CLASS,
+        "data-[state=checked]:font-medium",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "[&_svg:not([class*='text-'])]:text-muted-foreground",
         "*:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-        "motion-reduce:transition-none",
         className
       )}
       {...props}
@@ -148,10 +170,19 @@ function SelectItem({
         className="absolute right-2 flex size-3.5 items-center justify-center text-primary"
       >
         <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="size-4" />
+          <motion.span
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={exitsTween.fast}
+            className="inline-flex text-primary"
+          >
+            <CheckIcon className="size-4 text-primary" />
+          </motion.span>
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      <SelectPrimitive.ItemText asChild>
+        <span className="text-foreground">{children}</span>
+      </SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   )
 }

@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PreferencesProvider } from "@/hooks/usePreferences";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { ToastProvider } from "@/components/exits/ToastProvider";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
 import { PersonalProfilePage } from "@/features/personal/PersonalProfilePage";
 import { deletePersonalAddress, getPersonalProfile, updatePersonalProfile } from "@/api/platform/start-business-client";
 
@@ -144,9 +145,11 @@ function renderProfile(entry: string) {
       <PreferencesProvider>
         <I18nProvider>
           <ToastProvider>
-            <MemoryRouter initialEntries={[entry]}>
-              <PersonalProfilePage />
-            </MemoryRouter>
+            <TooltipProvider>
+              <MemoryRouter initialEntries={[entry]}>
+                <PersonalProfilePage />
+              </MemoryRouter>
+            </TooltipProvider>
           </ToastProvider>
         </I18nProvider>
       </PreferencesProvider>
@@ -154,44 +157,93 @@ function renderProfile(entry: string) {
   );
 }
 
+function stubObservers() {
+  class MockResizeObserver {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+    constructor(_cb: ResizeObserverCallback) {}
+  }
+  class MockIntersectionObserver {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+    takeRecords = vi.fn(() => []);
+    root = null;
+    rootMargin = "";
+    thresholds = [];
+    constructor(_cb: IntersectionObserverCallback) {}
+  }
+  vi.stubGlobal("ResizeObserver", MockResizeObserver);
+  vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    configurable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
 describe("PersonalProfilePage", () => {
   beforeEach(() => {
+    stubObservers();
     vi.mocked(getPersonalProfile).mockResolvedValue(profile);
   });
 
   it("shows completeness and lists home and office addresses without a region field", async () => {
     renderProfile("/personal/profile");
     const completeness = await screen.findByTestId("personal-profile-completeness");
-    expect(completeness).toHaveTextContent("83% complete");
+    expect(completeness).toHaveTextContent("Profile completion");
+    expect(completeness).toHaveTextContent("83%");
     expect(completeness.querySelector("[role='progressbar']")).toHaveAttribute("aria-valuenow", "83");
-    expect(screen.getByTestId("personal-profile-header-photo")).toBeInTheDocument();
-    expect(screen.getByTestId("personal-profile-tab-overview")).toHaveAttribute("aria-selected", "true");
+    const avatar = screen.getByTestId("personal-profile-header-photo");
+    expect(avatar).toHaveClass("personal-profile-avatar64");
+    expect(avatar).toBeInTheDocument();
+    expect(screen.getByTestId("personal-profile-change-photo")).toBeInTheDocument();
+    expect(screen.getByTestId("personal-profile-card")).toHaveAttribute("data-migrated-route", "personal-profile");
+    expect(screen.getByTestId("personal-profile-tab-overview")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("personal-profile-tabs").querySelector("[data-testid$='-overflow']")).toBeTruthy();
     expect(screen.queryByTestId("personal-profile-save")).not.toBeInTheDocument();
     expect(screen.queryByTestId("personal-profile-missing")).not.toBeInTheDocument();
     expect(screen.queryByTestId("personal-profile-region")).not.toBeInTheDocument();
     expect(screen.queryByText("Region")).not.toBeInTheDocument();
     expect(screen.getByText("123 Example Street")).toBeInTheDocument();
-    expect(screen.queryByText("Saudi Arabia")).not.toBeInTheDocument();
-    const showAll = screen.getByTestId("personal-address-show-all");
-    expect(showAll).toHaveTextContent("Show all");
-    expect(showAll).toHaveTextContent("2");
-    expect(showAll.closest("section")).toHaveClass("personal-profile-section--address");
+    expect(screen.queryByText(/Saudi Arabia/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("personal-address-show-all")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("personal-profile-photo-preview")).not.toBeInTheDocument();
     const home = screen.getByTestId("personal-address-33333333-3333-3333-3333-333333333333");
+    expect(home.closest("section")).toHaveClass("personal-profile-section--address");
     expect(home).toHaveTextContent("Country");
     expect(home).toHaveTextContent("Philippines");
-    expect(home).toHaveTextContent("Postal code");
     expect(home).toHaveTextContent("5600");
     expect(screen.getByTestId("personal-address-primary-badge")).toHaveTextContent("Primary");
-    expect(showAll.querySelector(".personal-address-show-all__chevron")).toBeTruthy();
-    const user = userEvent.setup();
-    await user.click(showAll);
-    expect(showAll).toHaveTextContent("Primary only");
-    expect(showAll.querySelector(".personal-address-show-all__chevron--open")).toBeTruthy();
-    expect(screen.getByText("Saudi Arabia")).toBeInTheDocument();
+    expect(screen.queryByTestId("personal-address-44444444-4444-4444-4444-444444444444")).not.toBeInTheDocument();
     const privacy = screen.getByRole("heading", { name: "Privacy" });
-    expect(privacy.closest("section")).toHaveClass("person-ribbon-card");
-    expect(privacy).toHaveClass("personal-tracker-card__ribbon");
+    expect(privacy.closest("section")).toHaveClass("personal-profile-section");
+    expect(privacy.closest("section")).toHaveAttribute("data-shell", "premium");
+    expect(privacy).toHaveClass("catalog-form-section__title");
     expect(privacy.querySelector(".lucide-shield")).toBeTruthy();
+    expect(screen.getByTestId("personal-profile-overview").querySelector(".personal-profile-overview-row")).toBeTruthy();
+  });
+
+  it("lists every address on the Addresses tab with heading Add", async () => {
+    const user = userEvent.setup();
+    renderProfile("/personal/profile");
+    await user.click(await screen.findByTestId("personal-profile-tab-addresses"));
+    expect(screen.getByTestId("personal-address-33333333-3333-3333-3333-333333333333")).toBeInTheDocument();
+    expect(screen.getByTestId("personal-address-44444444-4444-4444-4444-444444444444")).toBeInTheDocument();
+    const add = screen.getByTestId("personal-address-add");
+    expect(add).toHaveAttribute("data-size", "sm");
+    expect(add.closest(".personal-profile-section__action")).toBeTruthy();
+    expect(screen.queryByTestId("personal-address-show-all")).not.toBeInTheDocument();
   });
 
   it("keeps contact inside Personal information", async () => {
@@ -201,12 +253,19 @@ describe("PersonalProfilePage", () => {
     expect(screen.getByRole("heading", { name: "Personal information" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Contact" })).not.toBeInTheDocument();
     expect(screen.getByTestId("personal-profile-mobile")).toBeInTheDocument();
-    expect(screen.getByTestId("personal-profile-gender").closest(".ui-standards-qdropdown")).toHaveClass("ui-standards-qdropdown--outlined");
+    expect(screen.getByTestId("personal-profile-gender")).toBeInTheDocument();
     expect(screen.queryByText(/· Required/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Optional/)).not.toBeInTheDocument();
     expect(screen.getByTestId("personal-profile-photo-upload-input")).toHaveAttribute("type", "file");
     expect(screen.queryByText("Nationality · Optional · Private")).not.toBeInTheDocument();
     expect(screen.queryByText(/Alternative mobile/)).not.toBeInTheDocument();
+  });
+
+  it("opens Personal information from ?edit=1", async () => {
+    renderProfile("/personal/profile?edit=1");
+    expect(await screen.findByTestId("personal-profile-tab-personal")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("personal-profile-mobile")).toBeInTheDocument();
+    expect(screen.getByTestId("personal-profile-save")).toBeInTheDocument();
   });
 
   it("lists the staff fields required before accepting an invitation", async () => {
@@ -220,34 +279,33 @@ describe("PersonalProfilePage", () => {
   });
 
   it("uses barangay and Province for the Philippines and State / Province abroad", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderProfile("/personal/profile");
     await user.click(await screen.findByTestId("personal-profile-tab-addresses"));
-    const office = screen.getByTestId("personal-address-44444444-4444-4444-4444-444444444444");
-    const edit = within(office).getByRole("button", { name: "Edit" });
-    const remove = within(office).getByRole("button", { name: "Delete" });
-    const primary = within(office).getByRole("button", { name: "Set as Primary" });
-    expect(primary).toHaveClass("exits-btn--glossy");
-    expect(primary.compareDocumentPosition(edit)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(office.querySelector(".personal-address-saved")!.compareDocumentPosition(edit)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(edit.parentElement).toHaveClass("justify-end");
-    await user.click(remove);
+    const officeId = "44444444-4444-4444-4444-444444444444";
+    const office = screen.getByTestId(`personal-address-${officeId}`);
+    expect(within(office).getByTestId(`personal-address-${officeId}-more-trigger`)).toBeInTheDocument();
+    await user.click(within(office).getByTestId(`personal-address-${officeId}-more-trigger`));
+    expect(await screen.findByTestId(`personal-address-${officeId}-edit`)).toBeInTheDocument();
+    expect(screen.getByTestId(`personal-address-${officeId}-primary`)).toBeInTheDocument();
+    await user.click(screen.getByTestId(`personal-address-${officeId}-delete`));
     expect(await screen.findByTestId("personal-address-delete-confirm")).toHaveTextContent("Delete this address?");
     expect(deletePersonalAddress).not.toHaveBeenCalled();
     await user.click(screen.getByTestId("personal-address-delete-confirm-cancel"));
-    await user.click(edit);
+    await user.click(within(office).getByTestId(`personal-address-${officeId}-more-trigger`));
+    await user.click(await screen.findByTestId(`personal-address-${officeId}-edit`));
     expect(await screen.findByRole("heading", { name: "Edit address" })).toBeInTheDocument();
-    expect(screen.getByTestId("personal-address-dialog").querySelector(".lucide-pencil")).toBeTruthy();
-    await user.click(screen.getAllByRole("button", { name: "Cancel" })[0]!);
+    expect(screen.getByTestId("personal-address-dialog-edit-icon").querySelector(".lucide-pencil")).toBeTruthy();
+    await user.click(screen.getByTestId("personal-address-dialog-close"));
     await user.click(await screen.findByTestId("personal-address-add"));
     const dialog = await screen.findByTestId("personal-address-dialog");
-    expect(dialog).toHaveClass("exits-modal--ribbon");
+    expect(dialog.className).toMatch(/exits-floating-sheet/);
     expect(screen.getByRole("heading", { name: "Add Address" })).toBeInTheDocument();
-    expect(dialog.querySelector(".lucide-plus")).toBeTruthy();
-    expect(screen.getByTestId("personal-address-line1").closest(".ui-standards-qinput")).toHaveClass("ui-standards-qinput--outlined");
-    expect(screen.getByTestId("personal-address-type").closest(".ui-standards-qdropdown")).toHaveClass("ui-standards-qdropdown--outlined");
+    expect(screen.getByTestId("personal-address-dialog-add-icon").querySelector(".lucide-plus")).toBeTruthy();
+    expect(screen.getByTestId("personal-address-line1")).toBeInTheDocument();
+    expect(screen.getByTestId("personal-address-type")).toBeInTheDocument();
     expect(await screen.findByTestId("personal-address-barangay")).toBeInTheDocument();
-    expect(screen.getByTestId("personal-address-province").closest(".ui-standards-qdropdown")).toHaveTextContent("Province*");
+    expect(screen.getByLabelText("Province")).toBeInTheDocument();
     expect(screen.queryByText(/Required/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Optional/)).not.toBeInTheDocument();
     expect(screen.queryByText("Region")).not.toBeInTheDocument();
@@ -262,10 +320,9 @@ describe("PersonalProfilePage", () => {
     await user.type(screen.getByTestId("personal-address-country-search"), "Saudi");
     await user.click(await screen.findByTestId("personal-address-country-option-SA"));
     expect(screen.queryByTestId("personal-address-barangay")).not.toBeInTheDocument();
-    expect(screen.getByTestId("personal-address-province").closest(".ui-standards-qinput, .ui-standards-qdropdown")).toHaveTextContent("State / Province*");
-    expect(screen.getByTestId("personal-address-postal").closest(".ui-standards-qinput")).toHaveTextContent("Postal / ZIP");
-    expect(screen.getByTestId("personal-address-postal").closest(".ui-standards-qinput")).not.toHaveTextContent("Optional");
-    expect(screen.getByTestId("personal-address-city").closest(".ui-standards-qinput, .ui-standards-qdropdown")).toHaveTextContent("City*");
+    expect(screen.getByLabelText("State / Province")).toBeInTheDocument();
+    expect(screen.getByLabelText("Postal / ZIP")).toBeInTheDocument();
+    expect(screen.getByLabelText("City")).toBeInTheDocument();
   });
 
   it("summarizes privacy changes in a top info toast", async () => {
@@ -273,7 +330,8 @@ describe("PersonalProfilePage", () => {
     vi.mocked(updatePersonalProfile).mockResolvedValue({ ...profile, showProfilePhoto: "Public" });
     renderProfile("/personal/profile");
     await user.click(await screen.findByTestId("personal-profile-tab-privacy"));
-    await user.selectOptions(screen.getByRole("combobox", { name: /Profile photo visibility/ }), "Public");
+    await user.click(screen.getByTestId("personal-profile-show-photo"));
+    await user.click(screen.getByTestId("personal-profile-show-photo-option-Public"));
     const save = screen.getAllByTestId("personal-profile-save").find((button) => !button.closest("[hidden]"));
     await user.click(save!);
     const toast = await screen.findByTestId("exits-toast");

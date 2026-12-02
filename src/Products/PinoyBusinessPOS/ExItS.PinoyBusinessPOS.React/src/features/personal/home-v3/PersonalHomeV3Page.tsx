@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -9,7 +9,6 @@ import {
   BellRing,
   BriefcaseBusiness,
   ChevronRight,
-  Ellipsis,
   HandCoins,
   History,
   Info,
@@ -31,13 +30,19 @@ import {
 import { Button } from "@/components/shadcn/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { ErrorState } from "@/components/exits/ErrorState";
+import {
+  ExitsQuickActions,
+  type ExitsQuickActionItem,
+} from "@/components/exits/ExitsQuickActions";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
 import { ExitsSignatureFinancialCarousel } from "@/components/exits/signature-financial";
 import {
-  ExitsAnimatedTaskCheckbox,
-  ExitsAnimatedTaskTitle,
+  ExitsAnimatedTodoList,
   ExitsHomeTodoEmpty,
+  ExitsHomeTodoRow,
+  useExitsTodoPresentation,
 } from "@/components/exits/todo";
+import { usePersonalTodoStatusUndo } from "@/features/personal/todo/usePersonalTodoStatusUndo";
 import { usePreferences } from "@/hooks/usePreferences";
 import { usePersonalAvatarPhoto } from "@/features/personal/personal-avatar-context";
 import { usePersonalPageChrome } from "@/features/personal/personal-page-chrome";
@@ -115,7 +120,10 @@ export function PersonalHomeV3Page() {
   );
   const [todoTab, setTodoTab] = useState<"today" | "upcoming" | "overdue">("today");
   const [todoActingId, setTodoActingId] = useState<string | null>(null);
-  const [todoExitIds, setTodoExitIds] = useState<Set<string>>(() => new Set());
+  const todoPresentation = useExitsTodoPresentation({
+    reduceMotion: Boolean(reduceMotion),
+  });
+  const statusUndo = usePersonalTodoStatusUndo();
 
   const todoActionMutation = useMutation({
     mutationFn: async ({
@@ -124,47 +132,70 @@ export function PersonalHomeV3Page() {
     }: {
       todo: PersonalTodoDto;
       complete: boolean;
+      fromUndo?: boolean;
     }) => {
       const body = { expectedVersion: todo.version };
       if (complete) {
-        await completePersonalTodo(todo.id, body);
-      } else {
-        await reopenPersonalTodo(todo.id, body);
+        return completePersonalTodo(todo.id, body);
       }
+      return reopenPersonalTodo(todo.id, body);
     },
     onMutate: (variables) => {
       setTodoActingId(variables.todo.id);
-      /* Keep row mounted for checkmark/strikethrough + exit; do not filter out yet. */
+      const generation = statusUndo.beginStatusAttempt(variables.todo.id);
+      if (generation == null) {
+        throw new Error("status-pending");
+      }
       if (variables.complete) {
-        setTodoExitIds((prev) => new Set(prev).add(variables.todo.id));
+        todoPresentation.beginComplete(variables.todo.id, {
+          willLeaveList: true,
+          snapshot: variables.todo,
+        });
       } else {
-        setTodoExitIds((prev) => {
-          const next = new Set(prev);
-          next.delete(variables.todo.id);
-          return next;
+        todoPresentation.beginReopen(variables.todo.id, {
+          willLeaveList: false,
+          snapshot: variables.todo,
+        });
+      }
+      return { generation };
+    },
+    onError: (error, variables) => {
+      if (error instanceof Error && error.message === "status-pending") {
+        return;
+      }
+      todoPresentation.rollback(
+        variables.todo.id,
+        variables.todo.status === "Completed",
+      );
+      statusUndo.showStatusErrorToast();
+    },
+    onSuccess: async (updated, variables, context) => {
+      /* Invalidate immediately — presentation hold keeps the row mounted for Motion. */
+      await queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
+      if (!variables.fromUndo && context?.generation != null) {
+        const generation = context.generation;
+        statusUndo.showStatusSuccessToast({
+          todoId: variables.todo.id,
+          generation,
+          completed: variables.complete,
+          afterTodo: updated,
+          onUndo: (afterTodo) => {
+            if (statusUndo.isStatusPending(afterTodo.id)) {
+              return;
+            }
+            todoActionMutation.mutate({
+              todo: afterTodo,
+              complete: !variables.complete,
+              fromUndo: true,
+            });
+          },
         });
       }
     },
-    onError: (_error, variables) => {
-      setTodoExitIds((prev) => {
-        const next = new Set(prev);
-        next.delete(variables.todo.id);
-        return next;
-      });
-    },
-    onSuccess: async (_data, variables) => {
-      /* Allow completion feedback before list filter removes the row. */
-      await new Promise((resolve) =>
-        window.setTimeout(resolve, reduceMotion ? 40 : 240),
-      );
-      await queryClient.invalidateQueries({ queryKey: ["personal", "todos"] });
-      setTodoExitIds((prev) => {
-        const next = new Set(prev);
-        next.delete(variables.todo.id);
-        return next;
-      });
-    },
-    onSettled: () => {
+    onSettled: (_data, error, variables) => {
+      if (!(error instanceof Error && error.message === "status-pending")) {
+        statusUndo.endStatusAttempt(variables.todo.id);
+      }
       setTodoActingId(null);
     },
   });
@@ -218,6 +249,8 @@ export function PersonalHomeV3Page() {
   const financial = model.financial;
   const storeCount = model.storesToPayQuery.data?.storeCount ?? 0;
   const peopleCount = dashboard.contactCount ?? 0;
+  const lentCount = model.utangQuickActionCounts.lent;
+  const oweCount = model.utangQuickActionCounts.owe;
 
   const attentionTotal = model.attentionItems.reduce((sum, item) => sum + item.count, 0);
   const attentionSubtitle =
@@ -342,74 +375,62 @@ export function PersonalHomeV3Page() {
           </div>
 
           <div className="home-v3-dash__side">
-            <nav
-              className="home-v3-qa"
-              aria-label={t("personal.home.quickActions")}
-              data-testid="personal-home-v3-quick-actions"
-            >
-              <Link
-                to="/personal/businesses"
-                className="home-v3-qa__item home-v3-qa__item--business"
-                data-testid="personal-home-v3-qa-start"
-              >
-                <span className="home-v3-qa__icon" aria-hidden>
-                  <BriefcaseBusiness className="size-6" strokeWidth={2.1} />
-                </span>
-                <span className="home-v3-qa__label">{t("personal.home.actionBusiness")}</span>
-              </Link>
-              <Link
-                to="/personal/utang/lent"
-                className="home-v3-qa__item home-v3-qa__item--lent"
-                data-testid="personal-home-v3-qa-lent"
-              >
-                <span className="home-v3-qa__icon" aria-hidden>
-                  <ArrowUpRight className="size-6" strokeWidth={2.1} />
-                </span>
-                <span className="home-v3-qa__label">{t("personal.home.actionLentShort")}</span>
-              </Link>
-              <Link
-                to="/personal/utang/owe"
-                className="home-v3-qa__item home-v3-qa__item--owe"
-                data-testid="personal-home-v3-qa-owe"
-              >
-                <span className="home-v3-qa__icon" aria-hidden>
-                  <ArrowDownLeft className="size-6" strokeWidth={2.1} />
-                </span>
-                <span className="home-v3-qa__label">{t("personal.home.actionOweShort")}</span>
-              </Link>
-              <Link
-                to="/personal/linked-merchants"
-                className="home-v3-qa__item home-v3-qa__item--stores"
-                data-testid="personal-home-v3-qa-stores"
-                aria-label={`${t("personal.home.actionStores")}, ${storeCount}`}
-              >
-                <span className="home-v3-qa__icon">
-                  <Store className="size-6" strokeWidth={2.1} aria-hidden />
-                  {storeCount > 0 ? (
-                    <strong className="home-v3-qa__badge" aria-hidden>
-                      {storeCount}
-                    </strong>
-                  ) : null}
-                </span>
-                <span className="home-v3-qa__label">{t("personal.home.actionStoresShort")}</span>
-              </Link>
-              <Link
-                to="/personal/people"
-                className="home-v3-qa__item home-v3-qa__item--people"
-                data-testid="personal-home-v3-qa-people"
-                aria-label={`${t("personal.home.actionPeople")}, ${peopleCount}`}
-              >
-                <span className="home-v3-qa__icon">
-                  <Users className="size-6" strokeWidth={2.1} aria-hidden />
-                  {peopleCount > 0 ? (
-                    <strong className="home-v3-qa__badge" aria-hidden>
-                      {peopleCount}
-                    </strong>
-                  ) : null}
-                </span>
-                <span className="home-v3-qa__label">{t("personal.home.actionPeopleShort")}</span>
-              </Link>
-            </nav>
+            <ExitsQuickActions
+              testId="personal-home-v3-quick-actions"
+              ariaLabel={t("personal.home.quickActions")}
+              actions={
+                [
+                  {
+                    id: "business",
+                    tone: "business",
+                    to: "/personal/businesses",
+                    Icon: BriefcaseBusiness,
+                    label: t("personal.home.actionBusiness"),
+                    testId: "personal-home-v3-qa-start",
+                  },
+                  {
+                    id: "lent",
+                    tone: "lent",
+                    to: "/personal/utang/lent",
+                    Icon: ArrowUpRight,
+                    label: t("personal.home.actionLentShort"),
+                    badge: lentCount,
+                    testId: "personal-home-v3-qa-lent",
+                    ariaLabel: `${t("personal.home.actionLentShort")}, ${lentCount}`,
+                  },
+                  {
+                    id: "owe",
+                    tone: "owe",
+                    to: "/personal/utang/owe",
+                    Icon: ArrowDownLeft,
+                    label: t("personal.home.actionOweShort"),
+                    badge: oweCount,
+                    testId: "personal-home-v3-qa-owe",
+                    ariaLabel: `${t("personal.home.actionOweShort")}, ${oweCount}`,
+                  },
+                  {
+                    id: "stores",
+                    tone: "stores",
+                    to: "/personal/linked-merchants",
+                    Icon: Store,
+                    label: t("personal.home.actionStoresShort"),
+                    badge: storeCount,
+                    testId: "personal-home-v3-qa-stores",
+                    ariaLabel: `${t("personal.home.actionStores")}, ${storeCount}`,
+                  },
+                  {
+                    id: "people",
+                    tone: "people",
+                    to: "/personal/people",
+                    Icon: Users,
+                    label: t("personal.home.actionPeopleShort"),
+                    badge: peopleCount,
+                    testId: "personal-home-v3-qa-people",
+                    ariaLabel: `${t("personal.home.actionPeople")}, ${peopleCount}`,
+                  },
+                ] satisfies ExitsQuickActionItem[]
+              }
+            />
 
             <section
               className={
@@ -583,6 +604,10 @@ export function PersonalHomeV3Page() {
 
                   {(["today", "upcoming", "overdue"] as const).map((tab) => {
                     const rows = model.todosForTab(tab);
+                    const visibleRows = todoPresentation.mergeVisible(
+                      rows,
+                      model.todosQuery.data ?? model.cachedTodos,
+                    );
                     const emptyTitle =
                       tab === "today"
                         ? t("personal.home.todoEmptyTodayTitle")
@@ -604,7 +629,7 @@ export function PersonalHomeV3Page() {
                         transition={reduceMotion ? { duration: 0 } : exitsTween.normal}
                         exitTransition={reduceMotion ? { duration: 0 } : exitsTween.exit}
                       >
-                        {rows.length === 0 ? (
+                        {visibleRows.length === 0 ? (
                           <ExitsHomeTodoEmpty
                             tab={tab}
                             title={emptyTitle}
@@ -615,80 +640,48 @@ export function PersonalHomeV3Page() {
                             }
                           />
                         ) : (
-                          <ul className="home-v3-list" data-testid={`personal-home-v3-todo-list-${tab}`}>
-                            <AnimatePresence initial={false}>
-                              {rows.map((todo) => {
-                                const completed =
-                                  todo.status === "Completed" || todoExitIds.has(todo.id);
-                                return (
-                                  <motion.li
-                                    key={todo.id}
-                                    layout={!reduceMotion}
-                                    initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={
-                                      reduceMotion
-                                        ? { opacity: 0 }
-                                        : { opacity: 0, height: 0, marginBottom: 0 }
+                          <ExitsAnimatedTodoList
+                            className="home-v3-list"
+                            testId={`personal-home-v3-todo-list-${tab}`}
+                          >
+                            {visibleRows.map((todo) => {
+                              const completed = todoPresentation.visualCompleted(
+                                todo.id,
+                                todo.status === "Completed",
+                              );
+                              return (
+                                <ExitsHomeTodoRow
+                                  key={todo.id}
+                                  id={todo.id}
+                                  title={todo.title}
+                                  detail={
+                                    todo.dueAtUtc
+                                      ? formatHomeActivityWhen(todo.dueAtUtc)
+                                      : t("personal.todo.noDueDate")
+                                  }
+                                  completed={completed}
+                                  busy={todoActingId === todo.id}
+                                  completeLabel={t("personal.home.todoComplete")}
+                                  reopenLabel={t("personal.home.todoReopen")}
+                                  openLabel={t("personal.home.todoOpenTask")}
+                                  href={`/personal/todo/${todo.id}`}
+                                  forceReducedMotion={Boolean(reduceMotion)}
+                                  testId={`personal-home-v3-todo-item-${todo.id}`}
+                                  checkTestId={`personal-home-v3-todo-check-${todo.id}`}
+                                  onExited={todoPresentation.onExited}
+                                  onCheckedChange={(next) => {
+                                    if (statusUndo.isStatusPending(todo.id)) {
+                                      return;
                                     }
-                                    transition={
-                                      reduceMotion
-                                        ? { duration: 0 }
-                                        : { duration: 0.22, ease: exitsTween.normal.ease }
-                                    }
-                                  >
-                                    <div
-                                      className="exits-home-todo-row"
-                                      data-testid={`personal-home-v3-todo-item-${todo.id}`}
-                                    >
-                                      <ExitsAnimatedTaskCheckbox
-                                        taskId={todo.id}
-                                        checked={completed}
-                                        busy={todoActingId === todo.id}
-                                        label={
-                                          completed
-                                            ? t("personal.home.todoReopen")
-                                            : t("personal.home.todoComplete")
-                                        }
-                                        forceReducedMotion={Boolean(reduceMotion)}
-                                        testId={`personal-home-v3-todo-check-${todo.id}`}
-                                        onCheckedChange={(next) => {
-                                          todoActionMutation.mutate({
-                                            todo,
-                                            complete: next,
-                                          });
-                                        }}
-                                      />
-                                      <Link
-                                        to={`/personal/todo/${todo.id}`}
-                                        className="exits-home-todo-row__main"
-                                      >
-                                        <ExitsAnimatedTaskTitle
-                                          taskId={todo.id}
-                                          completed={completed}
-                                          forceReducedMotion={Boolean(reduceMotion)}
-                                        >
-                                          {todo.title}
-                                        </ExitsAnimatedTaskTitle>
-                                        <span className="exits-home-todo-row__detail">
-                                          {todo.dueAtUtc
-                                            ? formatHomeActivityWhen(todo.dueAtUtc)
-                                            : t("personal.todo.noDueDate")}
-                                        </span>
-                                      </Link>
-                                      <Link
-                                        to={`/personal/todo/${todo.id}`}
-                                        className="exits-home-todo-row__menu"
-                                        aria-label={t("personal.home.todoOpenTask")}
-                                      >
-                                        <Ellipsis className="size-4" aria-hidden />
-                                      </Link>
-                                    </div>
-                                  </motion.li>
-                                );
-                              })}
-                            </AnimatePresence>
-                          </ul>
+                                    todoActionMutation.mutate({
+                                      todo,
+                                      complete: next,
+                                    });
+                                  }}
+                                />
+                              );
+                            })}
+                          </ExitsAnimatedTodoList>
                         )}
                       </TabsContent>
                     );

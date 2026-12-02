@@ -118,14 +118,21 @@ describe("LinkedMerchantReceiptPage document parity", () => {
     );
   }
 
-  it("renders canonical Customer Purchase Summary without standalone disclaimer or legacy card", async () => {
+  it("renders app chrome plus print document with BIR disclaimer preserved", async () => {
     renderPage();
     await waitFor(() =>
       expect(screen.getByTestId("linked-merchant-receipt-page")).toBeInTheDocument(),
     );
 
-    expect(screen.queryByTestId("linked-merchant-receipt-disclaimer")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("linked-merchant-receipt-summary")).not.toBeInTheDocument();
+    expect(screen.getByTestId("linked-merchant-receipt-app")).toBeInTheDocument();
+    expect(screen.getByTestId("linked-merchant-receipt-details")).toBeInTheDocument();
+    expect(screen.getByTestId("linked-merchant-receipt-summary")).toBeInTheDocument();
+    expect(screen.getByTestId("linked-merchant-receipt-notice")).toHaveTextContent(
+      /NOT A BIR INVOICE/i,
+    );
+    expect(screen.getByTestId("merchant-receipt-status-badge")).toHaveTextContent("Completed");
+    expect(screen.getByTestId("linked-merchant-receipt-print")).toBeInTheDocument();
+    expect(screen.getByTestId("linked-merchant-receipt-pdf")).toBeInTheDocument();
 
     const doc = screen.getByTestId("customer-purchase-summary-document");
     expect(doc).toBeInTheDocument();
@@ -146,8 +153,6 @@ describe("LinkedMerchantReceiptPage document parity", () => {
     expect(within(doc).getByTestId("business-document-phone")).toHaveTextContent("0917");
     expect(within(doc).getByTestId("business-document-email")).toHaveTextContent("a@b.com");
     expect(within(doc).queryByTestId("business-document-meta-cashier")).not.toBeInTheDocument();
-    expect(screen.getByTestId("linked-merchant-receipt-print")).toBeInTheDocument();
-    expect(screen.getByTestId("linked-merchant-receipt-pdf")).toBeInTheDocument();
   });
 
   it("hides cashier and shows Utang balance for customer audience", async () => {
@@ -163,5 +168,6 @@ describe("LinkedMerchantReceiptPage document parity", () => {
     );
     expect(screen.queryByTestId("business-document-meta-cashier")).not.toBeInTheDocument();
     expect(screen.getByTestId("business-document-total-utang")).toBeInTheDocument();
+    expect(screen.getByTestId("linked-merchant-receipt-utang")).toBeInTheDocument();
   });
 });

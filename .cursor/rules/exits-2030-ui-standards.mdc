@@ -1,6 +1,6 @@
 ---
 description: Enforce ExItS 2030 shared UI components, tokens, and Studio rules for new 2030 work.
-globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/exits/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/shadcn-standards/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/exits-2030-design-system.css,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/exits-shadcn.css,docs/design/exits-2030-*.md
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/shadcn/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/components/exits/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/shadcn-standards/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/personal/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/exits-2030-design-system.css,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/exits-shadcn.css,docs/design/exits-2030-*.md,docs/design/exits-personal-ui-modernization-inventory.md
 alwaysApply: false
 ---
 

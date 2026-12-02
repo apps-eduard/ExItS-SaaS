@@ -119,7 +119,7 @@ public sealed class CustomerOrderPlaceBranchGateTests
     }
 
     [Fact]
-    public void Closed_store_allows_schedule_without_accept_scheduled_flag()
+    public void Closed_store_rejects_schedule_without_accept_scheduled_flag()
     {
         var result = CustomerOrderPlaceBranchGate.Validate(
             Branch(operational: false, acceptScheduled: false, storeIsOpenNow: false),
@@ -127,7 +127,33 @@ public sealed class CustomerOrderPlaceBranchGateTests
             canCustomerDelivery: false,
             hasRequestedSchedule: true);
 
+        Assert.False(result.IsSuccess);
+        Assert.Contains("Scheduled orders are not available", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Closed_store_allows_schedule_when_accept_scheduled_flag_is_true()
+    {
+        var result = CustomerOrderPlaceBranchGate.Validate(
+            Branch(operational: false, acceptScheduled: true, storeIsOpenNow: false),
+            CustomerOrderFulfillmentType.Pickup,
+            canCustomerDelivery: false,
+            hasRequestedSchedule: true);
+
         Assert.True(result.IsSuccess, result.ErrorMessage);
+    }
+
+    [Fact]
+    public void Classify_store_closed_when_accept_scheduled_flag_is_false()
+    {
+        var branches = new[]
+        {
+            Branch(operational: false, acceptScheduled: false, storeIsOpenNow: false)
+        };
+
+        Assert.Equal(
+            CustomerStorefrontFulfillment.StoreClosed,
+            CustomerStorefrontFulfillment.Classify(branches, canCustomerDelivery: false));
     }
 
     [Fact]

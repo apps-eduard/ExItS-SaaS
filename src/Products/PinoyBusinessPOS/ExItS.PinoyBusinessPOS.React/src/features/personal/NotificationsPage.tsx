@@ -37,10 +37,17 @@ export function NotificationsPage() {
 
   return (
     <section
-      className="personal-page exits-page flex w-full min-w-0 flex-col gap-4"
+      className="personal-page exits-page flex w-full min-w-0 flex-col gap-3"
       data-testid="personal-notifications-page"
     >
-      <PageHeader title={t("notifications.title")} description={t("notifications.lede")} />
+      <PageHeader
+        variant="compact"
+        contextual
+        title={t("notifications.title")}
+        description={t("notifications.lede")}
+        backTo="/personal"
+        backLabel={t("personal.nav.home")}
+      />
       <PersonalNotificationsPanel />
     </section>
   );

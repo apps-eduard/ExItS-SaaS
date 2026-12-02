@@ -1,0 +1,24 @@
+---
+description: Copyable single-fence reports for implementation, audit, verification, and task completion
+alwaysApply: true
+---
+
+# Response format (LOCKED)
+
+For every **implementation**, **audit**, **verification**, or **task completion** report:
+
+1. Put the **entire** final report inside **one** fenced plain-text code block (` ```text ` … ` ``` `).
+2. Do **not** split the report across multiple code blocks.
+3. Keep outside-the-fence prose minimal or omit it — Cursor’s built-in Copy control applies to the fence.
+4. Stay concise, structured, and token-efficient (prefer `KEY=VALUE` or short labeled lines).
+5. When applicable include: task status, implementation summary, changed files, test results, blockers, remaining risks.
+6. Never include credentials, secrets, tokens, connection strings, or production configuration.
+
+## FINAL REPORT / KEY=VALUE checklists
+
+When the user asks for a FINAL REPORT (or equivalent KEY=VALUE checklist), also follow `.cursor/rules/task-completion-report.mdc` (last message = only that fence; no Markdown tables inside).
+
+## Do not
+
+- Build a custom in-app copy button for these reports.
+- Duplicate this fence/copy policy in other Cursor rules — extend this file or `task-completion-report.mdc` instead.

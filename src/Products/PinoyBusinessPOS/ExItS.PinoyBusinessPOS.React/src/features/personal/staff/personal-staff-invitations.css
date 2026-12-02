@@ -1,0 +1,52 @@
+/**
+ * Staff invitations — Personal empty Soft Primary circle (72 / radius 24 / icon 36).
+ * Scoped to this route; shared EmptyState appearance=clean foundation.
+ */
+
+.personal-staff-invitations-empty.exits-empty-state--clean {
+  min-height: 0;
+  padding: 1.5rem 0.75rem 1.25rem;
+  gap: 0.5rem;
+}
+
+.personal-staff-invitations-empty .exits-empty-state__icon-circle {
+  width: 4.5rem; /* 72 */
+  height: 4.5rem;
+  margin-bottom: 0.2rem;
+  border-radius: 1.5rem; /* 24 */
+  background: color-mix(in srgb, var(--exits-primary, var(--exs-primary)) 14%, transparent);
+  color: var(--exits-primary, var(--exs-primary-solid, var(--exs-primary)));
+}
+
+.personal-staff-invitations-empty .exits-empty-state__icon-circle > svg {
+  width: 2.25rem; /* 36 */
+  height: 2.25rem;
+}
+
+.personal-staff-invitations-empty .exits-empty-state__title {
+  font-size: 1.125rem; /* 18 */
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.personal-staff-invitations-empty .exits-empty-state__detail {
+  font-size: 0.875rem; /* 14 */
+  font-weight: 400;
+  line-height: 1.45;
+  max-width: 22rem;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+.personal-staff-invitations-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.personal-staff-invitations-row__meta {
+  margin: 0;
+  font-size: var(--exits-text-sm, 0.875rem);
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}

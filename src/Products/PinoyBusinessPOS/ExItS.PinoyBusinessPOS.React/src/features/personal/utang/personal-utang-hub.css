@@ -9,19 +9,10 @@
 .personal-utang-hub {
   --utang-receivable: var(--exs-ct-teal-vibrant-solid-bg, #0d9488);
   --utang-payable: var(--exs-ct-rose-vibrant-solid-bg, #f43f5e);
-  /* Ordinary QA counts — neutral (not attention red) */
-  --hv3-qa-badge-bg: color-mix(in srgb, var(--exs-foreground, #0f172a) 52%, transparent);
-  --hv3-qa-badge-fg: var(--exs-card, #ffffff);
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: 0.75rem; /* 12px between hub sections */
-}
-
-.personal-utang-hub[data-exs-theme="dark"],
-.dark .personal-utang-hub {
-  --hv3-qa-badge-bg: color-mix(in srgb, #f8fafc 55%, transparent);
-  --hv3-qa-badge-fg: #0f172a;
 }
 
 .personal-utang-hub__finance {
@@ -34,7 +25,7 @@
 }
 
 /* Indicator → Quick Actions: hub gap 12px; strip home-v3-qa margin stack */
-.personal-utang-hub__qa.home-v3-qa {
+.personal-utang-hub__qa.exits-quick-actions {
   margin-block: 0;
   margin-inline: 0;
   /* Keep badge room without adding gap above the strip */
@@ -46,17 +37,6 @@
 .personal-utang-hub .exits-sig-fin--ownership .exits-sig-fin__pager {
   margin-bottom: 0;
   padding-bottom: 0;
-}
-
-/* Extra QA identities for Utang (records teal · add indigo) */
-.home-v3-qa__item--records .home-v3-qa__icon {
-  background: var(--hv3-qa-lent-bg);
-  color: var(--hv3-qa-lent-fg);
-}
-
-.home-v3-qa__item--add .home-v3-qa__icon {
-  background: var(--hv3-qa-business-bg);
-  color: var(--hv3-qa-business-fg);
 }
 
 .personal-utang-hub__pending {
@@ -174,7 +154,7 @@
   align-items: flex-start;
   gap: 0.75rem;
   min-width: 0;
-  padding: 0.8rem 0.15rem;
+  padding: 0.65rem 0.15rem;
   border: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 55%, var(--exs-foreground) 45%);
   border-radius: 0;
@@ -201,6 +181,7 @@
 }
 
 .utang-account-row__avatar {
+  flex: 0 0 auto;
   width: 2.5rem; /* 40px */
   height: 2.5rem;
   margin-top: 0.05rem;
@@ -218,15 +199,44 @@
   min-width: 0;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
 }
 
-.utang-account-row__headline {
+.utang-account-row__top {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: flex-start;
   gap: 0.75rem;
   min-width: 0;
+}
+
+.utang-account-row__identity {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.utang-account-row__amount-col {
+  display: flex;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+}
+
+.utang-account-row__recorded-at {
+  display: block;
+  min-height: 0.9rem;
+  font-size: 0.75rem; /* 12px */
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
 }
 
 .utang-account-row__name {
@@ -239,16 +249,15 @@
 }
 
 .utang-account-row__amount {
+  display: block;
   flex-shrink: 0;
-  max-width: 48%;
   font-size: 1rem; /* 16px */
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1.25;
   text-align: end;
-  word-break: break-word;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .utang-account-row__amount--receivable,
@@ -271,15 +280,6 @@
   color: inherit;
 }
 
-/* Ownership + soft badges stacked under account details */
-.utang-account-row__meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.3rem;
-  min-width: 0;
-}
-
 .utang-account-row__ownership {
   font-size: 0.75rem; /* 12px */
   font-weight: 500;
@@ -287,26 +287,16 @@
   color: var(--exs-muted-foreground, var(--muted-foreground));
 }
 
-.utang-account-row__badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem;
+.utang-account-row__badges-row {
   min-width: 0;
-}
-
-.utang-account-row__badge {
-  max-width: 100%;
-  font-size: 0.6875rem; /* 11px — soft-filled semantic */
-  font-weight: 500;
-  line-height: 1.25;
-  border-width: 0;
+  /* Alignment / wrap owned by .exits-badge-group (Badge Foundation) */
 }
 
 .utang-account-row__due {
   color: inherit !important;
   font-size: inherit !important;
   font-weight: inherit !important;
+  line-height: inherit !important;
 }
 
 /* Flat mobile — no outer card chrome around accounts */

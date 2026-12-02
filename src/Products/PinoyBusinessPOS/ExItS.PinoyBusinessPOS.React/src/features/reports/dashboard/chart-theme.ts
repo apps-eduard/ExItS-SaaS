@@ -1,10 +1,11 @@
 /** Theme helpers for Recharts — CSS-variable aware, Capacitor/PWA-safe (SVG only). */
 
 const FALLBACK = {
-  primary: "#166534",
-  success: "#166534",
-  warning: "#ff5722",
-  danger: "#b42318",
+  primary: "#00C8B3",
+  /** Accent role — chart series chrome (Apple semantic palette). */
+  success: "#34C759",
+  warning: "#FF8D28",
+  danger: "#FF383C",
   muted: "#64748b",
   text: "#0f172a",
   border: "#e2e8f0",
@@ -26,9 +27,18 @@ export function readDashboardChartTheme() {
   return {
     primary: cssVar("--exits-primary", FALLBACK.primary),
     primarySoft: cssVar("--exits-primary-soft", "#eef6f1"),
-    success: cssVar("--exits-success", FALLBACK.success),
-    warning: cssVar("--exits-warning", FALLBACK.warning),
-    danger: cssVar("--exits-danger", FALLBACK.danger),
+    success: cssVar(
+      "--exs-success-accent",
+      cssVar("--exits-success", FALLBACK.success),
+    ),
+    warning: cssVar(
+      "--exs-warning-accent",
+      cssVar("--exits-warning", FALLBACK.warning),
+    ),
+    danger: cssVar(
+      "--exs-danger-accent",
+      cssVar("--exits-danger", FALLBACK.danger),
+    ),
     muted: cssVar("--exits-text-muted", FALLBACK.muted),
     text: cssVar("--exits-text", FALLBACK.text),
     border: cssVar("--exits-border", FALLBACK.border),

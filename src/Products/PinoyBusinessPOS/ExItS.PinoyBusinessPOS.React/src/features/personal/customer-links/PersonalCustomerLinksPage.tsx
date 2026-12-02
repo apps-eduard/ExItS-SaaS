@@ -1,7 +1,17 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, CalendarClock, Check, Hourglass, Loader2, RefreshCw, Store, Users, X } from "lucide-react";
+import {
+  Ban,
+  CalendarClock,
+  Check,
+  Hourglass,
+  Loader2,
+  RefreshCw,
+  Store,
+  Users,
+  X,
+} from "lucide-react";
 import {
   acceptCustomerLinkRequest,
   blockBusinessFromCustomerLinkRequest,
@@ -11,16 +21,27 @@ import {
   type PendingCustomerLinkRequestDto,
 } from "@/api/platform/customer-link-requests-client";
 import { PlatformApiError } from "@/api/platform/platform-http";
-import { Button } from "@/components/ui/button";
-import { ActionTileGrid } from "@/components/exits/ActionTileGrid";
+import {
+  ExitsCleanList,
+  ExitsCleanListRow,
+  ExitsCleanListRowMain,
+  ExitsCleanListRowTrailing,
+  ExitsCleanListRows,
+  ExitsCleanListSummary,
+  formatCleanListDate,
+} from "@/components/exits/ExitsCleanList";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
+import { ExitsConfirmDialog } from "@/components/exits/ExitsConfirmDialog";
+import { ExitsExpandableSearch } from "@/components/exits/ExitsExpandableSearch";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
-import { PageHeader } from "@/components/exits/PageHeader";
-import { StatusChip } from "@/components/exits/StatusChip";
-import { UnderlineTabBar } from "@/components/exits/UnderlineTabBar";
-import { PersonalCommerceNav } from "@/features/customer-ordering/PersonalCommerceNav";
+import { ExitsSegmentedControl } from "@/components/exits/ExitsSegmentedControl";
+import { Badge } from "@/components/shadcn/badge";
+import { Button } from "@/components/shadcn/button";
 import { personalStoreDisplayName } from "@/features/customer-ordering/format-personal-store-label";
+import { PersonalCommerceChromePortals } from "@/features/customer-ordering/PersonalCommerceChromePortals";
+import { usePersonalCommercePanelState } from "@/features/customer-ordering/PersonalCommercePanelState";
+import { storeDisplayInitial } from "@/features/customer-ordering/personal-commerce-ui";
 import {
   cascadeResolveSiblingRequests,
   groupByKey,
@@ -32,9 +53,7 @@ import { PERSONAL_NOTIFICATIONS_QUERY_KEY } from "@/features/personal/personal-n
 import { useConsentActionGuard } from "@/features/personal/useConsentActionGuard";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
-import { personalPageBackNav } from "@/navigation/page-back-nav";
-
-type CustomerLinksTab = "pending" | "history";
+import "@/features/customer-ordering/linked-merchants-records.css";
 
 const PENDING_QUERY_KEY = ["personal", "customer-link-requests"] as const;
 const HISTORY_QUERY_KEY = ["personal", "customer-link-requests", "history"] as const;
@@ -77,23 +96,45 @@ function statusTone(
   }
 }
 
+function RequestAvatar({ name }: { name: string }) {
+  return (
+    <span className="linked-merchants-avatar" aria-hidden>
+      {storeDisplayInitial(name)}
+    </span>
+  );
+}
+
+function matchesRequestSearch(
+  request: PendingCustomerLinkRequestDto,
+  search: string,
+): boolean {
+  const needle = search.trim().toLowerCase();
+  if (!needle) return true;
+  return personalStoreDisplayName(request.organizationDisplayName)
+    .toLowerCase()
+    .includes(needle);
+}
+
+/** Requests tab panel — chrome owned by PersonalCommerceLayout. */
 export function PersonalCustomerLinksPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<CustomerLinksTab>("pending");
+  const { requests: panel, setRequests } = usePersonalCommercePanelState();
+  const { search, searchOpen, filter: tab } = panel;
   const [actionError, setActionError] = useState<string | null>(null);
+  const [blockTarget, setBlockTarget] = useState<ConsentRequestGroup<PendingCustomerLinkRequestDto> | null>(
+    null,
+  );
 
   const pendingQuery = useQuery({
     queryKey: PENDING_QUERY_KEY,
     queryFn: ({ signal }) => listPendingCustomerLinkRequests(signal),
-    enabled: tab === "pending",
   });
 
   const historyQuery = useQuery({
     queryKey: HISTORY_QUERY_KEY,
     queryFn: ({ signal }) => listResolvedCustomerLinkRequests(signal),
-    enabled: tab === "history",
   });
 
   async function invalidateAfterDecision() {
@@ -141,6 +182,7 @@ export function PersonalCustomerLinksPage() {
     mutationFn: (id: string) => blockBusinessFromCustomerLinkRequest(id),
     onSuccess: async () => {
       setActionError(null);
+      setBlockTarget(null);
       await invalidateAfterDecision();
       await queryClient.invalidateQueries({ queryKey: ["personal", "blocked-businesses"] });
     },
@@ -160,14 +202,23 @@ export function PersonalCustomerLinksPage() {
   const blockingId = blockBusiness.isPending ? blockBusiness.variables : null;
 
   const groupedPendingItems = useMemo(() => {
-    const items = pendingQuery.data ?? [];
+    const items = (pendingQuery.data ?? []).filter((request) =>
+      matchesRequestSearch(request, search),
+    );
     return groupByKey(
       items,
       (request) => request.organizationId,
       sortByNewestUtc((request) => request.createdAtUtc),
     );
-  }, [pendingQuery.data]);
+  }, [pendingQuery.data, search]);
 
+  const filteredHistory = useMemo(
+    () => (historyQuery.data ?? []).filter((request) => matchesRequestSearch(request, search)),
+    [historyQuery.data, search],
+  );
+
+  const pendingCount = pendingQuery.data?.length ?? 0;
+  const historyCount = historyQuery.data?.length ?? 0;
   const activeQuery = tab === "pending" ? pendingQuery : historyQuery;
 
   async function onAcceptGroup(group: ConsentRequestGroup<PendingCustomerLinkRequestDto>) {
@@ -233,92 +284,135 @@ export function PersonalCustomerLinksPage() {
 
   return (
     <div
-      className="personal-page customer-links-page exits-page flex min-w-0 flex-col gap-3"
+      className="customer-links-records linked-merchants-records flex min-w-0 flex-col gap-3"
       data-testid="personal-customer-links-page"
     >
-      <PageHeader
-        title={t("personal.customerLinks.title")}
-        description={t("personal.customerLinks.lede")}
-        backTo={personalPageBackNav.more.to}
-        backLabel={t(personalPageBackNav.more.labelKey)}
-        backTestId="page-header-back-customer-links"
+      <PersonalCommerceChromePortals
+        search={
+          <div className="linked-merchants-records__search min-w-0">
+            <ExitsExpandableSearch
+              layoutGroupId="customer-links"
+              collapsedWidth="100%"
+              value={search}
+              onValueChange={(next) => setRequests({ search: next })}
+              expanded={searchOpen}
+              onExpandedChange={(next) => setRequests({ searchOpen: next })}
+              label={t("personal.customerLinks.search")}
+              placeholder={t("personal.customerLinks.searchPlaceholder")}
+              searchAriaLabel={t("personal.customerLinks.search")}
+              clearAriaLabel={t("personal.todo.searchClear")}
+              closeAriaLabel={t("personal.todo.searchClose")}
+              data-testid="customer-links-search"
+            />
+          </div>
+        }
+        filters={
+          <div
+            className="customer-links-segments"
+            data-testid="customer-links-tabs"
+          >
+            <ExitsSegmentedControl
+              label={t("personal.customerLinks.title")}
+              hideLabel
+              id="customer-links-pending-history"
+              value={tab}
+              fitContent
+              appearance="solid"
+              shape="pill"
+              size="md"
+              onChange={(next) => {
+                setActionError(null);
+                setRequests({ filter: next });
+              }}
+              options={[
+                {
+                  value: "pending",
+                  label: t("personal.customerLinks.listTitle"),
+                  count: pendingCount,
+                  testId: "customer-links-tab-pending",
+                },
+                {
+                  value: "history",
+                  label: t("personal.customerLinks.historyTitle"),
+                  count: historyCount,
+                  testId: "customer-links-tab-history",
+                },
+              ]}
+            />
+          </div>
+        }
       />
 
-      <PersonalCommerceNav active="links">
-        <UnderlineTabBar
-          items={[
-            {
-              key: "pending",
-              label: t("personal.customerLinks.listTitle"),
-              testId: "customer-links-tab-pending",
-            },
-            {
-              key: "history",
-              label: t("personal.customerLinks.historyTitle"),
-              testId: "customer-links-tab-history",
-            },
-          ]}
-          activeKey={tab}
-          onChange={(key) => {
-            setActionError(null);
-            setTab(key as CustomerLinksTab);
-          }}
-          ariaLabel={t("personal.customerLinks.title")}
-          testId="customer-links-tabs"
-        />
+      {actionError ? (
+        <p
+          className="m-0 px-[var(--personal-chrome-inline,0.75rem)] text-[length:var(--exits-text-sm)] text-destructive"
+          role="alert"
+        >
+          {actionError}
+        </p>
+      ) : null}
 
-        {actionError ? (
-          <p
-            className="exits-animate-toolbar m-0 text-[length:var(--exits-text-sm)] text-destructive"
-            role="alert"
-          >
-            {actionError}
-          </p>
-        ) : null}
+      {tab === "pending" && !cooledDown ? (
+        <p
+          className="m-0 px-[var(--personal-chrome-inline,0.75rem)] text-[length:var(--exits-text-sm)] text-muted-foreground"
+          role="status"
+        >
+          {t("personal.consentAction.waitCooldown")}
+        </p>
+      ) : null}
 
-        {tab === "pending" && !cooledDown ? (
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" role="status">
-            {t("personal.consentAction.waitCooldown")}
-          </p>
-        ) : null}
-
-        {activeQuery.isPending ? (
-          <LoadingSkeleton label={t("loading.label")} />
-        ) : activeQuery.isError ? (
-          <div className="exits-animate-panel flex flex-col gap-3">
-            <ErrorState
-              title={t("personal.customerLinks.errorTitle")}
-              detail={t("personal.customerLinks.errorDetail")}
-            />
-            <div className="exits-animate-toolbar">
-              <ActionTileGrid
-                tiles={[
-                  {
-                    key: "retry",
-                    label: t("orders.retry"),
-                    icon: RefreshCw,
-                    onClick: () => void activeQuery.refetch(),
-                  },
-                ]}
-              />
-            </div>
-          </div>
-        ) : tab === "pending" ? (
-          <PendingTabContent
-            groupedItems={groupedPendingItems}
-            actionsDisabled={actionsDisabled}
-            acceptingId={acceptingId}
-            decliningId={decliningId}
-            blockingId={blockingId}
-            onAcceptGroup={onAcceptGroup}
-            onDeclineGroup={onDeclineGroup}
-            onBlockGroup={onBlockGroup}
-            t={t}
+      {activeQuery.isPending ? (
+        <LoadingSkeleton label={t("loading.label")} />
+      ) : activeQuery.isError ? (
+        <div className="flex flex-col gap-3 px-[var(--personal-chrome-inline,0.75rem)]">
+          <ErrorState
+            title={t("personal.customerLinks.errorTitle")}
+            detail={t("personal.customerLinks.errorDetail")}
           />
-        ) : (
-          <HistoryTabContent items={historyQuery.data ?? []} t={t} />
-        )}
-      </PersonalCommerceNav>
+          <Button
+            type="button"
+            variant="outline"
+            tone="neutral"
+            className="w-fit gap-2"
+            onClick={() => void activeQuery.refetch()}
+          >
+            <RefreshCw className="size-4 shrink-0" aria-hidden />
+            {t("orders.retry")}
+          </Button>
+        </div>
+      ) : tab === "pending" ? (
+        <PendingTabContent
+          groupedItems={groupedPendingItems}
+          actionsDisabled={actionsDisabled}
+          acceptingId={acceptingId}
+          decliningId={decliningId}
+          blockingId={blockingId}
+          onAcceptGroup={onAcceptGroup}
+          onDeclineGroup={onDeclineGroup}
+          onBlockGroup={(group) => setBlockTarget(group)}
+          t={t}
+        />
+      ) : (
+        <HistoryTabContent items={filteredHistory} t={t} />
+      )}
+
+      <ExitsConfirmDialog
+        open={blockTarget != null}
+        onOpenChange={(next) => {
+          if (!blockBusiness.isPending && !next) setBlockTarget(null);
+        }}
+        variant="danger"
+        icon={Ban}
+        title={t("personal.customerLinks.blockBusiness")}
+        description={t("personal.customerLinks.blockConfirm")}
+        confirmLabel={t("personal.customerLinks.blockBusiness")}
+        cancelLabel={t("people.add.cancel")}
+        pending={blockBusiness.isPending}
+        onConfirm={() => {
+          if (blockTarget) void onBlockGroup(blockTarget);
+        }}
+        data-testid="customer-links-block-confirm"
+      />
     </div>
   );
 }
@@ -346,10 +440,11 @@ function PendingTabContent({
 }) {
   if (groupedItems.length === 0) {
     return (
-      <div className="exits-animate-panel">
+      <div className="px-[var(--personal-chrome-inline,0.75rem)]">
         <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
+          appearance="clean"
+          align="center"
+          icon={<Users aria-hidden />}
           title={t("personal.customerLinks.emptyTitle")}
           detail={t("personal.customerLinks.emptyDetail")}
         />
@@ -358,133 +453,130 @@ function PendingTabContent({
   }
 
   return (
-    <section
-      className="catalog-form-section exits-animate-panel personal-section gap-2"
-      aria-label={t("personal.customerLinks.listTitle")}
-    >
-      <h2 className="catalog-form-section__title text-muted">
-        {t("personal.customerLinks.listTitle")}
-      </h2>
-      <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+    <div className="linked-merchants-records__list">
+      <p className="m-0 px-[var(--personal-chrome-inline,0.75rem)] pb-2 text-[0.75rem] font-medium text-muted-foreground">
         {t("personal.customerLinks.acceptHint")}
       </p>
-      <ul className="exits-list m-0 grid list-none gap-2 p-0">
-        {groupedItems.map((group) => {
-          const request = group.primary;
-          const isAccepting = group.items.some((item) => acceptingId === item.id);
-          const isDeclining = group.items.some((item) => decliningId === item.id);
-          const isBlocking = group.items.some((item) => blockingId === item.id);
-          return (
-            <li key={group.key}>
-              <article
-                className="exits-list__card customer-link-card"
+      <ExitsCleanList data-testid="customer-links-pending-list">
+        <ExitsCleanListSummary
+          icon={Store}
+          countLabel={
+            groupedItems.length === 1
+              ? t("personal.customerLinks.summaryCountOne")
+              : t("personal.customerLinks.summaryCountOther").replace(
+                  "{count}",
+                  String(groupedItems.length),
+                )
+          }
+        />
+        <ExitsCleanListRows>
+          {groupedItems.map((group) => {
+            const request = group.primary;
+            const storeName = personalStoreDisplayName(request.organizationDisplayName);
+            const isAccepting = group.items.some((item) => acceptingId === item.id);
+            const isDeclining = group.items.some((item) => decliningId === item.id);
+            const isBlocking = group.items.some((item) => blockingId === item.id);
+            return (
+              <ExitsCleanListRow
+                key={group.key}
                 data-testid={`customer-link-request-${request.id}`}
-                data-busy={isAccepting || isDeclining || isBlocking ? "true" : "false"}
               >
-                <div className="customer-link-card__header">
-                  <span className="customer-link-card__avatar" aria-hidden>
-                    <Store className="size-5" />
-                  </span>
-                  <div className="customer-link-card__heading min-w-0 flex-1">
-                    <div className="customer-link-card__title-row">
-                      <p className="exits-list__name m-0 min-w-0 flex-1 truncate font-semibold">
-                        {personalStoreDisplayName(request.organizationDisplayName)}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-1">
-                        <StatusChip tone="warning">
+                <RequestAvatar name={storeName} />
+                <ExitsCleanListRowMain
+                  title={storeName}
+                  meta={
+                    <span
+                      className="linked-merchants-row-meta"
+                      data-busy={isAccepting || isDeclining || isBlocking ? "true" : "false"}
+                    >
+                      <span className="linked-merchants-row-meta__line linked-merchants-row-meta__status">
+                        <Badge tone="warning" appearance="soft" size="xs">
                           {t("personal.customerLinks.statusPending")}
-                        </StatusChip>
+                        </Badge>
                         {group.duplicateCount > 1 ? (
-                          <StatusChip tone="info">
+                          <Badge tone="info" appearance="soft" size="xs">
                             {t("personal.customerLinks.duplicateCount").replace(
                               "{count}",
                               String(group.duplicateCount),
                             )}
-                          </StatusChip>
+                          </Badge>
                         ) : null}
-                      </div>
-                    </div>
-                    <p className="customer-link-card__prompt m-0">
-                      {t("personal.customerLinks.cardPrompt")}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="customer-link-card__meta">
-                  <span className="customer-link-card__meta-item">
-                    <CalendarClock className="size-3.5 shrink-0" aria-hidden />
-                    <span>
-                      {t("personal.customerLinks.requestedAt")}:{" "}
-                      {new Date(request.createdAtUtc).toLocaleString()}
+                      </span>
+                      <span className="linked-merchants-row-meta__line">
+                        {t("personal.customerLinks.cardPrompt")}
+                      </span>
+                      <span className="linked-merchants-row-meta__line linked-merchants-row-meta__linked">
+                        <CalendarClock className="size-3.5 shrink-0" aria-hidden />
+                        {t("personal.customerLinks.requestedAt")}{" "}
+                        {formatCleanListDate(request.createdAtUtc)}
+                      </span>
+                      <span className="linked-merchants-row-meta__line linked-merchants-row-meta__linked">
+                        <Hourglass className="size-3.5 shrink-0" aria-hidden />
+                        {t("personal.customerLinks.expiresAt")}{" "}
+                        {formatCleanListDate(request.expiresAtUtc)}
+                      </span>
+                      <span className="linked-merchants-row-meta__line mt-1 flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="solid"
+                          tone="primary"
+                          size="sm"
+                          disabled={actionsDisabled}
+                          className="gap-1.5"
+                          data-testid={`customer-link-accept-${request.id}`}
+                          onClick={() => void onAcceptGroup(group)}
+                        >
+                          {isAccepting ? (
+                            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+                          ) : (
+                            <Check className="size-3.5 shrink-0" aria-hidden />
+                          )}
+                          {t("personal.customerLinks.accept")}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          tone="neutral"
+                          size="sm"
+                          disabled={actionsDisabled}
+                          className="gap-1.5"
+                          data-testid={`customer-link-decline-${request.id}`}
+                          onClick={() => void onDeclineGroup(group)}
+                        >
+                          {isDeclining ? (
+                            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+                          ) : (
+                            <X className="size-3.5 shrink-0" aria-hidden />
+                          )}
+                          {t("personal.customerLinks.decline")}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          tone="danger"
+                          size="sm"
+                          disabled={actionsDisabled}
+                          className="gap-1.5"
+                          data-testid={`customer-link-block-${request.id}`}
+                          onClick={() => onBlockGroup(group)}
+                        >
+                          {isBlocking ? (
+                            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+                          ) : (
+                            <Ban className="size-3.5 shrink-0" aria-hidden />
+                          )}
+                          {t("personal.customerLinks.blockBusiness")}
+                        </Button>
+                      </span>
                     </span>
-                  </span>
-                  <span className="customer-link-card__meta-item">
-                    <Hourglass className="size-3.5 shrink-0" aria-hidden />
-                    <span>
-                      {t("personal.customerLinks.expiresAt")}:{" "}
-                      {new Date(request.expiresAtUtc).toLocaleString()}
-                    </span>
-                  </span>
-                </div>
-
-                <div className="customer-link-card__actions flex flex-col gap-2">
-                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                    <Button
-                      type="button"
-                      className="w-full sm:w-auto"
-                      disabled={actionsDisabled}
-                      data-testid={`customer-link-accept-${request.id}`}
-                      onClick={() => void onAcceptGroup(group)}
-                    >
-                      {isAccepting ? (
-                        <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-                      ) : (
-                        <Check className="size-4 shrink-0" aria-hidden />
-                      )}
-                      {t("personal.customerLinks.accept")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full sm:w-auto"
-                      disabled={actionsDisabled}
-                      data-testid={`customer-link-decline-${request.id}`}
-                      onClick={() => void onDeclineGroup(group)}
-                    >
-                      {isDeclining ? (
-                        <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-                      ) : (
-                        <X className="size-4 shrink-0" aria-hidden />
-                      )}
-                      {t("personal.customerLinks.decline")}
-                    </Button>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="w-full text-destructive sm:w-auto"
-                    disabled={actionsDisabled}
-                    data-testid={`customer-link-block-${request.id}`}
-                    onClick={() => {
-                      if (window.confirm(t("personal.customerLinks.blockConfirm"))) {
-                        void onBlockGroup(group);
-                      }
-                    }}
-                  >
-                    {isBlocking ? (
-                      <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-                    ) : (
-                      <Ban className="size-4 shrink-0" aria-hidden />
-                    )}
-                    {t("personal.customerLinks.blockBusiness")}
-                  </Button>
-                </div>
-              </article>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+                  }
+                />
+              </ExitsCleanListRow>
+            );
+          })}
+        </ExitsCleanListRows>
+      </ExitsCleanList>
+    </div>
   );
 }
 
@@ -497,10 +589,11 @@ function HistoryTabContent({
 }) {
   if (items.length === 0) {
     return (
-      <div className="exits-animate-panel flex flex-col gap-3">
+      <div className="px-[var(--personal-chrome-inline,0.75rem)]">
         <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
+          appearance="clean"
+          align="center"
+          icon={<Users aria-hidden />}
           title={t("personal.customerLinks.historyEmptyTitle")}
           detail={t("personal.customerLinks.historyEmptyDetail")}
         />
@@ -509,56 +602,58 @@ function HistoryTabContent({
   }
 
   return (
-    <section
-      className="catalog-form-section exits-animate-panel personal-section gap-2"
-      aria-label={t("personal.customerLinks.historyTitle")}
-    >
-      <h2 className="catalog-form-section__title text-muted">
-        {t("personal.customerLinks.historyTitle")}
-      </h2>
-      <ul className="exits-list m-0 grid list-none gap-2 p-0">
-        {items.map((request) => (
-          <li key={request.id}>
-            <article
-              className="exits-list__card customer-link-card"
-              data-testid={`customer-link-history-${request.id}`}
-            >
-              <div className="customer-link-card__header">
-                <span className="customer-link-card__avatar" aria-hidden>
-                  <Store className="size-5" />
-                </span>
-                <div className="customer-link-card__heading min-w-0 flex-1">
-                  <div className="customer-link-card__title-row">
-                    <p className="exits-list__name m-0 min-w-0 flex-1 truncate font-semibold">
-                      {personalStoreDisplayName(request.organizationDisplayName)}
-                    </p>
-                    <StatusChip tone={statusTone(request.status)}>
-                      {t(statusLabelKey(request.status))}
-                    </StatusChip>
-                  </div>
-                </div>
-              </div>
-
-              <div className="customer-link-card__meta">
-                <span className="customer-link-card__meta-item">
-                  <CalendarClock className="size-3.5 shrink-0" aria-hidden />
-                  <span>
-                    {t("personal.customerLinks.requestedAt")}:{" "}
-                    {new Date(request.createdAtUtc).toLocaleString()}
-                  </span>
-                </span>
-                <span className="customer-link-card__meta-item">
-                  <Hourglass className="size-3.5 shrink-0" aria-hidden />
-                  <span>
-                    {t("personal.customerLinks.expiresAt")}:{" "}
-                    {new Date(request.expiresAtUtc).toLocaleString()}
-                  </span>
-                </span>
-              </div>
-            </article>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="linked-merchants-records__list">
+      <ExitsCleanList data-testid="customer-links-history-list">
+        <ExitsCleanListSummary
+          icon={Store}
+          countLabel={
+            items.length === 1
+              ? t("personal.customerLinks.summaryCountOne")
+              : t("personal.customerLinks.summaryCountOther").replace(
+                  "{count}",
+                  String(items.length),
+                )
+          }
+        />
+        <ExitsCleanListRows>
+          {items.map((request) => {
+            const storeName = personalStoreDisplayName(request.organizationDisplayName);
+            return (
+              <ExitsCleanListRow
+                key={request.id}
+                data-testid={`customer-link-history-${request.id}`}
+              >
+                <RequestAvatar name={storeName} />
+                <ExitsCleanListRowMain
+                  title={storeName}
+                  meta={
+                    <span className="linked-merchants-row-meta">
+                      <span className="linked-merchants-row-meta__line linked-merchants-row-meta__status">
+                        <Badge tone={statusTone(request.status)} appearance="soft" size="xs">
+                          {t(statusLabelKey(request.status))}
+                        </Badge>
+                      </span>
+                      <span className="linked-merchants-row-meta__line linked-merchants-row-meta__linked">
+                        <CalendarClock className="size-3.5 shrink-0" aria-hidden />
+                        {t("personal.customerLinks.requestedAt")}{" "}
+                        {formatCleanListDate(request.createdAtUtc)}
+                      </span>
+                      <span className="linked-merchants-row-meta__line linked-merchants-row-meta__linked">
+                        <Hourglass className="size-3.5 shrink-0" aria-hidden />
+                        {t("personal.customerLinks.expiresAt")}{" "}
+                        {formatCleanListDate(request.expiresAtUtc)}
+                      </span>
+                    </span>
+                  }
+                />
+                <ExitsCleanListRowTrailing>
+                  <Store className="size-4 text-muted-foreground" aria-hidden />
+                </ExitsCleanListRowTrailing>
+              </ExitsCleanListRow>
+            );
+          })}
+        </ExitsCleanListRows>
+      </ExitsCleanList>
+    </div>
   );
 }

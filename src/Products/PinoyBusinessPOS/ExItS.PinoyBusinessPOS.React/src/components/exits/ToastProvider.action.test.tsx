@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ToastNavigateBridge } from "@/components/exits/ToastNavigateBridge";
-import { ToastProvider, useToast } from "@/components/exits/ToastProvider";
+import {
+  ToastProvider,
+  toastHasProtectedUndo,
+  useToast,
+} from "@/components/exits/ToastProvider";
 import { setToastNavigate } from "@/components/exits/toast-navigation";
 
 function ToastActionProbe() {
@@ -136,7 +140,57 @@ describe("ToastProvider action links", () => {
     const action = await screen.findByTestId("exits-toast-action");
     expect(action.tagName).toBe("BUTTON");
     expect(action).toHaveTextContent("Undo");
+    const toast = screen.getByTestId("exits-toast");
+    expect(toast).toHaveAttribute("data-undo-protected", "true");
+    expect(toast).toHaveAttribute("data-progress", "gradient-fuse");
+    expect(screen.queryByTestId("exits-toast-close")).not.toBeInTheDocument();
     await user.click(action);
     expect(await screen.findByText("Undone")).toBeInTheDocument();
+  });
+
+  it("fires Undo only once when clicked rapidly", async () => {
+    const user = userEvent.setup();
+    setToastNavigate(null);
+    const undo = vi.fn();
+
+    function DoubleUndoProbe() {
+      const { showToast } = useToast();
+      return (
+        <button
+          type="button"
+          data-testid="show-double-undo"
+          onClick={() =>
+            showToast({
+              title: "Deleted",
+              tone: "success",
+              durationMs: 5000,
+              action: { label: "Undo", onClick: undo },
+            })
+          }
+        >
+          Show
+        </button>
+      );
+    }
+
+    render(
+      <ToastProvider>
+        <DoubleUndoProbe />
+      </ToastProvider>,
+    );
+
+    await user.click(screen.getByTestId("show-double-undo"));
+    const action = await screen.findByTestId("exits-toast-action");
+    await user.click(action);
+    await user.click(action);
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
+
+  it("detects protected Undo from callback actions only", () => {
+    expect(toastHasProtectedUndo({ label: "Undo", onClick: () => undefined })).toBe(
+      true,
+    );
+    expect(toastHasProtectedUndo({ label: "Open", href: "/x" })).toBe(false);
+    expect(toastHasProtectedUndo(undefined)).toBe(false);
   });
 });

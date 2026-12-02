@@ -1,6 +1,7 @@
 ---
-description: Soft Glass primary input, select, and search global default
-alwaysApply: true
+description: ARCHIVED — Soft Glass primary input, select, and search global default
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Soft Glass · Primary, global default (LOCKED)

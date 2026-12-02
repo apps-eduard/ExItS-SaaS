@@ -37,7 +37,7 @@ Buttons · Inputs · Selects · Dialogs · Sheets · Popovers · Calendar · Dat
 
 ## Pickers (current lock)
 
-- **Pickers** section → `ExitsDatePicker`, `ExitsDateRangePicker`, `ExitsTimePicker`, `ExitsTimeWheel`, `ExitsDateTimePicker` from `@/components/exits/date`.
+- **Pickers** section → `ExitsDatePicker`, `ExitsDateRangePicker`, `ExitsTimePicker`, `ExitsTimeWheel`, `ExitsDateTimePicker` from `@/components/exits/date` (Picker Foundation lock: `picker-foundation-global-default.ts` / shared-ui RULE 13).
 - Date surfaces compose `ExitsCalendar`. Time / DateTime compose `ExitsTimeWheel`.
 - Do **not** ship Studio-only calendar or wheel clones.
 

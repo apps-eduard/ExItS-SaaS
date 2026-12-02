@@ -28,7 +28,8 @@ export const STUDIO_SHAPE_PX = {
   },
   overlay: {
     standard: 8,
-    soft: 20,
+    /** Structural dialog / bottom-sheet radius (24px). */
+    soft: 24,
     /** Capped for dialog / sheet usability. Local override only. */
     pill: 32,
   },
@@ -89,8 +90,17 @@ export function studioShapeCssValue(
   return pxToCss(STUDIO_SHAPE_PX.control[shape]);
 }
 
-/** Soft-control menu radius — never Pill, independent of Field shape. */
-export const EXS_RADIUS_MENU = "0.6875rem";
+/** Dropdown / popover shell — 12px; never Pill; independent of Field shape. */
+export const EXS_RADIUS_MENU = "0.75rem";
+
+/** Option row / hover glide / embedded search — 8px. */
+export const EXS_RADIUS_OPTION = "0.5rem";
+
+/** Signature Financial cards — 22px locked. */
+export const EXS_RADIUS_FINANCIAL = "1.375rem";
+
+/** Mobile SideNav exposed corners — 20px. */
+export const EXS_RADIUS_SIDENAV = "1.25rem";
 
 /** Soft nested-container radius — fixed Soft control; never follows Button Pill. */
 export const EXS_RADIUS_CONTAINER = studioShapeCssValue("button", "soft");
@@ -103,8 +113,14 @@ export type StudioShapeCssVars = {
   /** Nested panels / list shells — semantic Soft, independent of Button. */
   "--exs-radius-container": string;
   "--exs-radius-overlay": string;
-  /** Select / dropdown menus — Soft rectangular only. */
+  /** Select / dropdown / popover shells — 12px structural. */
   "--exs-radius-menu": string;
+  /** Option / glide / embedded search — 8px structural. */
+  "--exs-radius-option": string;
+  /** Signature Financial — 22px locked. */
+  "--exs-radius-financial": string;
+  /** Mobile SideNav exposed corners — 20px. */
+  "--exs-radius-sidenav": string;
   /** Studio chrome fallback (cards / panels). */
   "--studio-radius": string;
   /** Field radius for shadcn --radius consumers inside the scope. */
@@ -147,6 +163,9 @@ export function buildStudioShapeCssVars(
     "--exs-radius-container": EXS_RADIUS_CONTAINER,
     "--exs-radius-overlay": overlay,
     "--exs-radius-menu": EXS_RADIUS_MENU,
+    "--exs-radius-option": EXS_RADIUS_OPTION,
+    "--exs-radius-financial": EXS_RADIUS_FINANCIAL,
+    "--exs-radius-sidenav": EXS_RADIUS_SIDENAV,
     "--studio-radius": card,
     "--radius": field,
   };
@@ -160,6 +179,9 @@ const SHAPE_STYLE_KEYS: (keyof StudioShapeCssVars)[] = [
   "--exs-radius-container",
   "--exs-radius-overlay",
   "--exs-radius-menu",
+  "--exs-radius-option",
+  "--exs-radius-financial",
+  "--exs-radius-sidenav",
   "--studio-radius",
   "--radius",
 ];

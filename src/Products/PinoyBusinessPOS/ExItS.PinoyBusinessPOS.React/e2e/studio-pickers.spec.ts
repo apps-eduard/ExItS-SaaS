@@ -75,7 +75,9 @@ test.describe("Design Studio pickers + timeline + popover", () => {
 
     await page.getByTestId("studio-pickers-section").scrollIntoViewIfNeeded();
     await page.getByTestId("studio-date-picker-trigger").click();
-    await expect(page.getByRole("heading", { name: "Due date" })).toBeVisible();
+    await expect(page.getByTestId("studio-date-picker-selected-header")).toBeVisible();
+    await expect(page.getByTestId("studio-date-picker-footer")).toBeVisible();
+    await expect(page.locator(".exits-date-field__handle").first()).toBeVisible();
     await page.keyboard.press("Escape");
 
     await page.screenshot({

@@ -155,6 +155,9 @@ export function SoftGlassDatePopover({
       data-state={open ? "open" : "closed"}
       data-surface="popover"
       data-testid={`${testId}-portal`}
+      // Closed exit frames must not steal clicks from Place / page actions.
+      style={open ? undefined : { pointerEvents: "none" }}
+      inert={!open ? true : undefined}
     >
       <button
         type="button"

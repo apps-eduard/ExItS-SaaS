@@ -1,13 +1,14 @@
 import { formatPeso } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 
-export type MoneyDisplayVariant = "table" | "kpi" | "inline";
+export type MoneyDisplayVariant = "table" | "kpi" | "inline" | "list";
 
 type Props = {
   amount: number;
   /** Presentation only — does not change rounding or currency rules. */
   variant?: MoneyDisplayVariant;
   className?: string;
+  testId?: string;
   /** Override formatted string (still uses same locale rules via formatPeso by default). */
   format?: (amount: number) => string;
   "aria-label"?: string;
@@ -21,6 +22,7 @@ export function MoneyDisplay({
   amount,
   variant = "inline",
   className,
+  testId,
   format = formatPeso,
   "aria-label": ariaLabel,
 }: Props) {
@@ -33,6 +35,7 @@ export function MoneyDisplay({
       className={cn(
         "exs-money",
         variant === "table" && "exs-money--table",
+        variant === "list" && "exs-money--list",
         variant === "kpi" && "exs-money--kpi",
         variant === "inline" && "exs-money--table",
         negative && "text-destructive",
@@ -41,6 +44,7 @@ export function MoneyDisplay({
       data-slot="money-display"
       data-variant={variant}
       data-negative={negative ? "true" : undefined}
+      data-testid={testId}
       aria-label={ariaLabel ?? text}
     >
       {text}

@@ -31,6 +31,17 @@ vi.mock("@/workspace/use-switch-to-business", () => ({
   }),
 }));
 
+vi.mock("@/session/SessionProvider", () => ({
+  useSession: () => ({
+    session: {
+      displayName: "Ana Reyes",
+      email: "ana@example.com",
+      userId: "11111111-1111-1111-1111-111111111111",
+    },
+    status: "authenticated",
+  }),
+}));
+
 describe("Personal V3 sidebar switch (shell-owned)", () => {
   beforeEach(() => {
     switchToBusiness.mockReset();

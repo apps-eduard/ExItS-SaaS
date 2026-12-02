@@ -1,25 +1,21 @@
 ---
-description: Final task reports must be one copyable plaintext fenced block
+description: FINAL REPORT KEY=VALUE checklists — last message is one copyable text fence
 alwaysApply: true
 ---
 
 # Task completion report (LOCKED)
 
-When a task asks for a FINAL REPORT (or equivalent KEY=VALUE checklist), the agent’s last message to the user must be **only** that report.
+Fence/copy policy for all implementation, audit, verification, and completion reports: `.cursor/rules/exits-response-format.mdc`.
 
-## Format
+When a task asks for a **FINAL REPORT** (or equivalent KEY=VALUE checklist), the agent’s last message to the user must be **only** that report.
 
-1. Put the **entire** report inside **one** fenced code block.
-2. Use language tag `text` (triple backticks + `text`).
-3. Put **no** prose, summary, or commentary outside that fence.
-4. Use clear `KEY=VALUE` lines (one key per line).
-5. No Markdown tables, HTML, or decorative symbols inside the report.
-6. Stay concise; include actual test results (pass/fail/counts when available).
-7. Distinguish verified results from unverified claims (e.g. `VERIFIED` vs `NOT VERIFIED`).
+## FINAL REPORT extras
 
-## Purpose
-
-Cursor shows a built-in Copy control on fenced blocks. The report must be fully copyable in one action. Do **not** build a custom in-app copy button for this.
+1. Language tag `text` on the single fence (per `exits-response-format.mdc`).
+2. Clear `KEY=VALUE` lines (one key per line).
+3. No Markdown tables, HTML, or decorative symbols inside the report.
+4. Include actual test results (pass/fail/counts when available).
+5. Distinguish verified results from unverified claims (e.g. `VERIFIED` vs `NOT VERIFIED`).
 
 ## Example shape
 

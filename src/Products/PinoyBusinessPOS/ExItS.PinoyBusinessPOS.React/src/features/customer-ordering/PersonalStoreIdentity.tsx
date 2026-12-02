@@ -167,10 +167,10 @@ export function PersonalStoreIdentityCard({
   return (
     <section
       className={cn(
-        "pc-store-card pc-store-card--static pc-store-card--soft-glass exits-animate-panel",
+        "pc-store-card pc-store-card--static pc-store-card--premium exits-animate-panel",
         className,
       )}
-      data-shell="soft-glass"
+      data-shell="premium"
       data-testid={testId}
     >
       <PersonalStoreIdentity {...identity} />

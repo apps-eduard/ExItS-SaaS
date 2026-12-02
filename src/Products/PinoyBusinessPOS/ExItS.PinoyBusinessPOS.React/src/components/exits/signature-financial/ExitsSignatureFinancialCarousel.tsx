@@ -188,7 +188,8 @@ function EmptyPanel({
   );
 }
 
-function UtangSignatureCard({
+/** Single-direction Signature Financial card (Money I Lent / Money I Owe summary). */
+export function ExitsSignatureFinancialDirectionCard({
   side,
   amounts,
   totalLabel,
@@ -709,7 +710,11 @@ export function ExitsSignatureFinancialCarousel({
             id={`${reactId}-seg`}
             label={segmentAriaLabel}
             hideLabel
+            appearance="solid"
+            shape="pill"
+            size="sm"
             fitContent
+            overflowChevrons={false}
             value={side}
             onChange={(value) => selectSide(value as SignatureFinancialSide)}
             className="exits-sig-fin__segment"
@@ -733,7 +738,7 @@ export function ExitsSignatureFinancialCarousel({
         onKeyDown={onTrackKeyDown}
       >
         <div className="exits-sig-fin__slide" data-testid={`${testId}-slide-lent`}>
-          <UtangSignatureCard
+          <ExitsSignatureFinancialDirectionCard
             side="lent"
             amounts={lent}
             totalLabel={totalLentLabel}
@@ -750,7 +755,7 @@ export function ExitsSignatureFinancialCarousel({
           />
         </div>
         <div className="exits-sig-fin__slide" data-testid={`${testId}-slide-owe`}>
-          <UtangSignatureCard
+          <ExitsSignatureFinancialDirectionCard
             side="owe"
             amounts={owe}
             totalLabel={totalOweLabel}

@@ -1,6 +1,6 @@
 ---
-description: ExItS POS React UI architecture - reuse global components; FormDrawer/Modal/Confirm decisions; button semantics; preferences
-globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/**,src/Products/PinoyBusinessPOS/Docs/UI/**
+description: ARCHIVED (Org/POS scope) — ExItS POS React UI architecture - reuse global components; FormDrawer/Modal/Confirm decisions; button semantics; preferences
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/organization/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/sell/**/*,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
 alwaysApply: false
 ---
 

@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { Bell } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PlatformApiError } from "@/api/platform/platform-http";
@@ -6,17 +6,20 @@ import type { PersonalInAppNotificationDto } from "@/api/platform/personal-types
 import { listArchivedPersonalNotifications } from "@/api/platform/personal-people-client";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
+import {
+  ExitsCleanList,
+  ExitsCleanListRows,
+} from "@/components/exits/ExitsCleanList";
+import { ExitsSegmentedControl } from "@/components/exits/ExitsSegmentedControl";
 import { PageHeader } from "@/components/exits/PageHeader";
-import { UnderlineTabBar } from "@/components/exits/UnderlineTabBar";
-import { StatusChip } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/shadcn/button";
 import { LoadingState } from "@/components/ui/skeleton";
 import {
   formatNotificationMonthHeading,
   groupNotificationsByMonth,
   resolveArchivedNotificationStatusLabel,
 } from "@/features/personal/notification-archive";
+import { PersonalNotificationRow } from "@/features/personal/PersonalNotificationRow";
 import {
   useArchivedPersonalNotificationsQuery,
   useMarkNotificationReadMutation,
@@ -26,9 +29,9 @@ import {
   localizePersonalNotification,
   resolveNotificationDeepLink,
 } from "@/features/personal/personal-notifications";
-import { formatShortDate } from "@/features/personal/people-status";
 import { useI18n } from "@/i18n/I18nProvider";
 import { usePreferences } from "@/hooks/usePreferences";
+import "@/features/personal/personal-notifications-ui.css";
 
 const ARCHIVE_PAGE_SIZE = 30;
 
@@ -56,7 +59,19 @@ export function ArchivedNotificationsPage() {
   }, [connectionsQuery.data]);
 
   if (archiveQuery.isLoading) {
-    return <LoadingState label={t("loading.label")} />;
+    return (
+      <section className="personal-page exits-page personal-notifications-archived flex w-full min-w-0 flex-col">
+        <PageHeader
+          variant="compact"
+          contextual
+          title={t("notifications.archiveTitle")}
+          description={t("notifications.archiveLede")}
+          backTo="/personal/notifications"
+          backLabel={t("notifications.title")}
+        />
+        <LoadingState label={t("loading.label")} />
+      </section>
+    );
   }
 
   if (archiveQuery.error && extraItems.length === 0) {
@@ -88,134 +103,142 @@ export function ArchivedNotificationsPage() {
       });
       setExtraItems((prev) => dedupeById([...prev, ...page.items]));
       setNextPage((p) => p + 1);
-      if (page.items.length === 0 || page1Items.length + extraItems.length + page.items.length >= page.totalCount) {
+      if (
+        page.items.length === 0
+        || page1Items.length + extraItems.length + page.items.length >= page.totalCount
+      ) {
         setReachedEnd(true);
       }
     } catch (err) {
-      setLoadMoreError(err instanceof PlatformApiError ? err.message : t("notifications.archiveLoadMoreError"));
+      setLoadMoreError(
+        err instanceof PlatformApiError ? err.message : t("notifications.archiveLoadMoreError"),
+      );
     } finally {
       setLoadingMore(false);
     }
   }
 
-  function onTabChange(key: string) {
-    setTab(key as "all" | "unread");
+  function onTabChange(key: "all" | "unread") {
+    setTab(key);
     setExtraItems([]);
     setNextPage(2);
     setReachedEnd(false);
     setLoadMoreError(null);
   }
 
+  function statusLabel(
+    statusKey: ReturnType<typeof resolveArchivedNotificationStatusLabel>,
+  ): string | null {
+    if (statusKey === "read" || statusKey === "unread") {
+      return null;
+    }
+    if (statusKey === "connected") return t("notifications.archiveStatus.connected");
+    if (statusKey === "declined") return t("notifications.archiveStatus.declined");
+    if (statusKey === "revoked") return t("notifications.archiveStatus.revoked");
+    if (statusKey === "expired") return t("notifications.archiveStatus.expired");
+    if (statusKey === "resolved") return t("notifications.archiveStatus.resolved");
+    return null;
+  }
+
   return (
     <section
-      className="personal-page exits-page flex w-full min-w-0 flex-col gap-4"
+      className="personal-page exits-page personal-notifications-archived flex w-full min-w-0 flex-col"
       data-testid="personal-notifications-archived-page"
+      data-design="clean-list"
     >
       <PageHeader
+        variant="compact"
+        contextual
         title={t("notifications.archiveTitle")}
-        subtitle={t("notifications.archiveLede")}
+        description={t("notifications.archiveLede")}
         backTo="/personal/notifications"
         backLabel={t("notifications.title")}
       />
 
-      <UnderlineTabBar
-        items={[
-          { key: "all", label: t("notifications.tabAll"), testId: "archived-notifications-tab-all" },
-          {
-            key: "unread",
-            label: t("notifications.tabUnread"),
-            testId: "archived-notifications-tab-unread",
-          },
-        ]}
-        activeKey={tab}
-        onChange={onTabChange}
-        ariaLabel={t("notifications.archiveTitle")}
-      />
+      <div className="personal-notifications-filter personal-notifications-filter--sticky">
+        <ExitsSegmentedControl
+          label={t("notifications.archiveTitle")}
+          hideLabel
+          appearance="solid"
+          shape="pill"
+          size="md"
+          fitContent
+          value={tab}
+          onChange={onTabChange}
+          options={[
+            {
+              value: "all",
+              label: t("notifications.tabAll"),
+              testId: "archived-notifications-tab-all",
+            },
+            {
+              value: "unread",
+              label: t("notifications.tabUnread"),
+              testId: "archived-notifications-tab-unread",
+            },
+          ]}
+        />
+      </div>
 
       {items.length === 0 ? (
         <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
+          appearance="clean"
+          align="center"
+          className="personal-notifications-empty"
+          icon={<Bell strokeWidth={1.75} aria-hidden />}
           title={t("notifications.archiveEmptyTitle")}
           detail={t("notifications.archiveEmptyBody")}
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="personal-notifications-archived__groups">
           {groups.map((group) => (
-            <section key={group.key} className="flex flex-col gap-2">
-              <h2 className="m-0 text-[length:var(--exits-text-sm)] font-semibold text-muted">
+            <section key={group.key} className="flex flex-col">
+              <h2 className="personal-notifications-archived__group-title">
                 {formatNotificationMonthHeading(group, preferences.locale)}
               </h2>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {group.items.map((item) => {
-                  const localized = localizePersonalNotification(item, t);
-                  const statusKey = resolveArchivedNotificationStatusLabel(
-                    item,
-                    item.relatedId ? connectionStatusById.get(item.relatedId) : null,
-                  );
-                  const destination = resolveNotificationDeepLink(item.relatedType, item.relatedId);
-                  const canNavigate = destination !== "/personal/notifications";
-                  return (
-                    <li key={item.id}>
-                      <Card
-                        className="flex flex-col gap-2"
-                        data-testid={`archived-notification-row-${item.id}`}
-                      >
-                        <button
-                          type="button"
-                          className="flex min-h-[var(--exits-row-min-height)] w-full flex-col items-start gap-1 bg-transparent p-0 text-left text-inherit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          disabled={!canNavigate}
-                          onClick={() => {
-                            if (!item.isRead) {
-                              markRead.mutate(item.id);
-                            }
-                            if (canNavigate) {
-                              navigate(destination);
-                            }
-                          }}
-                        >
-                          <span className="break-words font-semibold">{localized.preview}</span>
-                          <span className="inline-flex flex-wrap items-center gap-2 text-[length:var(--exits-text-sm)] text-muted">
-                            {formatShortDate(item.createdAtUtc)}
-                            <StatusChip
-                              tone={
-                                statusKey === "connected"
-                                  ? "success"
-                                  : statusKey === "declined" || statusKey === "revoked"
-                                    ? "warning"
-                                    : statusKey === "unread"
-                                      ? "info"
-                                      : "neutral"
-                              }
-                            >
-                              {statusKey === "connected"
-                                ? t("notifications.archiveStatus.connected")
-                                : statusKey === "declined"
-                                  ? t("notifications.archiveStatus.declined")
-                                  : statusKey === "revoked"
-                                    ? t("notifications.archiveStatus.revoked")
-                                    : statusKey === "expired"
-                                      ? t("notifications.archiveStatus.expired")
-                                      : statusKey === "resolved"
-                                        ? t("notifications.archiveStatus.resolved")
-                                        : statusKey === "unread"
-                                          ? t("notifications.archiveStatus.unread")
-                                          : t("notifications.archiveStatus.read")}
-                            </StatusChip>
-                          </span>
-                        </button>
-                      </Card>
-                    </li>
-                  );
-                })}
-              </ul>
+              <ExitsCleanList data-testid={`archived-notifications-group-${group.key}`}>
+                <ExitsCleanListRows>
+                  {group.items.map((item) => {
+                    const localized = localizePersonalNotification(item, t);
+                    const statusKey = resolveArchivedNotificationStatusLabel(
+                      item,
+                      item.relatedId ? connectionStatusById.get(item.relatedId) : null,
+                    );
+                    const destination = resolveNotificationDeepLink(
+                      item.relatedType,
+                      item.relatedId,
+                    );
+                    const navigable = destination !== "/personal/notifications";
+                    const resolved = statusLabel(statusKey);
+                    return (
+                      <PersonalNotificationRow
+                        key={item.id}
+                        item={item}
+                        title={localized.title}
+                        preview={localized.preview}
+                        navigable={navigable}
+                        resolvedLabel={resolved}
+                        testId={`archived-notification-row-${item.id}`}
+                        onActivate={() => {
+                          if (!item.isRead) {
+                            markRead.mutate(item.id);
+                          }
+                          if (navigable) {
+                            navigate(destination);
+                          }
+                        }}
+                      />
+                    );
+                  })}
+                </ExitsCleanListRows>
+              </ExitsCleanList>
             </section>
           ))}
         </div>
       )}
 
       {hasMore ? (
-        <div className="flex flex-col gap-2">
+        <div className="personal-notifications-archived__load-more">
           {loadMoreError ? (
             <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" role="alert">
               {loadMoreError}
@@ -223,7 +246,10 @@ export function ArchivedNotificationsPage() {
           ) : null}
           <Button
             type="button"
-            variant="outline"
+            variant="soft"
+            tone="primary"
+            size="md"
+            shape="auto"
             disabled={loadingMore}
             data-testid="archived-notifications-load-more"
             onClick={() => void loadMore()}

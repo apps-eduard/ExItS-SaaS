@@ -35,12 +35,13 @@ describe("personal notification unread helpers", () => {
     ).toBe(2);
   });
 
-  it("formats badge as null / exact / 9+", () => {
+  it("formats badge as null / exact / 99+", () => {
     expect(formatUnreadNotificationBadge(0)).toBeNull();
     expect(formatUnreadNotificationBadge(3)).toBe("3");
     expect(formatUnreadNotificationBadge(9)).toBe("9");
-    expect(formatUnreadNotificationBadge(10)).toBe("9+");
-    expect(formatUnreadNotificationBadge(99)).toBe("9+");
+    expect(formatUnreadNotificationBadge(10)).toBe("10");
+    expect(formatUnreadNotificationBadge(99)).toBe("99");
+    expect(formatUnreadNotificationBadge(100)).toBe("99+");
   });
 });
 

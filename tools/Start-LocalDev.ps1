@@ -138,12 +138,25 @@ $mailpitSmtpPort = if ($envMap['LOCAL_VALIDATION_MAILPIT_SMTP_HOST_PORT']) { [in
 $platformApiPort = [int]$LocalDevStack.PlatformApiPort
 $posApiPort = [int]$LocalDevStack.PosApiPort
 $reactPosPort = [int]$LocalDevStack.ReactPosPort
+$shadcnReactPort = [int]$LocalDevStack.ShadcnReactPort
 $adminPort = [int]$LocalDevStack.AdminPort
 
 Write-Step "Repository: $repoRoot"
 Write-Step 'Checking Docker and fast-dev ports...'
 Assert-DockerAvailable
 Write-Ok 'Fast dev uses the same databases as the public preview. Preview containers can stay running.'
+
+# Refuse when reserved ports are held by another ExItS worktree (does not kill processes).
+Assert-LocalDevReservedPortsNotForeign -ExpectedRepoRoot $repoRoot -PortLabels @{
+    $platformApiPort = 'LocalDev Platform API'
+    $posApiPort      = 'LocalDev POS API'
+    $reactPosPort    = 'LocalDev React'
+    $shadcnReactPort = 'Shadcn React'
+    $adminPort       = 'LocalDev Platform Admin'
+    ([int]$LocalValidationStack.DefaultPlatformApiPort) = 'Docker Platform API'
+    ([int]$LocalValidationStack.DefaultPosApiPort) = 'Docker POS API'
+    ([int]$LocalValidationStack.DefaultReactPosPort) = 'Docker React POS'
+}
 
 $partial = @($OnlyServices).Count -gt 0
 foreach ($entry in @(

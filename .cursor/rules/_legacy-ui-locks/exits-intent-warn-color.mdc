@@ -1,6 +1,7 @@
 ---
-description: Warn intent color is locked orange — never brown
-alwaysApply: true
+description: ARCHIVED — Warn intent color is locked orange — never brown
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Warn intent color (LOCKED)

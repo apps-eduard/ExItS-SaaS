@@ -22,6 +22,11 @@ describe("studio-section-url", () => {
     expect(STUDIO_COMPONENT_QUERY).toBe("component");
     expect(parseStudioComponentFromSearch("buttons")).toBe("buttons");
     expect(parseStudioComponentFromSearch("inputs")).toBe("inputs");
+    expect(parseStudioComponentFromSearch("quantity-weight")).toBe(
+      "quantity-weight",
+    );
+    expect(parseStudioComponentFromSearch("selects")).toBe("selects");
+    expect(parseStudioComponentFromSearch("quick-actions")).toBe("quick-actions");
     expect(parseStudioComponentFromSearch("cards")).toBe("cards");
     expect(parseStudioComponentFromSearch("button-animations")).toBe("buttons");
     expect(parseStudioComponentFromSearch("input-focus-animations")).toBe(

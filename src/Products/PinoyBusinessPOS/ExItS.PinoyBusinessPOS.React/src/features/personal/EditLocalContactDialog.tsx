@@ -1,148 +1,144 @@
-import { useState } from "react";
-import { Pencil } from "lucide-react";
-import { PlatformApiError } from "@/api/platform/platform-http";
-import { ExitsModal } from "@/components/exits/ExitsModal";
-import { ExitsOutlineInput } from "@/components/exits/ExitsOutlineField";
-import { Button } from "@/components/ui/button";
-import { useUpdatePersonalContactMutation } from "@/features/personal/people-queries";
+import { Loader2 } from "lucide-react";
+import { useEffect } from "react";
+import { ExitsFormSheet } from "@/components/exits/ExitsFormSheet";
+import { PersonAvatar } from "@/components/exits/PersonAvatar";
+import { Button } from "@/components/shadcn/button";
+import { EditLocalContactFormFields } from "@/features/personal/EditLocalContactFormFields";
+import {
+  useEditLocalContactForm,
+  type EditLocalContactModel,
+} from "@/features/personal/useEditLocalContactForm";
 import { useI18n } from "@/i18n/I18nProvider";
+import { buttonPropsFromActionPreset } from "@/lib/design-system/exits-button-action-presets";
+import "@/features/personal/edit-local-contact-sheet.css";
 
-function SavePenIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-      data-testid="utang-edit-contact-save-icon"
-    >
-      <path d="M13.33 13H8a1 1 0 0 0-1 1v7" />
-      <path d="M14.363 17.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 1 0-3.004-3.004z" />
-      <path d="M7 3v4a1 1 0 0 0 1 1h7" />
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4v.3" />
-    </svg>
-  );
-}
+const footerBtnClass = "edit-local-contact-sheet__footer-btn w-full min-w-0";
 
+export type EditLocalContactDialogProps = {
+  open: boolean;
+  contact: EditLocalContactModel;
+  onOpenChange: (open: boolean) => void;
+  testId?: string;
+  panelId?: string;
+};
+
+/**
+ * Shared Edit contact Form Sheet — Contact Details Options and authorized entry points.
+ */
 export function EditLocalContactDialog({
   open,
   contact,
   onOpenChange,
-}: {
-  open: boolean;
-  contact: { id: string; displayName: string; phone?: string | null; email?: string | null };
-  onOpenChange: (open: boolean) => void;
-}) {
+  testId = "utang-edit-contact-dialog",
+  panelId = "edit-local-contact-sheet",
+}: EditLocalContactDialogProps) {
   const { t } = useI18n();
-  const updateContact = useUpdatePersonalContactMutation();
-  const [name, setName] = useState(contact.displayName);
-  const [phone, setPhone] = useState(contact.phone ?? "");
-  const [email, setEmail] = useState(contact.email ?? "");
-  const [error, setError] = useState<string | null>(null);
+  const form = useEditLocalContactForm(contact, open);
+  const cancelProps = buttonPropsFromActionPreset("cancel");
+  const saveProps = buttonPropsFromActionPreset("save");
+
+  useEffect(() => {
+    if (!open || form.saving) {
+      return;
+    }
+    const outer = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.getElementById("utang-edit-contact-name")?.focus();
+      });
+    });
+    return () => window.cancelAnimationFrame(outer);
+  }, [open, form.saving]);
+
+  function close() {
+    if (!form.saving) {
+      onOpenChange(false);
+    }
+  }
 
   return (
-    <ExitsModal
+    <ExitsFormSheet
       open={open}
-      onOpenChange={onOpenChange}
-      title={t("personal.utang.qaEditContact")}
-      testId="utang-edit-contact-dialog"
-      className="utang-edit-contact-dialog utang-edit-contact-dialog--soft-glass"
-      closeLabel={t("personal.utang.closeRecordDialog")}
-      busy={updateContact.isPending}
-      ribbon
-      ribbonIcon={Pencil}
-      onSubmit={() => {
-        if (!name.trim()) {
-          setError(t("people.localAdd.nameRequired"));
-          return;
+      onOpenChange={(next) => {
+        if (!next) {
+          close();
         }
-        setError(null);
-        updateContact.mutate(
-          {
-            contactId: contact.id,
-            body: {
-              displayName: name.trim(),
-              phone: phone.trim() || null,
-              email: email.trim() || null,
-            },
-          },
-          {
-            onSuccess: () => onOpenChange(false),
-            onError: (err) =>
-              setError(err instanceof PlatformApiError ? err.message : t("people.loadError")),
-          },
-        );
+      }}
+      title={t("people.edit.title")}
+      closeLabel={t("people.add.cancel")}
+      testId={testId}
+      panelId={panelId}
+      formTestId={`${testId}-form`}
+      dismissible={!form.saving}
+      presentation="sheet-mobile-dialog-desktop"
+      className="edit-local-contact-sheet"
+      onSubmit={(event) => {
+        event.preventDefault();
+        form.submit(() => onOpenChange(false));
       }}
       footer={
         <>
           <Button
             type="button"
-            intent="danger"
-            appearance="glossy"
-            emphasis="strong"
-            className="utang-edit-contact-dialog__btn utang-edit-contact-dialog__btn--danger"
-            disabled={updateContact.isPending}
+            variant={cancelProps?.variant ?? "outline"}
+            tone={cancelProps?.tone ?? "neutral"}
+            motion={cancelProps?.motion}
+            size="md"
+            shape="auto"
+            className={footerBtnClass}
+            disabled={form.saving}
             data-testid="utang-edit-contact-cancel"
-            onClick={() => onOpenChange(false)}
+            onClick={close}
           >
             {t("people.add.cancel")}
           </Button>
           <Button
             type="submit"
-            intent="primary"
-            appearance="glossy"
-            className="utang-edit-contact-dialog__btn utang-edit-contact-dialog__btn--primary"
-            disabled={updateContact.isPending}
+            variant={saveProps?.variant ?? "solid"}
+            tone={saveProps?.tone ?? "primary"}
+            motion={saveProps?.motion}
+            size="md"
+            shape="auto"
+            className={footerBtnClass}
+            disabled={form.saving}
             data-testid="utang-edit-contact-save"
           >
-            <SavePenIcon className="size-4 shrink-0" />
-            {t("people.edit.save")}
+            {form.saving ? (
+              <>
+                <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+                {t("people.edit.saving")}
+              </>
+            ) : (
+              t("people.edit.save")
+            )}
           </Button>
         </>
       }
     >
-      <div
-        className="utang-edit-contact-dialog__body flex min-w-0 flex-col gap-3"
-        data-shell="soft-glass"
-      >
-        <ExitsOutlineInput
-          id="utang-edit-contact-name"
-          label={t("people.displayName")}
-          value={name}
-          onChange={setName}
-          testId="utang-edit-contact-name"
-          data-exits-modal-autofocus="true"
-          required
-          autoComplete="name"
-        />
-        <ExitsOutlineInput
-          id="utang-edit-contact-phone"
-          label={t("people.column.contact")}
-          value={phone}
-          onChange={setPhone}
-          testId="utang-edit-contact-phone"
-          autoComplete="tel"
-        />
-        <ExitsOutlineInput
-          id="utang-edit-contact-email"
-          label={t("people.column.email")}
-          value={email}
-          onChange={setEmail}
-          testId="utang-edit-contact-email"
-          type="email"
-          autoComplete="email"
-        />
-        {error ? (
-          <p role="alert" className="m-0 text-[length:var(--exits-text-sm)] text-[var(--exits-danger)]">
-            {error}
+      <div className="edit-local-contact-sheet__content pb-3">
+        <div className="edit-local-contact-sheet__hero" data-testid={`${testId}-hero`}>
+          <PersonAvatar name={form.displayName.trim() || contact.displayName} size="directory" soft />
+          <p className="edit-local-contact-sheet__hero-name">
+            {form.displayName.trim() || contact.displayName}
           </p>
-        ) : null}
+        </div>
+
+        <EditLocalContactFormFields
+          displayName={form.displayName}
+          onDisplayNameChange={form.setDisplayName}
+          phone={form.phone}
+          onPhoneChange={form.setPhone}
+          email={form.email}
+          onEmailChange={form.setEmail}
+          disabled={form.saving}
+          nameInvalid={form.nameInvalid}
+          error={form.error}
+          onNameInput={() => {
+            if (form.nameInvalid && form.displayName.trim()) {
+              form.setNameInvalid(false);
+            }
+          }}
+        />
       </div>
-    </ExitsModal>
+    </ExitsFormSheet>
   );
 }

@@ -1,0 +1,28 @@
+# ExItS Pinoy Business POS React — host-prebuild packaging image.
+# Build context: repository root.
+#
+# Expects a production Vite build already staged at:
+#   deploy/docker/.publish-staging/html
+# (written by Publish-ExitsFrontend.ps1)
+#
+# Does NOT run npm ci or frontend compilation inside Docker.
+# Same final nginx runtime as Dockerfile.pos-react (read-only Compose service).
+
+FROM nginx:1.27-alpine AS final
+
+# Official nginx image auto-runs envsubst on /etc/nginx/templates/*.template
+COPY deploy/docker/nginx/pos-react.conf.template /etc/nginx/templates/default.conf.template
+COPY deploy/docker/.publish-staging/html /usr/share/nginx/html
+
+# Defaults match full Local Validation compose DNS. Override for host-run APIs:
+#   PLATFORM_API_UPSTREAM=http://host.docker.internal:8091
+#   PLATFORM_API_PROXY_HOST=127.0.0.1:8091
+ENV PLATFORM_API_UPSTREAM=http://platform-api:8080 \
+    POS_API_UPSTREAM=http://pos-api:8080 \
+    PLATFORM_API_PROXY_HOST=platform-api:8080 \
+    POS_API_PROXY_HOST=pos-api:8080 \
+    NGINX_ENVSUBST_FILTER=^(PLATFORM_API_UPSTREAM|POS_API_UPSTREAM|PLATFORM_API_PROXY_HOST|POS_API_PROXY_HOST)$
+
+EXPOSE 80
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=10 \
+  CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1

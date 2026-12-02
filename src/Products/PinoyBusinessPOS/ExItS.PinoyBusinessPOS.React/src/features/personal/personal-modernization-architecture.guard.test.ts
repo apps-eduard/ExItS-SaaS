@@ -11,14 +11,56 @@ import { describe, expect, it } from "vitest";
 
 const personalRoot = __dirname;
 
-/** Migrated Personal routes — guarded regardless of data-design attribute. */
+/**
+ * All Personal route entry/surface files under features/personal (and key
+ * Personal-owned panels). Guards apply by path — not only data-design markers.
+ */
 const MIGRATED_ROUTE_FILES = [
-  "social/PersonalMyQrPage.tsx",
+  "PersonalHomePage.tsx",
+  "home-v3/PersonalHomeV3Page.tsx",
+  "utang/PersonalUtangPages.tsx",
+  "utang/FinancialDirectionPage.tsx",
+  "utang/UtangActiveAccountsTable.tsx",
+  "utang/UtangAccountDetailsView.tsx",
+  "utang/PersonalUtangRecordSheet.tsx",
+  "utang/PersonalUtangSettleSheet.tsx",
+  "utang/PersonalUtangUpdateBalanceSheet.tsx",
+  "PeoplePage.tsx",
+  "PeopleListSection.tsx",
+  "PersonFormPage.tsx",
+  "PersonDetailPage.tsx",
+  "AddPersonPage.tsx",
+  "AddLocalPersonPage.tsx",
+  "DeletedContactsPage.tsx",
+  "SharedUtangSettingPanel.tsx",
   "InvitationsPage.tsx",
-  "social/PersonalSocialPages.tsx",
+  "NotificationsPage.tsx",
+  "ArchivedNotificationsPage.tsx",
+  "PersonalNotificationRow.tsx",
+  "PersonalNotificationsPanel.tsx",
+  "todo/PersonalTodoPages.tsx",
+  "todo/PersonalTodoTasklistUi.tsx",
+  "more/PersonalMorePage.tsx",
+  "guide/PersonalGuidePage.tsx",
+  "ownership/PersonalOwnershipTransfersPage.tsx",
   "workplaces/PersonalWorkplacesPage.tsx",
   "workplaces/WorkplaceSignInDialog.tsx",
+  "staff/PersonalStaffInvitationsPage.tsx",
+  "PersonalProfilePage.tsx",
+  "PersonalAddressesSection.tsx",
+  "businesses/PersonalBusinessesPage.tsx",
+  "start-business/PersonalExplorePosPage.tsx",
+  "start-business/PersonalStartBusinessPage.tsx",
   "subscriptions/PersonalProductSubscriptionsPage.tsx",
+  "customer-links/PersonalBlockedBusinessesPage.tsx",
+  "customer-links/PersonalCustomerLinksPage.tsx",
+  "linked-merchants/LinkedMerchantStatementPage.tsx",
+  "linked-merchants/LinkedMerchantReceiptPage.tsx",
+  "linked-merchants/MerchantStatementStatusPanel.tsx",
+  "linked-merchants/PersonalRewardsPage.tsx",
+  "social/PersonalMyQrPage.tsx",
+  "social/PersonalSocialPages.tsx",
+  "social/PersonalConnectPage.tsx",
 ] as const;
 
 /** Known incomplete premium-balanced pages still carrying Outline — debt allowlist. */
@@ -52,7 +94,10 @@ const files = walkTsx(personalRoot);
 const OUTLINE_IMPORT =
   /ExitsOutline(?:Input|Select|Textarea|Field)|from\s+["']@\/components\/exits\/ExitsOutlineField["']|from\s+["'][^"']*ExitsOutlineField["']/;
 const SOFT_GLASS_FIELD =
-  /PlaygroundTextField|PlaygroundSearchField|from\s+["']@\/features\/ui-standards\/.*Playground|SoftGlass(?:DateTime|QuickAction|Primary)/;
+  /PlaygroundTextField|PlaygroundSearchField|from\s+["']@\/features\/ui-standards\/.*Playground|SoftGlass(?:Date(?:Time)?Field|DateTime|QuickAction|Primary)|from\s+["']@\/components\/exits\/SoftGlass/;
+/** Import / path references only — avoid matching storage helpers like setPersonalGuideHomeCardDismissed. */
+const REMOVED_DEAD_MODULES =
+  /(?:from\s+["'][^"']*\/(?:PersonalTrackerCard|PersonalHomeKpiStrip|PersonalContactStackedSheet|UtangActivityTable|UtangRelationshipListTable|PersonalGuideHomeCard|PersonalHomeV3BottomNav|personal-home-surface-style)["'])|personal-contact-stacked-sheets|PersonalHomeV3BottomNav\.tsx/;
 const LEGACY_ORG_EHG =
   /ExitsOrgEhg(?:Button|Input|Select)|OrgEhg(?:Qa|Date|Btn)|from\s+["']@\/components\/exits\/ExitsOrgEhg/;
 const LEGACY_UI_BUTTON = /from\s+["']@\/components\/ui\/button["']/;
@@ -191,5 +236,27 @@ describe("Personal modernization architecture", () => {
     const layout = readFileSync(join(personalRoot, "personal-shell-layout.ts"), "utf8");
     expect(layout).toContain("isPersonalMyQrPath");
     expect(layout).toMatch(/my-qr/);
+  });
+
+  it("keeps removed dead Personal modules from being reintroduced", () => {
+    const violations: string[] = [];
+    for (const file of files) {
+      const path = rel(file);
+      if (path.endsWith("personal-modernization-architecture.guard.test.ts")) {
+        continue;
+      }
+      const src = readFileSync(file, "utf8");
+      if (REMOVED_DEAD_MODULES.test(src)) {
+        violations.push(`${path}: references removed dead Personal module`);
+      }
+    }
+    expect(violations, violations.join("\n")).toEqual([]);
+  });
+
+  it("forbids personal-address-show-all toggle in Profile sources", () => {
+    const page = readFileSync(join(personalRoot, "PersonalProfilePage.tsx"), "utf8");
+    const addresses = readFileSync(join(personalRoot, "PersonalAddressesSection.tsx"), "utf8");
+    expect(page).not.toMatch(/personal-address-show-all|showAllAddresses/);
+    expect(addresses).not.toMatch(/personal-address-show-all|showAllAddresses/);
   });
 });

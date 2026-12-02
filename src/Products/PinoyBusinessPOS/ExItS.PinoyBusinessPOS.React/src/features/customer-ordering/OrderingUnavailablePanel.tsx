@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Receipt, Store } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { personalStoreDisplayName } from "@/features/customer-ordering/format-personal-store-label";
 import { PersonalStoreIdentityCard } from "@/features/customer-ordering/PersonalStoreIdentity";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -53,6 +53,10 @@ export function OrderingUnavailablePanel({
         >
           <Button
             asChild
+            variant="solid"
+            tone="primary"
+            size="md"
+            shape="auto"
             className="pc-ordering-unavailable__action !h-full !min-h-[var(--exits-touch-target-min)]"
           >
             <Link to={personalPageBackNav.merchants.to} data-testid="ordering-unavailable-back-stores">
@@ -63,7 +67,10 @@ export function OrderingUnavailablePanel({
           {statementTo ? (
             <Button
               asChild
-              variant="outline"
+              variant="soft"
+              tone="primary"
+              size="md"
+              shape="auto"
               className="pc-ordering-unavailable__action !h-full !min-h-[var(--exits-touch-target-min)]"
             >
               <Link to={statementTo} data-testid="ordering-unavailable-open-statement">

@@ -31,59 +31,59 @@
   --exs-ct-indigo-solid-bg: #4338ca;
   --exs-ct-indigo-solid-fg: #ffffff;
 
-  /* —— Teal —— */
-  --exs-ct-teal-soft-bg: #ccfbf1;
-  --exs-ct-teal-soft-fg: #0f766e;
+  /* —— Teal (2030 Apple-inspired) —— */
+  --exs-ct-teal-soft-bg: #e6faf7;
+  --exs-ct-teal-soft-fg: #047e71;
   --exs-ct-teal-muted-bg: #62aa9b;
-  --exs-ct-teal-muted-fg: #ffffff;
+  --exs-ct-teal-muted-fg: #0f172a;
   --exs-ct-teal-muted-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
     #62aa9b 0%,
     #498c80 100%
   );
-  --exs-ct-teal-vibrant-solid-bg: #0d9488;
+  --exs-ct-teal-vibrant-solid-bg: #048578;
   --exs-ct-teal-vibrant-solid-fg: #ffffff;
   --exs-ct-teal-vibrant-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    #2dd4bf 0%,
-    #0d9488 100%
+    #048578 0%,
+    #036b61 100%
   );
   --exs-ct-teal-solid-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    #0d9488 0%,
-    #115e59 100%
+    #048578 0%,
+    #036056 100%
   );
-  --exs-ct-teal-solid-bg: #0f766e;
+  --exs-ct-teal-solid-bg: #048578;
   --exs-ct-teal-solid-fg: #ffffff;
 
-  /* —— Rose —— */
-  --exs-ct-rose-soft-bg: #ffe4e6;
-  --exs-ct-rose-soft-fg: #be123c;
+  /* —— Rose (2030 Apple-inspired) —— */
+  --exs-ct-rose-soft-bg: #ffeaee;
+  --exs-ct-rose-soft-fg: #d02647;
   --exs-ct-rose-muted-bg: #d68189;
-  --exs-ct-rose-muted-fg: #ffffff;
+  --exs-ct-rose-muted-fg: #0f172a;
   --exs-ct-rose-muted-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
     #d68189 0%,
     #bd626f 100%
   );
-  --exs-ct-rose-vibrant-solid-bg: #f43f5e;
+  --exs-ct-rose-vibrant-solid-bg: #e2294c;
   --exs-ct-rose-vibrant-solid-fg: #ffffff;
   --exs-ct-rose-vibrant-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    #fb7185 0%,
-    #e11d48 100%
+    #e2294c 0%,
+    #c82444 100%
   );
   --exs-ct-rose-solid-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    #e11d48 0%,
-    #9f1239 100%
+    #e2294c 0%,
+    #b8203e 100%
   );
-  --exs-ct-rose-solid-bg: #be123c;
+  --exs-ct-rose-solid-bg: #e2294c;
   --exs-ct-rose-solid-fg: #ffffff;
 
-  /* —— Violet —— */
-  --exs-ct-violet-soft-bg: #ede9fe;
-  --exs-ct-violet-soft-fg: #6d28d9;
+  /* —— Violet (2030 Apple-inspired) —— */
+  --exs-ct-violet-soft-bg: #efeefe;
+  --exs-ct-violet-soft-fg: #4b3fcc;
   --exs-ct-violet-muted-bg: #aa91ce;
   --exs-ct-violet-muted-fg: #ffffff;
   --exs-ct-violet-muted-gradient: linear-gradient(
@@ -91,69 +91,69 @@
     #aa91ce 0%,
     #8c73b5 100%
   );
-  --exs-ct-violet-vibrant-solid-bg: #a855f7;
+  --exs-ct-violet-vibrant-solid-bg: #6155f5;
   --exs-ct-violet-vibrant-solid-fg: #ffffff;
   --exs-ct-violet-vibrant-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    #c084fc 0%,
-    #9333ea 100%
+    #7a70f7 0%,
+    #6155f5 100%
   );
   --exs-ct-violet-solid-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    #7c3aed 0%,
-    #5b21b6 100%
+    #6155f5 0%,
+    #4b3fcc 100%
   );
-  --exs-ct-violet-solid-bg: #6d28d9;
+  --exs-ct-violet-solid-bg: #4b3fcc;
   --exs-ct-violet-solid-fg: #ffffff;
 
-  /* —— Blue —— */
-  --exs-ct-blue-soft-bg: #e0f2fe;
-  --exs-ct-blue-soft-fg: #0369a1;
+  /* —— Blue (2030 Apple-inspired) —— */
+  --exs-ct-blue-soft-bg: #e6f3ff;
+  --exs-ct-blue-soft-fg: #026ecc;
   --exs-ct-blue-muted-bg: #75a4cf;
-  --exs-ct-blue-muted-fg: #ffffff;
+  --exs-ct-blue-muted-fg: #0f172a;
   --exs-ct-blue-muted-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
     #75a4cf 0%,
     #5486ba 100%
   );
-  --exs-ct-blue-vibrant-solid-bg: #0284c7;
+  --exs-ct-blue-vibrant-solid-bg: #1e6ef4;
   --exs-ct-blue-vibrant-solid-fg: #ffffff;
   --exs-ct-blue-vibrant-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    #38bdf8 0%,
-    #0284c7 100%
+    #1e6ef4 0%,
+    #1a5fd6 100%
   );
   --exs-ct-blue-solid-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    #0284c7 0%,
-    #075985 100%
+    #1e6ef4 0%,
+    #1856c4 100%
   );
-  --exs-ct-blue-solid-bg: #0369a1;
+  --exs-ct-blue-solid-bg: #1e6ef4;
   --exs-ct-blue-solid-fg: #ffffff;
 
   /* —— Primary (inherits dynamic accent) —— */
-  --exs-ct-primary-soft-bg: color-mix(in srgb, var(--exs-primary, var(--primary)) 16%, #fff);
-  --exs-ct-primary-soft-fg: var(--exs-primary, var(--primary));
+  --exs-ct-primary-soft-bg: var(--exs-primary-soft, color-mix(in srgb, var(--exs-primary, var(--primary)) 16%, #fff));
+  --exs-ct-primary-soft-fg: var(--exs-primary-ink, var(--exs-primary, var(--primary)));
   --exs-ct-primary-muted-bg: color-mix(in srgb, var(--exs-primary, var(--primary)) 62%, #64748b);
-  --exs-ct-primary-muted-fg: #ffffff;
+  --exs-ct-primary-muted-fg: var(--exs-primary-foreground, #0f172a);
   --exs-ct-primary-muted-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
     color-mix(in srgb, var(--exs-primary, var(--primary)) 62%, #94a3b8) 0%,
     color-mix(in srgb, var(--exs-primary, var(--primary)) 48%, #475569) 100%
   );
-  --exs-ct-primary-vibrant-solid-bg: var(--exs-primary, var(--primary));
-  --exs-ct-primary-vibrant-solid-fg: var(--exs-primary-foreground, var(--primary-foreground, #fff));
+  --exs-ct-primary-vibrant-solid-bg: var(--exs-primary-solid, var(--exs-primary, var(--primary)));
+  --exs-ct-primary-vibrant-solid-fg: var(--exs-primary-foreground, var(--primary-foreground, #ffffff));
   --exs-ct-primary-vibrant-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    color-mix(in srgb, var(--exs-primary, var(--primary)) 78%, #fff) 0%,
-    var(--exs-primary, var(--primary)) 100%
+    var(--exs-primary-solid, var(--exs-primary, var(--primary))) 0%,
+    color-mix(in srgb, var(--exs-primary-solid, var(--exs-primary, var(--primary))) 78%, #0f172a) 100%
   );
   --exs-ct-primary-solid-gradient: linear-gradient(
     var(--exs-color-treatment-angle),
-    var(--exs-primary, var(--primary)) 0%,
-    color-mix(in srgb, var(--exs-primary, var(--primary)) 55%, #0f172a) 100%
+    var(--exs-primary-solid, var(--exs-primary, var(--primary))) 0%,
+    color-mix(in srgb, var(--exs-primary-solid, var(--exs-primary, var(--primary))) 55%, #0f172a) 100%
   );
-  --exs-ct-primary-solid-bg: color-mix(in srgb, var(--exs-primary, var(--primary)) 72%, #0f172a);
+  --exs-ct-primary-solid-bg: var(--exs-primary-solid, var(--exs-primary, var(--primary)));
   --exs-ct-primary-solid-fg: #ffffff;
 
   /* —— Extra families (soft / vibrant / solid) —— */
@@ -181,16 +181,16 @@
   --exs-ct-red-solid-bg: #b91c1c;
   --exs-ct-red-solid-fg: #ffffff;
 
-  --exs-ct-orange-soft-bg: #ffedd5;
-  --exs-ct-orange-soft-fg: #c2410c;
+  --exs-ct-orange-soft-bg: #fff4ea;
+  --exs-ct-orange-soft-fg: #a75e1d;
   --exs-ct-orange-muted-bg: #d9956a;
-  --exs-ct-orange-muted-fg: #ffffff;
+  --exs-ct-orange-muted-fg: #0f172a;
   --exs-ct-orange-muted-gradient: linear-gradient(var(--exs-color-treatment-angle), #d9956a, #c07848);
-  --exs-ct-orange-vibrant-solid-bg: #ff5722;
+  --exs-ct-orange-vibrant-solid-bg: #af621e;
   --exs-ct-orange-vibrant-solid-fg: #ffffff;
-  --exs-ct-orange-vibrant-gradient: linear-gradient(var(--exs-color-treatment-angle), #fb923c, #ea580c);
-  --exs-ct-orange-solid-gradient: linear-gradient(var(--exs-color-treatment-angle), #ea580c, #7c2d12);
-  --exs-ct-orange-solid-bg: #c2410c;
+  --exs-ct-orange-vibrant-gradient: linear-gradient(var(--exs-color-treatment-angle), #af621e, #9a561a);
+  --exs-ct-orange-solid-gradient: linear-gradient(var(--exs-color-treatment-angle), #af621e, #8a4c17);
+  --exs-ct-orange-solid-bg: #af621e;
   --exs-ct-orange-solid-fg: #ffffff;
 
   --exs-ct-amber-soft-bg: #fef3c7;

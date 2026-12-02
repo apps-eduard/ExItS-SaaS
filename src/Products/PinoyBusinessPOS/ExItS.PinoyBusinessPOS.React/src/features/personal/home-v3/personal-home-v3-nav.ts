@@ -14,6 +14,7 @@ import {
   Home,
   Link2,
   ListTodo,
+  Menu,
   MoreHorizontal,
   Palette,
   Pencil,
@@ -41,7 +42,7 @@ import type { MessageKey } from "@/i18n/messages";
 export const PERSONAL_HOME_V3_PATH = PERSONAL_HOME_HREF;
 
 export type HomeV3NavItem = {
-  id: PersonalNavItemId | "more" | "switchBusiness";
+  id: PersonalNavItemId | "more" | "sidenav" | "switchBusiness";
   to?: string;
   labelKey: MessageKey;
   icon: LucideIcon;
@@ -49,6 +50,9 @@ export type HomeV3NavItem = {
   matchPrefixes: string[];
   end?: boolean;
 };
+
+/** Canonical More directory route (fifth BottomNav tab). */
+export const PERSONAL_MORE_PATH = "/personal/more";
 
 export type HomeV3NavGroup =
   | { id: "primary"; items: readonly HomeV3NavItem[] }
@@ -109,17 +113,33 @@ function mapItem(item: PersonalNavItem): HomeV3NavItem {
   };
 }
 
-/** Primary bottom destinations (4) + More — same five-slot model as production. */
+/**
+ * BottomNav primary destinations: Home · Utang · To-do · Orders · More.
+ * SideNav stays a separate floating accessory (`buildHomeV3SideNavTab`).
+ */
 export function buildHomeV3PrimaryNavItems(): readonly HomeV3NavItem[] {
-  return PERSONAL_PRIMARY_NAV_ITEMS.map(mapItem);
+  return [...PERSONAL_PRIMARY_NAV_ITEMS.map(mapItem), buildHomeV3MoreTab()];
 }
 
+/** Fifth dock tab — Ellipsis → `/personal/more`. */
 export function buildHomeV3MoreTab(): HomeV3NavItem {
   return {
     id: "more",
+    to: PERSONAL_MORE_PATH,
     labelKey: "personal.nav.more",
     icon: MoreHorizontal,
     testId: "home-v3-nav-more",
+    matchPrefixes: [PERSONAL_MORE_PATH],
+  };
+}
+
+/** Circular accessory — Menu ↔ X morph opens the existing SideNav drawer. */
+export function buildHomeV3SideNavTab(): HomeV3NavItem {
+  return {
+    id: "sidenav",
+    labelKey: "shell.openNavigation",
+    icon: Menu,
+    testId: "home-v3-nav-sidenav",
     matchPrefixes: [],
   };
 }
@@ -154,11 +174,23 @@ export function flattenHomeV3NavItems(
 export function matchHomeV3NavItem(
   pathname: string,
   items: ReadonlyArray<HomeV3NavItem>,
-): PersonalNavItemId | null {
+): PersonalNavItemId | "more" | null {
+  const more = items.find((i) => i.id === "more" && i.to);
+  if (more?.to) {
+    for (const prefix of more.matchPrefixes) {
+      if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+        return "more";
+      }
+    }
+  }
+
   const asPersonal = items
     .filter(
       (i): i is HomeV3NavItem & { to: string; id: PersonalNavItemId } =>
-        Boolean(i.to) && i.id !== "more" && i.id !== "switchBusiness",
+        Boolean(i.to) &&
+        i.id !== "more" &&
+        i.id !== "sidenav" &&
+        i.id !== "switchBusiness",
     )
     .map(
       (i) =>

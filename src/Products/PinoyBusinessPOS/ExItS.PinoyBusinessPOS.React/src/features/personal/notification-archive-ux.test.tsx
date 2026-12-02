@@ -69,6 +69,13 @@ function jsonResponse(status: number, body: unknown) {
 
 describe("notification archive UX", () => {
   beforeEach(() => {
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      constructor(_cb: ResizeObserverCallback) {}
+    }
+    vi.stubGlobal("ResizeObserver", MockResizeObserver);
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

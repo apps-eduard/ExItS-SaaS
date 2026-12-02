@@ -1,0 +1,177 @@
+/**
+ * Personal Top Bar appearance (shell-owned — import from PersonalTopBar only).
+ * Covers greeting / standard / contextual bands. Do not duplicate in page CSS.
+ */
+
+.personal-crystal-screen,
+.personal-top-bar--contextual {
+  --personal-chrome-inline: 12px;
+}
+
+/* ——— Home greeting band (56px) ——— */
+.personal-top-bar--home {
+  --hv3-surface: var(--exs-card, var(--card));
+  --hv3-surface-2: var(--exs-surface-elevated, var(--exs-muted, #f8fafc));
+  --hv3-ink: var(--exs-foreground, var(--foreground));
+  --hv3-muted: var(--exs-muted-foreground, var(--muted-foreground));
+  --hv3-border: var(--exs-border, var(--border));
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem; /* 56px content */
+  padding: 0 1rem;
+  color: var(--hv3-ink);
+  box-sizing: border-box;
+}
+
+@media (min-width: 1024px) {
+  .personal-top-bar--home {
+    min-height: 3.5rem;
+    padding: 0 1.25rem;
+  }
+}
+
+/* ——— Standard page band (global row + hosted PageHeader) ——— */
+.personal-top-bar__page-header {
+  padding: 0.35rem 1rem 0.35rem;
+}
+
+@media (min-width: 768px) {
+  .personal-top-bar__page-header {
+    padding: 0.45rem 1.25rem 0.45rem;
+  }
+}
+
+.personal-top-bar__page-header .page-header {
+  margin: 0;
+}
+
+@media (max-width: 1023px) {
+  .personal-top-bar--page .app-top-bar--personal .app-top-bar__row--personal {
+    min-height: 3.5rem;
+    align-items: center;
+  }
+}
+
+/* ——— Contextual 56px Top Bar: Back circle | centered title | trailing ——— */
+.personal-top-bar--contextual {
+  min-height: 56px;
+}
+
+.personal-top-bar--contextual .personal-top-bar__page-header,
+.personal-top-bar--contextual .personal-top-bar__page-header--contextual {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  /* Beat home-v3 `.personal-top-bar__page-header { padding: … 1rem … }` */
+  padding: 0 var(--personal-chrome-inline, 12px) !important;
+  border: 0;
+  background: transparent;
+}
+
+.personal-top-bar--contextual .page-header {
+  margin: 0;
+  width: 100%;
+  padding: 0;
+}
+
+.personal-top-bar--contextual .page-header > .flex {
+  display: grid !important;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  gap: 0;
+}
+
+.personal-top-bar--contextual .page-header > .flex > div:first-child {
+  justify-self: start;
+  width: 2.5rem;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Any contextual back control (To-do, Utang, …) — not todo-hub-only */
+.personal-top-bar--contextual .page-header a[data-testid^="page-header-back"] {
+  box-sizing: border-box;
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  min-width: 2.5rem !important;
+  min-height: 2.5rem !important;
+  margin: 0 !important;
+  margin-inline-start: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in oklab, var(--exs-outline, var(--border)) 70%, transparent);
+  background: color-mix(in oklab, var(--exs-surface, var(--background)) 88%, transparent) !important;
+  box-shadow: 0 1px 2px color-mix(in oklab, #0f172a 8%, transparent);
+  color: var(--exs-on-surface, var(--foreground));
+}
+
+.personal-top-bar--contextual .page-header a[data-testid^="page-header-back"]:hover {
+  background: color-mix(in oklab, var(--exs-surface, var(--background)) 100%, transparent) !important;
+  color: var(--exs-primary, var(--primary));
+}
+
+.personal-top-bar--contextual .page-header__main {
+  display: contents;
+}
+
+.personal-top-bar--contextual .page-header__head {
+  display: contents;
+}
+
+.personal-top-bar--contextual .page-header__title-row {
+  grid-column: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  min-height: auto !important;
+}
+
+.personal-top-bar--contextual .page-header__title {
+  text-align: center;
+  /* Integer rem + standard weight — avoid fractional size / synthetic 650 blur */
+  font-size: 1rem;
+  font-weight: var(--exs-type-card-weight, 600);
+  letter-spacing: -0.01em;
+  color: var(--exs-on-surface, var(--foreground));
+  opacity: 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+  transform: none;
+}
+
+.personal-top-bar--contextual .page-header__trailing {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: auto;
+  min-width: 2.5rem;
+  max-width: 6.75rem;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/*
+ * Trailing More (Order Details, To-do, …) — match contextual back circle (40×40).
+ * Global More lock stays 32×32 elsewhere; contextual Top Bar pairs both ends.
+ */
+.personal-top-bar--contextual .page-header__trailing .exits-more-button {
+  box-sizing: border-box;
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  min-width: 2.5rem !important;
+  min-height: 2.5rem !important;
+}
+
+.personal-top-bar--contextual .page-header__trailing .exits-more-button__icon {
+  width: 1.25rem; /* 20px — readable ellipsis in the 40px circle */
+  height: 1.25rem;
+}

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Ban, Settings2, ShieldCheck, Unlink } from "lucide-react";
 import { ExitsCheckbox } from "@/components/exits/ExitsCheckbox";
-import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/exits/Notice";
+import { Button } from "@/components/shadcn/button";
 import {
   useBlockContactMutation,
   usePersonalSharedUtangPreferenceQuery,
@@ -18,6 +18,8 @@ type SharedUtangSettingPanelProps = {
   connectedAtUtc?: string | null;
   createdAtUtc: string;
   counterpartyUserIdentityId: string;
+  /** When true, hide unlink/block (managed via ExitsActionSheet on Contact Details). */
+  hideSafetyActions?: boolean;
 };
 
 /** Shared Utang choices and connection safety, shared by the person page and the relationship dialog. */
@@ -27,6 +29,7 @@ export function SharedUtangSettingPanel({
   connectedAtUtc,
   createdAtUtc,
   counterpartyUserIdentityId,
+  hideSafetyActions = false,
 }: SharedUtangSettingPanelProps) {
   const { t } = useI18n();
   const sharedPrefsQuery = usePersonalSharedUtangPreferenceQuery(counterpartyUserIdentityId);
@@ -38,9 +41,12 @@ export function SharedUtangSettingPanel({
   const [actionError, setActionError] = useState<string | null>(null);
 
   return (
-    <div className="person-shared-card__columns">
+    <div className="person-shared-card__columns" data-shell="premium">
       <div className="person-shared-card__col">
-        <h3 className="person-ribbon-card__section-title" data-testid="person-detail-shared-settings-heading">
+        <h3
+          className="person-shared-card__section-title catalog-form-section__title"
+          data-testid="person-detail-shared-settings-heading"
+        >
           <Settings2 className="size-4 shrink-0 text-primary" aria-hidden />
           {t("personal.utang.prefsSectionTitle")}
         </h3>
@@ -51,7 +57,7 @@ export function SharedUtangSettingPanel({
             {t("personal.utang.prefsRequiresOnline")}
           </p>
         ) : (
-          <div className="person-ribbon-card__checks">
+          <div className="person-shared-card__checks flex flex-col gap-2">
             <ExitsCheckbox
               label={t("personal.utang.prefsReceive")}
               testId="person-detail-prefs-receive"
@@ -85,7 +91,10 @@ export function SharedUtangSettingPanel({
       </div>
       <div className="person-shared-card__divider" role="separator" aria-orientation="vertical" />
       <div className="person-shared-card__col">
-        <h3 className="person-ribbon-card__section-title" data-testid="person-detail-connection-heading">
+        <h3
+          className="person-shared-card__section-title catalog-form-section__title"
+          data-testid="person-detail-connection-heading"
+        >
           <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden />
           {t("people.detail.connectionAndSafety")}
         </h3>
@@ -95,106 +104,130 @@ export function SharedUtangSettingPanel({
             formatShortDate(connectedAtUtc ?? createdAtUtc),
           )}
         </p>
-        {!confirmUnlink && !confirmBlock ? (
-          <div className="flex min-w-0 flex-row flex-wrap gap-2">
-            <Button
-              type="button"
-              intent="primary"
-              appearance="glossy"
-              className="min-w-0 flex-1"
-              data-testid="person-detail-unlink"
-              onClick={() => {
-                setConfirmBlock(false);
-                setConfirmUnlink(true);
-              }}
-            >
-              <Unlink className="size-4 shrink-0" aria-hidden />
-              {t("people.detail.unlink")}
-            </Button>
-            <Button
-              type="button"
-              intent="danger"
-              appearance="glossy"
-              className="min-w-0 flex-1"
-              data-testid="person-detail-block"
-              onClick={() => {
-                setConfirmUnlink(false);
-                setConfirmBlock(true);
-              }}
-            >
-              <Ban className="size-4 shrink-0" aria-hidden />
-              {t("people.detail.block")}
-            </Button>
-          </div>
-        ) : null}
-        {confirmUnlink ? (
-          <div className="flex flex-col gap-2 rounded-[var(--exits-radius-md)] border border-border p-3">
-            <p className="m-0 font-semibold">
-              {t("people.detail.unlinkConfirmTitle").replace("{name}", displayName)}
-            </p>
-            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-              {t("people.detail.unlinkConfirmBody")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={() => setConfirmUnlink(false)}>
-                {t("people.add.cancel")}
-              </Button>
-              <Button
-                type="button"
-                intent="primary"
-                appearance="solid"
-                emphasis="soft"
-                disabled={unlinkContact.isPending}
-                onClick={() => {
-                  setActionError(null);
-                  void unlinkContact
-                    .mutateAsync(contactId)
-                    .then(() => setConfirmUnlink(false))
-                    .catch((err) => {
-                      setActionError(err instanceof Error ? err.message : t("error.body"));
-                    });
-                }}
-              >
-                {t("people.detail.unlinkConfirmAction")}
-              </Button>
-            </div>
-          </div>
-        ) : null}
-        {confirmBlock ? (
-          <div className="flex flex-col gap-2 rounded-[var(--exits-radius-md)] border border-border p-3">
-            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-              {t("people.detail.blockConfirmBody")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={() => setConfirmBlock(false)}>
-                {t("people.add.cancel")}
-              </Button>
-              <Button
-                type="button"
-                intent="danger"
-                appearance="solid"
-                emphasis="soft"
-                disabled={blockContact.isPending}
-                onClick={() => {
-                  setActionError(null);
-                  void blockContact
-                    .mutateAsync(contactId)
-                    .then(() => setConfirmBlock(false))
-                    .catch((err) => {
-                      setActionError(err instanceof Error ? err.message : t("error.body"));
-                    });
-                }}
-              >
-                {t("people.detail.block")}
-              </Button>
-            </div>
-          </div>
-        ) : null}
-        {actionError ? (
-          <Notice tone="danger" testId="person-detail-shared-action-error">
-            {actionError}
-          </Notice>
-        ) : null}
+        {hideSafetyActions ? null : (
+          <>
+            {!confirmUnlink && !confirmBlock ? (
+              <div className="flex min-w-0 flex-row flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="solid"
+                  tone="primary"
+                  size="md"
+                  shape="auto"
+                  className="min-w-0 flex-1"
+                  data-testid="person-detail-unlink"
+                  onClick={() => {
+                    setConfirmBlock(false);
+                    setConfirmUnlink(true);
+                  }}
+                >
+                  <Unlink className="size-4 shrink-0" aria-hidden />
+                  {t("people.detail.unlink")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="solid"
+                  tone="danger"
+                  size="md"
+                  shape="auto"
+                  className="min-w-0 flex-1"
+                  data-testid="person-detail-block"
+                  onClick={() => {
+                    setConfirmUnlink(false);
+                    setConfirmBlock(true);
+                  }}
+                >
+                  <Ban className="size-4 shrink-0" aria-hidden />
+                  {t("people.detail.block")}
+                </Button>
+              </div>
+            ) : null}
+            {confirmUnlink ? (
+              <div className="flex flex-col gap-2 rounded-[var(--exits-radius-md)] border border-border p-3">
+                <p className="m-0 font-semibold">
+                  {t("people.detail.unlinkConfirmTitle").replace("{name}", displayName)}
+                </p>
+                <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+                  {t("people.detail.unlinkConfirmBody")}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="soft"
+                    tone="neutral"
+                    size="md"
+                    shape="auto"
+                    onClick={() => setConfirmUnlink(false)}
+                  >
+                    {t("people.add.cancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="solid"
+                    tone="primary"
+                    size="md"
+                    shape="auto"
+                    disabled={unlinkContact.isPending}
+                    onClick={() => {
+                      setActionError(null);
+                      void unlinkContact
+                        .mutateAsync(contactId)
+                        .then(() => setConfirmUnlink(false))
+                        .catch((err) => {
+                          setActionError(err instanceof Error ? err.message : t("error.body"));
+                        });
+                    }}
+                  >
+                    {t("people.detail.unlinkConfirmAction")}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+            {confirmBlock ? (
+              <div className="flex flex-col gap-2 rounded-[var(--exits-radius-md)] border border-border p-3">
+                <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+                  {t("people.detail.blockConfirmBody")}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="soft"
+                    tone="neutral"
+                    size="md"
+                    shape="auto"
+                    onClick={() => setConfirmBlock(false)}
+                  >
+                    {t("people.add.cancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="solid"
+                    tone="danger"
+                    size="md"
+                    shape="auto"
+                    disabled={blockContact.isPending}
+                    onClick={() => {
+                      setActionError(null);
+                      void blockContact
+                        .mutateAsync(contactId)
+                        .then(() => setConfirmBlock(false))
+                        .catch((err) => {
+                          setActionError(err instanceof Error ? err.message : t("error.body"));
+                        });
+                    }}
+                  >
+                    {t("people.detail.block")}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+            {actionError ? (
+              <Notice tone="danger" testId="person-detail-shared-action-error">
+                {actionError}
+              </Notice>
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   );

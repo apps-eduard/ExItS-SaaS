@@ -206,7 +206,8 @@
 .exits-preferences-color-check {
   width: 16px;
   height: 16px;
-  color: #fff;
+  /* AA check ink — follows palette on-solid (not forced white on bright fills). */
+  color: var(--swatch-on-solid, #0f172a);
 }
 
 .exits-preferences-color-label {

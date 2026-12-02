@@ -1,6 +1,7 @@
 ---
-description: Org EHG Input and Search glass global defaults for new fields
-alwaysApply: true
+description: ARCHIVED — Org EHG Input and Search glass global defaults for new fields
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Org EHG Input / Search glass (LOCKED — global)

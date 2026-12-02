@@ -52,11 +52,10 @@ export function ResetPasswordPage() {
         onTabChange={() => {
           void navigate("/sign-in", { replace: true });
         }}
+        showModeChrome={false}
+        formTitle={t("auth.resetTitle")}
       >
         <div className="flex flex-col gap-4" data-testid="reset-password-missing-token">
-          <h2 className="m-0 text-[length:var(--exits-text-lg)] font-bold text-foreground">
-            {t("auth.resetTitle")}
-          </h2>
           <p className="m-0 text-[length:var(--exits-text-sm)] text-destructive" role="alert">
             {t("auth.resetLinkInvalid")}
           </p>
@@ -80,16 +79,13 @@ export function ResetPasswordPage() {
       onTabChange={() => {
         void navigate("/sign-in", { replace: true });
       }}
+      showModeChrome={false}
+      formTitle={t("auth.resetTitle")}
+      formLede={t("auth.resetLede")}
     >
       <div className="flex flex-col gap-4" data-testid="reset-password-page">
         <div>
-          <h2 className="m-0 text-[length:var(--exits-text-lg)] font-bold text-foreground">
-            {t("auth.resetTitle")}
-          </h2>
-          <p className="m-0 mt-2 text-[length:var(--exits-text-sm)] leading-relaxed text-muted">
-            {t("auth.resetLede")}
-          </p>
-          <p className="m-0 mt-1 text-[length:var(--exits-text-xs)] text-muted">
+          <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
             {t(
               isFrontendLocalValidationMode()
                 ? "auth.passwordRequirementsLocalValidation"

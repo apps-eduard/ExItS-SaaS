@@ -1,7 +1,9 @@
 import { formatDueLabel } from "@/api/platform/personal-utang-client";
 import { StatusChip } from "@/components/exits/StatusChip";
+import { resolveUtangListRecordDate } from "@/features/personal/utang/utang-workspace";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import { CalendarDays } from "lucide-react";
 
 type DueKind = "none" | "overdue" | "dueSoon" | "upcoming";
 
@@ -11,16 +13,116 @@ function dueLabelForKind(kind: Exclude<DueKind, "none">, t: ReturnType<typeof us
   return t("personal.utang.dueUpcoming");
 }
 
+/** Utang list record opened date — e.g. 19 Nov 2026 (en-GB). */
+export function formatUtangRecordDate(iso: string): string {
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  const date = dateOnly ? new Date(`${iso}T12:00:00`) : new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatDueDateText(iso: string, style: "locale" | "short"): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  if (style === "short") {
+    // e.g. "21 Oct"
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  }
+  return date.toLocaleDateString();
+}
+
+/** Account Details hero — transaction or created date + optional due on one row. */
+export function UtangAccountHeroMeta({
+  transactionDate,
+  createdAtUtc,
+  dueDateUtc,
+  testId = "utang-detail-hero-meta",
+}: {
+  transactionDate?: string | null;
+  createdAtUtc?: string | null;
+  dueDateUtc?: string | null;
+  testId?: string;
+}) {
+  const { t } = useI18n();
+  const { listRecordDate, listRecordDateKind } = resolveUtangListRecordDate({
+    transactionDate,
+    createdAtUtc,
+  });
+  const due = formatDueLabel(dueDateUtc);
+  const recordFormatted =
+    listRecordDate && listRecordDateKind
+      ? formatUtangRecordDate(listRecordDate)
+      : "";
+  const recordLabel =
+    listRecordDate && listRecordDateKind === "created" && recordFormatted
+      ? `${t("personal.utang.recordDateCreated")} ${recordFormatted}`
+      : listRecordDate && listRecordDateKind === "transaction" && recordFormatted
+        ? `${t("personal.utang.recordDateTransaction")} · ${recordFormatted}`
+        : null;
+
+  let dueLabel: string | null = null;
+  if (due.kind !== "none" && due.iso) {
+    const duePrefix = dueLabelForKind(due.kind, t);
+    const dueDateText = formatDueDateText(due.iso, "short");
+    if (dueDateText) {
+      dueLabel = `${duePrefix} · ${dueDateText}`;
+    }
+  }
+
+  if (!recordLabel && !dueLabel) {
+    return null;
+  }
+
+  return (
+    <p className="utang-account-details__hero-meta" data-testid={testId}>
+      {recordLabel ? (
+        <span
+          className="utang-account-details__hero-meta-record"
+          data-date-kind={listRecordDateKind ?? "none"}
+        >
+          <CalendarDays className="utang-account-details__hero-meta-icon" aria-hidden />
+          <time dateTime={listRecordDate ?? undefined}>{recordLabel}</time>
+        </span>
+      ) : null}
+      {recordLabel && dueLabel ? (
+        <span className="utang-account-details__hero-meta-sep" aria-hidden>
+          ·
+        </span>
+      ) : null}
+      {dueLabel ? (
+        <span
+          className={cn(
+            "utang-account-details__hero-meta-due",
+            due.kind === "overdue" && "utang-account-details__hero-meta-due--overdue",
+          )}
+          data-testid="utang-detail-due"
+        >
+          {dueLabel}
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
 export function UtangDueCaption({
   dueDateUtc,
   dueKind,
   className,
   testId,
+  dateStyle = "locale",
 }: {
   dueDateUtc: string | null | undefined;
   dueKind?: DueKind;
   className?: string;
   testId?: string;
+  /** `short` → "21 Oct" (Premium Utang list). */
+  dateStyle?: "locale" | "short";
 }) {
   const { t } = useI18n();
   const due = dueKind
@@ -29,7 +131,8 @@ export function UtangDueCaption({
   if (due.kind === "none" || !due.iso) return null;
 
   const label = dueLabelForKind(due.kind, t);
-  const dueDateText = new Date(due.iso).toLocaleDateString();
+  const dueDateText = formatDueDateText(due.iso, dateStyle);
+  if (!dueDateText) return null;
 
   return (
     <span

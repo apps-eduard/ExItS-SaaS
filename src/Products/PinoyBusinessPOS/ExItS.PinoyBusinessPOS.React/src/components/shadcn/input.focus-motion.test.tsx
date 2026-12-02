@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { Input } from "@/components/shadcn/input";
 import {
   INPUT_FOCUS_MOTION_DEFAULT,
+  INPUT_FOCUS_MOTION_LABELS,
   INPUT_FOCUS_MOTION_PRESETS,
   INPUT_FOCUS_MOTION_USAGE,
 } from "@/components/shadcn/input-focus-motion";
@@ -42,13 +43,25 @@ afterEach(() => {
 });
 
 describe("Input focusMotion presets", () => {
-  it("defaults to none and preserves data-slot / sizes", () => {
+  it("defaults to Signature Accent Edge (locked) with a shell", () => {
     render(<Input aria-label="Name" placeholder="Name" />);
     const input = screen.getByRole("textbox", { name: "Name" });
+    expect(INPUT_FOCUS_MOTION_DEFAULT).toBe("signature-accent-edge");
     expect(input).toHaveAttribute("data-slot", "input");
-    expect(input).toHaveAttribute("data-focus-motion", INPUT_FOCUS_MOTION_DEFAULT);
+    expect(input).toHaveAttribute("data-focus-motion", "signature-accent-edge");
     expect(input).toHaveAttribute("data-size", "default");
     expect(input).toHaveClass("exits-input");
+    expect(input.parentElement).toHaveAttribute("data-slot", "input-shell");
+    expect(input.parentElement).toHaveAttribute(
+      "data-focus-motion",
+      "signature-accent-edge",
+    );
+  });
+
+  it("opts out to plain focus with focusMotion=none", () => {
+    render(<Input focusMotion="none" aria-label="Plain" placeholder="Plain" />);
+    const input = screen.getByRole("textbox", { name: "Plain" });
+    expect(input).toHaveAttribute("data-focus-motion", "none");
     expect(input.parentElement?.getAttribute("data-slot")).not.toBe("input-shell");
   });
 
@@ -59,6 +72,8 @@ describe("Input focusMotion presets", () => {
       "glow",
       "running",
       "underline",
+      "signature-accent",
+      "signature-accent-edge",
     ]);
     for (const preset of INPUT_FOCUS_MOTION_PRESETS) {
       expect(INPUT_FOCUS_MOTION_USAGE[preset]).toContain("Input");
@@ -77,6 +92,17 @@ describe("Input focusMotion presets", () => {
     expect(ts).toMatch(/CSS-first|CSS on the input/);
     expect(css).not.toMatch(/will-change:\s*transform/);
     expect(css).toContain("@keyframes exits-input-run-accent");
+    expect(css).toContain('data-focus-motion="signature-accent-edge"');
+    expect(css).toMatch(
+      /\.exits-input-shell\[data-focus-motion="signature-accent-edge"\]\s*\{[^}]*overflow:\s*hidden/s,
+    );
+    expect(css).toMatch(
+      /data-focus-motion="signature-accent-edge"\]::before[\s\S]*?width:\s*4px/,
+    );
+    expect(ts).toMatch(/INPUT_FOCUS_SIGNATURE_ACCENT_EDGE_PX\s*=\s*4/);
+    expect(css).not.toMatch(
+      /signature-accent-edge[\s\S]*?outline:\s*2px/,
+    );
   });
 
   it("sets data-focus-motion for reveal / glow without a shell", () => {
@@ -149,6 +175,68 @@ describe("Input focusMotion presets", () => {
     const input = screen.getByRole("textbox", { name: "Underline" });
     expect(input.parentElement).toHaveAttribute("data-slot", "input-shell");
     expect(input.parentElement).toHaveAttribute("data-focus-motion", "underline");
+  });
+
+  it("signature-accent is leading bar only — no runners", () => {
+    const css = readFileSync(
+      resolve(__dirname, "input-focus-motion.css"),
+      "utf8",
+    );
+    expect(css).toMatch(
+      /data-focus-motion="signature-accent"\]::before[\s\S]*?width:\s*4px/,
+    );
+    expect(css).not.toMatch(/signature-accent"\]::after/);
+    expect(INPUT_FOCUS_MOTION_LABELS["signature-accent"]).toBe(
+      "Signature Accent",
+    );
+
+    render(
+      <Input focusMotion="signature-accent" aria-label="Accent only" />,
+    );
+    const input = screen.getByRole("textbox", { name: "Accent only" });
+    const shell = input.parentElement;
+    expect(input).toHaveAttribute("data-focus-motion", "signature-accent");
+    expect(shell).toHaveAttribute("data-slot", "input-shell");
+    expect(shell).toHaveAttribute("data-focus-motion", "signature-accent");
+    expect(shell).not.toHaveAttribute("data-running");
+  });
+
+  it("signature-accent-edge reveals accent then dual top/bottom L→R runners", () => {
+    const css = readFileSync(
+      resolve(__dirname, "input-focus-motion.css"),
+      "utf8",
+    );
+    const ts = readFileSync(
+      resolve(__dirname, "input-focus-motion.ts"),
+      "utf8",
+    );
+    expect(css).toContain("@keyframes exits-input-signature-edge-run");
+    expect(css).toMatch(
+      /signature-accent-edge"\]:has\([\s\S]*?\.exits-input:focus:[\s\S]*?::after[\s\S]*?180ms/,
+    );
+    expect(css).toMatch(
+      /signature-accent-edge"\]::after[\s\S]*?inset-inline-start:\s*4px/,
+    );
+    expect(css).toMatch(/background-position:\s*100%\s*0,\s*100%\s*100%/);
+    expect(css).toMatch(/animation-delay:\s*180ms/);
+    expect(css).toMatch(/animation-duration:\s*1000ms/);
+    expect(css).toMatch(/2px 100%/); // trailing meet bar
+    expect(ts).toMatch(/INPUT_FOCUS_SIGNATURE_RUN_MS\s*=\s*1000/);
+    expect(ts).toMatch(/INPUT_FOCUS_SIGNATURE_RUN_DELAY_MS\s*=\s*INPUT_FOCUS_REVEAL_MS/);
+    expect(INPUT_FOCUS_MOTION_LABELS["signature-accent-edge"]).toBe(
+      "Signature Accent Edge",
+    );
+
+    render(
+      <Input focusMotion="signature-accent-edge" aria-label="Accent edge" />,
+    );
+    const input = screen.getByRole("textbox", { name: "Accent edge" });
+    const shell = input.parentElement;
+    expect(input).toHaveAttribute("data-focus-motion", "signature-accent-edge");
+    expect(shell).toHaveAttribute("data-slot", "input-shell");
+    expect(shell).toHaveAttribute("data-focus-motion", "signature-accent-edge");
+    // Dual edge runners are CSS :focus — no JS data-running
+    expect(shell).not.toHaveAttribute("data-running");
   });
 
   it("forwards ref to the native input", () => {

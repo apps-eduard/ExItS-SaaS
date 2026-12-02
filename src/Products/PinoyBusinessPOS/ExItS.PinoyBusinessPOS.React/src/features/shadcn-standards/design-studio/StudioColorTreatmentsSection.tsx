@@ -27,6 +27,7 @@ import { useOptionalDesignStudioControls } from "@/features/shadcn-standards/des
 import { cn } from "@/lib/utils";
 import "@/styles/exits-color-treatments.css";
 import "@/features/personal/home-v3/personal-home-v3-page.css";
+import "@/components/exits/exits-quick-actions.css";
 
 const QA_ICONS = {
   business: BriefcaseBusiness,
@@ -59,7 +60,16 @@ export function StudioColorTreatmentsSection() {
           color: EXITS_HOME_QA_COLOR_MAP[id],
           Icon: QA_ICONS[id],
           label: id.charAt(0).toUpperCase() + id.slice(1),
-          badge: id === "people" ? "4" : id === "stores" ? "2" : null,
+          badge:
+            id === "people"
+              ? "4"
+              : id === "stores"
+                ? "2"
+                : id === "lent"
+                  ? "5"
+                  : id === "owe"
+                    ? "3"
+                    : null,
         }),
       ),
     [],

@@ -11,6 +11,7 @@ export function SideDrawer({
   onClose,
   onExited,
   title,
+  titleLeading,
   description,
   children,
   panelId,
@@ -29,6 +30,8 @@ export function SideDrawer({
   /** Called after the exit animation finishes (or immediately when motion is disabled). */
   onExited?: () => void;
   title: string;
+  /** Optional leading mark (e.g. ExitsCardTitleIcon) before the title text. */
+  titleLeading?: ReactNode;
   description?: string;
   children: ReactNode;
   panelId?: string;
@@ -211,6 +214,7 @@ export function SideDrawer({
               </h2>
             ) : (
               <h2 id={titleId} className="exits-side-drawer__title" tabIndex={-1}>
+                {titleLeading}
                 {title}
               </h2>
             )}

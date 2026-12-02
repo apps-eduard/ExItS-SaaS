@@ -1,6 +1,7 @@
 /**
  * Shared animated To-do checkbox + strikethrough title.
  * Home widget + full To-do page + Design Studio.
+ * Fill + strikethrough + pathLength are driven by Motion — CSS holds layout/chrome only.
  */
 
 .exits-task-check {
@@ -43,19 +44,10 @@
   box-sizing: border-box;
   width: 22px;
   height: 22px;
-  border: 2px solid var(--exits-task-color, #0d9488);
+  border-style: solid;
+  border-width: 2px;
   border-radius: 6px;
-  background: transparent;
   color: #ffffff;
-  transition:
-    background-color var(--exs-motion-fast, 120ms) var(--exs-ease-out, ease),
-    border-color var(--exs-motion-fast, 120ms) var(--exs-ease-out, ease);
-}
-
-.exits-task-check[data-state="checked"] .exits-task-check__box,
-.exits-task-check[aria-checked="true"] .exits-task-check__box {
-  background: var(--exits-task-color, #0d9488);
-  border-color: var(--exits-task-color, #0d9488);
 }
 
 .exits-task-check__mark {
@@ -72,39 +64,15 @@
   stroke-linejoin: round;
 }
 
-[data-reduced-motion="true"] .exits-task-check__box,
-.exits-task-check[data-reduced-motion="true"] .exits-task-check__box {
-  transition: none;
-}
-
 .exits-task-title {
   position: relative;
   display: inline;
   min-width: 0;
+  width: fit-content;
+  max-width: 100%;
   font: inherit;
-  color: inherit;
   word-break: break-word;
   overflow-wrap: anywhere;
-  background-image: linear-gradient(
-    var(--exits-task-color, #0d9488),
-    var(--exits-task-color, #0d9488)
-  );
-  background-position: 0 0.62em;
-  background-repeat: no-repeat;
-  background-size: 0% 2px;
-  transition:
-    color var(--exs-motion-normal, 180ms) var(--exs-ease-out, ease),
-    background-size 220ms var(--exs-ease-out, ease);
-}
-
-.exits-task-title[data-completed="true"] {
-  color: var(--exs-muted-foreground, var(--muted-foreground));
-  background-size: 100% 2px;
-}
-
-[data-reduced-motion="true"] .exits-task-title,
-.exits-task-title[data-reduced-motion="true"] {
-  transition: none;
 }
 
 /* Home compact row — 3-column grid; checkbox + menu vertically centered
@@ -126,6 +94,7 @@
 }
 
 /* Separators between tasks (AnimatePresence list + Studio li.row) */
+.exits-animated-todo-list > .exits-animated-todo-list__item:not(:last-child) > .exits-home-todo-row,
 .home-v3-list > li:not(:last-child) > .exits-home-todo-row,
 ul > .exits-home-todo-row:not(:last-child),
 .exits-home-todo-row:not(:last-child):is(li) {
@@ -283,4 +252,14 @@ ul > .exits-home-todo-row:not(:last-child),
 .exits-home-todo-empty__action-icon {
   width: 16px;
   height: 16px;
+}
+
+.exits-animated-todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.exits-animated-todo-list__item {
+  list-style: none;
 }

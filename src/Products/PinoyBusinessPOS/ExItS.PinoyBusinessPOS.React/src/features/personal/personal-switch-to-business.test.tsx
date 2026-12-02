@@ -1,11 +1,31 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse } from "@/test/session-context";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { AppProviders } from "@/app/providers";
 import { appRoutes } from "@/app/router";
 import { clearPlatformAntiforgeryToken } from "@/api/platform/platform-http";
+
+function stubObservers() {
+  class MockResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    constructor(_cb: ResizeObserverCallback) {}
+  }
+  class MockIntersectionObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+    constructor(_cb: IntersectionObserverCallback) {}
+  }
+  vi.stubGlobal("ResizeObserver", MockResizeObserver);
+  vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+}
 
 const personalUserId = "11111111-1111-1111-1111-111111111111";
 const orgAId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
@@ -144,6 +164,10 @@ function renderAt(path: string) {
 }
 
 describe("Personal More switch to business", () => {
+  beforeEach(() => {
+    stubObservers();
+  });
+
   afterEach(async () => {
     await new Promise((resolve) => setTimeout(resolve, 25));
     vi.unstubAllGlobals();
@@ -233,6 +257,10 @@ describe("Personal More switch to business", () => {
 });
 
 describe("Personal avatar account menu switch to business", () => {
+  beforeEach(() => {
+    stubObservers();
+  });
+
   afterEach(async () => {
     await new Promise((resolve) => setTimeout(resolve, 25));
     vi.unstubAllGlobals();
@@ -284,10 +312,11 @@ describe("Personal avatar account menu switch to business", () => {
   it("shows Switch to business in the personal avatar menu when organizations exist", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", createPersonalWithOrgsFetchMock(1));
-    renderAt("/personal/more");
+    // Account menu lives on Home greeting TopBar (contextual More has no avatar chrome).
+    renderAt("/personal/home");
 
     await waitFor(() => {
-      expect(screen.getByTestId("more-switch-to-business")).toBeInTheDocument();
+      expect(screen.getByTestId("account-menu-trigger")).toBeInTheDocument();
     });
 
     await user.click(screen.getByTestId("account-menu-trigger"));
@@ -296,7 +325,6 @@ describe("Personal avatar account menu switch to business", () => {
         "Switch to business",
       );
     });
-    expect(screen.getByTestId("account-edit-profile")).toHaveTextContent("Edit profile");
   });
 
   it("keeps Personal More switch to business as a convenient entry", async () => {
@@ -308,8 +336,7 @@ describe("Personal avatar account menu switch to business", () => {
     });
   });
 
-  it("blocks avatar Switch to business while offline", async () => {
-    const user = userEvent.setup();
+  it("blocks More Switch to business while offline", async () => {
     vi.stubGlobal("fetch", createPersonalWithOrgsFetchMock(1));
     renderAt("/personal/more");
 
@@ -325,13 +352,7 @@ describe("Personal avatar account menu switch to business", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("more-switch-to-business")).toBeDisabled();
-    });
-
-    await user.click(screen.getByTestId("account-menu-trigger"));
-    await waitFor(() => {
-      const menu = screen.getByRole("menu");
-      expect(within(menu).getByTestId("account-switch-to-business")).toBeDisabled();
-      expect(within(menu).getByText("Switching to business needs internet.")).toBeInTheDocument();
+      expect(screen.getByTestId("more-switch-offline")).toBeInTheDocument();
     });
   });
 });

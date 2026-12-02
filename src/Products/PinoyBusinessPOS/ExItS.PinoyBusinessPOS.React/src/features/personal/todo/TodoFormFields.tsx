@@ -10,13 +10,13 @@ import {
 import type { QuickDuePreset } from "@/api/platform/personal-todo-client";
 import { quickDueLocalDateTime } from "@/api/platform/personal-todo-client";
 import { useBrowserOnline } from "@/connectivity/browser-online";
-import {
-  ExitsOutlineInput,
-  ExitsOutlineSelect,
-  ExitsOutlineTextarea,
-} from "@/components/exits/ExitsOutlineField";
-import { ExitsDateGlassDateTimeField } from "@/components/exits/ExitsDateGlassDateTimeField";
-import { Button } from "@/components/ui/button";
+import { ExitsDateTimePicker } from "@/components/exits/date/ExitsDateTimePicker";
+import { ExitsSelect } from "@/components/exits/ExitsSelect";
+import { Notice } from "@/components/exits/Notice";
+import { Button } from "@/components/shadcn/button";
+import { Input } from "@/components/shadcn/input";
+import { Label } from "@/components/shadcn/label";
+import { Textarea } from "@/components/shadcn/textarea";
 import {
   TODO_PRIORITIES,
   TODO_RELATED_TYPES,
@@ -24,6 +24,7 @@ import {
 } from "@/features/personal/todo/personal-todo-form";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
+import "@/features/personal/todo/personal-todo-form-fields.css";
 
 function priorityLabelKey(priority: string): MessageKey {
   switch (priority) {
@@ -44,6 +45,34 @@ const QUICK_DUE_PRESETS: { id: QuickDuePreset; labelKey: MessageKey }[] = [
   { id: "nextWeek", labelKey: "personal.todo.quickDueNextWeek" },
   { id: "none", labelKey: "personal.todo.quickDueNone" },
 ];
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+/** datetime-local → Date (local wall clock). */
+export function localDateTimeToDate(local: string): Date | null {
+  const trimmed = local.trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!match) return null;
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    Number(match[4]),
+    Number(match[5]),
+    0,
+    0,
+  );
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Date → datetime-local (local wall clock). */
+export function dateToLocalDateTimeInput(date: Date | null): string {
+  if (!date || Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
 
 function TodoRelatedEntityPicker({
   form,
@@ -102,33 +131,40 @@ function TodoRelatedEntityPicker({
     pickerOptions.length > 0;
 
   if (usePicker) {
+    const pickId = `${idPrefix}-related-pick`;
     return (
-      <ExitsOutlineSelect
-        label={t("personal.todo.relatedPick")}
-        value={form.relatedEntityId}
-        options={[
-          { value: "", label: t("personal.todo.relatedPickPlaceholder") },
-          ...pickerOptions,
-        ]}
-        onChange={(relatedEntityId) => setForm({ ...form, relatedEntityId })}
-        testId={`${idPrefix}-related-pick`}
-      />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor={pickId}>{t("personal.todo.relatedPick")}</Label>
+        <ExitsSelect
+          id={pickId}
+          value={form.relatedEntityId}
+          options={[
+            { value: "", label: t("personal.todo.relatedPickPlaceholder") },
+            ...pickerOptions,
+          ]}
+          onChange={(relatedEntityId) => setForm({ ...form, relatedEntityId })}
+          testId={pickId}
+          aria-label={t("personal.todo.relatedPick")}
+        />
+      </div>
     );
   }
 
+  const relatedId = `${idPrefix}-related-id`;
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <ExitsOutlineInput
-        label={t("personal.todo.relatedId")}
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={relatedId}>{t("personal.todo.relatedId")}</Label>
+      <Input
+        id={relatedId}
+        data-testid={relatedId}
         value={form.relatedEntityId}
-        onChange={(relatedEntityId) => setForm({ ...form, relatedEntityId })}
         placeholder="00000000-0000-0000-0000-000000000000"
-        testId={`${idPrefix}-related-id`}
+        onChange={(event) => setForm({ ...form, relatedEntityId: event.target.value })}
       />
       {!online &&
       form.relatedEntityType !== "CustomerOrder" &&
       form.relatedEntityType !== "Organization" ? (
-        <span className="text-[length:var(--exits-text-xs)] text-muted">
+        <span className="text-[length:var(--exits-text-xs)] text-muted-foreground">
           {t("personal.todo.relatedPickerOfflineHint")}
         </span>
       ) : null}
@@ -158,10 +194,10 @@ export function TodoQuickDueChips({
             <Button
               key={preset.id}
               type="button"
-              intent={active ? "primary" : "neutral"}
-              appearance={active ? "glossy" : "outline"}
-              shape="standard"
+              variant={active ? "solid" : "outline"}
+              tone={active ? "primary" : "neutral"}
               size="sm"
+              shape="auto"
               className="personal-todo-quick-due__chip"
               data-testid={`${testIdPrefix}-quick-due-${preset.id}`}
               onClick={() => onSelect(value)}
@@ -191,6 +227,7 @@ export function TodoFormFields({
   includeTitle?: boolean;
 }) {
   const { t } = useI18n();
+  const online = useBrowserOnline();
 
   const priorityOptions = useMemo(
     () =>
@@ -210,32 +247,45 @@ export function TodoFormFields({
     [t],
   );
 
+  const titleId = `${idPrefix}-title`;
+  const notesId = `${idPrefix}-notes`;
+  const priorityId = `${idPrefix}-priority`;
+  const relatedTypeId = `${idPrefix}-related-type`;
+
   return (
-    <div className="personal-todo-form-fields flex min-w-0 flex-col">
+    <div className="personal-todo-form-fields flex min-w-0 flex-col gap-3">
       {includeTitle ? (
-        <div className="personal-todo-form__title-field">
-          <ExitsOutlineInput
-            id={`${idPrefix}-title`}
-            label={t("personal.todo.titleField")}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor={titleId} required>
+            {t("personal.todo.titleField")}
+          </Label>
+          <Input
+            id={titleId}
+            data-testid={titleId}
             value={form.title}
-            onChange={(title) => setForm({ ...form, title })}
+            required
+            aria-required
             autoFocus={titleAutoFocus}
             {...(titleAutoFocus ? { "data-exits-modal-autofocus": "true" as const } : {})}
-            required
-            testId={`${idPrefix}-title`}
+            onChange={(event) => setForm({ ...form, title: event.target.value })}
           />
         </div>
       ) : null}
 
       {showAdvanced ? (
         <>
-          <ExitsOutlineTextarea
-            label={t("personal.todo.notes")}
-            value={form.notes}
-            onChange={(notes) => setForm({ ...form, notes })}
-            rows={3}
-            testId={`${idPrefix}-notes`}
-          />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor={notesId}>{t("personal.todo.notes")}</Label>
+            <Textarea
+              id={notesId}
+              data-testid={notesId}
+              shape="soft"
+              value={form.notes}
+              size="md"
+              className="min-h-16"
+              onChange={(event) => setForm({ ...form, notes: event.target.value })}
+            />
+          </div>
 
           <TodoQuickDueChips
             activeDueLocal={form.dueAtLocal}
@@ -244,48 +294,72 @@ export function TodoFormFields({
           />
 
           <div className="personal-todo-form__datetime-row">
-            <ExitsDateGlassDateTimeField
+            <ExitsDateTimePicker
               label={t("personal.todo.dueAt")}
-              value={form.dueAtLocal}
-              onChange={(dueAtLocal) => setForm({ ...form, dueAtLocal })}
+              value={localDateTimeToDate(form.dueAtLocal)}
+              onChange={(next) =>
+                setForm({ ...form, dueAtLocal: dateToLocalDateTimeInput(next) })
+              }
               testId={`${idPrefix}-due`}
+              clearable
             />
-            <div className="personal-todo-form__reminder">
-              <ExitsDateGlassDateTimeField
+            <div className="personal-todo-form__reminder flex min-w-0 flex-col gap-1">
+              <ExitsDateTimePicker
                 label={t("personal.todo.reminderAt")}
-                value={form.reminderAtLocal}
-                onChange={(reminderAtLocal) => setForm({ ...form, reminderAtLocal })}
+                value={localDateTimeToDate(form.reminderAtLocal)}
+                onChange={(next) =>
+                  setForm({ ...form, reminderAtLocal: dateToLocalDateTimeInput(next) })
+                }
                 testId={`${idPrefix}-reminder`}
+                clearable
               />
               {form.reminderAtLocal ? (
-                <span className="personal-todo-form__reminder-hint text-[length:var(--exits-text-xs)] text-muted">
-                  {t("personal.todo.reminderServerHint")}
-                </span>
+                online ? (
+                  <span className="text-xs text-muted-foreground">
+                    {t("personal.todo.reminderServerHint")}
+                  </span>
+                ) : (
+                  <Notice
+                    tone="warning"
+                    testId={`${idPrefix}-reminder-offline`}
+                  >
+                    {t("offline.todoNoReminders")}
+                  </Notice>
+                )
               ) : null}
             </div>
           </div>
 
-          <ExitsOutlineSelect
-            label={t("personal.todo.priority")}
-            value={form.priority}
-            options={priorityOptions}
-            onChange={(priority) => setForm({ ...form, priority })}
-            testId={`${idPrefix}-priority`}
-          />
-
-          <ExitsOutlineSelect
-            label={t("personal.todo.relatedType")}
-            value={form.relatedEntityType}
-            options={relatedTypeOptions}
-            onChange={(relatedEntityType) =>
-              setForm({
-                ...form,
-                relatedEntityType,
-                relatedEntityId: relatedEntityType ? form.relatedEntityId : "",
-              })
-            }
-            testId={`${idPrefix}-related-type`}
-          />
+          <div className="personal-todo-form__select-row">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor={priorityId}>{t("personal.todo.priority")}</Label>
+              <ExitsSelect
+                id={priorityId}
+                value={form.priority}
+                options={priorityOptions}
+                onChange={(priority) => setForm({ ...form, priority })}
+                testId={priorityId}
+                aria-label={t("personal.todo.priority")}
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor={relatedTypeId}>{t("personal.todo.relatedType")}</Label>
+              <ExitsSelect
+                id={relatedTypeId}
+                value={form.relatedEntityType}
+                options={relatedTypeOptions}
+                onChange={(relatedEntityType) =>
+                  setForm({
+                    ...form,
+                    relatedEntityType,
+                    relatedEntityId: relatedEntityType ? form.relatedEntityId : "",
+                  })
+                }
+                testId={relatedTypeId}
+                aria-label={t("personal.todo.relatedType")}
+              />
+            </div>
+          </div>
 
           <TodoRelatedEntityPicker form={form} setForm={setForm} idPrefix={idPrefix} />
         </>
@@ -316,7 +390,7 @@ export function TodoRelatedEntityLink({
         : null;
 
   return (
-    <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+    <p className="m-0 text-sm text-muted-foreground">
       {t("personal.todo.relatedLinkLabel")}:{" "}
       {href ? (
         <Link className="font-semibold text-primary no-underline" to={href}>

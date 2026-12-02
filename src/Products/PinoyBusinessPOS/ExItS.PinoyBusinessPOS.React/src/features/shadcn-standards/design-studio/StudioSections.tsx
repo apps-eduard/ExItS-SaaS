@@ -20,12 +20,23 @@ import { StudioMotionSheetSection } from "@/features/shadcn-standards/design-stu
 import { StudioSemanticColorsSection } from "@/features/shadcn-standards/design-studio/StudioSemanticColorsSection";
 import { StudioColorTreatmentsSection } from "@/features/shadcn-standards/design-studio/StudioColorTreatmentsSection";
 import { StudioButtonPlaygroundPage } from "@/features/shadcn-standards/design-studio/StudioButtonPlaygroundPage";
+import { StudioMoreActionsSection } from "@/features/shadcn-standards/design-studio/StudioMoreActionsSection";
 import { StudioCardPlaygroundPage } from "@/features/shadcn-standards/design-studio/StudioCardPlaygroundPage";
 import { StudioCardSurfaceShowcase } from "@/features/shadcn-standards/design-studio/StudioCardSurfaceShowcase";
+import { StudioFloatingCartBarPlayground } from "@/features/shadcn-standards/design-studio/StudioFloatingCartBarPlayground";
+import { StudioProductCardPlayground } from "@/features/shadcn-standards/design-studio/StudioProductCardPlayground";
 import { StudioFabPlaygroundPage } from "@/features/shadcn-standards/design-studio/StudioFabPlaygroundPage";
 import { StudioFieldAppearanceCompare } from "@/features/shadcn-standards/design-studio/StudioFieldAppearanceCompare";
 import { StudioInputPlaygroundPage } from "@/features/shadcn-standards/design-studio/StudioInputPlaygroundPage";
+import { StudioOrderCommercePlayground } from "@/features/shadcn-standards/design-studio/StudioOrderCommercePlayground";
+import { StudioCreditAvailabilityPlayground } from "@/features/shadcn-standards/design-studio/StudioCreditAvailabilityPlayground";
+import { StudioQuantityWeightPlayground } from "@/features/shadcn-standards/design-studio/StudioQuantityWeightPlayground";
 import { StudioSelectPlaygroundPage } from "@/features/shadcn-standards/design-studio/StudioSelectPlaygroundPage";
+import { StudioTabsPlayground } from "@/features/shadcn-standards/design-studio/StudioTabsPlayground";
+import { StudioSegmentedControlPlayground } from "@/features/shadcn-standards/design-studio/StudioSegmentedControlPlayground";
+import { StudioFilterTabsPlayground } from "@/features/shadcn-standards/design-studio/StudioFilterTabsPlayground";
+import { StudioQuickActionsPlayground } from "@/features/shadcn-standards/design-studio/StudioQuickActionsPlayground";
+import { CountBadge } from "@/components/exits/CountChip";
 
 const HomeV3NavStudioPreviewLazy = lazy(() =>
   import("@/features/personal/home-v3/HomeV3NavStudioPreview").then((m) => ({
@@ -90,7 +101,6 @@ import {
 } from "@/components/shadcn/sheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { Switch } from "@/components/shadcn/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { Textarea } from "@/components/shadcn/textarea";
 import { ExitsCombobox } from "@/components/exits/ExitsCombobox";
 import { StudioConfirmDialogSection } from "@/features/shadcn-standards/design-studio/StudioConfirmDialogSection";
@@ -98,6 +108,7 @@ import { StudioTooltipSection } from "@/features/shadcn-standards/design-studio/
 import { ExitsKpiCard } from "@/components/exits/ExitsKpiCard";
 import { ExitsMultiSelectField } from "@/components/exits/ExitsMultiSelectField";
 import { ExitsSearchInput } from "@/components/exits/ExitsSearchInput";
+import { ExitsSelect } from "@/components/exits/ExitsSelect";
 import { ExitsSelectField } from "@/components/exits/ExitsSelectField";
 import { ExitsSegmentedControl } from "@/components/exits/ExitsSegmentedControl";
 import { Label } from "@/components/shadcn/label";
@@ -214,7 +225,7 @@ export function StudioSectionView({
   const [enabled, setEnabled] = useState(true);
   const [multiTags, setMultiTags] = useState<string[]>(["open"]);
   const [comboPerson, setComboPerson] = useState<string | null>("ana");
-  const [selectStatus, setSelectStatus] = useState<string | null>("open");
+  const [selectStatus, setSelectStatus] = useState<string>("open");
   const [overlayShapeSource, setOverlayShapeSource] = useState<InheritSource>("auto");
   const [overlayCustomShape, setOverlayCustomShape] = useState<StudioShape>("soft");
   const overlayShape =
@@ -410,6 +421,9 @@ export function StudioSectionView({
               <div data-testid="studio-button-animations">
                 <StudioButtonPlaygroundPage panel={panel} />
               </div>
+              <div className="mt-8 border-t border-border/60 pt-6">
+                <StudioMoreActionsSection />
+              </div>
             </StudioCard>
           ) : null}
           {showStudioComponent(component, "inputs") ? (
@@ -440,21 +454,30 @@ export function StudioSectionView({
               </div>
             </StudioCard>
           ) : null}
+          {showStudioComponent(component, "quantity-weight") ? (
+            <StudioCard
+              title="Quantity & Weight Input"
+              wide
+              componentId="quantity-weight"
+            >
+              <StudioQuantityWeightPlayground />
+            </StudioCard>
+          ) : null}
           {showStudioComponent(component, "selects") ? (
             <StudioCard title="Select · multi · combobox" wide componentId="selects">
               <div data-testid="studio-select-section" className="space-y-4">
                 <StudioSelectPlaygroundPage panel={panel} />
                 <div
-                  className="grid gap-3 border-t border-border/60 pt-4 sm:grid-cols-3"
+                  className="grid gap-3 border-t border-border/60 pt-4 sm:grid-cols-2 lg:grid-cols-4"
                   data-testid="studio-select-related"
                 >
                   <div className="space-y-1.5">
-                    <Label>Searchable select</Label>
-                    <ExitsSelectField
+                    <Label>Ordinary select</Label>
+                    <ExitsSelect
                       value={selectStatus}
                       onChange={setSelectStatus}
                       aria-label="Status"
-                      searchPlaceholder="Search status…"
+                      testId="studio-ordinary-select"
                       options={[
                         { value: "open", label: "Open" },
                         { value: "settled", label: "Settled" },
@@ -463,7 +486,30 @@ export function StudioSectionView({
                       ]}
                     />
                     <p className="m-0 text-xs text-muted-foreground">
-                      Same closed field as Select · embedded search
+                      Short lists · no search · 2px panel
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Searchable combobox</Label>
+                    <ExitsSelectField
+                      value={selectStatus}
+                      onChange={(next) => setSelectStatus(next ?? "")}
+                      aria-label="Status searchable"
+                      searchPlaceholder="Search status…"
+                      data-testid="studio-searchable-select"
+                      options={[
+                        { value: "open", label: "Open" },
+                        { value: "settled", label: "Settled" },
+                        { value: "shared", label: "Shared" },
+                        { value: "overdue", label: "Overdue" },
+                        { value: "draft", label: "Draft" },
+                        { value: "archived", label: "Archived" },
+                        { value: "pending", label: "Pending review" },
+                        { value: "hold", label: "On hold" },
+                      ]}
+                    />
+                    <p className="m-0 text-xs text-muted-foreground">
+                      Integrated field search · autofocus · Escape keeps value
                     </p>
                   </div>
                   <div className="space-y-1.5">
@@ -472,24 +518,30 @@ export function StudioSectionView({
                       value={multiTags}
                       onChange={setMultiTags}
                       aria-label="Status filters"
+                      searchable
+                      searchPlaceholder="Filter status…"
+                      data-testid="studio-multi-select"
                       options={[
                         { value: "open", label: "Open" },
                         { value: "settled", label: "Settled" },
                         { value: "shared", label: "Shared" },
                         { value: "overdue", label: "Overdue" },
+                        { value: "draft", label: "Draft" },
+                        { value: "archived", label: "Archived" },
                       ]}
                     />
                     <p className="m-0 text-xs text-muted-foreground">
-                      Same closed field · leading checkbox · hover glide
+                      Integrated search · checkboxes · hover glide
                     </p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Combobox · autocomplete</Label>
+                    <Label>Combobox · creatable</Label>
                     <ExitsCombobox
                       value={comboPerson}
                       onChange={setComboPerson}
                       creatable
                       aria-label="Person"
+                      data-testid="studio-combobox"
                       options={[
                         { value: "ana", label: "Ana Reyes" },
                         { value: "ben", label: "Ben Cruz" },
@@ -497,7 +549,7 @@ export function StudioSectionView({
                       ]}
                     />
                     <p className="m-0 text-xs text-muted-foreground">
-                      Same closed field · creatable search
+                      Field search · create free text
                     </p>
                   </div>
                 </div>
@@ -507,41 +559,113 @@ export function StudioSectionView({
           {showStudioComponent(component, "badges") ? (
             <StudioCard title="Badges" componentId="badges">
               <p className="mb-3 text-xs text-muted-foreground">
-                Badge Foundation · <code>ext badge foundation global-default</code> · XS 20 · SM 22 ·
-                MD 26 · weight 500 · Soft/Pill shape · pages declare size/appearance/tone only
+                Badge Foundation · <code>ext badge foundation global-default</code> · default Soft ·
+                SM 24 / 12px / 600 · shape Auto · Soft has no visible border. Solid = Apple Accent +
+                white. Sentence-case labels.
               </p>
-              <div className="space-y-4">
-                {(["xs", "sm", "md"] as const).map((size) => (
-                  <div key={size} className="space-y-2">
+              <div className="space-y-5">
+                {(
+                  [
+                    ["soft", "Soft · default"],
+                    ["solid", "Solid · Accent + white"],
+                    ["outline", "Outline"],
+                  ] as const
+                ).map(([appearance, label]) => (
+                  <div key={appearance} className="space-y-2">
                     <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Size {size}
+                      {label}
                     </p>
                     <div className="exits-badge-group">
-                      <Badge size={size} tone="neutral" appearance="soft">
-                        Soft
-                      </Badge>
-                      <Badge size={size} tone="info" appearance="outline">
-                        Outline
-                      </Badge>
-                      <Badge size={size} tone="success" appearance="soft">
-                        Success
-                      </Badge>
-                      <Badge size={size} tone="warning" appearance="soft">
-                        Warning
-                      </Badge>
-                      <Badge size={size} tone="danger" appearance="solid">
-                        Solid
-                      </Badge>
-                      <Badge size={size} variant="secondary">
-                        Secondary
-                      </Badge>
-                      <Badge size={size} variant="destructive">
-                        Destructive
-                      </Badge>
+                      {(
+                        [
+                          ["success", "Success"],
+                          ["warning", "Warning"],
+                          ["danger", "Danger"],
+                          ["info", "Info"],
+                          ["neutral", "Neutral"],
+                        ] as const
+                      ).map(([tone, caption]) => (
+                        <Badge
+                          key={`${appearance}-${tone}`}
+                          size="sm"
+                          tone={tone}
+                          appearance={appearance}
+                        >
+                          {caption}
+                        </Badge>
+                      ))}
                     </div>
                   </div>
                 ))}
+                <div className="space-y-2">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    Size ladder (Soft · success)
+                  </p>
+                  <div className="exits-badge-group">
+                    {(
+                      [
+                        ["xs", "Extra small"],
+                        ["sm", "Small"],
+                        ["md", "Medium"],
+                      ] as const
+                    ).map(([size, caption]) => (
+                      <Badge key={size} size={size} tone="success" appearance="soft">
+                        {caption}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-3 border-t border-border/60 pt-4">
+                  <p className="m-0 text-xs text-muted-foreground">
+                    Count Badge · <code>ext count-badge circle-pill global-default</code> ·
+                    <strong>1 digit = circle</strong> · <strong>2+ digits = pill</strong> ·
+                    opaque solid paint (no glass) · standalone 22 / 12 / 600.
+                  </p>
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Geometry · 1 · 2 · 12 · 99 · 99+
+                    </p>
+                    <div className="exits-badge-group items-center">
+                      <CountBadge count={1} />
+                      <CountBadge count={2} />
+                      <CountBadge count={12} />
+                      <CountBadge count={99} />
+                      <CountBadge count={150} />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Normal · Urgent
+                    </p>
+                    <div className="exits-badge-group items-center">
+                      <CountBadge count={3} />
+                      <CountBadge count={12} />
+                      <CountBadge count={3} urgent />
+                      <CountBadge count={12} urgent />
+                      <CountBadge count={99} urgent />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Navigation · Filter · Quick Action overlay
+                    </p>
+                    <div className="exits-badge-group items-center">
+                      <CountBadge count={2} tone="primary" size="standalone" />
+                      <CountBadge count={5} tone="neutral" size="lg" />
+                      <CountBadge count={1} size="md" overlay />
+                      <CountBadge count={12} size="md" overlay />
+                      <CountBadge count={99} size="lg" overlay />
+                      <CountBadge count={150} size="xl" overlay />
+                      <CountBadge count={7} size="md" overlay urgent />
+                    </div>
+                  </div>
+                </div>
               </div>
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "quick-actions") ? (
+            <StudioCard title="Quick Actions" wide componentId="quick-actions">
+              <StudioQuickActionsPlayground />
             </StudioCard>
           ) : null}
           {showStudioComponent(component, "controls") ? (
@@ -616,10 +740,48 @@ export function StudioSectionView({
               </div>
             </StudioCard>
           ) : null}
+          {showStudioComponent(component, "order-commerce") ? (
+            <StudioCard
+              title="Order Commerce · Title Icon · Summary · Progress"
+              wide
+              componentId="order-commerce"
+              description="Card Title Icon solid vibrant · Compact Order Summary · Order Progress lifecycle."
+            >
+              <StudioOrderCommercePlayground />
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "credit-availability") ? (
+            <StudioCard
+              title="Credit Availability · Utang projected remaining"
+              wide
+              componentId="credit-availability"
+              description="Available credit hero · remaining % · Soft Neutral pill progress · projected after order. Informational only."
+            >
+              <StudioCreditAvailabilityPlayground />
+            </StudioCard>
+          ) : null}
           {showStudioComponent(component, "cards") ? (
             <StudioCard title="Card · KPI" wide componentId="cards">
               <div data-testid="studio-card-animations" className="space-y-4">
                 <StudioCardPlaygroundPage panel={panel} />
+                <div
+                  className="rounded-[var(--exs-radius-container,1rem)] border border-border/70 p-3 sm:p-4"
+                  data-testid="studio-product-card-section"
+                >
+                  <h3 className="m-0 mb-2 text-sm font-semibold">
+                    Product Card (shared) · Compact shopping tile
+                  </h3>
+                  <StudioProductCardPlayground />
+                </div>
+                <div
+                  className="rounded-[var(--exs-radius-container,1rem)] border border-border/70 p-3 sm:p-4"
+                  data-testid="studio-floating-cart-section"
+                >
+                  <h3 className="m-0 mb-2 text-sm font-semibold">
+                    Floating Cart Bar (shared) · scroll minimize
+                  </h3>
+                  <StudioFloatingCartBarPlayground />
+                </div>
                 <div className="grid gap-3 sm:grid-cols-2" data-testid="studio-kpi-cards">
                   <ExitsKpiCard
                     title="I lent"
@@ -794,62 +956,29 @@ export function StudioSectionView({
               title="Tabs"
               wide
               componentId="tabs"
-              description="Default Auto, Soft-neutral filled-pill preset (Home To-do), and scrollable sample."
+              description="Navigation Tabs — Underline family · sections · shared overflow · independent animations."
             >
-              <div className="space-y-5">
-                <Tabs defaultValue="one">
-                  <TabsList variant="line">
-                    <TabsTrigger value="one">One</TabsTrigger>
-                    <TabsTrigger value="two">Two</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="one" className="pt-3 text-sm text-muted-foreground">
-                    Shared Tabs (Animate UI Radix wrapper) — default Auto.
-                  </TabsContent>
-                  <TabsContent value="two" className="space-y-2 pt-3">
-                    <Skeleton className="h-3 w-24" />
-                    <Skeleton className="h-8 w-full" />
-                  </TabsContent>
-                </Tabs>
-                <Tabs defaultValue="today" className="w-full max-w-md">
-                  <TabsList
-                    appearance="filled-pill"
-                    aria-label="Filled pill tabs sample"
-                    data-testid="studio-tabs-filled-pill"
-                  >
-                    <TabsTrigger value="today">Today · 2</TabsTrigger>
-                    <TabsTrigger value="upcoming">Upcoming · 5</TabsTrigger>
-                    <TabsTrigger value="overdue">Overdue · 1</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="today" className="pt-3 text-sm text-muted-foreground">
-                    Soft-neutral Pill track · solid Preferences primary selected (Home To-do preset).
-                  </TabsContent>
-                  <TabsContent value="upcoming" className="pt-3 text-sm text-muted-foreground">
-                    Upcoming sample panel.
-                  </TabsContent>
-                  <TabsContent value="overdue" className="pt-3 text-sm text-muted-foreground">
-                    Overdue sample panel.
-                  </TabsContent>
-                </Tabs>
-                <Tabs defaultValue="all" className="w-full max-w-xs">
-                  <TabsList
-                    appearance="filled-pill"
-                    scrollable
-                    aria-label="Scrollable filled pill tabs sample"
-                    data-testid="studio-tabs-filled-pill-scrollable"
-                  >
-                    <TabsTrigger value="all">All to-dos · 12</TabsTrigger>
-                    <TabsTrigger value="open">Open · 4</TabsTrigger>
-                    <TabsTrigger value="overdue">Overdue · 1</TabsTrigger>
-                    <TabsTrigger value="today">Today · 2</TabsTrigger>
-                    <TabsTrigger value="upcoming">Upcoming · 3</TabsTrigger>
-                    <TabsTrigger value="completed">Completed · 5</TabsTrigger>
-                    <TabsTrigger value="cancelled">Cancelled · 1</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="all" className="pt-3 text-sm text-muted-foreground">
-                    Scrollable list — indicator shares TabsList scrollLeft.
-                  </TabsContent>
-                </Tabs>
-              </div>
+              <StudioTabsPlayground />
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "segmented-control") ? (
+            <StudioCard
+              title="Segmented Control"
+              wide
+              componentId="segmented-control"
+              description="Closely related views — Solid default · equal-width track · Motion sliding pill."
+            >
+              <StudioSegmentedControlPlayground />
+            </StudioCard>
+          ) : null}
+          {showStudioComponent(component, "filter-tabs") ? (
+            <StudioCard
+              title="Filter Tabs"
+              wide
+              componentId="filter-tabs"
+              description="Filter one record collection — Soft Solid default · content widths · counts · overflow chevrons."
+            >
+              <StudioFilterTabsPlayground />
             </StudioCard>
           ) : null}
           {showStudioComponent(component, "fab") ? (

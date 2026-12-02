@@ -30,6 +30,19 @@ test.describe("Animate UI Toast foundation", () => {
     const success = page.locator('[data-testid="exits-toast"][data-tone="success"]').first();
     await expect(success).toBeVisible({ timeout: 5000 });
     await expect(success.locator("[data-animate-ui-toast-progress-bar]")).toBeVisible();
+    const successChrome = await success.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const icon = el.querySelector(".exits-toast__icon") as HTMLElement | null;
+      return {
+        bg: cs.backgroundColor,
+        radius: cs.borderRadius,
+        iconSize: icon ? getComputedStyle(icon).width : "",
+      };
+    });
+    expect(successChrome.radius).toContain("12px");
+    expect(successChrome.iconSize).toBe("32px");
+    // #E8F3E9
+    expect(successChrome.bg).toMatch(/rgb\(\s*232,\s*243,\s*233\s*\)/);
     const desktopBox = await success.boundingBox();
     expect(desktopBox).toBeTruthy();
     if (desktopBox) {
@@ -54,7 +67,30 @@ test.describe("Animate UI Toast foundation", () => {
       hasText: "Task completed",
     });
     await expect(undoToast).toBeVisible();
-    await undoToast.getByTestId("exits-toast-action").click();
+    const action = undoToast.getByTestId("exits-toast-action");
+    await expect(action).toBeVisible();
+    const row = await undoToast.evaluate((el) => {
+      const title = el.querySelector(".exits-toast__title") as HTMLElement | null;
+      const act = el.querySelector('[data-testid="exits-toast-action"]') as HTMLElement | null;
+      const close = el.querySelector('[data-testid="exits-toast-close"]') as HTMLElement | null;
+      if (!title || !act || !close) return null;
+      const t = title.getBoundingClientRect();
+      const a = act.getBoundingClientRect();
+      const c = close.getBoundingClientRect();
+      const actCs = getComputedStyle(act);
+      return {
+        actionRightOfTitle: a.left >= t.right - 4,
+        closeRightOfAction: c.left >= a.right - 4,
+        underline: actCs.textDecorationLine,
+        borderStyle: actCs.borderTopStyle,
+      };
+    });
+    expect(row).toBeTruthy();
+    expect(row?.actionRightOfTitle).toBe(true);
+    expect(row?.closeRightOfAction).toBe(true);
+    expect(row?.underline).toBe("none");
+    expect(row?.borderStyle).toBe("solid");
+    await action.click();
     await expect(page.getByText("Undone")).toBeVisible({ timeout: 5000 });
 
     await section.getByTestId("studio-toast-stack").click();

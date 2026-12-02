@@ -1,114 +1,68 @@
+"use client";
+
 import {
   cloneElement,
   isValidElement,
-  useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
-  type CSSProperties,
   type FocusEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactElement,
   type ReactNode,
-  type Ref,
 } from "react";
-import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/shadcn/tooltip";
 import {
   TOOLTIP_GLOBAL_DEFAULT_PLACEMENT,
   TOOLTIP_GLOBAL_FOCUS_DELAY_MS,
   TOOLTIP_GLOBAL_GAP_PX,
   TOOLTIP_GLOBAL_HOVER_DELAY_MS,
 } from "@/features/ui-standards/tooltip-global-default";
+import {
+  exitsTooltipEnterTransition,
+  exitsTooltipExitTransition,
+} from "@/lib/motion/exits-motion-presets";
+import { useExitsReducedMotion } from "@/lib/motion/use-exits-reduced-motion";
 import { cn } from "@/lib/cn";
-
-const VIEWPORT_PAD = 8;
-/** Above sticky topbar (30) and reveal rail (35); below dialogs (~80+). */
-const TOOLTIP_Z_INDEX = 45;
+import "@/components/exits/exits-tooltip.css";
 
 export type ExitsTooltipPlacement = "top" | "bottom" | "start" | "end";
 
 type ExitsTooltipProps = {
   content: string;
   children: ReactElement;
-  /** When true, tooltip never opens (Standard / Reveal expanded labels). */
+  /** When true, tooltip never opens (expanded labels / parent overlay open). */
   disabled?: boolean;
-  /**
-   * Placement relative to the trigger.
-   * Default: locked Soft Glass top for icon actions (`tooltip-global-default`).
-   * Sidebars may pass `end` / `start` to keep the tip beside the rail.
-   */
   placement?: ExitsTooltipPlacement;
   className?: string;
   contentClassName?: string;
-  /** Test id on the floating surface. */
   testId?: string;
 };
 
-type Coords = {
-  top: number;
-  left: number;
-};
-
-function mergeRefs<T>(...refs: Array<Ref<T> | undefined>) {
-  return (value: T) => {
-    for (const ref of refs) {
-      if (typeof ref === "function") {
-        ref(value);
-      } else if (ref && typeof ref === "object") {
-        (ref as { current: T }).current = value;
-      }
-    }
-  };
-}
-
-function computePosition(
-  trigger: HTMLElement,
-  tip: HTMLElement,
-  placement: ExitsTooltipPlacement,
-): Coords {
-  const rect = trigger.getBoundingClientRect();
-  const tipW = tip.offsetWidth;
-  const tipH = tip.offsetHeight;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const rtl = document.documentElement.getAttribute("dir") === "rtl";
-  const gap = TOOLTIP_GLOBAL_GAP_PX;
-
-  let left = 0;
-  let top = 0;
-
-  if (placement === "top" || placement === "bottom") {
-    left = rect.left + rect.width / 2 - tipW / 2;
-    top = placement === "top" ? rect.top - tipH - gap : rect.bottom + gap;
-    if (placement === "top" && top < VIEWPORT_PAD) {
-      top = Math.min(vh - tipH - VIEWPORT_PAD, rect.bottom + gap);
-    }
-    if (placement === "bottom" && top + tipH > vh - VIEWPORT_PAD) {
-      top = Math.max(VIEWPORT_PAD, rect.top - tipH - gap);
-    }
-  } else {
-    const preferEnd = placement === "end";
-    const openEnd = rtl ? !preferEnd : preferEnd;
-    left = openEnd ? rect.right + gap : rect.left - tipW - gap;
-    top = rect.top + rect.height / 2 - tipH / 2;
-    if (openEnd && left + tipW > vw - VIEWPORT_PAD) {
-      left = Math.max(VIEWPORT_PAD, rect.left - tipW - gap);
-    }
-    if (!openEnd && left < VIEWPORT_PAD) {
-      left = Math.min(vw - tipW - VIEWPORT_PAD, rect.right + gap);
-    }
+function mapSide(placement: ExitsTooltipPlacement): "top" | "bottom" | "left" | "right" {
+  const rtl =
+    typeof document !== "undefined" && document.documentElement.getAttribute("dir") === "rtl";
+  switch (placement) {
+    case "start":
+      return rtl ? "right" : "left";
+    case "end":
+      return rtl ? "left" : "right";
+    case "bottom":
+      return "bottom";
+    default:
+      return "top";
   }
-
-  top = Math.min(Math.max(VIEWPORT_PAD, top), vh - tipH - VIEWPORT_PAD);
-  left = Math.min(Math.max(VIEWPORT_PAD, left), vw - tipW - VIEWPORT_PAD);
-
-  return { top, left };
 }
 
 /**
- * Soft Glass ExItS tooltip — portaled to escape overflow (tables, sidebars).
- * Supplementary only; triggers must keep their own accessible names (`aria-label`).
+ * Authoritative ExItS tooltip — Animate UI Radix (`components/shadcn/tooltip`).
+ * Pages pass label text and optional placement only.
  */
 export function ExitsTooltip({
   content,
@@ -119,85 +73,80 @@ export function ExitsTooltip({
   contentClassName,
   testId = "exits-tooltip",
 }: ExitsTooltipProps) {
-  const tipId = useId();
-  const triggerRef = useRef<HTMLElement | null>(null);
-  const tipRef = useRef<HTMLDivElement | null>(null);
-  const openTimer = useRef<number | null>(null);
+  const location = useLocation();
+  const reduceMotion = useExitsReducedMotion();
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState<Coords | null>(null);
+  const openTimer = useRef<number | null>(null);
 
-  const clearOpenTimer = useCallback(() => {
+  const clearOpenTimer = () => {
     if (openTimer.current != null) {
       window.clearTimeout(openTimer.current);
       openTimer.current = null;
     }
-  }, []);
+  };
 
-  const close = useCallback(() => {
+  const close = () => {
     clearOpenTimer();
     setOpen(false);
-    setCoords(null);
-  }, [clearOpenTimer]);
+  };
 
-  const scheduleOpen = useCallback(
-    (delayMs: number) => {
-      if (disabled || !content.trim()) {
-        return;
-      }
-      clearOpenTimer();
-      openTimer.current = window.setTimeout(() => setOpen(true), delayMs);
-    },
-    [clearOpenTimer, content, disabled],
-  );
+  const scheduleOpen = (delayMs: number) => {
+    if (disabled || !content.trim()) {
+      return;
+    }
+    clearOpenTimer();
+    openTimer.current = window.setTimeout(() => setOpen(true), delayMs);
+  };
+
+  useEffect(() => close(), [location.pathname]);
 
   useEffect(() => {
     if (disabled) {
       close();
     }
-  }, [close, disabled]);
+  }, [disabled]);
 
-  useEffect(() => () => clearOpenTimer(), [clearOpenTimer]);
+  useEffect(() => () => clearOpenTimer(), []);
 
   useEffect(() => {
-    if (!open || !triggerRef.current || !tipRef.current) {
+    if (!open) {
       return;
     }
-    const update = () => {
-      if (!triggerRef.current || !tipRef.current) return;
-      setCoords(computePosition(triggerRef.current, tipRef.current, placement));
+    const dismissIfOverlay = () => {
+      if (
+        document.querySelector(
+          '[role="alertdialog"][data-state="open"], [role="dialog"][data-state="open"]',
+        )
+      ) {
+        close();
+      }
     };
-    update();
-    window.addEventListener("scroll", update, true);
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update, true);
-      window.removeEventListener("resize", update);
-    };
-  }, [open, content, placement]);
+    const observer = new MutationObserver(dismissIfOverlay);
+    observer.observe(document.body, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["data-state"],
+    });
+    dismissIfOverlay();
+    return () => observer.disconnect();
+  }, [open]);
 
   if (!isValidElement(children)) {
     return children as ReactNode;
   }
 
   const child = children as ReactElement<{
-    ref?: Ref<HTMLElement>;
     className?: string;
     onMouseEnter?: (event: MouseEvent) => void;
     onMouseLeave?: (event: MouseEvent) => void;
     onFocus?: (event: FocusEvent) => void;
     onBlur?: (event: FocusEvent) => void;
-    "aria-describedby"?: string;
+    onPointerDown?: (event: PointerEvent) => void;
+    onClick?: (event: MouseEvent) => void;
   }>;
 
-  const describedBy =
-    open && !disabled
-      ? [child.props["aria-describedby"], tipId].filter(Boolean).join(" ")
-      : child.props["aria-describedby"];
-
   const trigger = cloneElement(child, {
-    ref: mergeRefs(triggerRef, child.props.ref),
     className: cn(child.props.className, className),
-    "aria-describedby": describedBy,
     onMouseEnter: (event: MouseEvent) => {
       child.props.onMouseEnter?.(event);
       scheduleOpen(TOOLTIP_GLOBAL_HOVER_DELAY_MS);
@@ -214,40 +163,36 @@ export function ExitsTooltip({
       child.props.onBlur?.(event);
       close();
     },
+    onPointerDown: (event: PointerEvent) => {
+      child.props.onPointerDown?.(event);
+      close();
+    },
+    onClick: (event: MouseEvent) => {
+      child.props.onClick?.(event);
+      close();
+    },
   });
 
-  const style: CSSProperties | undefined = coords
-    ? { top: coords.top, left: coords.left, zIndex: TOOLTIP_Z_INDEX }
-    : {
-        top: 0,
-        left: 0,
-        zIndex: TOOLTIP_Z_INDEX,
-        visibility: "hidden",
-        pointerEvents: "none",
-      };
-
   return (
-    <>
-      {trigger}
-      {open && !disabled && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              ref={tipRef}
-              id={tipId}
-              role="tooltip"
-              data-testid={testId}
-              data-shell="soft-glass"
-              data-placement={placement}
-              className={cn("exits-tooltip", contentClassName)}
-              style={style}
-            >
-              {content}
-              <span className="exits-tooltip__arrow" aria-hidden="true" />
-            </div>,
-            document.body,
-          )
-        : null}
-    </>
+    <Tooltip open={disabled ? false : open} onOpenChange={setOpen} delayDuration={0}>
+      <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+      <TooltipContent
+        showArrow
+        side={mapSide(placement)}
+        sideOffset={TOOLTIP_GLOBAL_GAP_PX}
+        avoidCollisions
+        className={cn("exits-tooltip", contentClassName)}
+        data-testid={testId}
+        data-shell="solid"
+        data-placement={placement}
+        transition={reduceMotion ? undefined : exitsTooltipEnterTransition}
+        exitTransition={reduceMotion ? undefined : exitsTooltipExitTransition}
+        onEscapeKeyDown={close}
+        onPointerDownOutside={close}
+      >
+        {content}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

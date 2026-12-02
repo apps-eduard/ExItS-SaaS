@@ -2142,46 +2142,14 @@
   }
 
   /*
-   * Room for portaled Place Order dock + bottom nav so content can scroll
-   * clear of the sticky CTA (fixed-in-main was blocking mobile scroll).
+   * Legacy portaled Place Order + BottomNav clearance removed.
+   * Personal Checkout owns a fixed in-page footer (merchant-checkout.css)
+   * under focused navigation — do not reserve dock/CTA padding here.
    */
-  .merchant-checkout-page {
-    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  .personal-shell .admin-shell__content.personal-shell__content:has(.merchant-checkout-page) {
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
-  }
-
-  /* Portaled onto .personal-crystal-screen — same model as View Cart dock. */
-  .personal-crystal-screen > .pc-checkout-place.pc-checkout-place--text-arrow {
-    position: absolute !important;
-    inset-inline: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    top: auto !important;
-    width: 100% !important;
-    max-width: none;
-    height: auto !important;
-    max-height: 4rem;
-    box-sizing: border-box;
-    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
-    border-radius: var(--soft-glass-radius, 1.1rem) var(--soft-glass-radius, 1.1rem) 0 0;
-    border-bottom: 0;
-    justify-content: center;
-    min-height: 2.85rem;
-    padding-block: 0.9rem;
-  }
 }
 
 @media (min-width: 1024px) {
-  .pc-checkout-place.pc-checkout-place--text-arrow {
-    position: sticky;
-    bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
-  }
+  /* Legacy sticky place CTA retired with fixed checkout footer. */
 }
 
 /* —— Orders list — Soft Glass Enterprise cards —— */
@@ -3840,8 +3808,8 @@
 }
 
 /*
- * Merchant shop Soft Glass — theme primary (Preferences), Soft Glass card lock.
- * Product tiles + cart shell; no blur, neon, lift, or product photos.
+ * Merchant shop — cart shell Soft Glass tokens remain for side/mobile cart.
+ * Product tiles use ExitsProductCard (`ext product-card soft solid global-default`).
  */
 .merchant-shop-page {
   --shop-glass-chip: var(--exits-primary);
@@ -3855,151 +3823,10 @@
 [data-theme="dark"] .merchant-shop-page {
   --shop-glass-chip: var(--exits-primary);
   --shop-glass-deep: var(--exits-primary-hover, color-mix(in srgb, #000 28%, var(--exits-primary)));
-  /* Deep Soft Glass dark — avoid washed slate mixes. */
   --shop-glass-soft: color-mix(in srgb, var(--exits-primary) 32%, #334155);
   --shop-glass-wash: color-mix(in srgb, var(--exits-primary) 10%, #0f172a);
   --shop-glass-mid: color-mix(in srgb, var(--exits-primary) 14%, #0f172a);
   --shop-glass-ink: #e2e8f0;
-}
-
-/* One thin Soft Glass hairline on every product tile — default / hover / added alike. */
-.merchant-shop-page .sell-product-card,
-.merchant-shop-page .sell-product-card:hover:not(:disabled):not(.sell-product-card--unavailable),
-.merchant-shop-page .sell-product-card:active:not(:disabled):not(.sell-product-card--unavailable),
-.merchant-shop-page .sell-product-card--added,
-.merchant-shop-page .sell-product-card--added:hover:not(:disabled),
-.merchant-shop-page .sell-product-card--selected {
-  border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--shop-glass-soft));
-  border-radius: var(--soft-glass-radius, 1.1rem);
-  outline: none;
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 55%, var(--shop-glass-wash)) 0%,
-    color-mix(in srgb, var(--shop-glass-wash) 72%, #fff) 48%,
-    color-mix(in srgb, var(--shop-glass-mid) 65%, #fff) 100%
-  );
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.78) inset,
-    0 4px 12px color-mix(in srgb, var(--shop-glass-chip) 8%, transparent);
-  transform: none;
-  animation: none;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.merchant-shop-page .sell-product-card:hover:not(:disabled):not(.sell-product-card--unavailable),
-.merchant-shop-page .sell-product-card:active:not(:disabled):not(.sell-product-card--unavailable),
-.merchant-shop-page .sell-product-card--added,
-.merchant-shop-page .sell-product-card--added:hover:not(:disabled) {
-  /* Color-only wash — border weight/color stays locked with rest tiles. */
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 48%, var(--shop-glass-wash)) 0%,
-    color-mix(in srgb, var(--shop-glass-wash) 78%, #fff) 48%,
-    color-mix(in srgb, var(--shop-glass-mid) 70%, #fff) 100%
-  );
-}
-
-.merchant-shop-page .sell-product-card__name {
-  color: var(--exits-text);
-}
-
-.merchant-shop-page .sell-product-card__price {
-  color: var(--shop-glass-chip) !important;
-}
-
-.merchant-shop-page .sell-product-card__media {
-  border-radius: var(--soft-glass-field-radius, var(--exits-radius-soft, 0.6875rem));
-  /* Same thumb chrome as cart line media. */
-  border: 1px solid color-mix(in srgb, var(--shop-glass-chip) 18%, #e2e8f0);
-  box-shadow: none;
-  overflow: hidden;
-  background: transparent;
-}
-
-/*
- * Shop tile layout: product name on top; same-size thumb with price / UOM beside it.
- * (StoreProductCard renders name as a sibling above media + body.)
- */
-.merchant-shop-page .sell-product-card,
-.merchant-shop-page .sell-product-grid .sell-product-card {
-  grid-template-columns: 3.15rem minmax(0, 1fr);
-  grid-template-areas:
-    "name name"
-    "media body";
-  gap: 0.25rem 0.5rem;
-  align-items: start;
-}
-
-.merchant-shop-page .sell-product-card__name,
-.merchant-shop-page .sell-product-grid .sell-product-card__name {
-  grid-area: name;
-  grid-column: 1 / -1;
-  grid-row: auto;
-}
-
-.merchant-shop-page .sell-product-card__media,
-.merchant-shop-page .sell-product-grid .sell-product-card__media {
-  grid-area: media;
-  grid-column: auto;
-  grid-row: auto;
-  width: 3.15rem;
-  height: 3.15rem;
-  max-height: none;
-  aspect-ratio: auto;
-}
-
-.merchant-shop-page .sell-product-card__body,
-.merchant-shop-page .sell-product-grid .sell-product-card__body {
-  grid-area: body;
-  grid-column: auto;
-  grid-row: auto;
-  min-width: 0;
-  justify-content: center;
-}
-
-.merchant-shop-page .sell-product-card:focus-visible {
-  outline: 2px solid var(--exits-ring, var(--shop-glass-chip));
-  outline-offset: 2px;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.78) inset,
-    0 4px 12px color-mix(in srgb, var(--shop-glass-chip) 8%, transparent);
-}
-
-.merchant-shop-page .sell-product-card__fallback {
-  display: flex;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  align-items: center;
-  justify-content: center;
-  /* Match cart thumb: primary Soft Glass gradient + white letter. */
-  background:
-    radial-gradient(circle at 30% 22%, color-mix(in srgb, #fff 28%, transparent), transparent 55%),
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, #fff 18%, var(--shop-glass-chip)),
-      var(--shop-glass-chip) 58%,
-      var(--shop-glass-deep)
-    );
-}
-
-.merchant-shop-page .sell-product-card__fallback-icon {
-  /* Cart thumbs are letter-only. */
-  display: none;
-}
-
-.merchant-shop-page .sell-product-card__initial {
-  position: relative;
-  z-index: 1;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: #fff;
-  font-size: 1.15rem;
-  font-weight: 700;
-  text-shadow: none;
 }
 
 .merchant-shop-page .sell-cart-shell,
@@ -4209,8 +4036,6 @@
   border-bottom-color: color-mix(in srgb, #e2e8f0 55%, var(--shop-glass-soft));
 }
 
-.merchant-shop-page .sell-floor-workspace__search .exits-search-field,
-.merchant-shop-page .sell-floor-workspace__search .ui-standards-qinput__box,
 .merchant-shop-page .pc-field__control {
   border-radius: var(--soft-glass-field-radius, var(--exits-radius-soft, 0.6875rem)) !important;
 }
@@ -4224,85 +4049,6 @@
     color-mix(in srgb, var(--shop-glass-mid) 46%, transparent) 100%
   );
   color: var(--shop-glass-ink);
-}
-
-[data-theme="dark"] .merchant-shop-page .sell-product-card,
-[data-theme="dark"] .merchant-shop-page .sell-product-card:hover:not(:disabled):not(.sell-product-card--unavailable),
-[data-theme="dark"] .merchant-shop-page .sell-product-card:active:not(:disabled):not(.sell-product-card--unavailable),
-[data-theme="dark"] .merchant-shop-page .sell-product-card--added,
-[data-theme="dark"] .merchant-shop-page .sell-product-card--added:hover:not(:disabled),
-[data-theme="dark"] .merchant-shop-page .sell-product-card--selected {
-  /* Soft Glass dark QA recipe — deeper navy, less wash. */
-  border: 1px solid color-mix(in srgb, var(--shop-glass-chip) 16%, #475569);
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 5%, transparent) 0%,
-    color-mix(in srgb, var(--shop-glass-chip) 13%, #1e293b) 46%,
-    color-mix(in srgb, var(--shop-glass-deep) 11%, #0f172a) 100%
-  );
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 9%, transparent) inset,
-    0 4px 12px rgba(0, 0, 0, 0.26);
-  color: #e2e8f0;
-  transform: none;
-  animation: none;
-}
-
-[data-theme="dark"] .merchant-shop-page .sell-product-card:hover:not(:disabled):not(.sell-product-card--unavailable),
-[data-theme="dark"] .merchant-shop-page .sell-product-card:active:not(:disabled):not(.sell-product-card--unavailable),
-[data-theme="dark"] .merchant-shop-page .sell-product-card--added,
-[data-theme="dark"] .merchant-shop-page .sell-product-card--added:hover:not(:disabled) {
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, #fff 6%, transparent) 0%,
-    color-mix(in srgb, var(--shop-glass-chip) 16%, #1e293b) 46%,
-    color-mix(in srgb, var(--shop-glass-deep) 13%, #0f172a) 100%
-  );
-  border-color: color-mix(in srgb, var(--shop-glass-chip) 22%, #64748b);
-}
-
-[data-theme="dark"] .merchant-shop-page .sell-product-card__name {
-  color: #e2e8f0;
-}
-
-/* Lighten primary + muted copy so price / Enter weight / UOM / stock stay readable on deep Soft Glass. */
-[data-theme="dark"] .merchant-shop-page .sell-product-card__price {
-  color: color-mix(in srgb, #fff 48%, var(--shop-glass-chip)) !important;
-}
-
-[data-theme="dark"] .merchant-shop-page .sell-product-card__hint {
-  color: color-mix(in srgb, #fff 42%, var(--shop-glass-chip));
-}
-
-[data-theme="dark"] .merchant-shop-page .sell-product-card__hint--muted,
-[data-theme="dark"] .merchant-shop-page .sell-product-card__stock {
-  color: #94a3b8;
-}
-
-[data-theme="dark"] .merchant-shop-page .sell-product-grid .sell-product-card__stock {
-  border-top-color: color-mix(in srgb, #fff 14%, transparent);
-}
-
-[data-theme="dark"] .merchant-shop-page .sell-product-card__media {
-  border-color: color-mix(in srgb, var(--shop-glass-chip) 28%, #475569);
-}
-
-[data-theme="dark"] .merchant-shop-page .sell-product-card__fallback {
-  /* Keep cart-matching primary thumb in dark. */
-  background:
-    radial-gradient(circle at 30% 22%, color-mix(in srgb, #fff 22%, transparent), transparent 55%),
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, #fff 14%, var(--shop-glass-chip)),
-      var(--shop-glass-chip) 58%,
-      var(--shop-glass-deep)
-    );
-}
-
-[data-theme="dark"] .merchant-shop-page .sell-product-card__initial {
-  border: 0;
-  background: transparent;
-  color: #fff;
 }
 
 [data-theme="dark"] .merchant-shop-page .sell-cart-shell,

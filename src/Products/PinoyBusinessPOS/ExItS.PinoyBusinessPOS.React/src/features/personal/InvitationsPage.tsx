@@ -162,7 +162,7 @@ export function InvitationsPage() {
   if (connectionsQuery.isLoading && !connectionsQuery.data) {
     return (
       <div
-        className="connection-requests-page personal-page exits-page"
+        className="connection-requests-page personal-page invitations-page exits-page flex w-full min-w-0 flex-col"
         data-design="premium-balanced"
         data-migrated-route="personal-connection-requests"
       >
@@ -176,7 +176,7 @@ export function InvitationsPage() {
     const err = connectionsQuery.error;
     return (
       <div
-        className="connection-requests-page personal-page exits-page"
+        className="connection-requests-page personal-page invitations-page exits-page flex w-full min-w-0 flex-col"
         data-design="premium-balanced"
         data-migrated-route="personal-connection-requests"
       >
@@ -196,7 +196,7 @@ export function InvitationsPage() {
 
   return (
     <section
-      className="connection-requests-page personal-page invitations-page exits-page"
+      className="connection-requests-page personal-page invitations-page exits-page flex w-full min-w-0 flex-col"
       data-testid="invitations-page"
       data-design="premium-balanced"
       data-migrated-route="personal-connection-requests"

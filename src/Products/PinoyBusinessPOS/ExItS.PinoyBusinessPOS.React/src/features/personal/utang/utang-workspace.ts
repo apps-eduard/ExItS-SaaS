@@ -23,6 +23,11 @@ export type UtangAccountRow = {
   displayName: string;
   currentBalance: number;
   dueDateUtc: string | null;
+  transactionDate: string | null;
+  createdAtUtc: string | null;
+  /** Display line under amount: transaction date, or created fallback. */
+  listRecordDate: string | null;
+  listRecordDateKind: "transaction" | "created" | null;
   updatedAtUtc: string;
   isSharedLedger: boolean;
   isLedgerOwner: boolean;
@@ -44,6 +49,41 @@ export type UtangAttentionItem = {
 const EM_DASH = "\u2014";
 
 /**
+ * Counterparty contact id for a debt relationship.
+ * Local ledgers use the contact id on the relationship.
+ * Connected ledgers may only store the counterparty user identity — match
+ * `linkedUserIdentityId`. Never match by display name.
+ */
+export function resolveRelationshipContactId(
+  contacts: ReadonlyArray<
+    Pick<PersonalContactDto, "id" | "linkedUserIdentityId">
+  >,
+  relationship: Pick<
+    PersonalDebtRelationshipSummaryDto,
+    | "perspective"
+    | "creditorContactId"
+    | "debtorContactId"
+    | "creditorUserIdentityId"
+    | "debtorUserIdentityId"
+  >,
+): string | null {
+  const borrowed = relationship.perspective.toLowerCase() === "borrowed";
+  const contactId = borrowed ? relationship.creditorContactId : relationship.debtorContactId;
+  if (contactId && contacts.some((contact) => contact.id === contactId)) {
+    return contactId;
+  }
+
+  const counterpartyUserId = borrowed
+    ? relationship.creditorUserIdentityId
+    : relationship.debtorUserIdentityId;
+  if (!counterpartyUserId) {
+    return contactId ?? null;
+  }
+  const linked = contacts.find((contact) => contact.linkedUserIdentityId === counterpartyUserId);
+  return linked?.id ?? null;
+}
+
+/**
  * Resolve the counterparty display name for a debt relationship.
  * Local contacts use contact ids; shared/linked ledgers often only set the
  * counterparty user identity — match via contact.linkedUserIdentityId.
@@ -54,24 +94,29 @@ export function resolveRelationshipContactName(
   >,
   relationship: PersonalDebtRelationshipSummaryDto,
 ): string {
-  const borrowed = relationship.perspective === "Borrowed";
-  const contactId = borrowed ? relationship.creditorContactId : relationship.debtorContactId;
-  if (contactId) {
-    const byId = contacts.find((c) => c.id === contactId)?.displayName?.trim();
-    if (byId) return byId;
+  const contactId = resolveRelationshipContactId(contacts, relationship);
+  if (!contactId) {
+    return EM_DASH;
   }
+  return contacts.find((contact) => contact.id === contactId)?.displayName?.trim() || EM_DASH;
+}
 
-  const counterpartyUserId = borrowed
-    ? relationship.creditorUserIdentityId
-    : relationship.debtorUserIdentityId;
-  if (counterpartyUserId) {
-    const byLinked = contacts.find(
-      (c) => c.linkedUserIdentityId === counterpartyUserId,
-    )?.displayName?.trim();
-    if (byLinked) return byLinked;
+export function resolveUtangListRecordDate(input: {
+  transactionDate?: string | null;
+  createdAtUtc?: string | null;
+}): {
+  listRecordDate: string | null;
+  listRecordDateKind: UtangAccountRow["listRecordDateKind"];
+} {
+  const transactionDate = input.transactionDate ?? null;
+  const createdAtUtc = input.createdAtUtc ?? null;
+  if (transactionDate) {
+    return { listRecordDate: transactionDate, listRecordDateKind: "transaction" };
   }
-
-  return EM_DASH;
+  if (createdAtUtc) {
+    return { listRecordDate: createdAtUtc, listRecordDateKind: "created" };
+  }
+  return { listRecordDate: null, listRecordDateKind: null };
 }
 
 export function toUtangAccountRow(
@@ -84,12 +129,22 @@ export function toUtangAccountRow(
   const perspective: UtangPerspective =
     relationship.perspective === "Borrowed" ? "owe" : "lent";
   const due = formatDueLabel(relationship.dueDateUtc, now);
+  const transactionDate = relationship.transactionDate ?? null;
+  const createdAtUtc = relationship.createdAtUtc ?? null;
+  const { listRecordDate, listRecordDateKind } = resolveUtangListRecordDate({
+    transactionDate,
+    createdAtUtc,
+  });
   return {
     relationshipId: relationship.id,
     perspective,
     displayName: resolveRelationshipContactName(contacts, relationship),
     currentBalance: relationship.currentBalance,
     dueDateUtc: relationship.dueDateUtc ?? null,
+    transactionDate,
+    createdAtUtc,
+    listRecordDate,
+    listRecordDateKind,
     updatedAtUtc: relationship.updatedAtUtc,
     isSharedLedger: Boolean(relationship.isSharedLedger),
     isLedgerOwner: relationship.isLedgerOwner !== false,
@@ -144,6 +199,17 @@ export function filterUtangAccounts(
  * Sort: overdue → due soon → upcoming due → recently updated → name.
  * Pending confirmation is surfaced as a separate attention section (count-only from dashboard).
  */
+/** Sort key for newest/oldest — prefers transaction date, then created audit time. */
+export function utangAccountRecordSortKey(row: UtangAccountRow): number {
+  if (row.transactionDate) {
+    return Date.parse(`${row.transactionDate}T00:00:00Z`) || 0;
+  }
+  if (row.createdAtUtc) {
+    return Date.parse(row.createdAtUtc) || 0;
+  }
+  return 0;
+}
+
 export function sortUtangAccounts(rows: UtangAccountRow[]): UtangAccountRow[] {
   const dueRank = (kind: UtangAccountRow["dueKind"]): number => {
     switch (kind) {

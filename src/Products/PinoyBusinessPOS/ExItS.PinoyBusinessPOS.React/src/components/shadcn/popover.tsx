@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Popover as PopoverPrimitive } from "@animate-ui/react/primitives/radix-ui";
+import { useExitsFloatingOverlayNesting } from "@/components/exits/exits-overlay-nesting";
 import {
   exitsMenuExitTransition,
   exitsMenuTransition,
@@ -33,6 +34,7 @@ function PopoverContent({
   exitTransition = exitsMenuExitTransition,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const nesting = useExitsFloatingOverlayNesting();
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -45,11 +47,13 @@ function PopoverContent({
         className={cn(
           "exits-popover z-50 w-auto origin-(--radix-popover-content-transform-origin)",
           "border border-border bg-popover text-popover-foreground outline-none",
-          "rounded-[var(--exs-radius-menu,0.6875rem)]",
+          "rounded-[var(--exs-radius-menu,0.75rem)]",
           "shadow-[0_0_0_1px_var(--border),var(--exs-elev-2,var(--exits-shadcn-elev-2,0_8px_24px_rgb(15_23_42/0.08)))]",
           "p-3",
+          nesting.contentClass,
           className,
         )}
+        {...nesting.nestedProps}
         {...props}
       />
     </PopoverPrimitive.Portal>

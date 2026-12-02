@@ -2112,6 +2112,9 @@ public sealed class PlatformDbContext : DbContext
             entity.Property(e => e.ConnectedAtUtc).HasColumnName("connected_at_utc");
             entity.Property(e => e.BlockedAtUtc).HasColumnName("blocked_at_utc");
             entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.IsDeleted).HasColumnName("is_deleted").HasDefaultValue(false);
+            entity.Property(e => e.DeletedAtUtc).HasColumnName("deleted_at_utc");
+            entity.Property(e => e.DeletedByUserId).HasColumnName("deleted_by_user_id");
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc");
             entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
             entity.HasIndex(e => e.OwnerUserIdentityId);
@@ -2199,6 +2202,7 @@ public sealed class PlatformDbContext : DbContext
             entity.Property(e => e.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsFixedLength().IsRequired();
             entity.Property(e => e.CurrentBalance).HasColumnName("current_balance").HasColumnType("decimal(18,4)");
             entity.Property(e => e.DueDateUtc).HasColumnName("due_date_utc");
+            entity.Property(e => e.TransactionDate).HasColumnName("transaction_date");
             entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
             entity.Property(e => e.DestinationOrganizationId).HasColumnName("destination_organization_id");
             entity.Property(e => e.DestinationCreditCustomerId).HasColumnName("destination_credit_customer_id");
@@ -2259,6 +2263,7 @@ public sealed class PlatformDbContext : DbContext
             entity.Property(e => e.BalanceAfter).HasColumnName("balance_after").HasColumnType("decimal(18,4)");
             entity.Property(e => e.Notes).HasColumnName("notes").HasMaxLength(512);
             entity.Property(e => e.DueDateUtc).HasColumnName("due_date_utc");
+            entity.Property(e => e.TransactionDate).HasColumnName("transaction_date");
             entity.Property(e => e.CreatedByUserIdentityId).HasColumnName("created_by_user_identity_id");
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc");
             entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(32).IsRequired();

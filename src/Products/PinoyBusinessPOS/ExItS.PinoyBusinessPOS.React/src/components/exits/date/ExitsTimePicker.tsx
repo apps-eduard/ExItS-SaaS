@@ -1,6 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Clock3, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Clock3, X } from "lucide-react";
+import "@/components/exits/date/exits-date-field.css";
 import { Button } from "@/components/shadcn/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/shadcn/dialog";
 import { Input } from "@/components/shadcn/input";
 import {
   Popover,
@@ -12,6 +19,7 @@ import {
   SheetContent,
   SheetTitle,
 } from "@/components/shadcn/sheet";
+import { ExitsPickerCloseButton } from "@/components/exits/date/ExitsPickerCloseButton";
 import { ExitsTimeWheel } from "@/components/exits/date/ExitsTimeWheel";
 import {
   EXITS_DEFAULT_MINUTE_STEP,
@@ -21,7 +29,12 @@ import {
   snapTimeValue,
   type ExitsTimeValue,
 } from "@/components/exits/date/exits-date-utils";
+import { exitsSpring, exitsTween } from "@/lib/motion/exits-motion-presets";
 import { cn } from "@/lib/utils";
+import {
+  usePickerOverlayNesting,
+  type PickerNestedOverlayMode,
+} from "@/components/exits/exits-overlay-nesting";
 
 type ControlSize = "sm" | "md" | "lg" | "default";
 
@@ -40,7 +53,16 @@ type Props = {
   size?: ControlSize;
   className?: string;
   testId?: string;
-  surface?: "auto" | "popover" | "sheet";
+  /**
+   * Surface mode:
+   * - `auto` — Floating Bottom Sheet ≤767px, 300px popover ≥768px
+   * - `floating` — Floating Bottom Sheet
+   * - `sheet` — Standard edge Sheet
+   * - `dialog` / `popover` — forced
+   */
+  surface?: "auto" | "popover" | "sheet" | "dialog" | "floating";
+  /** Nested overlay stacking. Default `auto` detects Form Sheet / Modal hosts. */
+  nestedInOverlay?: PickerNestedOverlayMode;
 };
 
 function useIsNarrow(enabled: boolean) {
@@ -58,28 +80,80 @@ function useIsNarrow(enabled: boolean) {
 
 const DEFAULT_TIME: ExitsTimeValue = { hours: 9, minutes: 0 };
 
-/** Shared large draft readout used by Time Picker + DateTime time step. */
+function sameTime(a: ExitsTimeValue | null, b: ExitsTimeValue | null) {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return a.hours === b.hours && a.minutes === b.minutes;
+}
+
+/**
+ * Selected-time header (LOCKED) — shared by Time Picker + DateTime time step.
+ * Empty: Select a time. Selected: formatted time. Fixed height, no layout shift.
+ * Time Picker uses surface Close (outside this header). DateTime may keep the Clock chip.
+ */
 export function ExitsTimeLivePreview({
   value,
   hour12,
   testId,
   className,
+  emptyLabel = "Select a time",
+  density = "mobile",
+  showTrailingIcon = true,
 }: {
-  value: ExitsTimeValue;
+  value: ExitsTimeValue | null;
   hour12: boolean;
   testId?: string;
   className?: string;
+  emptyLabel?: string;
+  density?: "mobile" | "desktop";
+  /** Decorative Clock chip — off when the picker mounts a surface Close. */
+  showTrailingIcon?: boolean;
 }) {
+  const reduceMotion = useReducedMotion();
+  const empty = !value;
+  const display = value ? formatTimeValue(value, hour12) : emptyLabel;
+
   return (
-    <div className={cn("exits-time-live-preview", className)} data-testid={testId}>
-      <p className="exits-time-live-preview__caption">Live preview</p>
-      <p
-        className="exits-time-live-preview__value"
-        aria-live="polite"
-        data-testid={testId ? `${testId}-value` : undefined}
-      >
-        {formatTimeValue(value, hour12)}
-      </p>
+    <div
+      className={cn(
+        "exits-time-selected-header",
+        empty && "is-empty",
+        className,
+      )}
+      data-testid={testId}
+      data-empty={empty ? "true" : "false"}
+      data-density={density}
+    >
+      <div className="exits-time-selected-header__main">
+        <p className="exits-time-selected-header__caption">Selected time</p>
+        <div className="exits-time-selected-header__value-wrap">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.p
+              key={display}
+              className="exits-time-selected-header__value"
+              aria-live="polite"
+              data-testid={testId ? `${testId}-value` : undefined}
+              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={reduceMotion ? exitsTween.fast : exitsSpring.soft}
+            >
+              {display}
+            </motion.p>
+          </AnimatePresence>
+        </div>
+      </div>
+      {showTrailingIcon ? (
+        <div
+          className={cn(
+            "exits-time-selected-header__icon",
+            empty ? "is-neutral" : "is-primary",
+          )}
+          aria-hidden
+        >
+          <Clock3 className="size-4" />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -100,30 +174,59 @@ export function ExitsTimePicker({
   className,
   testId = "exits-time-picker",
   surface = "auto",
+  nestedInOverlay = "auto",
 }: Props) {
   const reactId = useId();
+  const titleId = useId();
+  const nesting = usePickerOverlayNesting(nestedInOverlay);
   const [uncontrolled, setUncontrolled] = useState<ExitsTimeValue | null>(defaultValue);
   const selected = value !== undefined ? value : uncontrolled;
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<ExitsTimeValue>(
-    selected ? snapTimeValue(selected, minuteStep) : DEFAULT_TIME,
+  const [draft, setDraft] = useState<ExitsTimeValue | null>(
+    selected ? snapTimeValue(selected, minuteStep) : null,
   );
   const [fieldMode, setFieldMode] = useState<"trigger" | "type">("trigger");
   const [text, setText] = useState(() => formatTimeValue(selected, hour12));
   const [localInvalid, setLocalInvalid] = useState(false);
   const typeInputRef = useRef<HTMLInputElement>(null);
+  /** Ignore wheel settle emissions while empty draft mounts (keeps empty header stable). */
+  const wheelArmedRef = useRef(false);
   const narrow = useIsNarrow(surface === "auto");
-  const useSheet = surface === "sheet" || (surface === "auto" && narrow);
+  const useFloating =
+    surface === "floating" || (surface === "auto" && narrow);
+  const useStandardSheet = surface === "sheet";
+  const useSheet = useFloating || useStandardSheet;
+  const useDialog = surface === "dialog";
+  const density = useSheet || narrow ? "mobile" : "desktop";
   const triggerSize =
     size === "sm" ? "sm" : size === "lg" ? "lg" : size === "default" ? "default" : "md";
   const displayPlaceholder =
     placeholder ?? (hour12 ? "h:mm AM" : "HH:mm");
   const labelId = `${testId}-label-${reactId}`;
-  const sheetTitle = "Pick a time";
+  const wheelValue = draft ?? DEFAULT_TIME;
+  const clearDisabled = !clearable || (!draft && !selected);
+  const setDisabled = !draft || sameTime(draft, selected);
 
   useEffect(() => {
     setText(formatTimeValue(selected, hour12));
   }, [selected, hour12]);
+
+  useEffect(() => {
+    if (!open) {
+      wheelArmedRef.current = false;
+      return;
+    }
+    wheelArmedRef.current = false;
+    const timer = window.setTimeout(() => {
+      wheelArmedRef.current = true;
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  const onWheelChange = (next: ExitsTimeValue) => {
+    if (!wheelArmedRef.current && draft === null) return;
+    setDraft(next);
+  };
 
   const commit = (next: ExitsTimeValue | null) => {
     const normalized =
@@ -134,27 +237,34 @@ export function ExitsTimePicker({
     setLocalInvalid(false);
   };
 
+  const syncDraftFromCommitted = () => {
+    setDraft(selected ? snapTimeValue(selected, minuteStep) : null);
+  };
+
   const openPicker = () => {
     if (disabled || readOnly) return;
-    setDraft(selected ? snapTimeValue(selected, minuteStep) : DEFAULT_TIME);
+    syncDraftFromCommitted();
     setOpen(true);
   };
 
-  const dismiss = (next: boolean) => {
+  const handleOpenChange = (next: boolean) => {
     if (!next) {
-      setDraft(selected ? snapTimeValue(selected, minuteStep) : DEFAULT_TIME);
+      syncDraftFromCommitted();
+      setOpen(false);
+      return;
     }
-    setOpen(next);
+    openPicker();
   };
 
   const applyDraft = () => {
+    if (!draft) return;
     commit(draft);
     setOpen(false);
   };
 
-  const cancelDraft = () => {
-    setDraft(selected ? snapTimeValue(selected, minuteStep) : DEFAULT_TIME);
-    setOpen(false);
+  const clearDraft = () => {
+    if (clearDisabled) return;
+    setDraft(null);
   };
 
   const applyNow = () => {
@@ -183,51 +293,63 @@ export function ExitsTimePicker({
     setFieldMode("trigger");
   };
 
-  const panelBody = (
-    <>
-      <ExitsTimeWheel
-        value={draft}
-        onChange={setDraft}
-        hour12={hour12}
-        minuteStep={minuteStep}
-        testId={`${testId}-wheel`}
-      />
-      <ExitsTimeLivePreview
-        value={draft}
-        hour12={hour12}
-        testId={`${testId}-preview`}
-      />
-    </>
+  const selectedHeader = (
+    <ExitsTimeLivePreview
+      value={draft}
+      hour12={hour12}
+      density={density}
+      testId={`${testId}-preview`}
+      showTrailingIcon={false}
+    />
+  );
+
+  const dismissClose = (
+    <ExitsPickerCloseButton
+      className="exits-picker-close--surface"
+      testId={`${testId}-close`}
+      onClick={() => handleOpenChange(false)}
+    />
   );
 
   const footer = (
-    <div className="exits-time-field__footer exits-time-field__footer--tri">
+    <div
+      className="exits-date-field__footer exits-time-field__footer"
+      data-testid={`${testId}-footer`}
+    >
       <Button
         type="button"
-        size="sm"
-        variant="ghost"
-        className="exits-time-field__footer-cancel"
-        data-testid={`${testId}-cancel`}
-        onClick={cancelDraft}
+        size="md"
+        shape="auto"
+        variant="outline"
+        tone="neutral"
+        className="exits-date-field__footer-btn"
+        data-testid={`${testId}-footer-clear`}
+        disabled={clearDisabled}
+        onClick={clearDraft}
       >
-        Cancel
+        Clear
       </Button>
       <Button
         type="button"
-        size="sm"
-        variant="outline"
-        className="exits-time-field__footer-now"
+        size="md"
+        shape="auto"
+        variant="soft"
+        tone="primary"
+        className="exits-date-field__footer-btn"
         data-testid={`${testId}-now`}
         onClick={applyNow}
       >
-        <Clock3 className="size-3.5 opacity-80" aria-hidden />
         Now
       </Button>
       <Button
         type="button"
-        size="sm"
-        className="exits-date-field__action--primary exits-time-field__footer-set"
+        size="md"
+        shape="auto"
+        variant="solid"
+        tone="primary"
+        className="exits-date-field__footer-btn"
         data-testid={`${testId}-set`}
+        disabled={setDisabled}
         onClick={applyDraft}
       >
         Set time
@@ -238,16 +360,22 @@ export function ExitsTimePicker({
   const panel = (
     <div
       className={cn(
-        "exits-date-field__panel exits-time-field__panel exits-time-field__panel--v5",
+        "exits-date-field__panel exits-time-field__panel exits-time-field__panel--compact",
         useSheet && "exits-time-field__panel--sheet exits-time-field__panel--flush",
       )}
+      data-density={density}
     >
-      {!useSheet ? (
-        <p className="exits-time-field__panel-title" id={`${testId}-panel-title`}>
-          {sheetTitle}
-        </p>
-      ) : null}
-      {panelBody}
+      {useSheet ? null : dismissClose}
+      {selectedHeader}
+      <div className="exits-date-field__separator" role="separator" />
+      <ExitsTimeWheel
+        value={wheelValue}
+        onChange={onWheelChange}
+        hour12={hour12}
+        minuteStep={minuteStep}
+        testId={`${testId}-wheel`}
+      />
+      <div className="exits-date-field__separator" role="separator" />
       {footer}
     </div>
   );
@@ -256,9 +384,11 @@ export function ExitsTimePicker({
     <button
       type="button"
       data-slot="exits-date-trigger"
+      data-exits-field-trigger=""
       data-size={triggerSize}
       data-testid={`${testId}-trigger`}
-      disabled={disabled || readOnly}
+      disabled={disabled}
+      aria-readonly={readOnly || undefined}
       aria-invalid={invalid || localInvalid || undefined}
       aria-haspopup="dialog"
       aria-expanded={open}
@@ -286,7 +416,6 @@ export function ExitsTimePicker({
         }
       }}
     >
-      <Clock3 className="size-4 shrink-0 opacity-70" aria-hidden />
       <span
         className={cn(
           "exits-date-field__value",
@@ -305,19 +434,21 @@ export function ExitsTimePicker({
           onClick={(event) => {
             event.stopPropagation();
             commit(null);
+            setDraft(null);
           }}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               event.stopPropagation();
               commit(null);
+              setDraft(null);
             }
           }}
         >
           <X className="size-3.5" aria-hidden />
         </span>
       ) : null}
-      <ChevronDown className="size-4 shrink-0 opacity-55" aria-hidden />
+      <Clock3 className="size-4 shrink-0 opacity-70" aria-hidden />
     </button>
   );
 
@@ -356,6 +487,8 @@ export function ExitsTimePicker({
     </div>
   );
 
+  const sheetAppearance = useFloating ? "floating" : "standard";
+
   return (
     <div className="exits-date-field exits-time-field" data-testid={testId}>
       {label ? (
@@ -369,29 +502,65 @@ export function ExitsTimePicker({
       ) : useSheet ? (
         <>
           {trigger}
-          <Sheet open={open} onOpenChange={dismiss}>
+          <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent
               side="bottom"
-              showCloseButton
-              className="exits-date-field__sheet exits-time-field__sheet"
+              appearance={sheetAppearance}
+              showCloseButton={false}
+              aria-labelledby={titleId}
+              overlayClassName={nesting.backdropClass}
+              {...nesting.surfaceProps}
+              className={cn(
+                "exits-time-field__sheet gap-0",
+                nesting.contentClass,
+                useFloating
+                  ? "exits-time-field__sheet--floating"
+                  : "exits-date-field__sheet exits-time-field__sheet--standard",
+              )}
             >
               <div className="exits-time-field__handle" aria-hidden>
                 <span className="exits-time-field__handle-bar" />
               </div>
-              <SheetTitle className="exits-time-field__sheet-title">
-                {sheetTitle}
+              {dismissClose}
+              <SheetTitle id={titleId} className="sr-only">
+                {label ?? "Select time"}
               </SheetTitle>
               {panel}
             </SheetContent>
           </Sheet>
         </>
+      ) : useDialog ? (
+        <>
+          {trigger}
+          <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogContent
+              showCloseButton={false}
+              aria-labelledby={titleId}
+              overlayClassName={nesting.backdropClass}
+              {...nesting.surfaceProps}
+              className={cn(
+                "exits-time-field__dialog w-[300px] max-w-[min(100vw-1.5rem,300px)] gap-0 p-0 sm:max-w-[300px]",
+                nesting.contentClass,
+              )}
+            >
+              <DialogTitle id={titleId} className="sr-only">
+                {label ?? "Select time"}
+              </DialogTitle>
+              {panel}
+            </DialogContent>
+          </Dialog>
+        </>
       ) : (
-        <Popover open={open} onOpenChange={dismiss}>
+        <Popover open={open} onOpenChange={handleOpenChange}>
           <PopoverTrigger asChild>{trigger}</PopoverTrigger>
           <PopoverContent
             align="start"
             collisionPadding={12}
-            className="w-[min(100vw-1.5rem,22rem)] max-w-[min(100vw-1.5rem,22rem)] p-0 overflow-hidden"
+            {...nesting.surfaceProps}
+            className={cn(
+              "exits-time-field__popover w-[300px] max-w-[min(100vw-1.5rem,300px)] p-0 overflow-hidden",
+              nesting.contentClass,
+            )}
           >
             {panel}
           </PopoverContent>

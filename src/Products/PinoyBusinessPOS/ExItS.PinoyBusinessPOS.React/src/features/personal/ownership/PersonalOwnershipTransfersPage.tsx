@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, CalendarClock, Check, Loader2, Users, X } from "lucide-react";
+import { ArrowLeftRight, Loader2, Users } from "lucide-react";
 import {
   acceptOwnershipTransfer,
   declineOwnershipTransfer,
@@ -8,12 +8,18 @@ import {
   type OrganizationOwnershipTransferDto,
 } from "@/api/platform/ownership-transfer-client";
 import { PlatformApiError } from "@/api/platform/platform-http";
-import { Button } from "@/components/ui/button";
+import { CountBadge } from "@/components/exits/CountChip";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
+import { ExitsCardTitleIcon } from "@/components/exits/ExitsCardTitleIcon";
+import { ExitsConfirmDialog } from "@/components/exits/ExitsConfirmDialog";
+import { ExitsConfirmDialogSupport } from "@/components/exits/ExitsConfirmDialogSupport";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
+import { Notice } from "@/components/exits/Notice";
 import { PageHeader } from "@/components/exits/PageHeader";
+import { PersonAvatar } from "@/components/exits/PersonAvatar";
 import { StatusChip } from "@/components/exits/StatusChip";
+import { Button } from "@/components/shadcn/button";
 import { useBrowserOnline } from "@/connectivity/browser-online";
 import { formatShortDate } from "@/features/personal/people-status";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -21,6 +27,8 @@ import { personalPageBackNav } from "@/navigation/page-back-nav";
 import { ONLINE_REQUIRED_CODES, onlineRequiredDetailKey } from "@/offline/online-required";
 import { useSwitchToBusiness } from "@/workspace/use-switch-to-business";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
+import "@/features/personal/personal-notifications-ui.css";
+import "@/features/personal/ownership/personal-ownership-transfers.css";
 
 export const PERSONAL_OWNERSHIP_TRANSFERS_QUERY_KEY = [
   "personal",
@@ -34,6 +42,10 @@ function organizationLabel(transfer: OrganizationOwnershipTransferDto): string {
     transfer.publicOrganizationId?.trim() ||
     transfer.organizationId
   );
+}
+
+function productLabel(transfer: OrganizationOwnershipTransferDto): string | null {
+  return transfer.publicOrganizationId?.trim() || null;
 }
 
 function isTransferExpired(transfer: OrganizationOwnershipTransferDto, nowMs: number): boolean {
@@ -53,17 +65,6 @@ function isConflictError(error: unknown): boolean {
   }
   const code = (error.errorCode ?? "").toLowerCase();
   return code.includes("ownership_transfer") && code.includes("conflict");
-}
-
-function OfflineNotice({ message }: { message: string }) {
-  return (
-    <p
-      className="m-0 text-[length:var(--exits-text-sm)] text-muted"
-      data-testid="ownership-transfer-offline"
-    >
-      {message}
-    </p>
-  );
 }
 
 type ConfirmMode = "accept" | "decline" | null;
@@ -99,6 +100,10 @@ export function PersonalOwnershipTransfersPage() {
   const busy = acceptMutation.isPending || declineMutation.isPending;
   const offlineBlocked = !online;
   const nowMs = Date.now();
+  const transfers = pendingQuery.data ?? [];
+  const confirmTransfer =
+    transfers.find((item) => item.id === confirmForId) ??
+    null;
 
   async function refetchPending() {
     await queryClient.invalidateQueries({ queryKey: PERSONAL_OWNERSHIP_TRANSFERS_QUERY_KEY });
@@ -171,24 +176,33 @@ export function PersonalOwnershipTransfersPage() {
     }
   }
 
+  const pageHeader = (
+    <PageHeader
+      variant="compact"
+      contextual
+      title={t("personal.ownershipTransfers.title")}
+      description={t("personal.ownershipTransfers.lede")}
+      backTo={personalPageBackNav.more.to}
+      backLabel={t(personalPageBackNav.more.labelKey)}
+      backTestId="page-header-back-ownership-transfers"
+    />
+  );
+
   if (success) {
     return (
       <div
-        className="personal-page exits-page flex min-w-0 flex-col gap-3"
+        className="personal-page ownership-transfers-page exits-page"
         data-testid="personal-ownership-transfers-page"
+        data-design="premium-balanced"
+        data-migrated-route="personal-ownership-transfers"
       >
-        <PageHeader
-          title={t("personal.ownershipTransfers.title")}
-          description={t("personal.ownershipTransfers.lede")}
-          backTo={personalPageBackNav.more.to}
-          backLabel={t(personalPageBackNav.more.labelKey)}
-          backTestId="page-header-back-ownership-transfers"
-        />
+        {pageHeader}
         <section
-          className="catalog-form-section exits-animate-panel personal-section gap-3"
+          className="ownership-transfer-success exits-animate-panel"
+          data-shell="premium"
           data-testid="ownership-transfer-success"
         >
-          <h2 className="catalog-form-section__title m-0">
+          <h2 className="ownership-transfer-success__title">
             {t("personal.ownershipTransfers.successTitle").replace(
               "{name}",
               success.organizationName,
@@ -197,25 +211,13 @@ export function PersonalOwnershipTransfersPage() {
           <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
             {t("personal.ownershipTransfers.successDetail")}
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              disabled={switching || offlineBlocked}
-              data-testid="ownership-go-to-business"
-              onClick={() => {
-                void (async () => {
-                  await refreshWorkspaces();
-                  await switchToBusiness();
-                })();
-              }}
-            >
-              {switching
-                ? t("personal.more.switchingBusiness")
-                : t("personal.ownershipTransfers.goToBusiness")}
-            </Button>
+          <div className="ownership-transfer-success__actions">
             <Button
               type="button"
               variant="outline"
+              tone="neutral"
+              size="md"
+              shape="auto"
               data-testid="ownership-stay-personal"
               onClick={() => {
                 setSuccess(null);
@@ -227,6 +229,28 @@ export function PersonalOwnershipTransfersPage() {
             >
               {t("personal.ownershipTransfers.stayPersonal")}
             </Button>
+            <Button
+              type="button"
+              variant="solid"
+              tone="primary"
+              size="md"
+              shape="auto"
+              disabled={switching || offlineBlocked}
+              data-testid="ownership-go-to-business"
+              onClick={() => {
+                void (async () => {
+                  await refreshWorkspaces();
+                  await switchToBusiness();
+                })();
+              }}
+            >
+              {switching ? (
+                <Loader2 className="size-[1.125rem] shrink-0 animate-spin" aria-hidden />
+              ) : null}
+              {switching
+                ? t("personal.more.switchingBusiness")
+                : t("personal.ownershipTransfers.goToBusiness")}
+            </Button>
           </div>
         </section>
       </div>
@@ -235,21 +259,20 @@ export function PersonalOwnershipTransfersPage() {
 
   return (
     <div
-      className="personal-page exits-page flex min-w-0 flex-col gap-3"
+      className="personal-page ownership-transfers-page exits-page"
       data-testid="personal-ownership-transfers-page"
+      data-design="premium-balanced"
+      data-migrated-route="personal-ownership-transfers"
     >
-      <PageHeader
-        title={t("personal.ownershipTransfers.title")}
-        description={t("personal.ownershipTransfers.lede")}
-        backTo={personalPageBackNav.more.to}
-        backLabel={t(personalPageBackNav.more.labelKey)}
-        backTestId="page-header-back-ownership-transfers"
-      />
+      {pageHeader}
 
       {offlineBlocked ? (
-        <OfflineNotice
-          message={t(onlineRequiredDetailKey(ONLINE_REQUIRED_CODES.PersonalOwnershipTransfer))}
-        />
+        <p
+          className="m-0 text-[length:var(--exits-text-sm)] text-muted"
+          data-testid="ownership-transfer-offline"
+        >
+          {t(onlineRequiredDetailKey(ONLINE_REQUIRED_CODES.PersonalOwnershipTransfer))}
+        </p>
       ) : null}
 
       {actionError ? (
@@ -262,197 +285,255 @@ export function PersonalOwnershipTransfersPage() {
         </p>
       ) : null}
 
-      {pendingQuery.isLoading ? <LoadingSkeleton count={3} /> : null}
-
-      {pendingQuery.isError ? (
-        <div className="flex flex-col gap-2">
-          <ErrorState
-            title={t("personal.ownershipTransfers.errorTitle")}
-            detail={t("personal.ownershipTransfers.errorDetail")}
-            error={pendingQuery.error}
-            operation="list pending ownership transfers"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            data-testid="ownership-transfer-retry"
-            onClick={() => void pendingQuery.refetch()}
+      <section
+        className="ownership-transfers-section"
+        data-testid="ownership-transfers-pending"
+        aria-labelledby="ownership-transfers-pending-heading"
+      >
+        <div className="ownership-transfers-section__header">
+          <h2
+            id="ownership-transfers-pending-heading"
+            className="ownership-transfers-section__heading"
           >
-            {t("personal.ownershipTransfers.retry")}
-          </Button>
+            <ExitsCardTitleIcon
+              icon={ArrowLeftRight}
+              tone="violet"
+              data-testid="ownership-transfers-pending-icon"
+            />
+            <span className="ownership-transfers-section__heading-text">
+              {t("personal.ownershipTransfers.pendingSection")}
+            </span>
+          </h2>
+          <CountBadge
+            count={transfers.length}
+            tone="neutral"
+            size="sm"
+            hideZero={false}
+          />
         </div>
-      ) : null}
 
-      {!pendingQuery.isLoading && !pendingQuery.isError && (pendingQuery.data?.length ?? 0) === 0 ? (
-        <div data-testid="ownership-transfer-empty">
+        {pendingQuery.isLoading ? <LoadingSkeleton count={3} /> : null}
+
+        {pendingQuery.isError ? (
+          <div className="flex flex-col gap-2">
+            <ErrorState
+              title={t("personal.ownershipTransfers.errorTitle")}
+              detail={t("personal.ownershipTransfers.errorDetail")}
+              error={pendingQuery.error}
+              operation="list pending ownership transfers"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              tone="neutral"
+              size="md"
+              shape="auto"
+              className="w-full sm:w-auto"
+              data-testid="ownership-transfer-retry"
+              onClick={() => void pendingQuery.refetch()}
+            >
+              {t("personal.ownershipTransfers.retry")}
+            </Button>
+          </div>
+        ) : null}
+
+        {!pendingQuery.isLoading &&
+        !pendingQuery.isError &&
+        transfers.length === 0 ? (
           <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
+            appearance="clean"
+            align="center"
+            className="personal-notifications-empty"
+            icon={<Users strokeWidth={1.75} aria-hidden />}
             title={t("personal.ownershipTransfers.emptyTitle")}
             detail={t("personal.ownershipTransfers.emptyDetail")}
+            testId="ownership-transfer-empty"
           />
-        </div>
-      ) : null}
+        ) : null}
 
-      {!pendingQuery.isLoading && !pendingQuery.isError && (pendingQuery.data?.length ?? 0) > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0" role="list">
-          {pendingQuery.data!.map((transfer) => {
-            const expired = isTransferExpired(transfer, nowMs);
-            const name = organizationLabel(transfer);
-            const showingAccept =
-              confirmForId === transfer.id && confirmMode === "accept";
-            const showingDecline =
-              confirmForId === transfer.id && confirmMode === "decline";
-            const thisAcceptBusy =
-              acceptMutation.isPending && acceptMutation.variables === transfer.id;
-            const thisDeclineBusy =
-              declineMutation.isPending && declineMutation.variables === transfer.id;
+        {!pendingQuery.isLoading && !pendingQuery.isError && transfers.length > 0 ? (
+          <ul className="ownership-transfers-list" role="list">
+            {transfers.map((transfer) => {
+              const expired = isTransferExpired(transfer, nowMs);
+              const name = organizationLabel(transfer);
+              const product = productLabel(transfer);
+              const offeredTo =
+                transfer.toDisplayName?.trim() ||
+                transfer.toPublicUserId?.trim() ||
+                null;
 
-            return (
-              <li
-                key={transfer.id}
-                className="catalog-form-section exits-animate-panel personal-section gap-3"
-                data-testid="ownership-transfer-card"
-              >
-                <div className="flex min-w-0 items-start justify-between gap-2">
-                  <div className="min-w-0 flex flex-col gap-1">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Building2 className="size-4 shrink-0 text-muted" aria-hidden />
-                      <h2 className="catalog-form-section__title m-0 truncate">{name}</h2>
+              return (
+                <li
+                  key={transfer.id}
+                  className="ownership-transfer-card exits-animate-panel"
+                  data-shell="premium"
+                  data-testid="ownership-transfer-card"
+                >
+                  <div className="ownership-transfer-card__head">
+                    <PersonAvatar name={name} size="directory" soft />
+                    <div className="ownership-transfer-card__copy">
+                      <h3 className="ownership-transfer-card__name">{name}</h3>
+                      {product ? (
+                        <p className="ownership-transfer-card__product">{product}</p>
+                      ) : null}
                     </div>
-                    {transfer.publicOrganizationId ? (
-                      <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-                        {transfer.publicOrganizationId}
-                      </p>
-                    ) : null}
-                    <p className="m-0 flex items-center gap-1 text-[length:var(--exits-text-sm)] text-muted">
-                      <CalendarClock className="size-3.5 shrink-0" aria-hidden />
-                      {t("personal.ownershipTransfers.expiresAt").replace(
-                        "{date}",
-                        formatShortDate(transfer.expiresAtUtc),
+                    <span className="ownership-transfer-card__status">
+                      {expired ? (
+                        <StatusChip tone="info" appearance="soft" shape="soft">
+                          {t("personal.ownershipTransfers.statusExpired")}
+                        </StatusChip>
+                      ) : (
+                        <StatusChip tone="warning" appearance="soft" shape="soft">
+                          {t("personal.ownershipTransfers.statusPending")}
+                        </StatusChip>
                       )}
-                    </p>
+                    </span>
                   </div>
+
+                  <div className="ownership-transfer-card__facts">
+                    <div className="ownership-transfer-card__fact">
+                      <span className="ownership-transfer-card__fact-label">
+                        {t("personal.ownershipTransfers.expiresLabel")}
+                      </span>
+                      <span className="ownership-transfer-card__fact-value">
+                        {formatShortDate(transfer.expiresAtUtc)}
+                      </span>
+                    </div>
+                    {offeredTo ? (
+                      <div className="ownership-transfer-card__fact">
+                        <span className="ownership-transfer-card__fact-label">
+                          {t("personal.ownershipTransfers.offeredToLabel")}
+                        </span>
+                        <span className="ownership-transfer-card__fact-value">{offeredTo}</span>
+                      </div>
+                    ) : null}
+                    <div className="ownership-transfer-card__fact">
+                      <span className="ownership-transfer-card__fact-label">
+                        {t("personal.ownershipTransfers.statusLabel")}
+                      </span>
+                      <span className="ownership-transfer-card__fact-value">
+                        {expired
+                          ? t("personal.ownershipTransfers.statusExpired")
+                          : t("personal.ownershipTransfers.statusPending")}
+                      </span>
+                    </div>
+                  </div>
+
+                  {!expired ? (
+                    <Notice tone="warning" testId="ownership-transfer-warning">
+                      {t("personal.ownershipTransfers.cardHint")}
+                    </Notice>
+                  ) : null}
+
                   {expired ? (
-                    <StatusChip tone="info">{t("personal.ownershipTransfers.statusExpired")}</StatusChip>
+                    <p
+                      className="m-0 text-[length:var(--exits-text-sm)] text-muted"
+                      data-testid="ownership-transfer-expired"
+                    >
+                      {t("personal.ownershipTransfers.expiredDetail")}
+                    </p>
                   ) : (
-                    <StatusChip tone="warning">
-                      {t("personal.ownershipTransfers.statusPending")}
-                    </StatusChip>
+                    <div className="ownership-transfer-card__actions">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        tone="danger"
+                        size="md"
+                        shape="auto"
+                        disabled={busy || offlineBlocked}
+                        data-testid="ownership-transfer-decline"
+                        onClick={() => openConfirm(transfer.id, "decline")}
+                      >
+                        {t("personal.ownershipTransfers.decline")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="solid"
+                        tone="primary"
+                        size="md"
+                        shape="auto"
+                        disabled={busy || offlineBlocked}
+                        data-testid="ownership-transfer-accept"
+                        onClick={() => openConfirm(transfer.id, "accept")}
+                      >
+                        {t("personal.ownershipTransfers.review")}
+                      </Button>
+                    </div>
                   )}
-                </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </section>
 
-                <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-                  {t("personal.ownershipTransfers.cardHint")}
-                </p>
+      <ExitsConfirmDialog
+        open={confirmMode === "accept" && confirmTransfer !== null}
+        onOpenChange={(next) => {
+          if (!next) {
+            closeConfirm();
+          }
+        }}
+        variant="warning"
+        title={
+          confirmTransfer
+            ? t("personal.ownershipTransfers.acceptTitle").replace(
+                "{name}",
+                organizationLabel(confirmTransfer),
+              )
+            : t("personal.ownershipTransfers.review")
+        }
+        description={t("personal.ownershipTransfers.cardHint")}
+        confirmLabel={t("personal.ownershipTransfers.acceptConfirm")}
+        cancelLabel={t("personal.ownershipTransfers.cancel")}
+        pending={acceptMutation.isPending}
+        confirmDisabled={offlineBlocked}
+        onConfirm={() => {
+          if (confirmTransfer) {
+            void onAcceptConfirm(confirmTransfer);
+          }
+        }}
+        data-testid="ownership-transfer-accept-confirm"
+        supporting={
+          <ExitsConfirmDialogSupport>
+            <ul className="ownership-transfer-accept-bullets">
+              <li>{t("personal.ownershipTransfers.acceptBulletOwner")}</li>
+              <li>{t("personal.ownershipTransfers.acceptBulletLeave")}</li>
+              <li>{t("personal.ownershipTransfers.acceptBulletDataStays")}</li>
+              <li>{t("personal.ownershipTransfers.acceptBulletNotTransferred")}</li>
+            </ul>
+          </ExitsConfirmDialogSupport>
+        }
+      />
 
-                {expired ? (
-                  <p
-                    className="m-0 text-[length:var(--exits-text-sm)] text-muted"
-                    data-testid="ownership-transfer-expired"
-                  >
-                    {t("personal.ownershipTransfers.expiredDetail")}
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      disabled={busy || offlineBlocked}
-                      data-testid="ownership-transfer-accept"
-                      onClick={() => openConfirm(transfer.id, "accept")}
-                    >
-                      {t("personal.ownershipTransfers.accept")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={busy || offlineBlocked}
-                      data-testid="ownership-transfer-decline"
-                      onClick={() => openConfirm(transfer.id, "decline")}
-                    >
-                      {t("personal.ownershipTransfers.decline")}
-                    </Button>
-                  </div>
-                )}
-
-                {showingAccept ? (
-                  <div
-                    className="flex flex-col gap-2 rounded-[var(--exits-radius-md)] border border-border bg-surface p-3"
-                    data-testid="ownership-transfer-accept-confirm"
-                  >
-                    <p className="m-0 font-semibold">
-                      {t("personal.ownershipTransfers.acceptTitle").replace("{name}", name)}
-                    </p>
-                    <ul className="m-0 list-disc space-y-1 pl-4 text-[length:var(--exits-text-sm)] text-muted">
-                      <li>{t("personal.ownershipTransfers.acceptBulletOwner")}</li>
-                      <li>{t("personal.ownershipTransfers.acceptBulletLeave")}</li>
-                      <li>{t("personal.ownershipTransfers.acceptBulletDataStays")}</li>
-                      <li>{t("personal.ownershipTransfers.acceptBulletNotTransferred")}</li>
-                    </ul>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={closeConfirm}
-                      >
-                        {t("personal.ownershipTransfers.cancel")}
-                      </Button>
-                      <Button
-                        type="button"
-                        disabled={busy || offlineBlocked}
-                        data-testid="ownership-transfer-accept-submit"
-                        onClick={() => void onAcceptConfirm(transfer)}
-                      >
-                        {thisAcceptBusy ? (
-                          <Loader2 className="size-4 animate-spin" aria-hidden />
-                        ) : (
-                          <Check className="size-4" aria-hidden />
-                        )}
-                        {t("personal.ownershipTransfers.acceptConfirm")}
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-
-                {showingDecline ? (
-                  <div
-                    className="flex flex-col gap-2 rounded-[var(--exits-radius-md)] border border-border bg-surface p-3"
-                    data-testid="ownership-transfer-decline-confirm"
-                  >
-                    <p className="m-0 text-[length:var(--exits-text-sm)]">
-                      {t("personal.ownershipTransfers.declineTitle").replace("{name}", name)}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={closeConfirm}
-                      >
-                        {t("personal.ownershipTransfers.cancel")}
-                      </Button>
-                      <Button
-                        type="button"
-                        disabled={busy || offlineBlocked}
-                        data-testid="ownership-transfer-decline-submit"
-                        onClick={() => void onDeclineConfirm(transfer)}
-                      >
-                        {thisDeclineBusy ? (
-                          <Loader2 className="size-4 animate-spin" aria-hidden />
-                        ) : (
-                          <X className="size-4" aria-hidden />
-                        )}
-                        {t("personal.ownershipTransfers.declineConfirm")}
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      <ExitsConfirmDialog
+        open={confirmMode === "decline" && confirmTransfer !== null}
+        onOpenChange={(next) => {
+          if (!next) {
+            closeConfirm();
+          }
+        }}
+        variant="danger"
+        title={
+          confirmTransfer
+            ? t("personal.ownershipTransfers.declineTitle").replace(
+                "{name}",
+                organizationLabel(confirmTransfer),
+              )
+            : t("personal.ownershipTransfers.decline")
+        }
+        description={t("personal.ownershipTransfers.declineDetail")}
+        confirmLabel={t("personal.ownershipTransfers.declineConfirm")}
+        cancelLabel={t("personal.ownershipTransfers.cancel")}
+        pending={declineMutation.isPending}
+        confirmDisabled={offlineBlocked}
+        onConfirm={() => {
+          if (confirmTransfer) {
+            void onDeclineConfirm(confirmTransfer);
+          }
+        }}
+        data-testid="ownership-transfer-decline-confirm"
+      />
     </div>
   );
 }

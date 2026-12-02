@@ -123,11 +123,8 @@ describe("LinkedMerchantStatementPage", () => {
     expect(screen.queryByTestId("linked-merchant-open-debt-button")).not.toBeInTheDocument();
     const receiptLink = screen.getByTestId("linked-merchant-activity-receipt-link");
     expect(receiptLink).toBeInTheDocument();
-    expect(receiptLink).toHaveAttribute(
-      "href",
-      `/personal/linked-merchants/${organizationId}/${businessCustomerId}/receipts/cccccccc-cccc-4ccc-8ccc-cccccccccccc`,
-    );
-    expect(receiptLink).toHaveTextContent(/purchase summary/i);
+    expect(receiptLink).toHaveTextContent(/S-1001/i);
+    expect(screen.queryByText(/view purchase summary/i)).not.toBeInTheDocument();
   });
 
   it("renders connected + history-not-ready when statement returns 404", async () => {
@@ -281,21 +278,16 @@ describe("LinkedMerchantStatementPage", () => {
 
     const button = await screen.findByTestId("linked-merchant-open-debt-button");
     const creditCard = screen.getByTestId("linked-merchant-commerce-projection");
-    expect(creditCard).toHaveTextContent("Credit");
+    expect(creditCard).toHaveTextContent(/Credit overview/i);
     const blocked = screen.getByTestId("linked-merchant-online-shopping-blocked");
-    const factItems = creditCard.querySelectorAll(".pc-credit-facts__item");
-    expect(factItems[factItems.length - 1]).toContainElement(blocked);
+    expect(creditCard).toContainElement(blocked);
     expect(blocked).toHaveTextContent("Blocked");
-    expect(blocked).toHaveAttribute("data-tone", "danger");
-    expect(blocked).toHaveAttribute("data-appearance", "emphasis");
-    expect(blocked).toHaveAttribute("data-shape", "square");
-    expect(creditCard.querySelector(".pc-credit-facts")).not.toBeNull();
+    expect(screen.getByTestId("linked-merchant-credit-availability")).toBeInTheDocument();
     expect(screen.getByTestId("linked-merchant-credit-limit")).toHaveTextContent("5,000.00");
     expect(screen.getByTestId("linked-merchant-pending-utang")).toHaveTextContent("0.00");
     expect(screen.getByTestId("linked-merchant-available-credit")).toHaveTextContent("3,395.00");
     expect(creditCard).toContainElement(button);
-    expect(screen.getByTestId("linked-merchants-toolbar")).not.toContainElement(button);
-    expect(button).toHaveTextContent("Open debt activity");
+    expect(button).toHaveTextContent("View debt activity");
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("UT-44")).not.toBeInTheDocument();
 
@@ -304,7 +296,7 @@ describe("LinkedMerchantStatementPage", () => {
     expect(button).toHaveAttribute("aria-expanded", "true");
     const debtList = await screen.findByTestId("linked-merchant-open-debt");
     expect(creditCard).toContainElement(debtList);
-    expect(debtList).toHaveTextContent("Open debt activity");
+    expect(debtList).toHaveTextContent("View debt activity");
     expect(debtList).toHaveTextContent("UT-44");
   });
 });

@@ -1,6 +1,7 @@
 ---
-description: Soft Glass Enterprise card lock (Quick Actions light + dark)
-alwaysApply: true
+description: ARCHIVED — Soft Glass Enterprise card lock (Quick Actions light + dark)
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Soft Glass card (LOCKED)

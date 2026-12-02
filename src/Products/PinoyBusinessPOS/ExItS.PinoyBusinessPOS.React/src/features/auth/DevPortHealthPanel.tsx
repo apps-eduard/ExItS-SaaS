@@ -5,6 +5,7 @@ import {
   fetchSupervisorOperation,
   isLocalValidationControlHost,
   resetLocalValidationData,
+  resolveLocalValidationProfile,
   restartAllSupervisorApps,
   restartSupervisorService,
   type LocalValidationServiceRow,
@@ -207,6 +208,11 @@ export function DevPortHealthPanel({
 
   const actionsDisabled = busy || Boolean(restartingKey);
   const showControls = controlsEnabled && supervisorOnline;
+  const profile = resolveLocalValidationProfile();
+  const panelTitle =
+    profile === "local-dev"
+      ? t("signIn.devEnvironmentPanel")
+      : t("signIn.localValidationPanel");
 
   async function onRestartService(row: DisplayRow) {
     if (!controlsEnabled || !row.restartable || actionsDisabled) return;
@@ -343,7 +349,7 @@ export function DevPortHealthPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[length:var(--exits-text-sm)] font-semibold text-foreground">
-          {t("signIn.localValidationPanel")}
+          {panelTitle}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <button

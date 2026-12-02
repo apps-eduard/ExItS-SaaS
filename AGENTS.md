@@ -1,5 +1,15 @@
 # Repository Instructions
 
+## ExItS-Shadcn (:2030) UI authority
+
+When working in the ExItS-Shadcn worktree, Personal UI follows:
+
+- `.cursor/rules/exits-personal-modernization-contract.mdc`
+- `.cursor/rules/exits-shadcn-shared-ui.mdc`
+- `docs/design/exits-2030-component-registry.md`
+
+Soft Glass / Org EHG locks under `.cursor/rules/_legacy-ui-locks/` are **ARCHIVED** (not always-applied). Do not re-enable them without an explicit decision.
+
 ## Git workflow
 
 - Start every task from a clean working tree.

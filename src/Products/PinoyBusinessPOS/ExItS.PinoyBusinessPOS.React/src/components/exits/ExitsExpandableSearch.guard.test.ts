@@ -27,15 +27,26 @@ describe("ExitsExpandableSearch foundation", () => {
     expect(component).toContain("useReducedMotion");
   });
 
-  it("locks Unified Field Foundation chrome (40px / 14px / 18px / pill default)", () => {
+  it("locks Unified Field Foundation chrome (40px / 14px / 18px / Auto shape)", () => {
     expect(css).toContain("height: 2.5rem");
     expect(css).toContain("font-size: 0.875rem");
     expect(css).toContain("1.125rem");
+    expect(css).toContain("var(--exs-radius-field");
     expect(css).toContain('[data-shape="pill"]');
     expect(component).toContain("EXPANDABLE_SEARCH_GLOBAL_SHAPE");
     expect(component).toContain("onFocus={onTriggerFocus}");
     expect(css).not.toContain("backdrop-filter");
     expect(css).not.toContain("blur(");
+  });
+
+  it("locks Signature Accent Edge focus (4px) without outer ring clip", () => {
+    expect(component).toContain('data-focus-motion="signature-accent-edge"');
+    expect(css).toContain("width: 4px");
+    expect(css).toContain("exits-expandable-search-signature-edge-run");
+    expect(css).toContain("overflow: hidden");
+    expect(css).toContain(".exits-expandable-search {\n  position: relative;");
+    expect(css).toMatch(/\.exits-expandable-search \{[\s\S]*?overflow: visible/);
+    expect(css).not.toContain("box-shadow: 0 0 0 2px");
   });
 
   it("is the sole To-do expandable search and Studio live sample", () => {
@@ -45,11 +56,13 @@ describe("ExitsExpandableSearch foundation", () => {
     expect(studio).toContain("studio-expandable-search");
   });
 
-  it("powers Utang hub expandable search", () => {
+  it("powers Utang hub expandable search with Auto (no hardcoded pill)", () => {
     const utangHub = read("features/personal/PersonalHubPages.tsx");
     expect(utangHub).toContain("ExitsExpandableSearch");
     expect(utangHub).toContain('data-testid="utang-hub-search"');
-    expect(utangHub).toContain('shape="pill"');
+    expect(utangHub).not.toMatch(
+      /ExitsExpandableSearch[\s\S]{0,200}shape=["']pill["']/,
+    );
     expect(utangHub).not.toContain("ExitsSearchInput");
   });
 });

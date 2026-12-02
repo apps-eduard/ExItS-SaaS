@@ -14,6 +14,8 @@ public sealed class PersonalUtangEntry
     public decimal BalanceAfter { get; private set; }
     public string? Notes { get; }
     public DateTimeOffset? DueDateUtc { get; }
+    /// <summary>Calendar date of the lend/borrow activity (distinct from <see cref="CreatedAtUtc"/>).</summary>
+    public DateOnly? TransactionDate { get; }
     public PlatformUserId CreatedByUserIdentityId { get; }
     public DateTimeOffset CreatedAtUtc { get; }
     public PersonalUtangEntryStatus Status { get; private set; }
@@ -41,6 +43,7 @@ public sealed class PersonalUtangEntry
         decimal balanceAfter,
         string? notes,
         DateTimeOffset? dueDateUtc,
+        DateOnly? transactionDate,
         PlatformUserId createdByUserIdentityId,
         DateTimeOffset createdAtUtc,
         PersonalUtangEntryStatus status,
@@ -59,6 +62,7 @@ public sealed class PersonalUtangEntry
         BalanceAfter = balanceAfter;
         Notes = notes;
         DueDateUtc = dueDateUtc;
+        TransactionDate = transactionDate;
         CreatedByUserIdentityId = createdByUserIdentityId;
         CreatedAtUtc = createdAtUtc;
         Status = status;
@@ -82,6 +86,7 @@ public sealed class PersonalUtangEntry
         PersonalUtangEntryStatus status,
         string? notes,
         DateTimeOffset? dueDateUtc,
+        DateOnly? transactionDate = null,
         PersonalUtangEntryIntent intent = PersonalUtangEntryIntent.Regular,
         decimal? settlementBalanceSnapshot = null)
     {
@@ -106,6 +111,7 @@ public sealed class PersonalUtangEntry
             balanceAfter,
             notes,
             dueDateUtc,
+            transactionDate,
             createdByUserIdentityId,
             utcNow,
             status,
@@ -153,6 +159,7 @@ public sealed class PersonalUtangEntry
         PlatformUserId createdByUserIdentityId,
         DateTimeOffset createdAtUtc,
         PersonalUtangEntryStatus status = PersonalUtangEntryStatus.Confirmed,
+        DateOnly? transactionDate = null,
         PlatformUserId? resolvedByUserIdentityId = null,
         DateTimeOffset? resolvedAtUtc = null,
         string? disputeReason = null,
@@ -168,6 +175,7 @@ public sealed class PersonalUtangEntry
             balanceAfter,
             notes,
             dueDateUtc,
+            transactionDate,
             createdByUserIdentityId,
             createdAtUtc,
             status,

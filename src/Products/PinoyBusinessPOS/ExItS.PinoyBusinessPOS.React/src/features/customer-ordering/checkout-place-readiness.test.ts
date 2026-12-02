@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkoutPlaceBlocker,
   checkoutPlaceDisabled,
+  isUtangCreditInsufficient,
   shopCheckoutBlocker,
   shopCheckoutUiMode,
   type CheckoutPlaceState,
@@ -75,12 +76,23 @@ describe("checkout place readiness", () => {
       [{ buyerIdentityMissing: true }, "orders.missingBuyerIdentity"],
       [{ linkedCustomerMissing: true }, "orders.missingLinkedCustomer"],
       [{ paymentMethod: "ManualGCash" }, null],
+      [
+        { paymentMethod: "ManualGCash", gcashReferenceInvalid: true },
+        "orders.gcashReferenceRequired",
+      ],
       [{ paymentMethod: "Utang", utangInsufficient: true }, "orders.utangInsufficient"],
       [{ fulfillmentType: "Delivery", deliveryIncomplete: true }, "orders.deliveryFieldsRequired"],
       [{ fulfillmentType: "Delivery", deliveryQuoteUnavailable: true }, "orders.deliveryUnavailable"],
       [{ canPlace: false, onlineOrdersPaused: true }, "orders.placePaused"],
       [{ canPlace: false, fulfillmentAvailability: "no-method", branchId: null }, "orders.placeNoFulfillmentMethod"],
-      [{ canPlace: false, fulfillmentAvailability: "store-closed" }, "orders.placeStoreClosed"],
+      [{ canPlace: false, fulfillmentAvailability: "store-closed" }, "orders.closedNoScheduling"],
+      [
+        {
+          canPlace: false,
+          schedulingDisabledWhileClosed: true,
+        },
+        "orders.closedNoScheduling",
+      ],
       [
         {
           canPlace: false,
@@ -164,14 +176,36 @@ describe("shop checkout guard", () => {
     ).toBe("schedule");
   });
 
-  it("treats store-closed as schedule mode without AcceptScheduledOrdersWhileClosed", () => {
+  it("treats store-closed without AcceptScheduledOrdersWhileClosed as closed / blocked", () => {
     const closed = branch({
       pickupOperational: false,
       customerOrderingOperational: false,
       acceptScheduledOrdersWhileClosed: false,
     });
-    expect(shopCheckoutUiMode([closed], false, "store-closed", closed)).toBe("schedule");
-    expect(shopCheckoutBlocker([closed], false, "store-closed")).toBeNull();
+    expect(shopCheckoutUiMode([closed], false, "store-closed", closed)).toBe("closed");
+    expect(shopCheckoutBlocker([closed], false, "store-closed")).toBe("orders.closedNoScheduling");
+  });
+
+  it("blocks Utang when payable total including delivery fee exceeds credit", () => {
+    expect(
+      checkoutPlaceBlocker(
+        ready({
+          paymentMethod: "Utang",
+          utangInsufficient: true,
+        }),
+      ),
+    ).toBe("orders.utangInsufficient");
+  });
+
+  it("blocks place when Utang is selected but no longer eligible", () => {
+    expect(
+      checkoutPlaceBlocker(
+        ready({
+          paymentMethod: "Utang",
+          utangIneligible: true,
+        }),
+      ),
+    ).toBe("orders.utangNoLongerAvailable");
   });
 
   it("treats manual pause separately from closed-by-hours", () => {
@@ -179,6 +213,23 @@ describe("shop checkout guard", () => {
     expect(
       shopCheckoutUiMode([pausedBranch], false, "store-closed", pausedBranch),
     ).toBe("paused");
+  });
+
+  it("includes delivery fee when checking Utang credit", () => {
+    expect(
+      isUtangCreditInsufficient({
+        availableCredit: 100,
+        merchandiseSubtotal: 80,
+        deliveryFee: 30,
+      }),
+    ).toBe(true);
+    expect(
+      isUtangCreditInsufficient({
+        availableCredit: 100,
+        merchandiseSubtotal: 80,
+        deliveryFee: 10,
+      }),
+    ).toBe(false);
   });
 
   it("allows a valid branch among several", () => {

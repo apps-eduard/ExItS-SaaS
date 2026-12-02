@@ -1,0 +1,151 @@
+/**
+ * Buyer order progress tracker — server-confirmed lifecycle steps.
+ */
+
+.exits-order-progress {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.exits-order-progress__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--exits-card-title-icon-gap, 0.75rem);
+  min-width: 0;
+}
+
+.exits-order-progress__heading-stack {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding-top: 0.15rem; /* optically align title with 32px icon */
+}
+
+.exits-order-progress__heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.exits-order-progress__order-number {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.exits-order-progress__order-number-value {
+  min-width: 0;
+  font-size: 0.8125rem; /* 13px */
+  font-weight: 500;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  overflow-wrap: anywhere;
+}
+
+.exits-order-progress__copy {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.exits-order-progress__track {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exits-order-progress__step {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.exits-order-progress__rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.exits-order-progress__dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--exs-border, var(--border)) 80%, transparent);
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+.exits-order-progress__step[data-state="complete"] .exits-order-progress__dot,
+.exits-order-progress__step[data-state="current"] .exits-order-progress__dot {
+  background: var(--exs-warning-accent, #ff8d28);
+}
+
+.exits-order-progress__step[data-state="current"] .exits-order-progress__dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, #ff8d28 28%, transparent);
+}
+
+.exits-order-progress__line {
+  flex: 1;
+  width: 2px;
+  min-height: 1rem;
+  margin: 0.2rem 0;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--exs-border, var(--border)) 70%, transparent);
+}
+
+.exits-order-progress__step[data-state="complete"] .exits-order-progress__line {
+  background: color-mix(in srgb, #ff8d28 55%, transparent);
+}
+
+.exits-order-progress__label {
+  padding: 0.15rem 0 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.exits-order-progress__step[data-state="complete"] .exits-order-progress__label,
+.exits-order-progress__step[data-state="current"] .exits-order-progress__label {
+  color: var(--exs-foreground, var(--foreground));
+  font-weight: 600;
+}
+
+.exits-order-progress__step:last-child .exits-order-progress__label {
+  padding-bottom: 0;
+}
+
+.exits-order-progress__step:last-child .exits-order-progress__line {
+  display: none;
+}
+
+.exits-order-progress__terminal {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--exs-danger-foreground, var(--destructive));
+}
+
+.exits-order-progress__guidance {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}

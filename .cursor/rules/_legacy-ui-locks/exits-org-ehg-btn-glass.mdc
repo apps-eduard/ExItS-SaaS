@@ -1,6 +1,7 @@
 ---
-description: Org EHG Button glass primary flat global default for new buttons
-alwaysApply: true
+description: ARCHIVED — Org EHG Button glass primary flat global default for new buttons
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Org EHG Button glass (LOCKED — global)

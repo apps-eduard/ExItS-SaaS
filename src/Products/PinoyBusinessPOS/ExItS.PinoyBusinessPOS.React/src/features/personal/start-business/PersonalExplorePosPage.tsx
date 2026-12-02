@@ -12,7 +12,7 @@ import { listPersonalProductAffiliations } from "@/api/platform/product-affiliat
 import { ownsProductOrganization } from "@/features/personal/businesses/product-portfolio-capability";
 import { PERSONAL_PRODUCT_AFFILIATIONS_QUERY_KEY } from "@/features/personal/subscriptions/PersonalProductSubscriptionsPage";
 import { PlatformApiError } from "@/api/platform/platform-http";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
@@ -215,7 +215,14 @@ export function PersonalExplorePosPage({ currentPlanKey = null }: ExplorePosPage
           title={t("personal.explore.errorTitle")}
           detail={t("personal.explore.errorDetail")}
         />
-        <Button type="button" className="w-fit" onClick={() => void plansQuery.refetch()}>
+        <Button
+          type="button"
+          className="w-fit"
+          variant="solid"
+          tone="primary"
+          shape="auto"
+          onClick={() => void plansQuery.refetch()}
+        >
           {t("personal.explore.retry")}
         </Button>
       </div>
@@ -223,7 +230,11 @@ export function PersonalExplorePosPage({ currentPlanKey = null }: ExplorePosPage
   }
 
   return (
-    <div className="personal-page exits-page flex min-w-0 flex-col gap-3" data-testid="personal-explore-pos-page">
+    <div
+      className="personal-page exits-page flex min-w-0 flex-col gap-3"
+      data-testid="personal-explore-pos-page"
+      data-design="premium-balanced"
+    >
       <div className="plan-explore-shell mx-auto flex w-full min-w-0 flex-col gap-3">
         <PageHeader
           title={t("personal.explore.title")}
@@ -336,7 +347,7 @@ export function PersonalExplorePosPage({ currentPlanKey = null }: ExplorePosPage
 
                 return (
                   <li key={plan.id} className="min-w-0">
-                    <article className={cardClass} data-testid={`explore-plan-${planKey}`}>
+                    <article className={cardClass} data-shell="premium" data-testid={`explore-plan-${planKey}`}>
                       <header className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h2 className="m-0 text-[length:var(--exits-text-base)] font-semibold leading-tight">
@@ -447,6 +458,7 @@ export function PersonalExplorePosPage({ currentPlanKey = null }: ExplorePosPage
                           {ctaKind === "current" ? (
                             <Button
                               type="button"
+                              tone="neutral"
                               variant="ghost"
                               disabled
                               data-testid={`explore-current-${planKey}`}
@@ -458,6 +470,7 @@ export function PersonalExplorePosPage({ currentPlanKey = null }: ExplorePosPage
                               {trialAvailable ? (
                                 <Button
                                   type="button"
+                                  tone="neutral"
                                   variant="ghost"
                                   data-testid={`explore-start-trial-${planKey}`}
                                   onClick={() => {
@@ -475,6 +488,8 @@ export function PersonalExplorePosPage({ currentPlanKey = null }: ExplorePosPage
                               ) : null}
                               <Button
                                 type="button"
+                                tone="primary"
+                                variant="solid"
                                 data-testid={`explore-subscribe-${planKey}`}
                                 disabled={startCheckoutMutation.isPending}
                                 onClick={() => {
@@ -514,6 +529,7 @@ export function PersonalExplorePosPage({ currentPlanKey = null }: ExplorePosPage
             <div className="flex flex-col gap-2" ref={compareRef}>
               <Button
                 type="button"
+                tone="primary"
                 variant="ghost"
                 className="w-fit"
                 data-testid="explore-compare-toggle"

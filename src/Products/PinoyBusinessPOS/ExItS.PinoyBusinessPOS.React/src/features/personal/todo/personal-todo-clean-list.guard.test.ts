@@ -14,7 +14,8 @@ describe("Personal To-do Clean List (Option B)", () => {
   it("uses contextual shell Top Bar with solid circular Plus (no full-width New to-do)", () => {
     expect(hub).toContain("contextual");
     expect(hub).toContain('data-testid="todo-new-todo"');
-    expect(hub).toContain('appearance="solid"');
+    expect(hub).toContain('variant="solid"');
+    expect(hub).toContain('tone="primary"');
     expect(hub).toContain("personal-todo-hub__add");
     expect(hub).toContain("personal-todo-hub--clean-list");
     expect(hub).not.toContain("personal-todo-tasklist-rail__new");
@@ -26,19 +27,28 @@ describe("Personal To-do Clean List (Option B)", () => {
     expect(contextualCss).not.toContain("page-header-back-todo-hub");
   });
 
-  it("uses sticky pill controls without rectangular wrapper chrome", () => {
+  it("hosts Search / tools / filters in PersonalTopBarExtension", () => {
+    expect(hub).toContain("PersonalTopBarExtension");
     expect(hub).toContain("personal-todo-clean-sticky__controls");
     expect(hub).toContain("personal-todo-clean-sticky__tool");
     expect(hub).toContain("ExitsExpandableSearch");
+    expect(hub).toContain('collapsedWidth="100%"');
     expect(hub).toContain('data-testid="todo-search"');
     expect(hub).toContain("createdShort");
+    expect(hub).not.toContain("ExitsStickyToolbar");
     expect(hub).not.toContain("ExitsOutlineInput");
     expect(hub).not.toContain("personal-todo-clean-sticky__search-field");
     const css = read("features/personal/todo/personal-todo-clean-list.css");
     expect(css).toContain("--personal-todo-chrome-inline");
     expect(css).toContain(".personal-todo-clean-sticky");
-    expect(css).toContain("background: transparent");
-    expect(css).toContain("border-radius: 999px");
+    expect(css).toContain("PersonalTopBarExtension");
+    expect(css).not.toMatch(
+      /\.personal-todo-clean-sticky\s*\{[^}]*position:\s*sticky/s,
+    );
+    expect(css).toContain("border-radius: 999px"); /* Add (circular Plus) */
+    expect(css).toContain(
+      "border-radius: var(--exs-radius-button, 0.75rem)",
+    ); /* Ungroup / Created follow global Button shape */
     expect(css).toContain("2.5rem");
     expect(css).toContain("controls--search-open");
     expect(css).toContain(".exits-expandable-search");
@@ -47,11 +57,11 @@ describe("Personal To-do Clean List (Option B)", () => {
       ".personal-shell .personal-shell__body:has(.personal-todo-hub--clean-list)",
     );
     expect(filters).toContain("CalendarDays");
-    expect(filters).toContain("personal-todo-tasklist-row__priority--soft");
+    expect(filters).toContain("priorityBadgeTone");
   });
 
   it("keeps horizontal Animate UI filter tabs without filter More dropdown", () => {
-    expect(filters).toContain('appearance="filled-pill"');
+    expect(filters).not.toContain('appearance="filled-pill"');
     expect(filters).toContain("scrollable");
     expect(filters).toContain('data-testid="personal-todo-filter-scroll"');
     expect(filters).toContain("PERSONAL_TODO_FILTER_TABS");
@@ -72,9 +82,9 @@ describe("Personal To-do Clean List (Option B)", () => {
     expect(shell).toContain("data-primary-scroll");
     expect(shell).toContain("personal-shell__content--dock-clearance");
     expect(shell).toContain("PersonalMobileBottomNav");
-    expect(css).toContain("position: sticky");
+    expect(shell).toContain("personal-shell-scroll-top-sentinel");
+    expect(hub).toContain("PersonalTopBarExtension");
     expect(css).toContain("overflow-y: auto !important");
-    /* Clearance token lives on PersonalShell — todo must not invent a second pad */
     const layoutCss = read("features/personal/personal-shell-layout.css");
     expect(layoutCss).toContain("--personal-mobile-dock-offset");
     expect(layoutCss).toContain("4.875rem");
@@ -86,9 +96,9 @@ describe("Personal To-do Clean List (Option B)", () => {
     expect(hub).not.toContain("min-h-0 min-w-0 flex-1");
   });
 
-  it("shows Signature Silk on To-do routes and reuses Home animated checkbox", () => {
-    expect(shell).toContain("showSignatureSilk");
-    expect(shell).toContain('"/personal/todo"');
+  it("shows Signature Silk on all Personal routes and reuses Home animated checkbox", () => {
+    expect(shell).toContain("showSignatureSilk = true");
+    expect(shell).toContain("ExitsSignatureBackground");
     expect(filters).toContain("ExitsAnimatedTaskCheckbox");
     expect(filters).toContain("ExitsAnimatedTaskTitle");
   });

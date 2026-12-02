@@ -10,8 +10,11 @@ import {
 import {
   applyTheme,
   applyUiPreferences,
+  componentShapeToControlShape,
+  controlShapeToComponentShape,
   readUiPreferences,
   writeUiPreferences,
+  type ComponentShapePreference,
   type ControlShapePreference,
   type DensityPreference,
   type LocalePreference,
@@ -35,10 +38,19 @@ type PreferencesContextValue = {
   setDensity: (density: DensityPreference) => void;
   setPrimaryColor: (primaryColor: PrimaryColorPreference) => void;
   setBackgroundColor: (backgroundColor: BackgroundColorPreference) => void;
+  /**
+   * Legacy POS/Org single control shape. Also seeds Button (and Field when matching
+   * legacy single-control UX). Prefer setButtonShape / setFieldShape / setBadgeShape
+   * for Personal Appearance.
+   */
   setControlShape: (controlShape: ControlShapePreference) => void;
+  setButtonShape: (buttonShape: ComponentShapePreference) => void;
+  setFieldShape: (fieldShape: ComponentShapePreference) => void;
+  setBadgeShape: (badgeShape: ComponentShapePreference) => void;
   setMotion: (motion: MotionPreference) => void;
   setNavigationMode: (navigationMode: NavigationModePreference) => void;
   setTabStyle: (tabStyle: TabStylePreference) => void;
+  resetAppearanceDefaults: () => void;
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -65,7 +77,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // Live System mode — re-apply when OS appearance changes.
   useEffect(() => {
     if (preferences.theme !== "system") return;
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -85,7 +96,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const setDensity = useCallback((_density: DensityPreference) => {
     void _density;
-    // Structural density is design-system owned — never change document density.
     setPreferences((current) => {
       const next = { ...current, density: "balance" as const };
       persist(next);
@@ -111,7 +121,43 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const setControlShape = useCallback((controlShape: ControlShapePreference) => {
     setPreferences((current) => {
-      const next = { ...current, controlShape };
+      const component = controlShapeToComponentShape(controlShape);
+      const next = {
+        ...current,
+        controlShape,
+        // Legacy single Control Shape seeds Button + Field; Badge keeps its own default
+        // unless already independently set via Appearance (Personal). POS/Org path.
+        buttonShape: component,
+        fieldShape: component,
+      };
+      persist(next);
+      return next;
+    });
+  }, []);
+
+  const setButtonShape = useCallback((buttonShape: ComponentShapePreference) => {
+    setPreferences((current) => {
+      const next = {
+        ...current,
+        buttonShape,
+        controlShape: componentShapeToControlShape(buttonShape),
+      };
+      persist(next);
+      return next;
+    });
+  }, []);
+
+  const setFieldShape = useCallback((fieldShape: ComponentShapePreference) => {
+    setPreferences((current) => {
+      const next = { ...current, fieldShape };
+      persist(next);
+      return next;
+    });
+  }, []);
+
+  const setBadgeShape = useCallback((badgeShape: ComponentShapePreference) => {
+    setPreferences((current) => {
+      const next = { ...current, badgeShape };
       persist(next);
       return next;
     });
@@ -141,6 +187,24 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const resetAppearanceDefaults = useCallback(() => {
+    setPreferences((current) => {
+      const next: UiPreferences = {
+        ...current,
+        theme: "system",
+        primaryColor: "green",
+        backgroundColor: "theme",
+        controlShape: "soft",
+        buttonShape: "soft",
+        fieldShape: "soft",
+        badgeShape: "pill",
+        motion: "system",
+      };
+      persist(next);
+      return next;
+    });
+  }, []);
+
   const value = useMemo(
     () => ({
       preferences,
@@ -150,9 +214,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setPrimaryColor,
       setBackgroundColor,
       setControlShape,
+      setButtonShape,
+      setFieldShape,
+      setBadgeShape,
       setMotion,
       setNavigationMode,
       setTabStyle,
+      resetAppearanceDefaults,
     }),
     [
       preferences,
@@ -162,9 +230,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setPrimaryColor,
       setBackgroundColor,
       setControlShape,
+      setButtonShape,
+      setFieldShape,
+      setBadgeShape,
       setMotion,
       setNavigationMode,
       setTabStyle,
+      resetAppearanceDefaults,
     ],
   );
 

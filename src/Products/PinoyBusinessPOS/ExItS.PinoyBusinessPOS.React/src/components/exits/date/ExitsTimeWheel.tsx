@@ -20,10 +20,10 @@ import {
 } from "@/components/exits/date/exits-date-utils";
 import { cn } from "@/lib/utils";
 
-/** V5 row height — capsule-aligned center target. */
-const ITEM_HEIGHT = 44;
-const DEFAULT_VISIBLE = 7;
-const MERIDIEM_GAP = 10;
+/** Compact responsive Time Wheel (LOCKED): 5 rows · 32px desktop · 44px mobile. */
+export const TIME_WHEEL_VISIBLE_ROWS = 5;
+export const TIME_WHEEL_ITEM_HEIGHT_DESKTOP = 32;
+export const TIME_WHEEL_ITEM_HEIGHT_MOBILE = 44;
 
 type WheelColumnProps = {
   values: number[];
@@ -31,9 +31,8 @@ type WheelColumnProps = {
   onChange: (next: number) => void;
   format: (value: number) => string;
   ariaLabel: string;
-  label: string;
-  itemHeight?: number;
-  visibleRows?: number;
+  itemHeight: number;
+  visibleRows: number;
   testId?: string;
   reducedMotion?: boolean;
   className?: string;
@@ -45,9 +44,8 @@ function WheelColumn({
   onChange,
   format,
   ariaLabel,
-  label,
-  itemHeight = ITEM_HEIGHT,
-  visibleRows = DEFAULT_VISIBLE,
+  itemHeight,
+  visibleRows,
   testId,
   reducedMotion = false,
   className,
@@ -58,7 +56,6 @@ function WheelColumn({
   const scrollEndTimer = useRef<number | null>(null);
   const padCount = Math.floor((visibleRows - 1) / 2);
   const viewportHeight = itemHeight * visibleRows;
-  const capsuleTop = (viewportHeight - itemHeight) / 2;
 
   const indexOf = useCallback(
     (v: number) => {
@@ -121,15 +118,14 @@ function WheelColumn({
       const abs = Math.min(3, Math.abs(delta));
       if (reducedMotion) {
         item.style.removeProperty("transform");
-        item.style.opacity = String(Math.max(0.45, 1 - abs * 0.16));
-        item.style.fontWeight = abs < 0.35 ? "600" : "450";
+        item.style.opacity = String(Math.max(0.38, 1 - abs * 0.2));
+        item.style.fontWeight = abs < 0.35 ? "600" : "400";
         return;
       }
-      // Subtle depth — no aggressive 3D
-      const scale = Math.max(0.9, 1 - abs * 0.035);
+      const scale = Math.max(0.92, 1 - abs * 0.03);
       item.style.transform = `scale(${scale})`;
-      item.style.opacity = String(Math.max(0.4, 1 - abs * 0.18));
-      item.style.fontWeight = abs < 0.35 ? "600" : "450";
+      item.style.opacity = String(Math.max(0.32, 1 - abs * 0.22));
+      item.style.fontWeight = abs < 0.35 ? "600" : "400";
     });
   }, [itemHeight, reducedMotion, viewportHeight]);
 
@@ -209,19 +205,11 @@ function WheelColumn({
       className={cn("exits-time-wheel__col", className)}
       data-testid={testId ? `${testId}-wrap` : undefined}
     >
-      <span className="exits-time-wheel__label" aria-hidden>
-        {label}
-      </span>
       <div
         className="exits-time-wheel__column"
         style={{ height: viewportHeight }}
         data-testid={testId}
       >
-        <div
-          className="exits-time-wheel__capsule"
-          aria-hidden
-          style={{ height: itemHeight, top: capsuleTop }}
-        />
         <div
           ref={scrollerRef}
           className="exits-time-wheel__scroller"
@@ -273,34 +261,30 @@ function WheelColumn({
 type MeridiemProps = {
   value: "AM" | "PM";
   onChange: (next: "AM" | "PM") => void;
-  visibleRows?: number;
-  itemHeight?: number;
+  visibleRows: number;
+  itemHeight: number;
   testId?: string;
   reducedMotion?: boolean;
 };
 
-/** Two-option selector — not a scroll wheel. Capsule sits on the selected option. */
+/** Two-option selector — not a scroll wheel. Aligns selected option to center rail. */
 function MeridiemSelector({
   value,
   onChange,
-  visibleRows = DEFAULT_VISIBLE,
-  itemHeight = ITEM_HEIGHT,
+  visibleRows,
+  itemHeight,
   testId,
   reducedMotion = false,
 }: MeridiemProps) {
   const viewportHeight = itemHeight * visibleRows;
   const centerTop = (viewportHeight - itemHeight) / 2;
-  const trackOffset =
-    value === "AM" ? centerTop : centerTop - itemHeight - MERIDIEM_GAP;
+  const trackOffset = value === "AM" ? centerTop : centerTop - itemHeight;
 
   return (
     <div
       className="exits-time-wheel__col exits-time-wheel__col--meridiem"
       data-testid={testId ? `${testId}-wrap` : undefined}
     >
-      <span className="exits-time-wheel__label" aria-hidden>
-        Period
-      </span>
       <div
         className="exits-time-wheel__column exits-time-wheel__column--meridiem"
         style={{ height: viewportHeight }}
@@ -329,10 +313,7 @@ function MeridiemSelector({
                   "exits-time-wheel__meridiem-option",
                   value === slot && "is-selected",
                 )}
-                style={{
-                  height: itemHeight,
-                  marginBottom: slot === "AM" ? MERIDIEM_GAP : 0,
-                }}
+                style={{ height: itemHeight }}
                 onClick={() => onChange(slot)}
               >
                 {slot}
@@ -350,11 +331,23 @@ type Props = {
   onChange: (next: ExitsTimeValue) => void;
   hour12?: boolean;
   minuteStep?: number;
-  /** @deprecated V5 uses one open capsule style; kept for API compatibility. */
+  /** @deprecated Compact wheel uses one continuous rail; kept for API compatibility. */
   emphasis?: "default" | "sheet";
   className?: string;
   testId?: string;
 };
+
+function useIsMobileWidth() {
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setMobile(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return mobile;
+}
 
 export function ExitsTimeWheel({
   value,
@@ -371,7 +364,13 @@ export function ExitsTimeWheel({
   const snapped = snapTimeValue(value, step);
   const { hour: hour12Value, meridiem } = toHour12Parts(snapped.hours);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [visibleRows, setVisibleRows] = useState(DEFAULT_VISIBLE);
+  const mobile = useIsMobileWidth();
+  const itemHeight = mobile
+    ? TIME_WHEEL_ITEM_HEIGHT_MOBILE
+    : TIME_WHEEL_ITEM_HEIGHT_DESKTOP;
+  const visibleRows = TIME_WHEEL_VISIBLE_ROWS;
+  const viewportHeight = itemHeight * visibleRows;
+  const selectionTop = (viewportHeight - itemHeight) / 2;
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -379,17 +378,6 @@ export function ExitsTimeWheel({
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const syncRows = () => {
-      const h = window.innerHeight;
-      if (h < 560 || window.innerWidth <= 374) setVisibleRows(5);
-      else setVisibleRows(DEFAULT_VISIBLE);
-    };
-    syncRows();
-    window.addEventListener("resize", syncRows);
-    return () => window.removeEventListener("resize", syncRows);
   }, []);
 
   const setHoursFromDisplay = (displayHour: number) => {
@@ -412,60 +400,71 @@ export function ExitsTimeWheel({
 
   return (
     <div
-      className={cn("exits-time-wheel", className)}
+      className={cn("exits-time-wheel exits-time-wheel--compact", className)}
       data-testid={testId}
       data-hour12={hour12 ? "true" : "false"}
       data-rows={visibleRows}
       data-minute-step={step}
-      data-item-height={ITEM_HEIGHT}
+      data-item-height={itemHeight}
+      data-density={mobile ? "mobile" : "desktop"}
       data-emphasis={emphasis}
-      data-version="v5"
+      data-version="v7"
       aria-label="Time"
     >
       <div
-        className="exits-time-wheel__drums"
+        className="exits-time-wheel__surface"
+        style={{ height: viewportHeight }}
         data-testid={`${testId}-drums`}
       >
-        <WheelColumn
-          values={hours}
-          value={hour12 ? hour12Value : snapped.hours}
-          onChange={setHoursFromDisplay}
-          format={(h) =>
-            hour12 ? String(h).padStart(2, "0") : String(h).padStart(2, "0")
-          }
-          ariaLabel="Hour"
-          label="Hour"
-          visibleRows={visibleRows}
-          reducedMotion={reducedMotion}
-          testId={`${testId}-hour`}
-          className="exits-time-wheel__col--hour"
+        <div
+          className="exits-time-wheel__selection"
+          aria-hidden
+          style={{ height: itemHeight, top: selectionTop }}
         />
-        <div className="exits-time-wheel__rule" aria-hidden />
-        <WheelColumn
-          values={minutes}
-          value={snapped.minutes}
-          onChange={(m) => onChange({ hours: snapped.hours, minutes: m })}
-          format={(m) => String(m).padStart(2, "0")}
-          ariaLabel="Minute"
-          label="Minute"
-          visibleRows={visibleRows}
-          reducedMotion={reducedMotion}
-          testId={`${testId}-minute`}
-          className="exits-time-wheel__col--minute"
-        />
-      </div>
-      {hour12 ? (
-        <>
-          <div className="exits-time-wheel__rule" aria-hidden />
-          <MeridiemSelector
-            value={meridiem}
-            onChange={setMeridiem}
+        <div className="exits-time-wheel__drums">
+          <WheelColumn
+            values={hours}
+            value={hour12 ? hour12Value : snapped.hours}
+            onChange={setHoursFromDisplay}
+            format={(h) => String(h).padStart(2, "0")}
+            ariaLabel="Hour"
+            itemHeight={itemHeight}
             visibleRows={visibleRows}
             reducedMotion={reducedMotion}
-            testId={`${testId}-meridiem`}
+            testId={`${testId}-hour`}
+            className="exits-time-wheel__col--hour"
           />
-        </>
-      ) : null}
+          <span
+            className="exits-time-wheel__colon"
+            aria-hidden
+            style={{ height: itemHeight, marginTop: selectionTop }}
+          >
+            :
+          </span>
+          <WheelColumn
+            values={minutes}
+            value={snapped.minutes}
+            onChange={(m) => onChange({ hours: snapped.hours, minutes: m })}
+            format={(m) => String(m).padStart(2, "0")}
+            ariaLabel="Minute"
+            itemHeight={itemHeight}
+            visibleRows={visibleRows}
+            reducedMotion={reducedMotion}
+            testId={`${testId}-minute`}
+            className="exits-time-wheel__col--minute"
+          />
+          {hour12 ? (
+            <MeridiemSelector
+              value={meridiem}
+              onChange={setMeridiem}
+              visibleRows={visibleRows}
+              itemHeight={itemHeight}
+              reducedMotion={reducedMotion}
+              testId={`${testId}-meridiem`}
+            />
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

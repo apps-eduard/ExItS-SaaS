@@ -1,0 +1,189 @@
+/**
+ * Personal Purchases & Activity — Premium Balanced layout.
+ */
+
+.linked-merchant-statement-page {
+  gap: 0.75rem;
+  padding-inline: var(--personal-chrome-inline, 0.75rem);
+  padding-bottom: 0.5rem;
+}
+
+.merchant-statement-store-extension {
+  min-width: 0;
+}
+
+.merchant-statement-store-extension .pc-store-card__top {
+  padding-block: 0.15rem;
+}
+
+.merchant-statement-section {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem; /* 16px */
+  border: 1px solid var(--exs-border, var(--border));
+  border-radius: 1rem; /* 16px */
+  background: var(--exs-card, var(--card));
+  box-shadow: none;
+}
+
+.merchant-statement-section__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.merchant-statement-kpi-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.merchant-statement-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.merchant-statement-kpi__label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.merchant-statement-kpi__amount {
+  margin: 0;
+  font-size: 1.5rem; /* 24px */
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.merchant-statement-kpi__amount--available {
+  color: var(--exs-primary, var(--primary));
+}
+
+.merchant-statement-fact-extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  padding-top: 0.15rem;
+}
+
+.merchant-statement-fact-extra dt {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.merchant-statement-fact-extra dd {
+  margin: 0;
+  justify-self: end;
+}
+
+.merchant-statement-debt-action {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-top: 0.15rem;
+}
+
+.merchant-statement-activity-heading {
+  margin: 0.25rem 0 0;
+}
+
+.merchant-statement-activity-list.exits-clean-list {
+  --exits-clean-list-inline: 0;
+  padding-block: 0;
+}
+
+.merchant-statement-activity-list .exits-clean-list__meta {
+  display: block;
+}
+
+.merchant-statement-activity-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem; /* 40px */
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem; /* 12px */
+  background: var(--exs-muted, var(--muted));
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.merchant-statement-activity-icon[data-tone="charge"] {
+  background: var(--exs-danger-soft, color-mix(in srgb, var(--exs-danger-accent, #ff383c) 16%, transparent));
+  color: var(--exs-danger, var(--destructive));
+}
+
+.merchant-statement-activity-icon[data-tone="payment"] {
+  background: var(--exs-success-soft, color-mix(in srgb, var(--exs-success-accent, #34c759) 16%, transparent));
+  color: var(--exs-success, #21843a);
+}
+
+.merchant-statement-activity-icon[data-tone="neutral"] {
+  background: var(--exs-info-soft, color-mix(in srgb, var(--exs-info-accent, #0a84ff) 16%, transparent));
+  color: var(--exs-info, #0a84ff);
+}
+
+.merchant-statement-activity-icon > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.merchant-statement-activity-amount {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 0.875rem; /* 14px */
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: end;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.merchant-statement-activity-amount[data-kind="charge"] {
+  color: var(--exs-danger, var(--destructive));
+}
+
+.merchant-statement-activity-amount[data-kind="payment"] {
+  color: var(--exs-success, #21843a);
+}
+
+.merchant-statement-activity-chevron {
+  width: 1rem; /* 16px */
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.merchant-statement-older-action {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-top: 0.25rem;
+}
+
+.merchant-statement-older-action .exits-button,
+.merchant-statement-older-action button {
+  min-height: 2.5rem; /* 40px */
+}

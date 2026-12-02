@@ -1,0 +1,225 @@
+# ExItS development environments (canonical)
+
+**Authoritative map of local worktrees, ports, and launchers.**  
+Not Production. For SDK/build baseline see also [engineering/development-environment.md](engineering/development-environment.md).  
+Cursor agents: read this document before any environment, port, worktree, or Local Validation work (rule `exits-development-environments.mdc`).
+
+---
+
+## Quick map
+
+| Environment | Worktree path | Typical branch | UI port | Platform API | POS API |
+|---|---|---|---|---|---|
+| **Active UI development** | `C:\Users\speed\Desktop\ExItS-Shadcn` | `feat/exits-shadcn-ui` | **2030** | **5288** | **5290** |
+| **Original reference (fast local)** | Same git repo (any linked worktree) | often `main` or feature | **5178** | **5288** | **5290** |
+| **Docker / host Local Validation** | `C:\Users\speed\Desktop\ExItS-SaaS` | `main` | **5177** | **8091** | **8092** |
+
+All three share Local Validation PostgreSQL volumes (**15533** / **15534**) and Mailpit (**8025**) when those containers are up. They do **not** share UI processes or automatic code sync across ports.
+
+Verify with `git worktree list` and `git branch --show-current` in the folder you are editing. Do not assume the Cursor workspace root matches the environment you intend.
+
+---
+
+## 1. Active UI development (port 2030)
+
+| Item | Verified value |
+|---|---|
+| Worktree | `C:\Users\speed\Desktop\ExItS-Shadcn` (git worktree of ExItS-SaaS) |
+| Branch (verified at doc time) | `feat/exits-shadcn-ui` |
+| React / Vite | `http://127.0.0.1:2030` |
+| Script | `npm run dev:shadcn` → `scripts/start-dev-shadcn.mjs` sets `POS_DEV_PORT=2030` |
+| Package | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` |
+| API proxies | Platform `http://127.0.0.1:5288`, POS `http://127.0.0.1:5290` (`FAST_LOCAL_DEV_PORTS` includes `2030` and `5178`) |
+| Stack constant | `tools/LocalDev.stack.ps1` → `ShadcnReactPort = 2030` (present in the Shadcn worktree) |
+| Dedicated launcher | `tools/Start-ShadcnDev.ps1` (DBs + 5288/5290 + 2030 only; does not start 5178/5177) |
+| Purpose | Active UI modernization, shared components, ExItS 2030 / shadcn feature work |
+
+**Port 2030 is not started by `.\tools\Start-LocalValidation.ps1`.** That launcher targets validation ports (8091 / 8092 / 8095 / 5177).
+
+### Start (verified command)
+
+```powershell
+cd C:\Users\speed\Desktop\ExItS-Shadcn
+.\tools\Start-ShadcnDev.ps1
+```
+
+This starts shared DBs/Mailpit if needed, Platform API **5288**, POS API **5290**, and Vite **2030** via `npm run dev:shadcn`. It reuses healthy listeners, reports port conflicts instead of changing ports, and does **not** start reference **5178** or Docker **5177**.
+
+Manual equivalent (only when you intentionally manage pieces separately):
+
+```powershell
+cd C:\Users\speed\Desktop\ExItS-Shadcn\src\Products\PinoyBusinessPOS\ExItS.PinoyBusinessPOS.React
+npm run dev:shadcn
+```
+
+### Stop
+
+```powershell
+# Close the "ExItS ShadcnDev - *" PowerShell windows, or stop those PIDs manually.
+# Do not use Stop-LocalDev.ps1 unless you also intend to stop a full LocalDev session (may include 5178).
+```
+
+### Important
+
+- Edits on **2030** do **not** automatically appear on Docker / validation **5177**.
+- `vite.config.ts` default `server.port` remains **5177**; runtime port comes from `--port` / `POS_DEV_PORT` via the start scripts.
+- Do not bind a second Vite to **5177** while Docker `react-pos` owns that port.
+
+---
+
+## 2. Original reference (port 5178)
+
+| Item | Verified value |
+|---|---|
+| Role | Fast-local **reference** React Personal / Organization / POS |
+| Port | **5178** (`LocalDev.stack.ps1` → `ReactPosPort`) |
+| APIs | Same as 2030: **5288** / **5290** |
+| Admin (fast local) | **5195** |
+| Start | `.\tools\Start-LocalDev.ps1` (from repo/worktree root) |
+| Stop | `.\tools\Stop-LocalDev.ps1` |
+| Policy | **Preserve.** Do not modify this reference environment without explicit approval. |
+
+`Start-LocalDev` uses the same Local Validation DB volumes as the public preview stack. Preview containers and fast local can run together; UI ports must not collide.
+
+---
+
+## 3. Docker Local Validation (ports 5177 / 809x)
+
+| Item | Verified value |
+|---|---|
+| Repository / worktree | `C:\Users\speed\Desktop\ExItS-SaaS` |
+| Branch (verified at doc time) | `main` |
+| Compose project | `exits-local-validation` (`deploy/docker/compose.local-validation.yaml`) |
+| Start | `.\tools\Start-LocalValidation.ps1` (optional `-PublicHost <tailscale-or-lan-ip>`) |
+| Stop apps | `.\tools\Stop-LocalValidation.ps1` |
+| Stop apps + DB containers | `.\tools\Stop-LocalValidation.ps1 -StopDatabases` (volumes preserved unless Reset) |
+
+### Ports (authoritative from `LocalValidation.stack.ps1` / Start script)
+
+| Port | Service |
+|---|---|
+| **5177** | React Personal, Organization, and POS — **exclusive** (host Vite **or** Docker `react-pos`, never both) |
+| **8091** | Platform API |
+| **8092** | POS API |
+| **8095** | Platform Admin (React; Docker `admin-web` in default host workflow) |
+| **15533** | Platform PostgreSQL (loopback; do not expose) |
+| **15534** | POS PostgreSQL (loopback; do not expose) |
+| **8025** | Mailpit UI |
+| **1025** | Mailpit SMTP (internal) |
+| **8099** | Local Validation supervisor (control plane) |
+
+**Not part of current Start-LocalValidation:** host port **8094** (legacy Personal Web). Personal UX is the React client on **5177**. Older cheat sheets that list a Personal Web window on 8094 are obsolete.
+
+Docker Desktop must be running (`docker info`) before Start.
+
+```powershell
+cd C:\Users\speed\Desktop\ExItS-SaaS
+.\tools\Start-LocalValidation.ps1
+# Tailscale / LAN:
+.\tools\Start-LocalValidation.ps1 -PublicHost 100.x.x.x
+```
+
+Destructive DB wipe/reseed: only via explicit Reset flow (`Reset-LocalValidation.md` / `.\tools\Reset-LocalValidation.ps1`) — never as a side effect of ordinary Start.
+
+---
+
+## 4. Database sharing and compatibility
+
+| Fact | Detail |
+|---|---|
+| Shared volumes | `exits_local_validation_platform_db_data`, `exits_local_validation_pos_db_data` |
+| Shared by | Fast local (5178 / 2030 + 5288/5290) and Local Validation / Docker preview (5177 + 8091/8092) |
+| Compatibility | Schema must remain compatible across environments that share those volumes |
+| Forbidden without approval | Volume deletes, production DB targeting, silent migrate-at-start on production paths |
+
+---
+
+## 5. Development vs Docker validation workflow
+
+| Goal | Use |
+|---|---|
+| Daily UI modernization / component work | **2030** in `ExItS-Shadcn` + APIs **5288/5290** |
+| Stable fast-local reference UI | **5178** via `Start-LocalDev.ps1` (do not casually change) |
+| Validation / preview parity, Admin on 8095, Tailscale | `Start-LocalValidation.ps1` → **5177** + **8091/8092/8095** |
+| Outside-network preview hostnames | Opt-in Cloudflare tunnel overlay only (`deploy/docker/README.cloudflare-local-preview.md`) — Access required; not daily workflow; not Production |
+
+Sessions, cookies, and SignalR on **5178** / **2030** do not automatically apply to **5177** (separate origins).
+
+---
+
+## 6. Source synchronization and frontend publish
+
+| Path | Meaning |
+|---|---|
+| Edit on 2030 | Source in the **ExItS-Shadcn** worktree / branch only until merged or published |
+| Appear on 5177 | Requires merge/deploy into the tree that feeds Local Validation **or** an explicit frontend publish — not automatic HMR across ports |
+| Publish script (Shadcn worktree) | `deploy/docker/Publish-ExitsFrontend.ps1` — builds react-pos for public **:5177**; default is validate-only; **`-Apply`** replaces live 5177 after approval |
+| Preserved by publish | Backends, databases, Cloudflare tunnel, host **:2030** / **:5178** |
+
+```powershell
+# From ExItS-Shadcn (example) — validate only (safe)
+cd C:\Users\speed\Desktop\ExItS-Shadcn\deploy\docker
+.\Publish-ExitsFrontend.ps1
+
+# Live cutover only with explicit approval
+.\Publish-ExitsFrontend.ps1 -Apply
+```
+
+`Publish-ExitsFrontend.ps1` was verified under the Shadcn worktree; do not invent a publish path on another checkout without checking the file exists.
+
+### Port 5177 exclusivity (required)
+
+Docker `react-pos` and host Vite **must not** share **5177**.
+
+| Mode | Who owns 5177 | How to update UI |
+|---|---|---|
+| Docker / public preview (`app` / `my`.exitsapps.com) | Docker nginx `react-pos` | `Publish-ExitsFrontend.ps1 -Apply` from ExItS-Shadcn |
+| Host Local Validation HMR | Host Vite (`Start-LocalValidation.ps1`) | Edit in the LV worktree; script **stops** Docker app services first |
+
+**Before `-Apply`:** no host `node`/`vite` may listen on **5177** (including `0.0.0.0:5177`). The publish script refuses cutover if a non-Docker listener is present — otherwise `http://127.0.0.1:5177/sw.js` hits Vite’s dev SW block (HTTP 404) and cutover rolls back.
+
+**Do not** start SaaS `npm run dev` / LV Vite on **5177** while Docker `exits-local-validation-react-pos` is the public frontend. Active UI work stays on **2030**.
+
+---
+
+## 7. Public domain routing and deployment restrictions
+
+| Rule | Detail |
+|---|---|
+| Production public entry | HTTPS **:443** via reverse proxy — local ports are not production ports |
+| Cloudflare Local Validation preview | Optional; hosts such as `app` / `my` / `pos` / `admin`.exitsapps.com → Docker `react-pos` / `admin-web` |
+| Do not publish | Raw API containers, PostgreSQL **15533/15534**, Mailpit, Docker daemon, unapproved product hostnames |
+| Access | Cloudflare Access required before outside use of preview hostnames |
+| Approval required | Public deployment, destructive database reset, production config/secrets changes |
+
+See [deploy/docker/README.cloudflare-local-preview.md](../deploy/docker/README.cloudflare-local-preview.md) and [operations/pilot-and-deployment/environment-matrix.md](operations/pilot-and-deployment/environment-matrix.md).
+
+---
+
+## 8. Related documents (non-canonical / specialized)
+
+| Document | Role |
+|---|---|
+| [Start-LocalValidation.md](../Start-LocalValidation.md) | Root cheat sheet for LV start/stop |
+| [deploy/docker/README.local-validation.md](../deploy/docker/README.local-validation.md) | LV overview (includes fast-local 5178 table) |
+| [deploy/docker/README.local-validation-workflow.md](../deploy/docker/README.local-validation-workflow.md) | Host vs Docker LV workflows |
+| [engineering/development-environment.md](engineering/development-environment.md) | SDK / build baseline; points here for ports |
+| [architecture/exits-realtime-signalr-architecture.md](architecture/exits-realtime-signalr-architecture.md) | 5178 vs 5177 SignalR notes |
+
+If another doc disagrees with this file on ports or worktrees, **this file wins** after re-verification against scripts.
+
+---
+
+## Verification snapshot (documentation pass)
+
+| Check | Result |
+|---|---|
+| `ExItS-SaaS` branch | `main` |
+| `ExItS-Shadcn` branch | `feat/exits-shadcn-ui` |
+| Worktree linkage | Both listed under `git worktree list` for ExItS-SaaS |
+| `Start-LocalValidation` starts 2030? | **No** |
+| `npm run dev:shadcn` → 2030? | **Yes** |
+| Fast-local APIs | **5288** / **5290** |
+| Reference UI | **5178** |
+| LV React UI | **5177** |
+| LV Personal Web 8094 | **Not in current stack catalog** (docs that still list it are outdated) |

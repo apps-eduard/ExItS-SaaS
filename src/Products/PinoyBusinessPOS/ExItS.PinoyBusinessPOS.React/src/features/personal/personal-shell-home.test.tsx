@@ -105,7 +105,7 @@ describe("Personal Home (official V3)", () => {
       writable: true,
       configurable: true,
       value: vi.fn().mockImplementation((query: string) => ({
-        matches: false,
+        matches: query.includes("min-width: 768px") || query.includes("min-width: 1024px"),
         media: query,
         onchange: null,
         addListener: vi.fn(),
@@ -161,11 +161,14 @@ describe("Personal Home (official V3)", () => {
     expect(screen.getByTestId("personal-top-bar")).toBeInTheDocument();
     expect(screen.getByTestId("personal-top-bar")).toHaveAttribute(
       "data-variant",
-      "home-greeting",
+      "greeting",
     );
     expect(screen.getByTestId("personal-home-v3-greeting")).toBeInTheDocument();
-    expect(screen.getByTestId("personal-mobile-bottom-nav")).toBeInTheDocument();
-    expect(screen.getByTestId("personal-mobile-bottom-slot")).toBeInTheDocument();
+    expect(screen.queryByTestId("personal-mobile-bottom-nav")).not.toBeInTheDocument();
+    expect(screen.getByTestId("personal-shell")).toHaveAttribute(
+      "data-hide-bottom-nav",
+      "true",
+    );
     expect(screen.getByTestId("personal-shell-scroll")).toHaveAttribute(
       "data-primary-scroll",
       "true",
@@ -210,7 +213,11 @@ describe("Personal Home (official V3)", () => {
     });
     expect(screen.getByTestId("personal-mobile-bottom-nav")).toBeInTheDocument();
     expect(screen.getByTestId("personal-top-bar")).toBeInTheDocument();
-    expect(screen.getByTestId("personal-top-bar")).toHaveAttribute("data-variant", "page");
+    expect(screen.getByTestId("personal-top-bar")).toHaveAttribute("data-variant", "contextual");
+    expect(screen.getByTestId("personal-crystal-screen")).toHaveAttribute(
+      "data-signature-silk",
+      "true",
+    );
     expect(screen.queryByTestId("personal-home-v3-greeting")).not.toBeInTheDocument();
     expect(screen.queryByTestId("personal-home-v3-page")).not.toBeInTheDocument();
   });

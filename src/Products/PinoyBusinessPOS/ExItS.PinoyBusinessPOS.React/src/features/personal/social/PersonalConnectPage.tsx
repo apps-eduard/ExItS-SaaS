@@ -10,7 +10,7 @@ import {
   resolvePublicUserId,
 } from "@/api/platform/personal-people-client";
 import type { PersonalContactDto, ResolvedPublicUserDto } from "@/api/platform/personal-types";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/exits/ErrorState";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";

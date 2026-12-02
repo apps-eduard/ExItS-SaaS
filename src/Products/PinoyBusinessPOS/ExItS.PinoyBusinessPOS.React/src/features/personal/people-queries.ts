@@ -23,6 +23,9 @@ import {
   getPersonalSharedUtangPreference,
   listBorrowedRelationships,
   listLentRelationships,
+  restorePersonalContact,
+  softDeletePersonalContact,
+  assessPersonalContactDelete,
   updatePersonalContact,
   updatePersonalSharedUtangPreference,
   type UpdatePersonalContactRequest,
@@ -110,6 +113,34 @@ export function useUpdatePersonalContactMutation() {
   return useMutation({
     mutationFn: (input: { contactId: string; body: UpdatePersonalContactRequest }) =>
       updatePersonalContact(input.contactId, input.body),
+    onSuccess: async () => {
+      await invalidate();
+    },
+  });
+}
+
+export function usePersonalContactDeleteEligibilityQuery(contactId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...personalPeopleKeys.all, "delete-eligibility", contactId] as const,
+    queryFn: ({ signal }) => assessPersonalContactDelete(contactId, signal),
+    enabled,
+  });
+}
+
+export function useSoftDeletePersonalContactMutation() {
+  const invalidate = useInvalidatePersonalPeople();
+  return useMutation({
+    mutationFn: (contactId: string) => softDeletePersonalContact(contactId),
+    onSuccess: async () => {
+      await invalidate();
+    },
+  });
+}
+
+export function useRestorePersonalContactMutation() {
+  const invalidate = useInvalidatePersonalPeople();
+  return useMutation({
+    mutationFn: (contactId: string) => restorePersonalContact(contactId),
     onSuccess: async () => {
       await invalidate();
     },

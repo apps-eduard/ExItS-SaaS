@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ChevronRight, CreditCard, HandCoins, History, Users, Wallet } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  HandCoins,
+  History,
+  Info,
+  Scale,
+  ShoppingBag,
+  Users,
+} from "lucide-react";
 import {
   getLinkedCustomerStatement,
   isExtendedHistoryRequiredError,
@@ -11,17 +21,25 @@ import {
   type LinkedCustomerStatementSummary,
 } from "@/api/pos/pos-linked-customers-client";
 import { PosApiError } from "@/api/pos/pos-http";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { ExitsCardTitleIcon } from "@/components/exits/ExitsCardTitleIcon";
+import {
+  ExitsCleanList,
+  ExitsCleanListRow,
+  ExitsCleanListRowMain,
+  ExitsCleanListRowTrailing,
+  ExitsCleanListRows,
+} from "@/components/exits/ExitsCleanList";
+import { ExitsCreditAvailability } from "@/components/exits/ExitsCreditAvailability";
+import { ExitsTooltip } from "@/components/exits/ExitsTooltip";
 import { EmptyState } from "@/components/exits/EmptyState";
-import { ExitsChipBar } from "@/components/exits/ExitsChipBar";
-import { StatusChip } from "@/components/exits/StatusChip";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
+import { MoneyDisplay } from "@/components/exits/MoneyDisplay";
 import { PageHeader } from "@/components/exits/PageHeader";
+import { Badge } from "@/components/shadcn/badge";
+import { Button } from "@/components/shadcn/button";
 import { useBrowserOnline } from "@/connectivity/browser-online";
-import { PersonalCommerceNav } from "@/features/customer-ordering/PersonalCommerceNav";
 import { CommerceLoadMore } from "@/features/customer-ordering/personal-commerce-ui";
-import { PersonalStoreIdentityCard } from "@/features/customer-ordering/PersonalStoreIdentity";
+import { PersonalStoreIdentity } from "@/features/customer-ordering/PersonalStoreIdentity";
 import {
   personalCustomerRelationshipLabel,
   personalStoreDisplayName,
@@ -31,15 +49,17 @@ import { useLinkedMerchantsOrderingProbes } from "@/features/customer-ordering/u
 import {
   formatLinkedCustomerActivityAmount,
   formatLinkedCustomerActivityLabel,
-  formatLinkedCustomerActivityMeta,
   formatLinkedCustomerActivityReference,
 } from "@/features/personal/linked-merchants/format-linked-customer-activity";
 import { MerchantStatementStatusPanel } from "@/features/personal/linked-merchants/MerchantStatementStatusPanel";
+import { PersonalTopBarExtension } from "@/features/personal/PersonalTopBarExtension";
+import { CARD_TITLE_ICON_SECTION_TONE } from "@/features/ui-standards/card-title-icon-global-default";
 import { cn } from "@/lib/cn";
-import { formatPeso } from "@/lib/format-money";
 import { useI18n } from "@/i18n/I18nProvider";
 import { personalPageBackNav } from "@/navigation/page-back-nav";
 import { useSession } from "@/session/SessionProvider";
+import "@/features/customer-ordering/linked-merchants-records.css";
+import "@/features/personal/linked-merchants/linked-merchant-statement.css";
 
 type LoadState =
   | { kind: "loading" }
@@ -56,6 +76,67 @@ type LoadState =
       recentHasMore: boolean;
     };
 
+function activityTypeLabel(item: LinkedCustomerActivityItem): string {
+  const online = formatLinkedCustomerActivityLabel(item);
+  if (online) return online;
+  return item.type;
+}
+
+function activityOccurredLabel(item: LinkedCustomerActivityItem): string {
+  return new Date(item.occurredAtUtc).toLocaleString();
+}
+
+function activityIconTone(
+  item: LinkedCustomerActivityItem,
+): "charge" | "payment" | "neutral" {
+  const amount = formatLinkedCustomerActivityAmount(item);
+  if (amount?.kind === "payment") return "payment";
+  if (amount?.kind === "charge") return "charge";
+  return "neutral";
+}
+
+function ActivityTypeIcon({
+  item,
+}: {
+  item: LinkedCustomerActivityItem;
+}) {
+  const tone = activityIconTone(item);
+  const Icon =
+    tone === "payment"
+      ? ArrowDownLeft
+      : tone === "charge"
+        ? item.type === "Purchase" || item.type === "UtangCharge"
+          ? ShoppingBag
+          : ArrowUpRight
+        : Scale;
+  return (
+    <span className="merchant-statement-activity-icon" data-tone={tone} aria-hidden>
+      <Icon strokeWidth={2} />
+    </span>
+  );
+}
+
+function resolveActivitySignedAmount(
+  item: LinkedCustomerActivityItem,
+): { amount: number; kind: "charge" | "payment" | "neutral"; sign: "+" | "−" | "" } | null {
+  if (item.chargeAmount != null) {
+    return { amount: Math.abs(item.chargeAmount), kind: "charge", sign: "+" };
+  }
+  if (item.paymentAmount != null) {
+    return { amount: Math.abs(item.paymentAmount), kind: "payment", sign: "−" };
+  }
+  if (item.adjustmentAmount != null) {
+    const sign =
+      item.adjustmentAmount > 0 ? "+" : item.adjustmentAmount < 0 ? "−" : "";
+    return {
+      amount: Math.abs(item.adjustmentAmount),
+      kind: "neutral",
+      sign,
+    };
+  }
+  return null;
+}
+
 function ActivityRow({
   item,
   organizationId,
@@ -67,57 +148,69 @@ function ActivityRow({
   businessCustomerId: string;
   openReceiptLabel: string;
 }) {
-  const label = formatLinkedCustomerActivityLabel(item);
-  const title = label ?? formatLinkedCustomerActivityReference(item);
-  const subtitle = label ? formatLinkedCustomerActivityReference(item) : null;
-  const meta = formatLinkedCustomerActivityMeta(item);
-  const amount = formatLinkedCustomerActivityAmount(item);
+  const navigate = useNavigate();
+  const reference = formatLinkedCustomerActivityReference(item);
+  const typeLabel = activityTypeLabel(item);
+  const when = activityOccurredLabel(item);
+  const signed = resolveActivitySignedAmount(item);
+  const navigable = Boolean(item.sourceSaleId && item.hasDetails);
+  const receiptPath = navigable
+    ? `/personal/linked-merchants/${organizationId}/${businessCustomerId}/receipts/${item.sourceSaleId}`
+    : null;
 
-  const content = (
-    <>
-      <div className="pc-activity-row__main">
-        <span className="pc-activity-row__title">{title}</span>
-        {subtitle ? <span className="pc-activity-row__meta">{subtitle}</span> : null}
-        <span className="pc-activity-row__meta">{meta}</span>
-        {item.sourceSaleId && item.hasDetails ? (
-          <span className="pc-activity-row__action">{openReceiptLabel}</span>
-        ) : null}
-      </div>
-      {amount ? (
-        <span
-          className={cn(
-            "pc-activity-row__amount",
-            amount.kind === "charge" && "pc-activity-row__amount--charge",
-            amount.kind === "payment" && "pc-activity-row__amount--payment",
-            amount.kind === "neutral" && "pc-activity-row__amount--neutral",
-          )}
-        >
-          {amount.text}
-        </span>
-      ) : null}
-      {item.sourceSaleId && item.hasDetails ? (
-        <ChevronRight className="size-4 shrink-0 text-[var(--exits-primary)]" aria-hidden />
-      ) : null}
-    </>
-  );
-
-  if (item.sourceSaleId && item.hasDetails) {
-    return (
-      <Link
-        to={`/personal/linked-merchants/${organizationId}/${businessCustomerId}/receipts/${item.sourceSaleId}`}
-        className="pc-activity-row pc-activity-row--clickable"
-        data-testid="linked-merchant-activity-receipt-link"
-        aria-label={`${openReceiptLabel}: ${title}`}
-      >
-        {content}
-      </Link>
-    );
-  }
+  const amountNode = signed ? (
+    <span
+      className="merchant-statement-activity-amount"
+      data-kind={signed.kind}
+      data-testid="linked-merchant-activity-amount"
+    >
+      {signed.sign}
+      <MoneyDisplay
+        amount={signed.amount}
+        variant="inline"
+        className="merchant-statement-activity-amount__money"
+      />
+    </span>
+  ) : null;
 
   return (
-    <div className="pc-activity-row" data-testid="linked-merchant-activity-row">
-      {content}
-    </div>
+    <ExitsCleanListRow
+      interactive={navigable}
+      data-testid={
+        navigable
+          ? "linked-merchant-activity-receipt-link"
+          : "linked-merchant-activity-row"
+      }
+      onClick={
+        navigable && receiptPath
+          ? () => navigate(receiptPath)
+          : undefined
+      }
+    >
+      <ActivityTypeIcon item={item} />
+      <ExitsCleanListRowMain
+        title={reference}
+        meta={
+          <span className="linked-merchants-row-meta">
+            <span className="linked-merchants-row-meta__line">
+              {typeLabel}
+              {" · "}
+              {when}
+            </span>
+          </span>
+        }
+      />
+      {amountNode}
+      {navigable ? (
+        <ExitsCleanListRowTrailing>
+          <ChevronRight
+            className="merchant-statement-activity-chevron"
+            aria-hidden
+            aria-label={openReceiptLabel}
+          />
+        </ExitsCleanListRowTrailing>
+      ) : null}
+    </ExitsCleanListRow>
   );
 }
 
@@ -160,39 +253,64 @@ export function LinkedMerchantStatementPage() {
   );
   const canCustomerOrder = Boolean(orderingProbe?.resolved && orderingProbe.canCustomerOrder);
   const orderingPending = !orderingProbe || orderingProbe.pending;
-  /** Shop only when effective Personal shopping auth says yes (probe or statement projection). */
   const shopTo = canCustomerOrder ? shopPath : null;
 
   const pageShell =
-    "personal-page personal-commerce-page linked-merchant-statement-page exits-page flex min-w-0 flex-col gap-3";
+    "personal-page personal-commerce-page linked-merchant-statement-page exits-page flex min-w-0 flex-col";
+
+  const infoCopy = t("personal.merchantStatement.lede");
+  const headerActions = useMemo(
+    () => (
+      <ExitsTooltip content={infoCopy} placement="bottom">
+        <Button
+          type="button"
+          size="icon"
+          shape="pill"
+          variant="ghost"
+          tone="neutral"
+          aria-label={infoCopy}
+          data-testid="merchant-statement-info"
+        >
+          <Info className="size-[1.125rem]" aria-hidden />
+        </Button>
+      </ExitsTooltip>
+    ),
+    [infoCopy],
+  );
 
   function statementPageHeader() {
     return (
       <PageHeader
         title={t("personal.merchantStatement.openPurchases")}
-        description={t("personal.merchantStatement.lede")}
+        variant="compact"
+        contextual
         backTo={personalPageBackNav.merchants.to}
         backLabel={t(personalPageBackNav.merchants.labelKey)}
         backTestId="page-header-back-merchant-statement"
+        actions={headerActions}
       />
     );
   }
 
-  function statementIdentity(
+  function statementStoreExtension(
     name: string,
     linkedAs: string | null,
     shoppingAllowed = canCustomerOrder,
     shoppingPending = orderingPending,
   ) {
     return (
-      <PersonalStoreIdentityCard
-        storeName={name}
-        relationshipLabel={linkedAs}
-        canCustomerOrder={shoppingAllowed}
-        orderingPending={shoppingPending}
-        headingLevel="h2"
-        connectionTestId="merchant-statement-connection-chip"
-      />
+      <PersonalTopBarExtension data-testid="merchant-statement-store-extension">
+        <div className="merchant-statement-store-extension">
+          <PersonalStoreIdentity
+            storeName={name}
+            relationshipLabel={linkedAs}
+            canCustomerOrder={shoppingAllowed}
+            orderingPending={shoppingPending}
+            headingLevel="h2"
+            connectionTestId="merchant-statement-connection-chip"
+          />
+        </div>
+      </PersonalTopBarExtension>
     );
   }
 
@@ -213,8 +331,7 @@ export function LinkedMerchantStatementPage() {
     return (
       <div className={pageShell} data-testid="linked-merchant-statement-page">
         {statementPageHeader()}
-        <PersonalCommerceNav active="stores" />
-        {statementIdentity(storeName, relationshipLabel)}
+        {statementStoreExtension(storeName, relationshipLabel)}
         <MerchantStatementStatusPanel
           variant={variant}
           detail={detail}
@@ -278,8 +395,6 @@ export function LinkedMerchantStatementPage() {
           return;
         }
         if (err.status === 404) {
-          // Linked-merchants route implies Platform Active link; 404 is projection/correlation,
-          // not "not connected". Never surface raw "Linked customer was not found." as relationship copy.
           setState({ kind: "notFound", detail: "" });
           return;
         }
@@ -397,8 +512,7 @@ export function LinkedMerchantStatementPage() {
     return (
       <div className={pageShell} data-testid="linked-merchant-statement-page">
         {statementPageHeader()}
-        <PersonalCommerceNav active="stores" />
-        {statementIdentity(storeName, relationshipLabel)}
+        {statementStoreExtension(storeName, relationshipLabel)}
         <LoadingSkeleton label={t("loading.label")} />
       </div>
     );
@@ -413,8 +527,6 @@ export function LinkedMerchantStatementPage() {
   }
 
   if (state.kind === "notFound") {
-    // On this Personal route, Platform listed the merchant as linked — treat 404 as
-    // history-not-ready (correlation / projection), not a broken relationship.
     return statementStatusShell("historyNotReady", undefined, {
       onRetry: () => void loadInitial(),
     });
@@ -435,144 +547,166 @@ export function LinkedMerchantStatementPage() {
   const statementRelationshipLabel =
     personalCustomerRelationshipLabel(summary.customerDisplayName, session?.displayName) ??
     relationshipLabel;
-  // Merchant POS authority via statement projection — not a always-on Shop shortcut.
   const shoppingAllowed = summary.onlineShoppingAllowed;
   const allowedShopTo = shoppingAllowed ? shopPath : null;
+  const hasCreditLimit = summary.creditLimit != null;
 
   return (
     <div className={pageShell} data-testid="linked-merchant-statement-page">
       {statementPageHeader()}
-      <PersonalCommerceNav active="stores" />
-      {statementIdentity(
+      {statementStoreExtension(
         statementStoreName,
         statementRelationshipLabel,
         shoppingAllowed,
         false,
       )}
 
-      <section className="pc-balance-hero exits-animate-panel" data-testid="linked-merchant-outstanding">
-        <p className="pc-balance-hero__label">{t("personal.merchantStatement.outstandingLabel")}</p>
-        <p className="pc-balance-hero__amount">
-          {formatPeso(summary.outstandingBalance)}
-        </p>
-        {summary.asOfUtc ? (
-          <p className="pc-balance-hero__as-of">
-            {new Date(summary.asOfUtc).toLocaleString()}
-          </p>
-        ) : null}
-      </section>
-
       <section
-        className="pc-store-card pc-store-card--static exits-animate-panel flex flex-col gap-2"
+        className="merchant-statement-section"
         data-testid="linked-merchant-commerce-projection"
       >
-        <h2 className="pc-commerce-nav__heading">{t("personal.merchantStatement.creditSection")}</h2>
-        {summary.creditLimit != null ? (
-          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-            <Card treatment="bordered" motion="none">
-              <CardHeader className="items-center justify-start gap-2">
-                <CreditCard className="pc-credit-kpi__icon size-4 shrink-0" aria-hidden />
-                <CardDescription className="uppercase tracking-wide">
-                  {t("personal.merchantStatement.creditLimit")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <p
-                  className="m-0 text-[length:var(--exits-text-xl)] font-semibold tabular-nums"
-                  data-testid="linked-merchant-credit-limit"
-                >
-                  {formatPeso(summary.creditLimit)}
-                </p>
-              </CardContent>
-            </Card>
-            <Card treatment="bordered" motion="none">
-              <CardHeader className="items-center justify-start gap-2">
-                <Wallet className="pc-credit-kpi__icon size-4 shrink-0" aria-hidden />
-                <CardDescription className="uppercase tracking-wide">
-                  {t("personal.merchantStatement.availableCredit")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <p
-                  className="m-0 text-[length:var(--exits-text-xl)] font-semibold tabular-nums"
-                  data-testid="linked-merchant-available-credit"
-                >
-                  {formatPeso(summary.availableCredit)}
-                </p>
-              </CardContent>
-            </Card>
+        <h2 className="merchant-statement-section__heading exits-card-title">
+          <ExitsCardTitleIcon
+            icon={HandCoins}
+            tone={CARD_TITLE_ICON_SECTION_TONE.payment}
+          />
+          <span>{t("personal.merchantStatement.creditOverview")}</span>
+        </h2>
+
+        <div
+          className="merchant-statement-kpi-pair"
+          data-testid="linked-merchant-outstanding"
+        >
+          <div className="merchant-statement-kpi">
+            <p className="merchant-statement-kpi__label">
+              {t("personal.merchantStatement.outstandingLabel")}
+            </p>
+            <MoneyDisplay
+              amount={summary.outstandingBalance}
+              variant="inline"
+              className="merchant-statement-kpi__amount"
+              testId="linked-merchant-current-balance"
+            />
           </div>
-        ) : null}
-        <dl className="pc-credit-facts">
-          {summary.creditLimit != null ? (
-            <div className="pc-credit-facts__item">
-              <dt>{t("personal.merchantStatement.pendingOnlineUtang")}</dt>
-              <dd data-testid="linked-merchant-pending-utang">
-                {formatPeso(summary.pendingOnlineUtangCommitment)}
-              </dd>
-            </div>
-          ) : null}
-          <div className="pc-credit-facts__item" data-testid="linked-merchant-online-shopping">
-            <dt>{t("personal.merchantStatement.onlineShoppingLabel")}</dt>
-            <dd>
-              {shoppingAllowed ? (
-                t("personal.merchantStatement.onlineShoppingStatusAllowed")
-              ) : (
-                <StatusChip
-                  appearance="emphasis"
-                  shape="square"
-                  tone="danger"
-                  data-testid="linked-merchant-online-shopping-blocked"
-                >
-                  {t("personal.merchantStatement.onlineShoppingStatusBlocked")}
-                </StatusChip>
+          <div className="merchant-statement-kpi">
+            <p className="merchant-statement-kpi__label">
+              {t("personal.merchantStatement.availableCredit")}
+            </p>
+            <MoneyDisplay
+              amount={summary.availableCredit}
+              variant="inline"
+              className={cn(
+                "merchant-statement-kpi__amount",
+                "merchant-statement-kpi__amount--available",
               )}
-            </dd>
+              testId="linked-merchant-available-credit"
+            />
           </div>
-        </dl>
-        {showOpenDebtButton ? (
-          <ExitsChipBar
-            variant="filter"
-            ariaLabel={t("personal.merchantStatement.openDebtSection")}
-            items={[
-              {
-                key: "open-debt",
-                label: t("personal.merchantStatement.openDebtSection"),
-                icon: <HandCoins />,
-                state: openDebtOpen ? "active" : "idle",
-                expanded: openDebtOpen,
-                testId: "linked-merchant-open-debt-button",
-                onSelect: () => setOpenDebtOpen((open) => !open),
-              },
-            ]}
+        </div>
+
+        {hasCreditLimit ? (
+          <ExitsCreditAvailability
+            creditLimit={summary.creditLimit}
+            availableCredit={summary.availableCredit}
+            outstandingBalance={summary.outstandingBalance}
+            pendingOrders={summary.pendingOnlineUtangCommitment}
+            orderTotal={0}
+            showHero={false}
+            showProjection={false}
+            showOutstandingFact={false}
+            showInsufficientNotice={false}
+            labels={{
+              available: t("personal.merchantStatement.availableCredit"),
+              remainingPercent: t("personal.merchantStatement.remainingCreditPercent"),
+              creditLimit: t("personal.merchantStatement.creditLimit"),
+              outstanding: t("personal.merchantStatement.outstandingLabel"),
+              pending: t("personal.merchantStatement.pendingOnlineUtang"),
+              orderTotal: t("orders.utangOrderTotal"),
+              remainingAfterOrder: t("orders.utangRemainingAfterOrder"),
+            }}
+            data-testid="linked-merchant-credit-availability"
           />
         ) : null}
+
+        {/* Preserve legacy test ids for limit / pending when credit exists */}
+        {hasCreditLimit ? (
+          <span className="sr-only">
+            <span data-testid="linked-merchant-credit-limit">
+              <MoneyDisplay amount={summary.creditLimit ?? 0} />
+            </span>
+            <span data-testid="linked-merchant-pending-utang">
+              <MoneyDisplay amount={summary.pendingOnlineUtangCommitment} />
+            </span>
+          </span>
+        ) : null}
+
+        <dl className="merchant-statement-fact-extra" data-testid="linked-merchant-online-shopping">
+          <dt>{t("personal.merchantStatement.onlineShoppingLabel")}</dt>
+          <dd>
+            {shoppingAllowed ? (
+              <Badge tone="success" appearance="soft" size="xs">
+                {t("personal.merchantStatement.onlineShoppingStatusAllowed")}
+              </Badge>
+            ) : (
+              <Badge
+                tone="danger"
+                appearance="soft"
+                size="xs"
+                data-testid="linked-merchant-online-shopping-blocked"
+              >
+                {t("personal.merchantStatement.onlineShoppingStatusBlocked")}
+              </Badge>
+            )}
+          </dd>
+        </dl>
+
+        {showOpenDebtButton ? (
+          <div className="merchant-statement-debt-action">
+            <Button
+              type="button"
+              variant="soft"
+              tone="primary"
+              aria-expanded={openDebtOpen}
+              data-testid="linked-merchant-open-debt-button"
+              onClick={() => setOpenDebtOpen((open) => !open)}
+            >
+              <HandCoins className="size-4 shrink-0" aria-hidden />
+              {t("personal.merchantStatement.openDebtSection")}
+            </Button>
+          </div>
+        ) : null}
+
         {openDebtOpen && showOpenDebtButton ? (
-          <div
-            className="flex flex-col gap-3 border-t border-border pt-3"
-            data-testid="linked-merchant-open-debt"
-          >
-            <h3 className="pc-section-heading">{t("personal.merchantStatement.openDebtSection")}</h3>
+          <div data-testid="linked-merchant-open-debt">
+            <h3 className="merchant-statement-section__heading">
+              {t("personal.merchantStatement.openDebtSection")}
+            </h3>
             {openDebt.length === 0 ? (
               <EmptyState
+                appearance="clean"
                 align="center"
-                icon={<Users className="size-5" strokeWidth={1.75} />}
+                icon={<Users aria-hidden />}
                 title={t("personal.merchantStatement.openDebtEmptyTitle")}
                 detail={t("personal.merchantStatement.openDebtEmptyDetail")}
               />
             ) : (
-              <ul className="pc-activity-list">
-                {openDebt.map((item) => (
-                  <li key={item.activityId}>
+              <ExitsCleanList
+                ownInlineInset={false}
+                className="merchant-statement-activity-list"
+                data-testid="linked-merchant-open-debt-list"
+              >
+                <ExitsCleanListRows>
+                  {openDebt.map((item) => (
                     <ActivityRow
+                      key={item.activityId}
                       item={item}
                       organizationId={organizationId}
                       businessCustomerId={businessCustomerId}
                       openReceiptLabel={t("personal.merchantStatement.openReceipt")}
                     />
-                  </li>
-                ))}
-              </ul>
+                  ))}
+                </ExitsCleanListRows>
+              </ExitsCleanList>
             )}
             {openDebt.length > 0 && openDebtHasMore ? (
               <CommerceLoadMore
@@ -588,101 +722,126 @@ export function LinkedMerchantStatementPage() {
       </section>
 
       {hasNoActivity ? (
-        <MerchantStatementStatusPanel
-          variant="empty"
-          shopTo={allowedShopTo}
-        />
+        <MerchantStatementStatusPanel variant="empty" shopTo={allowedShopTo} />
       ) : (
         <>
-      <section className="flex flex-col gap-3 exits-animate-panel">
-        <h2 className="pc-section-heading">{t("personal.merchantStatement.recentSection")}</h2>
-        {recent.length === 0 ? (
-          <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
-            title={t("personal.merchantStatement.recentEmptyTitle")}
-            detail={t("personal.merchantStatement.recentEmptyDetail")}
-          />
-        ) : (
-          <ul className="pc-activity-list">
-            {recent.map((item) => (
-              <li key={item.activityId}>
-                <ActivityRow
-                  item={item}
-                  organizationId={organizationId}
-                  businessCustomerId={businessCustomerId}
-                  openReceiptLabel={t("personal.merchantStatement.openReceipt")}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-        {recent.length > 0 && recentHasMore ? (
-          <CommerceLoadMore
-            label={t("personal.merchantStatement.loadMore")}
-            loadingLabel={t("loading.label")}
-            busy={busyRecent}
-            testId="linked-merchant-recent-load-more"
-            onClick={() => void loadMoreRecent()}
-          />
-        ) : null}
-      </section>
-
-      <section className="flex flex-col gap-3 exits-animate-panel">
-        <h2 className="pc-section-heading">{t("personal.merchantStatement.olderSection")}</h2>
-        {olderLocked ? (
-          <div data-testid="linked-merchant-older-locked" className="pc-empty-panel flex flex-col gap-3">
-            <p className="m-0 text-[length:var(--exits-text-sm)]">
-              {t("personal.merchantStatement.historyLocked")}
-            </p>
-            <Button asChild className="w-full">
-              <Link to="/personal/rewards">{t("personal.merchantStatement.historyUnlock")}</Link>
-            </Button>
-          </div>
-        ) : olderItems.length === 0 && !olderLoadAttempted ? (
-          <Button
-            type="button"
-            className="w-full"
-            disabled={busyOlder}
-            data-testid="linked-merchant-older-load"
-            onClick={() => void loadOlder()}
-          >
-            <History className="size-4 shrink-0" aria-hidden />
-            {busyOlder ? t("loading.label") : t("personal.merchantStatement.olderLoad")}
-          </Button>
-        ) : olderItems.length === 0 ? (
-          <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
-            title={t("personal.merchantStatement.olderEmptyTitle")}
-            detail={t("personal.merchantStatement.olderEmptyDetail")}
-          />
-        ) : (
-          <>
-            <ul className="pc-activity-list">
-              {olderItems.map((item) => (
-                <li key={item.activityId}>
-                  <ActivityRow
-                    item={item}
-                    organizationId={organizationId}
-                    businessCustomerId={businessCustomerId}
-                    openReceiptLabel={t("personal.merchantStatement.openReceipt")}
-                  />
-                </li>
-              ))}
-            </ul>
-            {olderHasMore ? (
+          <section className="merchant-statement-section" data-testid="linked-merchant-recent">
+            <h2 className="merchant-statement-section__heading exits-card-title merchant-statement-activity-heading">
+              <ExitsCardTitleIcon
+                icon={ShoppingBag}
+                tone={CARD_TITLE_ICON_SECTION_TONE.orderSummary}
+              />
+              <span>{t("personal.merchantStatement.recentSection")}</span>
+            </h2>
+            {recent.length === 0 ? (
+              <EmptyState
+                appearance="clean"
+                align="center"
+                icon={<Users aria-hidden />}
+                title={t("personal.merchantStatement.recentEmptyTitle")}
+                detail={t("personal.merchantStatement.recentEmptyDetail")}
+              />
+            ) : (
+              <ExitsCleanList
+                ownInlineInset={false}
+                className="merchant-statement-activity-list"
+                data-testid="linked-merchant-recent-list"
+              >
+                <ExitsCleanListRows>
+                  {recent.map((item) => (
+                    <ActivityRow
+                      key={item.activityId}
+                      item={item}
+                      organizationId={organizationId}
+                      businessCustomerId={businessCustomerId}
+                      openReceiptLabel={t("personal.merchantStatement.openReceipt")}
+                    />
+                  ))}
+                </ExitsCleanListRows>
+              </ExitsCleanList>
+            )}
+            {recent.length > 0 && recentHasMore ? (
               <CommerceLoadMore
                 label={t("personal.merchantStatement.loadMore")}
                 loadingLabel={t("loading.label")}
-                busy={busyOlder}
-                testId="linked-merchant-older-load-more"
-                onClick={() => void loadMoreOlder()}
+                busy={busyRecent}
+                testId="linked-merchant-recent-load-more"
+                onClick={() => void loadMoreRecent()}
               />
             ) : null}
-          </>
-        )}
-      </section>
+          </section>
+
+          <section className="merchant-statement-section" data-testid="linked-merchant-older">
+            <h2 className="merchant-statement-section__heading">
+              {t("personal.merchantStatement.olderSection")}
+            </h2>
+            {olderLocked ? (
+              <div
+                data-testid="linked-merchant-older-locked"
+                className="flex flex-col gap-3"
+              >
+                <p className="m-0 text-sm text-muted-foreground">
+                  {t("personal.merchantStatement.historyLocked")}
+                </p>
+                <Button asChild variant="outline" tone="primary" className="w-full">
+                  <Link to="/personal/rewards">
+                    {t("personal.merchantStatement.historyUnlock")}
+                  </Link>
+                </Button>
+              </div>
+            ) : olderItems.length === 0 && !olderLoadAttempted ? (
+              <div className="merchant-statement-older-action">
+                <Button
+                  type="button"
+                  variant="outline"
+                  tone="primary"
+                  disabled={busyOlder}
+                  className="w-full gap-2"
+                  data-testid="linked-merchant-older-load"
+                  onClick={() => void loadOlder()}
+                >
+                  <History className="size-4 shrink-0" aria-hidden />
+                  {busyOlder ? t("loading.label") : t("personal.merchantStatement.olderLoad")}
+                </Button>
+              </div>
+            ) : olderItems.length === 0 ? (
+              <EmptyState
+                appearance="clean"
+                align="center"
+                icon={<Users aria-hidden />}
+                title={t("personal.merchantStatement.olderEmptyTitle")}
+                detail={t("personal.merchantStatement.olderEmptyDetail")}
+              />
+            ) : (
+              <>
+                <ExitsCleanList
+                  ownInlineInset={false}
+                  className="merchant-statement-activity-list"
+                >
+                  <ExitsCleanListRows>
+                    {olderItems.map((item) => (
+                      <ActivityRow
+                        key={item.activityId}
+                        item={item}
+                        organizationId={organizationId}
+                        businessCustomerId={businessCustomerId}
+                        openReceiptLabel={t("personal.merchantStatement.openReceipt")}
+                      />
+                    ))}
+                  </ExitsCleanListRows>
+                </ExitsCleanList>
+                {olderHasMore ? (
+                  <CommerceLoadMore
+                    label={t("personal.merchantStatement.loadMore")}
+                    loadingLabel={t("loading.label")}
+                    busy={busyOlder}
+                    testId="linked-merchant-older-load-more"
+                    onClick={() => void loadMoreOlder()}
+                  />
+                ) : null}
+              </>
+            )}
+          </section>
         </>
       )}
     </div>

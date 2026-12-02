@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronLeft, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { ExitsTooltip } from "@/components/exits/ExitsTooltip";
 import { Button } from "@/components/ui/button";
 import { INTENT_GLOBAL_STANDARD } from "@/features/ui-standards/intent-color-global-default";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -49,36 +50,37 @@ export function ShellSidebarModeButton({
   const modeIcon = icons?.[mode] ?? (mode === "reveal" ? icons?.standard : undefined);
 
   return (
-    <Button
-      type="button"
-      intent="neutral"
-      appearance="solid"
-      shape="round"
-      size="icon"
-      aria-label={label}
-      title={label}
-      data-testid="shell-sidebar-mode-button"
-      data-intent="standard"
-      data-appearance="raised"
-      data-shape="rounded"
-      data-navigation-mode={mode}
-      data-next-navigation-mode={next}
-      className={cn(
-        "app-top-bar__sidebar-mode ui-standards-qbtn--raised ui-standards-qbtn--rounded border shadow-none",
-        className,
-      )}
-      style={STANDARD_RAISED_STYLE}
-      onClick={() => setNavigationMode(next)}
-    >
-      {modeIcon ??
-        icon ??
-        (mode === "compact" ? (
-          <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={2.25} />
-        ) : mode === "hidden" ? (
-          <ChevronsRight aria-hidden="true" className="size-5" strokeWidth={2.25} />
-        ) : (
-          <ChevronsLeft aria-hidden="true" className="size-5" strokeWidth={2.25} />
-        ))}
-    </Button>
+    <ExitsTooltip content={label}>
+      <Button
+        type="button"
+        intent="neutral"
+        appearance="solid"
+        shape="round"
+        size="icon"
+        aria-label={label}
+        data-testid="shell-sidebar-mode-button"
+        data-intent="standard"
+        data-appearance="raised"
+        data-shape="rounded"
+        data-navigation-mode={mode}
+        data-next-navigation-mode={next}
+        className={cn(
+          "app-top-bar__sidebar-mode ui-standards-qbtn--raised ui-standards-qbtn--rounded border shadow-none",
+          className,
+        )}
+        style={STANDARD_RAISED_STYLE}
+        onClick={() => setNavigationMode(next)}
+      >
+        {modeIcon ??
+          icon ??
+          (mode === "compact" ? (
+            <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={2.25} />
+          ) : mode === "hidden" ? (
+            <ChevronsRight aria-hidden="true" className="size-5" strokeWidth={2.25} />
+          ) : (
+            <ChevronsLeft aria-hidden="true" className="size-5" strokeWidth={2.25} />
+          ))}
+      </Button>
+    </ExitsTooltip>
   );
 }

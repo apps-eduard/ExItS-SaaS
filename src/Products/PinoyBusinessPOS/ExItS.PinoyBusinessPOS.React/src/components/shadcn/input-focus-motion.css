@@ -1,8 +1,8 @@
 /**
- * Input focusMotion — reveal / glow / running / underline.
+ * Input focusMotion — reveal / glow / running / underline / signature-accent-edge.
  * Default (none) keeps shadcn focus ring via component classes.
  * Validation (aria-invalid) always wins over decorative focus chrome.
- * No permanent will-change. No continuous loops.
+ * No permanent will-change. No continuous loops. No layout shift.
  */
 
 /* ---- reveal: accent border (same 1px thickness) ---- */
@@ -24,7 +24,7 @@
     0 0 18px color-mix(in srgb, var(--exs-primary) 22%, transparent);
 }
 
-/* ---- Shell for running / underline (no layout shift: 0 extra box size) ---- */
+/* ---- Shell for running / underline / signature-accent-edge (no layout shift) ---- */
 .exits-input-shell {
   position: relative;
   display: block;
@@ -133,13 +133,199 @@
     var(--tw-shadow, 0 0 #0000);
 }
 
+/*
+ * Signature Accent family (shared shell + leading edge):
+ * - signature-accent → 4px scaleY bar only
+ * - signature-accent-edge → same bar + dual top/bottom L→R runners
+ * Shell owns single 1px border + radius + overflow clip.
+ * No outer outline, double border, or glow. Padding stays on the input.
+ */
+.exits-input-shell[data-focus-motion="signature-accent"],
+.exits-input-shell[data-focus-motion="signature-accent-edge"] {
+  overflow: hidden;
+  outline: none;
+  box-shadow: none;
+  isolation: isolate;
+  border: 1px solid var(--exs-input, var(--input));
+  /* Opaque Field Foundation fill — shell owns visible surface (input stays transparent) */
+  background: var(--exs-field-surface, var(--exs-card, #ffffff));
+  border-radius: var(--exs-radius-field);
+  transition: border-color 180ms var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+.dark .exits-input-shell[data-focus-motion="signature-accent"],
+.dark .exits-input-shell[data-focus-motion="signature-accent-edge"],
+[data-theme="dark"] .exits-input-shell[data-focus-motion="signature-accent"],
+[data-theme="dark"] .exits-input-shell[data-focus-motion="signature-accent-edge"],
+[data-exs-theme="dark"] .exits-input-shell[data-focus-motion="signature-accent"],
+[data-exs-theme="dark"] .exits-input-shell[data-focus-motion="signature-accent-edge"] {
+  background: var(--exs-field-surface, var(--exs-card, #111827));
+}
+
+.exits-input-shell[data-focus-motion="signature-accent"] > .exits-input,
+.exits-input-shell[data-focus-motion="signature-accent-edge"] > .exits-input {
+  position: relative;
+  z-index: 0;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+
+.exits-input-shell[data-focus-motion="signature-accent"]::before,
+.exits-input-shell[data-focus-motion="signature-accent-edge"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background: var(--exs-primary);
+  transform: scaleY(0);
+  transform-origin: center center;
+  transition: transform 180ms var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.exits-input-shell[data-focus-motion="signature-accent"]:has(
+    .exits-input:focus:not(:disabled):not([aria-invalid="true"])
+  )::before,
+.exits-input-shell[data-focus-motion="signature-accent-edge"]:has(
+    .exits-input:focus:not(:disabled):not([aria-invalid="true"])
+  )::before {
+  transform: scaleY(1) !important;
+}
+
+/*
+ * Dual runners — Signature Accent Edge only.
+ * Top + bottom comets from the thick accent (inset-inline-start: 4px).
+ * Delayed 180ms until accent is fully revealed; slower L→R pass; meet at the
+ * trailing edge (vertical join), then fade. No JS data-running.
+ */
+.exits-input-shell[data-focus-motion="signature-accent-edge"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4px;
+  inset-inline-end: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--exs-primary) 35%, transparent) 28%,
+      var(--exs-primary) 50%,
+      color-mix(in srgb, var(--exs-primary) 70%, #fff) 62%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--exs-primary) 35%, transparent) 28%,
+      var(--exs-primary) 50%,
+      color-mix(in srgb, var(--exs-primary) 70%, #fff) 62%,
+      transparent 100%
+    ),
+    linear-gradient(
+      var(--exs-primary),
+      color-mix(in srgb, var(--exs-primary) 70%, #fff),
+      var(--exs-primary)
+    );
+  background-repeat: no-repeat;
+  /* top comet · bottom comet · trailing meet bar */
+  background-size: 2.75rem 2px, 2.75rem 2px, 2px 0%;
+  background-position: 0% 0, 0% 100%, 100% 50%;
+}
+
+.exits-input-shell[data-focus-motion="signature-accent-edge"]:has(
+    .exits-input:focus:not(:disabled):not([aria-invalid="true"])
+  )::after {
+  animation-name: exits-input-signature-edge-run;
+  animation-duration: 1000ms;
+  /* Ease-out so the pair slows as they meet at the trailing edge */
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-delay: 180ms;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+@keyframes exits-input-signature-edge-run {
+  0% {
+    opacity: 0.45;
+    background-size: 2.75rem 2px, 2.75rem 2px, 2px 0%;
+    background-position: 0% 0, 0% 100%, 100% 50%;
+  }
+  10% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+    background-size: 2.75rem 2px, 2.75rem 2px, 2px 0%;
+    background-position: 100% 0, 100% 100%, 100% 50%;
+  }
+  /* Meet — top + bottom join via trailing vertical */
+  82% {
+    opacity: 1;
+    background-size: 2.75rem 2px, 2.75rem 2px, 2px 100%;
+    background-position: 100% 0, 100% 100%, 100% 50%;
+  }
+  100% {
+    opacity: 0;
+    background-size: 2.75rem 2px, 2.75rem 2px, 2px 100%;
+    background-position: 100% 0, 100% 100%, 100% 50%;
+  }
+}
+
+.exits-input-shell[data-focus-motion="signature-accent"]:has(
+    .exits-input:focus:not(:disabled):not([aria-invalid="true"])
+  ),
+.exits-input-shell[data-focus-motion="signature-accent-edge"]:has(
+    .exits-input:focus:not(:disabled):not([aria-invalid="true"])
+  ) {
+  /* Single soft primary border — keyboard focus without outer ring/glow */
+  border-color: color-mix(
+    in srgb,
+    var(--exs-primary) 55%,
+    var(--exs-input, var(--input))
+  );
+  outline: none;
+  box-shadow: none;
+}
+
+.exits-input-shell[data-focus-motion="signature-accent"]
+  .exits-input:not(:disabled):not([aria-invalid="true"]):focus,
+.exits-input-shell[data-focus-motion="signature-accent-edge"]
+  .exits-input:not(:disabled):not([aria-invalid="true"]):focus {
+  outline: none;
+  box-shadow: none;
+}
+
 /* Invalid always wins — kill decorative chrome */
 .exits-input[aria-invalid="true"][data-focus-motion]:focus-visible,
 .exits-input-shell:has(.exits-input[aria-invalid="true"])::before,
 .exits-input-shell:has(.exits-input[aria-invalid="true"])::after {
   animation: none !important;
   opacity: 0 !important;
-  transform: scaleX(0) !important;
+}
+
+.exits-input-shell[data-focus-motion="signature-accent"]:has(
+    .exits-input[aria-invalid="true"]
+  )::before,
+.exits-input-shell[data-focus-motion="signature-accent-edge"]:has(
+    .exits-input[aria-invalid="true"]
+  )::before {
+  transform: scaleY(0) !important;
+}
+
+.exits-input-shell[data-focus-motion="signature-accent-edge"]:has(
+    .exits-input[aria-invalid="true"]
+  )::after {
+  animation: none !important;
+  opacity: 0 !important;
 }
 
 /* Reduced motion — keep default keyboard ring; no decorative travel */
@@ -153,8 +339,14 @@
     transition: none;
   }
 
+  .exits-input-shell[data-focus-motion="signature-accent"]::before,
+  .exits-input-shell[data-focus-motion="signature-accent-edge"]::before {
+    transition: none;
+  }
+
   .exits-input-shell[data-focus-motion="running"]::before,
-  .exits-input-shell[data-focus-motion="running"][data-running="true"]::before {
+  .exits-input-shell[data-focus-motion="running"][data-running="true"]::before,
+  .exits-input-shell[data-focus-motion="signature-accent-edge"]::after {
     animation: none !important;
     opacity: 0 !important;
   }
@@ -178,9 +370,30 @@
   transform: scaleX(0) !important;
 }
 
+[data-reduced-motion="true"]
+  .exits-input-shell[data-focus-motion="signature-accent"]::before,
+[data-reduced-motion="true"]
+  .exits-input-shell[data-focus-motion="signature-accent-edge"]::before {
+  transition: none;
+}
+
+[data-reduced-motion="true"]
+  .exits-input-shell[data-focus-motion="signature-accent"]:has(
+    .exits-input:focus:not(:disabled):not([aria-invalid="true"])
+  )::before,
+[data-reduced-motion="true"]
+  .exits-input-shell[data-focus-motion="signature-accent-edge"]:has(
+    .exits-input:focus:not(:disabled):not([aria-invalid="true"])
+  )::before {
+  /* Instant full edge — no travel; keyboard ring remains */
+  transform: scaleY(1);
+}
+
 [data-reduced-motion="true"] .exits-input-shell[data-focus-motion="running"]::before,
 [data-reduced-motion="true"]
-  .exits-input-shell[data-focus-motion="running"][data-running="true"]::before {
+  .exits-input-shell[data-focus-motion="running"][data-running="true"]::before,
+[data-reduced-motion="true"]
+  .exits-input-shell[data-focus-motion="signature-accent-edge"]::after {
   animation: none !important;
   opacity: 0 !important;
 }

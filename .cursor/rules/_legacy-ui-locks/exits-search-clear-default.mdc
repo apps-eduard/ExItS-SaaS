@@ -1,6 +1,7 @@
 ---
-description: Search clear mark uses the locked primary bold X
-alwaysApply: true
+description: ARCHIVED — Search clear mark uses the locked primary bold X
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Search clear (LOCKED)

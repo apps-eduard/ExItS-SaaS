@@ -10,6 +10,11 @@ import {
 import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
 import { getActionIcon } from "@/components/exits/action-semantics";
+import {
+  EXITS_OVERLAY_HOST_ATTR,
+  ExitsOverlayHostProvider,
+  exitsChildOverlayOpen,
+} from "@/components/exits/exits-overlay-nesting";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
@@ -169,7 +174,7 @@ export function ExitsModal({
     }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        if (busy || !closeOnEscape) {
+        if (busy || !closeOnEscape || exitsChildOverlayOpen()) {
           return;
         }
         event.preventDefault();
@@ -177,6 +182,9 @@ export function ExitsModal({
         return;
       }
       if (event.key !== "Tab" || !panelRef.current) {
+        return;
+      }
+      if (exitsChildOverlayOpen()) {
         return;
       }
       const focusable = getFocusable(panelRef.current);
@@ -196,8 +204,8 @@ export function ExitsModal({
         first.focus();
       }
     }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [open, busy, closeOnEscape, onOpenChange]);
 
   if (!mounted || typeof document === "undefined") {
@@ -268,69 +276,73 @@ export function ExitsModal({
   );
 
   return createPortal(
-    <div
-      className={cn(
-        "exits-modal-backdrop fixed inset-0 z-[70] flex justify-center",
-        fullHeightOnCompact
-          ? "items-stretch p-0 lg:items-center lg:p-4"
-          : "items-end p-4 sm:items-center",
-      )}
-      ref={backdropRef}
-      role="presentation"
-      data-state={motionState}
-      data-testid={`${testId}-backdrop`}
-      onClick={() => {
-        if (!closing && !busy && closeOnOutsideClick) {
-          onOpenChange(false);
-        }
-      }}
-    >
+    <ExitsOverlayHostProvider>
       <div
-        ref={panelRef}
-        data-state={motionState}
-        id={id}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
-        aria-busy={busy || undefined}
-        tabIndex={-1}
-        data-testid={testId}
-        data-mobile-sheet={fullHeightOnCompact ? "true" : undefined}
         className={cn(
-          "exits-modal-panel flex w-full flex-col gap-3 border border-border bg-surface p-4",
-          ribbon ? "exits-modal--ribbon relative overflow-visible" : "overflow-hidden",
+          "exits-modal-backdrop fixed inset-0 z-[70] flex justify-center",
           fullHeightOnCompact
-            ? cn(
-                "h-[100dvh] max-h-[100dvh] max-w-none",
-                "lg:h-auto lg:max-h-[min(90dvh,40rem)]",
-                size === "sm" && "lg:max-w-sm",
-                size === "md" && "lg:max-w-md",
-                size === "lg" && "lg:max-w-lg",
-              )
-            : cn("max-h-[min(90dvh,40rem)]", SIZE_CLASS[size]),
-          className,
+            ? "items-stretch p-0 lg:items-center lg:p-4"
+            : "items-end p-4 sm:items-center",
         )}
-        onClick={(event) => event.stopPropagation()}
+        ref={backdropRef}
+        role="presentation"
+        data-state={motionState}
+        data-testid={`${testId}-backdrop`}
+        onClick={() => {
+          if (closing || busy || !closeOnOutsideClick || exitsChildOverlayOpen()) {
+            return;
+          }
+          onOpenChange(false);
+        }}
       >
-        {onSubmit ? (
-          <form
-            className="flex min-h-0 flex-1 flex-col gap-3"
-            noValidate={noValidate}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!busy) {
-                onSubmit(event);
-              }
-            }}
-          >
-            {body}
-          </form>
-        ) : (
-          body
-        )}
+        <div
+          ref={panelRef}
+          data-state={motionState}
+          id={id}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          aria-describedby={description ? descriptionId : undefined}
+          aria-busy={busy || undefined}
+          tabIndex={-1}
+          data-testid={testId}
+          data-mobile-sheet={fullHeightOnCompact ? "true" : undefined}
+          {...{ [EXITS_OVERLAY_HOST_ATTR]: "" }}
+          className={cn(
+            "exits-modal-panel flex w-full flex-col gap-3 border border-border bg-surface p-4",
+            ribbon ? "exits-modal--ribbon relative overflow-visible" : "overflow-hidden",
+            fullHeightOnCompact
+              ? cn(
+                  "h-[100dvh] max-h-[100dvh] max-w-none",
+                  "lg:h-auto lg:max-h-[min(90dvh,40rem)]",
+                  size === "sm" && "lg:max-w-sm",
+                  size === "md" && "lg:max-w-md",
+                  size === "lg" && "lg:max-w-lg",
+                )
+              : cn("max-h-[min(90dvh,40rem)]", SIZE_CLASS[size]),
+            className,
+          )}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {onSubmit ? (
+            <form
+              className="flex min-h-0 flex-1 flex-col gap-3"
+              noValidate={noValidate}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!busy) {
+                  onSubmit(event);
+                }
+              }}
+            >
+              {body}
+            </form>
+          ) : (
+            body
+          )}
+        </div>
       </div>
-    </div>,
+    </ExitsOverlayHostProvider>,
     document.body,
   );
 }

@@ -1,6 +1,7 @@
 ---
-description: Standard ExItS button height matches Cancel
-alwaysApply: true
+description: ARCHIVED — Standard ExItS button height matches Cancel
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Button height (LOCKED)

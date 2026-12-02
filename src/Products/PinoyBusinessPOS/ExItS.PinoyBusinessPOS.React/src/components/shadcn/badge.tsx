@@ -2,25 +2,38 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import {
+  BADGE_FOUNDATION_DEFAULT_APPEARANCE,
+  BADGE_FOUNDATION_DEFAULT_SHAPE,
+  BADGE_FOUNDATION_DEFAULT_SIZE,
+  type BadgeFoundationSize,
+} from "@/features/ui-standards/badge-foundation-global-default";
+import {
   type ExitsSemanticAppearance,
   type ExitsSemanticTone,
 } from "@/lib/design-system/exits-semantic-tones";
+import {
+  mergeShapeStyle,
+  shapeDataAttr,
+  type ExitsShapeProp,
+} from "@/lib/design/exits-token-inheritance";
 import { cn } from "@/lib/utils";
+import "@/components/shadcn/badge-foundation.css";
 
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow,background-color,border-color] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
+  /* Geometry owned by badge-foundation.css — keep color/variant classes only */
+  "exits-badge border-transparent",
   {
     variants: {
       variant: {
-        default: "rounded-[var(--exs-radius-badge)] bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+        default: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
         secondary:
-          "rounded-[var(--exs-radius-badge)] bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
+          "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
         destructive:
-          "rounded-[var(--exs-radius-badge)] bg-destructive text-white focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90",
+          "bg-destructive text-white focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90",
         outline:
-          "rounded-[var(--exs-radius-badge)] border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        ghost: "rounded-[var(--exs-radius-badge)] [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        link: "rounded-[var(--exs-radius-badge)] text-primary underline-offset-4 [a&]:hover:underline",
+          "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        link: "text-primary underline-offset-4 [a&]:hover:underline",
       },
     },
     defaultVariants: {
@@ -34,20 +47,37 @@ type BadgeProps = React.ComponentProps<"span"> &
     asChild?: boolean;
     /** Semantic status family — independent of primary palette. */
     tone?: ExitsSemanticTone;
-    /** solid | soft | outline — used when `tone` is set (default soft). */
+    /**
+     * soft (default) | solid (Accent + white) | outline
+     * Used when `tone` is set.
+     */
     appearance?: ExitsSemanticAppearance;
+    /**
+     * Locked Badge Foundation size ladder.
+     * XS 20px · SM 24px (default) · MD 28px · weight 600
+     */
+    size?: BadgeFoundationSize;
+    /**
+     * Shape inheritance. `auto` (default) follows Preferences Badge radius.
+     * Soft / Pill are Custom overrides only when explicitly requested.
+     */
+    shape?: ExitsShapeProp;
   };
 
 function Badge({
   className,
   variant = "default",
   tone,
-  appearance = "soft",
+  appearance = BADGE_FOUNDATION_DEFAULT_APPEARANCE,
+  size = BADGE_FOUNDATION_DEFAULT_SIZE,
+  shape = BADGE_FOUNDATION_DEFAULT_SHAPE,
+  style,
   asChild = false,
   ...props
 }: BadgeProps) {
   const Comp = asChild ? Slot.Root : "span";
   const semantic = Boolean(tone);
+  const mergedStyle = mergeShapeStyle("badge", shape, style);
 
   return (
     <Comp
@@ -55,10 +85,11 @@ function Badge({
       data-variant={semantic ? undefined : variant}
       data-tone={tone}
       data-appearance={tone ? appearance : undefined}
+      data-size={size}
+      data-exs-shape={shapeDataAttr(shape)}
+      style={mergedStyle}
       className={cn(
-        semantic
-          ? "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden px-2 py-0.5 text-xs font-medium whitespace-nowrap [&>svg]:pointer-events-none [&>svg]:size-3"
-          : badgeVariants({ variant }),
+        semantic ? "exits-badge" : badgeVariants({ variant }),
         className,
       )}
       {...props}

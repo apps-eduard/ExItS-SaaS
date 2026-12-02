@@ -12,16 +12,18 @@ describe("Design Studio Semantic Colors live showcase", () => {
     expect(sections).toContain("Semantic Colors");
   });
 
-  it("showcase imports real Badge, Alert, StatusIndicator, and toast", () => {
+  it("showcase imports real Badge, Alert, StatusIndicator, Button, and toast", () => {
     const showcase = read(
       "features/shadcn-standards/design-studio/StudioSemanticColorsSection.tsx",
     );
     expect(showcase).toContain('from "@/components/shadcn/badge"');
     expect(showcase).toContain('from "@/components/shadcn/alert"');
+    expect(showcase).toContain('from "@/components/shadcn/button"');
     expect(showcase).toContain('from "@/components/exits/ExitsStatusIndicator"');
     expect(showcase).toContain('from "@/components/exits/ToastProvider"');
     expect(showcase).toContain("useExitsToast");
     expect(showcase).toContain("EXITS_SEMANTIC_TONE_META");
+    expect(showcase).toContain("--exs-${tone}-border");
     expect(showcase).toContain('data-testid="studio-semantic-colors"');
   });
 

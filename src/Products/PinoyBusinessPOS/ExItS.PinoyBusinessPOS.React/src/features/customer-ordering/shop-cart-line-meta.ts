@@ -20,7 +20,7 @@ export function formatShopCartUnitLabel(unitOfMeasure?: string | null): string {
   return symbol.charAt(0).toUpperCase() + symbol.slice(1);
 }
 
-/** `Bottle · 1×₱48.00` */
+/** `Pack · 2 × ₱1,550.00` */
 export function formatShopCartQtyPriceMeta(
   unitOfMeasure: string | null | undefined,
   quantity: number,
@@ -28,5 +28,9 @@ export function formatShopCartQtyPriceMeta(
 ): string {
   const unit = formatShopCartUnitLabel(unitOfMeasure);
   const qty = formatQuantityDisplay(quantity);
-  return `${unit} · ${qty}×₱${unitPrice.toFixed(2)}`;
+  const price = unitPrice.toLocaleString("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${unit} · ${qty} × ₱${price}`;
 }

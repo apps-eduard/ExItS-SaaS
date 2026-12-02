@@ -1,0 +1,67 @@
+/**
+ * ExItS 2030 — embedded dropdown search (Select / Multi / Combobox).
+ * Soft neutral fill · 36px · 8px inset · 8px radius · one custom clear.
+ * Standalone form fields untouched.
+ */
+[data-slot="exits-embedded-search"] {
+  padding: 0.5rem; /* 8px inset from menu edge */
+}
+
+[data-slot="exits-embedded-search"] > .exits-embedded-search__shell {
+  position: relative;
+  display: flex;
+  height: 36px;
+  min-height: 36px;
+  align-items: center;
+  border-radius: var(--exs-radius-option, 0.5rem);
+  background: color-mix(
+    in srgb,
+    var(--exs-muted, var(--muted)) 55%,
+    var(--exs-control-surface, var(--background))
+  );
+}
+
+[data-slot="exits-embedded-search"] > .exits-embedded-search__shell > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Suppress native search cancels if type=search ever returns */
+[data-slot="exits-embedded-search"] [data-slot="input"]::-webkit-search-cancel-button,
+[data-slot="exits-embedded-search"] [data-slot="input"]::-webkit-search-decoration,
+[data-slot="exits-embedded-search"] [data-slot="input"]::-ms-clear {
+  display: none !important;
+  appearance: none;
+  width: 0;
+  height: 0;
+}
+
+[data-slot="exits-embedded-search"] [data-slot="input"].exits-input,
+[data-slot="exits-embedded-search"] [data-slot="input"] {
+  height: 36px;
+  min-height: 36px;
+  border: 0 !important;
+  border-radius: var(--exs-radius-option, 0.5rem) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+[data-slot="exits-embedded-search"] [data-slot="input"].exits-input:hover,
+[data-slot="exits-embedded-search"] [data-slot="input"].exits-input:focus,
+[data-slot="exits-embedded-search"] [data-slot="input"].exits-input:focus-visible,
+[data-slot="exits-embedded-search"] [data-slot="input"]:hover,
+[data-slot="exits-embedded-search"] [data-slot="input"]:focus,
+[data-slot="exits-embedded-search"] [data-slot="input"]:focus-visible {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+[data-slot="exits-embedded-search"] [data-slot="input"]:focus-visible {
+  background: color-mix(
+    in srgb,
+    var(--exs-foreground, var(--foreground)) 6%,
+    transparent
+  ) !important;
+}

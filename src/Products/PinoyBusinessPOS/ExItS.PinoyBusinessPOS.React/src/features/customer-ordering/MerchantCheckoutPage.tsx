@@ -1,12 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Package, Smartphone, Truck, Users, Wallet } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  Check,
+  HandCoins,
+  Package,
+  Smartphone,
+  Truck,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { exitsTween } from "@/lib/motion/exits-motion-presets";
+import { useExitsReducedMotion } from "@/lib/motion/use-exits-reduced-motion";
 import { ensurePersonalBuyerPosToken } from "@/api/platform/personal-buyer-token";
 import { PosApiError } from "@/api/pos/pos-http";
 import { describePosApiError } from "@/access/pos-commercial-errors";
 import {
   getCustomerStorefront,
+  getMyCustomerOrder,
   isCustomerOrderingUnavailable,
   isInsufficientStockError,
   placeCustomerOrder,
@@ -14,39 +26,61 @@ import {
   sellerWorkspace,
   type CustomerStorefrontProductDto,
 } from "@/api/pos/pos-customer-orders-client";
-import type { PosCatalogProductDto } from "@/api/pos/pos-catalog-types";
 import { getLinkedCustomerStatement } from "@/api/pos/pos-linked-customers-client";
-import { Button } from "@/components/ui/button";
+import { CheckoutStoreStatusAlert } from "@/features/customer-ordering/CheckoutStoreStatusAlert";
+import { ExitsCardTitleIcon } from "@/components/exits/ExitsCardTitleIcon";
+import { ExitsCompactOrderSummary } from "@/components/exits/ExitsCompactOrderSummary";
+import { ExitsCreditAvailability } from "@/components/exits/ExitsCreditAvailability";
+import { ExitsSegmentedControl } from "@/components/exits/ExitsSegmentedControl";
+import { CARD_TITLE_ICON_SECTION_TONE } from "@/features/ui-standards/card-title-icon-global-default";
+import { ExitsSelect } from "@/components/exits/ExitsSelect";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
 import { LoadingState } from "@/components/exits/LoadingState";
-import { MoneyDisplay } from "@/components/exits/MoneyQuantity";
+import { MoneyDisplay } from "@/components/exits/MoneyDisplay";
 import { PageHeader } from "@/components/exits/PageHeader";
+import { Alert, AlertDescription, AlertTitle } from "@/components/shadcn/alert";
+import { Button } from "@/components/shadcn/button";
+import { Input } from "@/components/shadcn/input";
+import { Label } from "@/components/shadcn/label";
+import { RadioGroup, RadioGroupItem } from "@/components/shadcn/radio-group";
 import { useBrowserOnline } from "@/connectivity/browser-online";
 import { formatQuantityDisplay } from "@/cart/sell-cart-helpers";
-import { SHELL_DESKTOP_MIN_PX } from "@/features/shell/shell-breakpoints";
-import { useMediaMin } from "@/hooks/useMediaQuery";
-import { cn } from "@/lib/cn";
+import {
+  CHECKOUT_STOREFRONT_PAGE_SIZE,
+  resolveCheckoutCartProducts,
+  syncCheckoutCartAgainstProducts,
+} from "@/features/customer-ordering/checkout-cart-products";
+import {
+  buildCheckoutIntentFingerprint,
+  ensureCheckoutClientOrderId,
+  isUncertainPlaceFailure,
+  markCheckoutPlaceIntentStatus,
+  readCheckoutPlaceIntent,
+} from "@/features/customer-ordering/checkout-place-intent";
 import {
   checkoutPlaceBlocker,
   checkoutPlaceDisabled,
+  checkoutSchedulePolicyForSelection,
   fulfillmentBlockerMessage,
+  isUtangCreditInsufficient,
+  isUtangPaymentEligible,
+  resolveCheckoutPaymentMethod,
   type CheckoutPlaceState,
 } from "@/features/customer-ordering/checkout-place-readiness";
+import {
+  GCASH_ARRANGEMENT_DEFAULT,
+  GCASH_PAYMENT_REFERENCE_MAX_LENGTH,
+  gcashDeferredLabelKey,
+  normalizeGcashPaymentReference,
+  resolveGcashDeferredLabelKind,
+  validateGcashPaymentReference,
+  type GcashPaymentArrangement,
+} from "@/features/customer-ordering/gcash-payment-arrangement";
+import { MerchantShopStoreSummary } from "@/features/customer-ordering/MerchantShopStoreSummary";
 import { usePersonalMerchantCart } from "@/features/customer-ordering/PersonalMerchantCartProvider";
-import { ShopOrderCart } from "@/features/customer-ordering/ShopOrderCart";
-import { formatStoreHoursSummary } from "@/features/customer-ordering/store-hours-summary";
-import { SellWeightEntryDialog } from "@/features/sell/SellWeightEntryDialog";
 import { OrderingUnavailablePanel } from "@/features/customer-ordering/OrderingUnavailablePanel";
 import { PersonalCommerceNav } from "@/features/customer-ordering/PersonalCommerceNav";
-import {
-  PreferredChoiceCard,
-  PreferredInfoCard,
-} from "@/features/customer-ordering/PreferredChoiceCard";
-import {
-  CheckoutPlaceButton,
-  SegmentedOption,
-} from "@/features/customer-ordering/personal-commerce-ui";
 import {
   eligibleBranches,
   FulfillmentDelivery,
@@ -58,8 +92,6 @@ import {
   personalCustomerRelationshipLabel,
   personalStoreDisplayName,
 } from "@/features/customer-ordering/format-personal-store-label";
-import { CheckoutFulfillmentPhClock } from "@/features/customer-ordering/CheckoutFulfillmentPhClock";
-import { StoreOpenStatusCard } from "@/features/customer-ordering/StoreOpenStatusCard";
 import {
   PreferredFulfillmentScheduler,
   resolvePreferredScheduleDate,
@@ -71,48 +103,57 @@ import {
 } from "@/features/customer-ordering/preferred-fulfillment-periods";
 import { useCustomerStorefrontRealtime } from "@/features/customer-ordering/useCustomerStorefrontRealtime";
 import { useLinkedMerchantShopContext } from "@/features/customer-ordering/useLinkedMerchantShopContext";
+import { PersonalTopBarExtension } from "@/features/personal/PersonalTopBarExtension";
+import { SEGMENTED_CONTROL_MIN_SEGMENT_FULFILLMENT_PX } from "@/features/ui-standards/segmented-control-global-default";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
 import { useSession } from "@/session/SessionProvider";
 import { personalPageBackNav } from "@/navigation/page-back-nav";
+import "@/features/customer-ordering/merchant-checkout.css";
 
-import { createSecureMutationId } from "@/lib/secure-mutation-id";
 
 function money(n: number): string {
   return `₱${n.toFixed(2)}`;
 }
 
-function toWeightDialogProduct(
-  product: CustomerStorefrontProductDto,
-  organizationId: string,
-): PosCatalogProductDto {
-  return {
-    productId: product.productId,
-    organizationId,
-    name: product.name,
-    sku: product.sku ?? null,
-    unitOfMeasure: product.unitOfMeasure,
-    sellingMode: "ByWeight",
-    sellingPrice: product.unitPrice,
-    effectiveSellingPrice: product.unitPrice,
-    status: "Active",
-    createdAtUtc: "1970-01-01T00:00:00.000Z",
-    updatedAtUtc: "1970-01-01T00:00:00.000Z",
-    isTracked: product.tracksInventory,
-    onHandQuantity: product.availableQuantity ?? undefined,
-    stockStatus: product.availabilityStatus,
-  };
-}
-
-function newClientOrderId(): string | null {
-  const generated = createSecureMutationId();
-  return generated.ok ? generated.id : null;
-}
-
 function paymentLabel(code: string, t: (key: MessageKey) => string): string {
   if (code === "Cash") return t("orders.paymentCash");
-  if (code === "ManualGCash") return t("orders.paymentGCash");
+  if (code === "ManualGCash") return t("orders.paymentGCashShort");
   return t("orders.paymentUtang");
+}
+
+function paymentIcon(code: string) {
+  if (code === "ManualGCash") return Smartphone;
+  if (code === "Utang") return HandCoins;
+  return Wallet;
+}
+
+function CheckoutTextField({
+  id,
+  label,
+  value,
+  onChange,
+  testId,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  testId?: string;
+}) {
+  return (
+    <div className="merchant-checkout-page__field">
+      <Label htmlFor={id} className="merchant-checkout-page__label">
+        {label}
+      </Label>
+      <Input
+        id={id}
+        value={value}
+        data-testid={testId}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  );
 }
 
 export function MerchantCheckoutPage() {
@@ -120,18 +161,27 @@ export function MerchantCheckoutPage() {
   const navigate = useNavigate();
   const online = useBrowserOnline();
   const { session } = useSession();
-  const isDesktop = useMediaMin(SHELL_DESKTOP_MIN_PX);
+  const reduceMotion = useExitsReducedMotion();
   const { organizationId = "" } = useParams();
   const [searchParams] = useSearchParams();
   const scheduleCheckoutIntent = searchParams.get("schedule") === "1";
   useCustomerStorefrontRealtime(organizationId || null);
-  const { cart, merchandiseSubtotal, clearAll, clearLines, setQuantity } = usePersonalMerchantCart();
-  const [weightProduct, setWeightProduct] = useState<CustomerStorefrontProductDto | null>(null);
+  const {
+    cart,
+    merchandiseSubtotal: cartSnapshotSubtotal,
+    clearAll,
+    setQuantity,
+  } = usePersonalMerchantCart();
 
   const [fulfillmentType, setFulfillmentType] = useState(FulfillmentPickup);
   const [branchId, setBranchId] = useState<string | null>(null);
   const [deliveryServiceAreaId, setDeliveryServiceAreaId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHOD_CODES[0]);
+  const [gcashArrangement, setGcashArrangement] =
+    useState<GcashPaymentArrangement>(GCASH_ARRANGEMENT_DEFAULT);
+  const [gcashReference, setGcashReference] = useState("");
+  const [gcashReferenceTouched, setGcashReferenceTouched] = useState(false);
+  const [utangResetNotice, setUtangResetNotice] = useState<string | null>(null);
   const [recipientName, setRecipientName] = useState(session?.displayName ?? "");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [addressLine1, setAddressLine1] = useState("");
@@ -149,7 +199,17 @@ export function MerchantCheckoutPage() {
   const [stockConflict, setStockConflict] = useState(false);
   const [tokenReady, setTokenReady] = useState(false);
   const [tokenError, setTokenError] = useState<string | null>(null);
+  const [priceChangesAcknowledged, setPriceChangesAcknowledged] = useState(false);
+  const [placeIntentUncertain, setPlaceIntentUncertain] = useState(false);
+  const [scheduleClock, setScheduleClock] = useState(() => new Date());
   const placingRef = useRef(false);
+
+  useEffect(() => {
+    const tick = () => setScheduleClock(new Date());
+    tick();
+    const id = window.setInterval(tick, 15_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -197,28 +257,62 @@ export function MerchantCheckoutPage() {
     Boolean(organizationId) && tokenReady && online,
   );
 
+  const cartProductIdsKey = cart.lines.map((line) => line.productId).sort().join(",");
+
   const storefrontQuery = useQuery({
     queryKey: [
       "storefront",
       "checkout",
       organizationId,
       merchantContextQuery.data?.businessCustomerId,
+      cartProductIdsKey,
+      branchId,
     ],
     enabled:
       Boolean(workspace) &&
       tokenReady &&
       online &&
-      Boolean(merchantContextQuery.data?.businessCustomerId),
-    queryFn: ({ signal }) =>
-      getCustomerStorefront(
-        workspace!,
-        organizationId,
-        {
-          pageSize: 1,
-          platformBusinessCustomerId: merchantContextQuery.data!.businessCustomerId ?? undefined,
-        },
-        signal,
-      ),
+      Boolean(merchantContextQuery.data?.businessCustomerId) &&
+      cart.lines.length > 0 &&
+      cart.sellerOrganizationId === organizationId,
+    queryFn: async ({ signal }) => {
+      const resolution = await resolveCheckoutCartProducts({
+        cartLines: cart.lines,
+        loadPage: (page, pageSize) =>
+          getCustomerStorefront(
+            workspace!,
+            organizationId,
+            {
+              page,
+              pageSize,
+              fulfillmentBranchId: branchId ?? undefined,
+              platformBusinessCustomerId:
+                merchantContextQuery.data!.businessCustomerId ?? undefined,
+            },
+            signal,
+          ),
+        pageSize: CHECKOUT_STOREFRONT_PAGE_SIZE,
+      });
+      if (!resolution.storefront) {
+        return getCustomerStorefront(
+          workspace!,
+          organizationId,
+          {
+            page: 1,
+            pageSize: CHECKOUT_STOREFRONT_PAGE_SIZE,
+            fulfillmentBranchId: branchId ?? undefined,
+            platformBusinessCustomerId:
+              merchantContextQuery.data!.businessCustomerId ?? undefined,
+          },
+          signal,
+        );
+      }
+      return {
+        ...resolution.storefront,
+        products: [...resolution.productsById.values()],
+      };
+    },
+    placeholderData: (previous) => previous,
     meta: { suppressGlobalError: true, operation: "load checkout storefront" },
   });
 
@@ -248,13 +342,25 @@ export function MerchantCheckoutPage() {
   });
 
   const utangProjection = creditProjectionQuery.data;
-  const utangAvailable =
-    utangProjection != null &&
-    utangProjection.creditStatus === "Approved" &&
-    utangProjection.availableCredit > 0;
-  const orderTotalEstimate = merchandiseSubtotal; // delivery fee added later; server remains authority
-  const utangInsufficient =
-    utangAvailable && orderTotalEstimate > utangProjection.availableCredit;
+  const utangAvailable = isUtangPaymentEligible({
+    creditStatus: utangProjection?.creditStatus,
+    availableCredit: utangProjection?.availableCredit,
+  });
+
+  useEffect(() => {
+    const resolved = resolveCheckoutPaymentMethod({
+      selected: paymentMethod,
+      utangEligible: utangAvailable,
+    });
+    if (resolved.resetFromUtang) {
+      setPaymentMethod(resolved.paymentMethod);
+      setUtangResetNotice(t("orders.utangNoLongerAvailable"));
+    }
+  }, [paymentMethod, utangAvailable, t]);
+
+  useEffect(() => {
+    setPriceChangesAcknowledged(false);
+  }, [cartProductIdsKey, storefrontQuery.dataUpdatedAt]);
 
   const checkoutStoreName =
     personalStoreDisplayName(
@@ -294,13 +400,17 @@ export function MerchantCheckoutPage() {
     return storefrontQuery.data.branches.find((b) => b.branchId === branchId) ?? null;
   }, [storefrontQuery.data, branchId]);
 
-  const scheduleRequired =
-    selectedBranch?.onlineOrdersPaused !== true
-    && (scheduleCheckoutIntent
-      || storefrontQuery.data?.fulfillmentAvailability === "schedule-available"
-      || storefrontQuery.data?.fulfillmentAvailability === "store-closed"
-      || (selectedBranch != null && selectedBranch.customerOrderingOperational !== true));
-  const storeHoursLine = formatStoreHoursSummary(selectedBranch?.operatingHours);
+  const schedulePolicy = checkoutSchedulePolicyForSelection({
+    fulfillmentAvailability: storefrontQuery.data?.fulfillmentAvailability,
+    selectedBranch,
+    fulfillmentType: selection?.fulfillmentType ?? fulfillmentType,
+    canCustomerDelivery: storefrontQuery.data?.canCustomerDelivery ?? false,
+    canPlace: selection?.canPlace === true,
+    scheduleCheckoutIntent,
+  });
+  const scheduleRequired = schedulePolicy.scheduleRequired;
+  const schedulingDisabledWhileClosed = schedulePolicy.schedulingDisabledWhileClosed;
+  const showClosedScheduleBanner = schedulePolicy.showClosedScheduleBanner;
 
   const preferredDate = resolvePreferredScheduleDate({
     dayChoice: preferredDayChoice,
@@ -311,7 +421,7 @@ export function MerchantCheckoutPage() {
     preferredDate && selectedBranch
       ? availablePreferredPeriods({
           date: preferredDate,
-          now: new Date(),
+          now: scheduleClock,
           timeZoneId: selectedBranch.timeZoneId,
           operatingHours: selectedBranch.operatingHours,
           minPreparationLeadMinutes: selectedBranch.minPreparationLeadMinutes ?? 0,
@@ -323,6 +433,30 @@ export function MerchantCheckoutPage() {
     preferredDate.trim().length > 0
     && preferredPeriodValid
     && !preferredScheduleError;
+
+  const productsById = useMemo(() => {
+    const map = new Map<string, CustomerStorefrontProductDto>();
+    for (const product of storefrontQuery.data?.products ?? []) {
+      map.set(product.productId, product);
+    }
+    return map;
+  }, [storefrontQuery.data?.products]);
+
+  const cartSync = useMemo(
+    () => syncCheckoutCartAgainstProducts(cart.lines, productsById),
+    [cart.lines, productsById],
+  );
+  const merchandiseSubtotal = storefrontQuery.isSuccess
+    ? cartSync.merchandiseSubtotal
+    : cartSnapshotSubtotal;
+  const priceChangesPending =
+    storefrontQuery.isSuccess
+    && cartSync.priceChanges.length > 0
+    && !priceChangesAcknowledged;
+  const cartSyncBlocked =
+    storefrontQuery.isSuccess
+    && productsById.size > 0
+    && (cartSync.unavailableProductIds.length > 0 || cartSync.overStockLines.length > 0);
 
   const deliveryAreas = selectedBranch?.deliveryServiceAreas ?? [];
   const deliveryAreaIdsKey = deliveryAreas.map((area) => area.id).join(",");
@@ -404,6 +538,29 @@ export function MerchantCheckoutPage() {
     && (!recipientName.trim() || !addressLine1.trim() || !coordsValid || !deliveryServiceAreaId);
   const deliveryQuoteUnavailable =
     isDelivery === true && (quoteQuery.isLoading || quoteQuery.isError || !quoteQuery.data?.available);
+  const deliveryFee =
+    isDelivery && quoteQuery.data?.available === true
+      ? quoteQuery.data.deliveryFee
+      : 0;
+  const total = Math.round((merchandiseSubtotal + deliveryFee) * 100) / 100;
+  const utangInsufficient =
+    utangAvailable
+    && utangProjection != null
+    && isUtangCreditInsufficient({
+      availableCredit: utangProjection.availableCredit,
+      merchandiseSubtotal,
+      deliveryFee,
+    });
+  // Storefront has no GCash COD / advance policy fields yet — pass null (safe delivery default).
+  const gcashDeferredKind = resolveGcashDeferredLabelKind(
+    selection?.fulfillmentType ?? fulfillmentType,
+    null,
+  );
+  const gcashReferenceValidation = validateGcashPaymentReference({
+    paymentMethod,
+    arrangement: gcashArrangement,
+    reference: gcashReference,
+  });
   const placeState: CheckoutPlaceState = {
     busy,
     merchantContextLoading: merchantContextQuery.isLoading,
@@ -417,14 +574,50 @@ export function MerchantCheckoutPage() {
     fulfillmentAvailability: storefrontQuery.data?.fulfillmentAvailability ?? null,
     paymentMethod,
     utangInsufficient,
+    utangIneligible: paymentMethod === "Utang" && !utangAvailable,
+    gcashReferenceInvalid: !gcashReferenceValidation.ok,
     deliveryIncomplete,
     deliveryQuoteUnavailable,
     buyerIdentityMissing: !session?.userId,
     linkedCustomerMissing: !platformBusinessCustomerId,
     scheduleRequired,
     scheduleComplete,
+    schedulingDisabledWhileClosed,
+    priceChangesPending,
+    cartSyncBlocked,
+    placeIntentUncertain,
   };
   const placeDisabled = checkoutPlaceDisabled(placeState);
+
+  useEffect(() => {
+    if (!organizationId || !workspace || !tokenReady) return;
+    const pending = readCheckoutPlaceIntent(organizationId);
+    if (!pending || pending.status !== "uncertain") {
+      setPlaceIntentUncertain(false);
+      return;
+    }
+    setPlaceIntentUncertain(true);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const existing = await getMyCustomerOrder(workspace, pending.clientOrderId);
+        if (cancelled) return;
+        markCheckoutPlaceIntentStatus(organizationId, "confirmed");
+        setPlaceIntentUncertain(false);
+        clearAll();
+        setError(t("orders.placeUncertainRecovered"));
+        navigate(`/personal/orders/${existing.orderId}`);
+      } catch {
+        if (cancelled) return;
+        markCheckoutPlaceIntentStatus(organizationId, "ready");
+        setPlaceIntentUncertain(false);
+        setError(t("orders.placeUncertainRetryHint"));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [organizationId, workspace, tokenReady, clearAll, navigate, t]);
 
   async function placeOrder() {
     if (placingRef.current) {
@@ -432,15 +625,18 @@ export function MerchantCheckoutPage() {
     }
     const blocker = checkoutPlaceBlocker({ ...placeState, busy: false, merchantContextLoading: false });
     if (blocker) {
-      setError(
+      const message =
         blocker === "orders.deliveryFieldsRequired" && isDelivery && !deliveryServiceAreaId
           ? deliveryAreas.length === 0
             ? t("orders.deliveryAreaEmpty")
             : t("orders.deliveryAreaRequired")
           : blocker === "orders.deliveryUnavailable" && quoteQuery.data?.unavailableReason
             ? quoteQuery.data.unavailableReason
-            : t(blocker),
-      );
+            : t(blocker);
+      if (blocker === "orders.gcashReferenceRequired") {
+        setGcashReferenceTouched(true);
+      }
+      setError(message);
       return;
     }
     if (!workspace || !selection?.branchId) {
@@ -458,13 +654,6 @@ export function MerchantCheckoutPage() {
     placingRef.current = true;
     setError(null);
     setStockConflict(false);
-    const clientOrderId = newClientOrderId();
-    if (!clientOrderId) {
-      setError(t("checkout.errorSecureId"));
-      setBusy(false);
-      placingRef.current = false;
-      return;
-    }
     const preferredPayloadDate = resolvePreferredScheduleDate({
       dayChoice: preferredDayChoice,
       anotherDate: preferredAnotherDate,
@@ -474,7 +663,7 @@ export function MerchantCheckoutPage() {
       preferredPayloadDate && selectedBranch
         ? availablePreferredPeriods({
             date: preferredPayloadDate,
-            now: new Date(),
+            now: scheduleClock,
             timeZoneId: selectedBranch.timeZoneId,
             operatingHours: selectedBranch.operatingHours,
             minPreparationLeadMinutes: selectedBranch.minPreparationLeadMinutes ?? 0,
@@ -490,7 +679,52 @@ export function MerchantCheckoutPage() {
       placingRef.current = false;
       return;
     }
+
+    const intentFingerprint = buildCheckoutIntentFingerprint({
+      sellerOrganizationId: organizationId,
+      fulfillmentType: selection.fulfillmentType,
+      fulfillmentBranchId: selection.branchId,
+      paymentMethod,
+      lines: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+      preferredFulfillmentDate: sendPreferred ? preferredPayloadDate : null,
+      preferredFulfillmentPeriod: sendPreferred ? preferredPeriod : null,
+      delivery: isDelivery
+        ? {
+            deliveryServiceAreaId,
+            recipientName,
+            addressLine1,
+            destinationLatitude: latNum,
+            destinationLongitude: lngNum,
+          }
+        : null,
+    });
+    const idResult = ensureCheckoutClientOrderId({
+      sellerOrganizationId: organizationId,
+      intentFingerprint,
+    });
+    if (!idResult.ok) {
+      setError(t("checkout.errorSecureId"));
+      setBusy(false);
+      placingRef.current = false;
+      return;
+    }
+    const clientOrderId = idResult.clientOrderId;
+    markCheckoutPlaceIntentStatus(organizationId, "submitting");
+
     try {
+      const pending = readCheckoutPlaceIntent(organizationId);
+      if (pending?.status === "uncertain" || idResult.reused) {
+        try {
+          const existing = await getMyCustomerOrder(workspace, clientOrderId);
+          markCheckoutPlaceIntentStatus(organizationId, "confirmed");
+          clearAll();
+          navigate(`/personal/orders/${existing.orderId}`);
+          return;
+        } catch {
+          // Not found — continue with place using the same clientOrderId.
+        }
+      }
+
       const order = await placeCustomerOrder(workspace, organizationId, {
         fulfillmentType: selection.fulfillmentType,
         fulfillmentBranchId: selection.branchId,
@@ -518,7 +752,10 @@ export function MerchantCheckoutPage() {
           : null,
         clientOrderId,
         paymentMethod,
-        paymentReference: null,
+        paymentReference:
+          paymentMethod === "ManualGCash"
+            ? normalizeGcashPaymentReference(gcashArrangement, gcashReference)
+            : null,
         requestedPickupDate: null,
         requestedPickupTime: null,
         requestedDeliveryDate: null,
@@ -526,15 +763,33 @@ export function MerchantCheckoutPage() {
         preferredFulfillmentDate: sendPreferred ? preferredPayloadDate : null,
         preferredFulfillmentPeriod: sendPreferred ? preferredPeriod : null,
       });
+      markCheckoutPlaceIntentStatus(organizationId, "confirmed");
       clearAll();
       navigate(`/personal/orders/${order.orderId}`);
     } catch (err) {
-      if (isInsufficientStockError(err)) {
+      if (isUncertainPlaceFailure(err)) {
+        markCheckoutPlaceIntentStatus(organizationId, "uncertain");
+        setPlaceIntentUncertain(true);
+        setError(t("orders.placeUncertainPending"));
+        try {
+          const existing = await getMyCustomerOrder(workspace, clientOrderId);
+          markCheckoutPlaceIntentStatus(organizationId, "confirmed");
+          setPlaceIntentUncertain(false);
+          clearAll();
+          navigate(`/personal/orders/${existing.orderId}`);
+          return;
+        } catch {
+          markCheckoutPlaceIntentStatus(organizationId, "ready");
+          setPlaceIntentUncertain(false);
+          setError(t("orders.placeUncertainRetryHint"));
+        }
+      } else if (isInsufficientStockError(err)) {
+        markCheckoutPlaceIntentStatus(organizationId, "ready");
         await refreshStorefrontAfterStockConflict();
         setError(t("orders.stockConflict"));
       } else if (err instanceof PosApiError) {
+        markCheckoutPlaceIntentStatus(organizationId, "ready");
         const detail = describePosApiError(err, t, "error.detail");
-        // Prefer day/period copy when the API still returns legacy exact-time closed-store text.
         const legacyClosedSchedule =
           /store is closed/i.test(detail)
           && /date and time/i.test(detail);
@@ -548,6 +803,7 @@ export function MerchantCheckoutPage() {
             : detail,
         );
       } else {
+        markCheckoutPlaceIntentStatus(organizationId, "ready");
         setError(err instanceof Error ? err.message : t("orders.error"));
       }
     } finally {
@@ -557,7 +813,22 @@ export function MerchantCheckoutPage() {
   }
 
   const pageShell =
-    "personal-page personal-commerce-page merchant-checkout-page exits-page flex min-w-0 flex-col gap-4";
+    "merchant-checkout-page personal-page personal-commerce-page exits-page";
+  const shopPath = `/personal/linked-merchants/${organizationId}/shop`;
+
+  function pageHeader(backTo: string, backLabel: string, description?: string) {
+    return (
+      <PageHeader
+        variant="compact"
+        contextual
+        title={t("orders.checkoutTitle")}
+        description={description}
+        backTo={backTo}
+        backLabel={backLabel}
+        backTestId="page-header-back-checkout"
+      />
+    );
+  }
 
   if (!tokenReady && !tokenError) {
     return <LoadingState label={t("loading.label")} />;
@@ -566,52 +837,46 @@ export function MerchantCheckoutPage() {
   if (tokenError) {
     return (
       <div className={pageShell} data-testid="merchant-checkout-token-error">
-        <PageHeader
-          title={t("orders.checkoutTitle")}
-          backTo={
-            organizationId
-              ? `/personal/linked-merchants/${organizationId}/shop`
-              : personalPageBackNav.merchants.to
-          }
-          backLabel={
-            organizationId ? t("orders.backToShop") : t(personalPageBackNav.merchants.labelKey)
-          }
-          backTestId="page-header-back-checkout"
-        />
-        <ErrorState title={t("orders.error")} detail={tokenError} />
-        <Button type="button" className="w-fit" data-testid="checkout-token-retry" onClick={retryBuyerToken}>
-          {t("orders.retry")}
-        </Button>
+        {pageHeader(
+          organizationId ? shopPath : personalPageBackNav.merchants.to,
+          organizationId ? t("orders.backToShop") : t(personalPageBackNav.merchants.labelKey),
+        )}
+        <div className="merchant-checkout-page__scroll">
+          <ErrorState title={t("orders.error")} detail={tokenError} />
+          <Button type="button" className="w-fit" data-testid="checkout-token-retry" onClick={retryBuyerToken}>
+            {t("orders.retry")}
+          </Button>
+        </div>
       </div>
     );
   }
 
-  if (online && (storefrontQuery.isLoading || merchantContextQuery.isLoading)) {
+  // Keep checkout mounted while storefront refetches (e.g. branchId enters the query key).
+  // A full-page skeleton here races place-button portals and hides schedule notices mid-assert.
+  if (
+    online
+    && ((merchantContextQuery.isLoading && !merchantContextQuery.data)
+      || (storefrontQuery.isLoading && !storefrontQuery.data))
+  ) {
     return <LoadingState label={t("loading.label")} />;
   }
 
   if (!online) {
     return (
       <div className={pageShell} data-testid="merchant-checkout-offline">
-        <PageHeader
-          title={t("orders.checkoutTitle")}
-          backTo={
-            organizationId
-              ? `/personal/linked-merchants/${organizationId}/shop`
-              : personalPageBackNav.merchants.to
-          }
-          backLabel={
-            organizationId ? t("orders.backToShop") : t(personalPageBackNav.merchants.labelKey)
-          }
-          backTestId="page-header-back-checkout"
-        />
-        <EmptyState
-              variant="setup"
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
-          title={t("offline.internetRequiredTitle")}
-          detail={t("offline.internetRequiredDetail")}
-        />
+        {pageHeader(
+          organizationId ? shopPath : personalPageBackNav.merchants.to,
+          organizationId ? t("orders.backToShop") : t(personalPageBackNav.merchants.labelKey),
+        )}
+        <div className="merchant-checkout-page__scroll">
+          <EmptyState
+            variant="setup"
+            align="center"
+            icon={<Users className="size-5" strokeWidth={1.75} />}
+            title={t("offline.internetRequiredTitle")}
+            detail={t("offline.internetRequiredDetail")}
+          />
+        </div>
       </div>
     );
   }
@@ -619,15 +884,15 @@ export function MerchantCheckoutPage() {
   if (cart.lines.length === 0 || cart.sellerOrganizationId !== organizationId) {
     return (
       <div className={pageShell} data-testid="checkout-empty">
-        <PageHeader
-          title={t("orders.checkoutTitle")}
-          backTo={`/personal/linked-merchants/${organizationId}/shop`}
-          backLabel={t("orders.backToShop")}
-          backTestId="page-header-back-checkout"
-        />
-        <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />} title={t("orders.cartEmptyTitle")} detail={t("orders.cartEmptyDetail")} />
+        {pageHeader(shopPath, t("orders.backToShop"))}
+        <div className="merchant-checkout-page__scroll">
+          <EmptyState
+            align="center"
+            icon={<Users className="size-5" strokeWidth={1.75} />}
+            title={t("orders.cartEmptyTitle")}
+            detail={t("orders.cartEmptyDetail")}
+          />
+        </div>
       </div>
     );
   }
@@ -635,24 +900,18 @@ export function MerchantCheckoutPage() {
   if (checkoutOrderingUnavailable) {
     return (
       <div className={pageShell} data-testid="checkout-ordering-unavailable">
-        <PageHeader
-          title={t("orders.checkoutTitle")}
-          backTo={
-            organizationId
-              ? `/personal/linked-merchants/${organizationId}/shop`
-              : personalPageBackNav.merchants.to
-          }
-          backLabel={
-            organizationId ? t("orders.backToShop") : t(personalPageBackNav.merchants.labelKey)
-          }
-          backTestId="page-header-back-checkout"
-        />
-        <PersonalCommerceNav active="stores" />
-        <OrderingUnavailablePanel
-          storeName={checkoutStoreName}
-          relationshipLabel={relationshipLabel}
-          statementTo={merchantContextQuery.data?.statementTo}
-        />
+        {pageHeader(
+          organizationId ? shopPath : personalPageBackNav.merchants.to,
+          organizationId ? t("orders.backToShop") : t(personalPageBackNav.merchants.labelKey),
+        )}
+        <div className="merchant-checkout-page__scroll">
+          <PersonalCommerceNav active="stores" />
+          <OrderingUnavailablePanel
+            storeName={checkoutStoreName}
+            relationshipLabel={relationshipLabel}
+            statementTo={merchantContextQuery.data?.statementTo}
+          />
+        </div>
       </div>
     );
   }
@@ -660,498 +919,575 @@ export function MerchantCheckoutPage() {
   if (storefrontQuery.isError || !storefrontQuery.data || !selection) {
     return (
       <div className={pageShell}>
-        <PageHeader
-          title={t("orders.checkoutTitle")}
-          backTo={
-            organizationId
-              ? `/personal/linked-merchants/${organizationId}/shop`
-              : personalPageBackNav.merchants.to
-          }
-          backLabel={
-            organizationId ? t("orders.backToShop") : t(personalPageBackNav.merchants.labelKey)
-          }
-          backTestId="page-header-back-checkout"
-        />
-        <ErrorState
-          title={t("orders.error")}
-          detail={
-            storefrontQuery.error instanceof Error
-              ? storefrontQuery.error.message
-              : t("error.detail")
-          }
-        />
-        <Button
-          type="button"
-          className="w-fit"
-          onClick={() => void storefrontQuery.refetch()}
-        >
-          {t("orders.retry")}
-        </Button>
+        {pageHeader(
+          organizationId ? shopPath : personalPageBackNav.merchants.to,
+          organizationId ? t("orders.backToShop") : t(personalPageBackNav.merchants.labelKey),
+        )}
+        <div className="merchant-checkout-page__scroll">
+          <ErrorState
+            title={t("orders.error")}
+            detail={
+              storefrontQuery.error instanceof Error
+                ? storefrontQuery.error.message
+                : t("error.detail")
+            }
+          />
+          <Button
+            type="button"
+            className="w-fit"
+            onClick={() => void storefrontQuery.refetch()}
+          >
+            {t("orders.retry")}
+          </Button>
+        </div>
       </div>
     );
   }
 
-  const deliveryFee =
-    selection.fulfillmentType === FulfillmentDelivery && quoteQuery.data?.available
-      ? quoteQuery.data.deliveryFee
-      : 0;
-  const total = Math.round((merchandiseSubtotal + deliveryFee) * 100) / 100;
+  const lineCount = cart.lines.length;
+  const itemCountLabel = `${lineCount} ${
+    lineCount === 1 ? t("sell.cartItemSingular") : t("sell.cartItemPlural")
+  }`;
+  const productCountLabel = `${lineCount} ${
+    lineCount === 1 ? t("orders.productSingular") : t("orders.productPlural")
+  }`;
+  const placeBusy = busy || merchantContextQuery.isLoading;
+
+  function renderScheduler(mode: "pickup" | "delivery", testIdPrefix: string) {
+    return (
+      <PreferredFulfillmentScheduler
+        mode={mode}
+        dayChoice={preferredDayChoice}
+        onDayChoiceChange={(next) => {
+          setPreferredDayChoice(next);
+          setPreferredScheduleError(null);
+        }}
+        anotherDate={preferredAnotherDate}
+        onAnotherDateChange={(next) => {
+          setPreferredAnotherDate(next);
+          setPreferredScheduleError(null);
+        }}
+        period={preferredPeriod}
+        onPeriodChange={(next) => {
+          setPreferredPeriod(next);
+          setPreferredScheduleError(null);
+        }}
+        timeZoneId={selectedBranch?.timeZoneId}
+        operatingHours={selectedBranch?.operatingHours}
+        minPreparationLeadMinutes={selectedBranch?.minPreparationLeadMinutes ?? 0}
+        maxAdvanceScheduleDays={selectedBranch?.maxAdvanceScheduleDays ?? 0}
+        scheduleRequired={scheduleRequired}
+        error={preferredScheduleError}
+        testIdPrefix={testIdPrefix}
+        now={scheduleClock}
+      />
+    );
+  }
 
   return (
     <div className={pageShell} data-testid="merchant-checkout-page">
-      <PageHeader
-        title={t("orders.checkoutTitle")}
-        description={checkoutStoreName}
-        backTo={`/personal/linked-merchants/${organizationId}/shop`}
-        backLabel={t("orders.backToShop")}
-        backTestId="page-header-back-checkout"
-      />
+      {pageHeader(shopPath, t("orders.backToShop"), t("orders.partialFulfillmentDisclosure"))}
 
-      {error ? (
-        <div className="flex flex-col gap-2">
-          <ErrorState
-            title={stockConflict ? t("orders.stockConflictTitle") : t("orders.error")}
-            detail={error}
-          />
-          {stockConflict ? (
+      <PersonalTopBarExtension data-testid="checkout-store-summary-extension">
+        <MerchantShopStoreSummary
+          storeName={checkoutStoreName}
+          branchName={selectedBranch?.name}
+          itemCountLabel={itemCountLabel}
+          data-testid="checkout-store-summary"
+          countTestId="checkout-item-count"
+        />
+      </PersonalTopBarExtension>
+
+      <div className="merchant-checkout-page__scroll">
+        {error ? (
+          <div className="flex flex-col gap-2">
+            <ErrorState
+              title={stockConflict ? t("orders.stockConflictTitle") : t("orders.error")}
+              detail={error}
+            />
+            {stockConflict ? (
+              <Button
+                type="button"
+                variant="ghost"
+                tone="neutral"
+                className="w-fit"
+                data-testid="stock-conflict-refresh"
+                onClick={() => void storefrontQuery.refetch()}
+              >
+                {t("orders.refreshStorefront")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {priceChangesPending ? (
+          <section className="merchant-checkout-page__section" data-testid="checkout-price-changes">
+            <h2 className="merchant-checkout-page__section-title">{t("orders.priceChangesTitle")}</h2>
+            <p className="merchant-checkout-page__note">{t("orders.priceChangesBody")}</p>
+            <ul className="m-0 list-disc ps-5 text-sm">
+              {cartSync.priceChanges.map((change) => (
+                <li key={change.productId}>
+                  {change.name}: {money(change.previousUnitPrice)} → {money(change.currentUnitPrice)}
+                </li>
+              ))}
+            </ul>
             <Button
               type="button"
-              variant="ghost"
-              className="w-fit"
-              data-testid="stock-conflict-refresh"
-              onClick={() => void storefrontQuery.refetch()}
+              variant="default"
+              tone="primary"
+              data-testid="checkout-ack-price-changes"
+              onClick={() => {
+                for (const change of cartSync.priceChanges) {
+                  const product = productsById.get(change.productId);
+                  const line = cart.lines.find((item) => item.productId === change.productId);
+                  if (product && line) {
+                    setQuantity(product, line.quantity);
+                  }
+                }
+                setPriceChangesAcknowledged(true);
+              }}
             >
-              {t("orders.refreshStorefront")}
+              {t("orders.priceChangesAcknowledge")}
             </Button>
-          ) : null}
-        </div>
-      ) : null}
+          </section>
+        ) : null}
 
-      <div className="pc-checkout-layout">
-        {/* Desktop: editable cart column. Mobile: items live in Order Summary Soft Glass card. */}
-        <aside
-          className={cn("sell-cart-shell pc-checkout-cart", !isDesktop && "hidden")}
-          data-testid="checkout-lines"
-          aria-label={t("sell.cartLabel")}
-          hidden={!isDesktop}
-        >
-          {isDesktop ? (
-            <ShopOrderCart
-              lines={cart.lines}
-              productsById={
-                new Map(
-                  (storefrontQuery.data?.products ?? []).map((product) => [product.productId, product]),
-                )
-              }
-              workspace={workspace}
-              sellerOrganizationId={organizationId}
-              subtotal={merchandiseSubtotal}
-              showPayButton={false}
-              onChangeQuantity={setQuantity}
-              onEditWeight={setWeightProduct}
-              onClear={clearLines}
+        {utangResetNotice ? (
+          <p className="merchant-checkout-page__note" data-testid="checkout-utang-reset">
+            {utangResetNotice}
+          </p>
+        ) : null}
+
+        <section className="merchant-checkout-page__section" data-testid="checkout-fulfillment-method-cards">
+          <h2 className="merchant-checkout-page__section-title exits-card-title">
+            <ExitsCardTitleIcon
+              icon={Package}
+              tone={CARD_TITLE_ICON_SECTION_TONE.fulfillment}
+              data-testid="checkout-section-icon-fulfillment"
             />
-          ) : null}
-        </aside>
-        <div className="pc-checkout-side">
-        <section className="pc-checkout-section">
-          <div className="pc-checkout-fulfillment-title-row">
-            <h2 className="pc-checkout-section__title m-0">{t("orders.fulfillmentType")}</h2>
-            <CheckoutFulfillmentPhClock />
-          </div>
-          <div
-            className="flex flex-wrap gap-2"
-            role="radiogroup"
-            aria-label={t("orders.fulfillmentType")}
-            data-testid="checkout-fulfillment-method-cards"
-          >
-            {selection.showFulfillmentToggle || selection.fulfillmentType === FulfillmentPickup ? (
-              <PreferredChoiceCard
-                testId="fulfillment-pickup"
-                title={t("orders.pickup")}
-                caption={t("orders.pickupCardCaption")}
-                selected={selection.fulfillmentType === FulfillmentPickup}
-                icon={<Package className="size-4 shrink-0" aria-hidden />}
-                onClick={
-                  selection.showFulfillmentToggle
-                    ? () => setFulfillmentType(FulfillmentPickup)
-                    : undefined
-                }
-                disabled={!selection.showFulfillmentToggle && selection.fulfillmentType !== FulfillmentPickup}
+            <span>{t("orders.fulfillmentAndSchedule")}</span>
+          </h2>
+          {selection.showFulfillmentToggle ? (
+            <div className="merchant-checkout-page__segment-wrap">
+              <ExitsSegmentedControl<string>
+                id="checkout-fulfillment"
+                label={t("orders.fulfillmentType")}
+                hideLabel
+                appearance="solid"
+                shape="pill"
+                size="md"
+                fitContent
+                minSegmentWidthPx={SEGMENTED_CONTROL_MIN_SEGMENT_FULFILLMENT_PX}
+                value={selection.fulfillmentType}
+                onChange={setFulfillmentType}
+                options={[
+                  {
+                    value: FulfillmentPickup,
+                    label: t("orders.pickup"),
+                    icon: Package,
+                    testId: "fulfillment-pickup",
+                  },
+                  {
+                    value: FulfillmentDelivery,
+                    label: t("orders.delivery"),
+                    icon: Truck,
+                    testId: "fulfillment-delivery",
+                  },
+                ]}
               />
-            ) : null}
-            {selection.fulfillmentType === FulfillmentPickup ? (
-              <>
-                <PreferredInfoCard
-                  title={t("orders.storeHours")}
-                  value={storeHoursLine || t("orders.storeHoursUnknown")}
-                  testId="checkout-store-hours"
-                  icon={<Clock className="size-4 shrink-0" aria-hidden />}
-                />
-                <StoreOpenStatusCard
-                  operatingHours={selectedBranch?.operatingHours}
-                  timeZoneId={selectedBranch?.timeZoneId}
-                />
-              </>
-            ) : null}
-            {selection.showFulfillmentToggle || selection.fulfillmentType === FulfillmentDelivery ? (
-              <PreferredChoiceCard
-                testId="fulfillment-delivery"
-                title={t("orders.delivery")}
-                caption={t("orders.deliveryCardCaption")}
-                selected={selection.fulfillmentType === FulfillmentDelivery}
-                icon={<Truck className="size-4 shrink-0" aria-hidden />}
-                onClick={
-                  selection.showFulfillmentToggle
-                    ? () => setFulfillmentType(FulfillmentDelivery)
-                    : undefined
-                }
-                disabled={!selection.showFulfillmentToggle && selection.fulfillmentType !== FulfillmentDelivery}
-              />
-            ) : null}
-            {selection.fulfillmentType === FulfillmentDelivery ? (
-              <>
-                <PreferredInfoCard
-                  title={t("orders.storeHours")}
-                  value={storeHoursLine || t("orders.storeHoursUnknown")}
-                  testId="checkout-store-hours"
-                  icon={<Clock className="size-4 shrink-0" aria-hidden />}
-                />
-                <StoreOpenStatusCard
-                  operatingHours={selectedBranch?.operatingHours}
-                  timeZoneId={selectedBranch?.timeZoneId}
-                />
-              </>
-            ) : null}
-          </div>
+            </div>
+          ) : (
+            <div
+              className="merchant-checkout-page__method"
+              data-testid={isDelivery ? "fulfillment-delivery" : "fulfillment-pickup"}
+            >
+              {isDelivery ? (
+                <Truck aria-hidden />
+              ) : (
+                <Package aria-hidden />
+              )}
+              <div className="merchant-checkout-page__method-copy">
+                <p className="merchant-checkout-page__method-title">
+                  {isDelivery ? t("orders.delivery") : t("orders.pickup")}
+                </p>
+              </div>
+            </div>
+          )}
 
-          {selection.fulfillmentType === FulfillmentPickup ? (
-            <div className="flex flex-col gap-3" data-testid="pickup-schedule">
-              <PreferredFulfillmentScheduler
-                mode="pickup"
-                dayChoice={preferredDayChoice}
-                onDayChoiceChange={(next) => {
-                  setPreferredDayChoice(next);
-                  setPreferredScheduleError(null);
-                }}
-                anotherDate={preferredAnotherDate}
-                onAnotherDateChange={(next) => {
-                  setPreferredAnotherDate(next);
-                  setPreferredScheduleError(null);
-                }}
-                period={preferredPeriod}
-                onPeriodChange={(next) => {
-                  setPreferredPeriod(next);
-                  setPreferredScheduleError(null);
-                }}
-                timeZoneId={selectedBranch?.timeZoneId}
-                operatingHours={selectedBranch?.operatingHours}
-                minPreparationLeadMinutes={selectedBranch?.minPreparationLeadMinutes ?? 0}
-                maxAdvanceScheduleDays={selectedBranch?.maxAdvanceScheduleDays ?? 0}
-                scheduleRequired={scheduleRequired}
-                error={preferredScheduleError}
-                testIdPrefix="checkout-pickup-preferred"
+          {selection.showBranchSelector ? (
+            <div className="merchant-checkout-page__field">
+              <Label htmlFor="checkout-branch-select" className="merchant-checkout-page__label">
+                {t("orders.branch")}
+              </Label>
+              <ExitsSelect
+                id="checkout-branch-select"
+                testId="checkout-branch-select"
+                aria-label={t("orders.branch")}
+                value={branchId ?? ""}
+                placeholder={t("orders.branch")}
+                options={branches.map((branch) => ({
+                  value: branch.branchId,
+                  label: branch.name,
+                }))}
+                onChange={(next) => setBranchId(next || null)}
               />
             </div>
           ) : null}
 
-          {selection.showBranchSelector ? (
-            <label className="pc-field">
-              <span className="pc-field__label">{t("orders.branch")}</span>
-              <select
-                className="pc-field__control"
-                data-testid="checkout-branch-select"
-                value={branchId ?? ""}
-                onChange={(e) => setBranchId(e.target.value || null)}
-              >
-                {branches.map((b) => (
-                  <option key={b.branchId} value={b.branchId}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <CheckoutStoreStatusAlert
+            operatingHours={selectedBranch?.operatingHours}
+            timeZoneId={selectedBranch?.timeZoneId}
+            now={scheduleClock}
+            onlineOrdersPaused={selectedBranch?.onlineOrdersPaused === true}
+            scheduleRequired={scheduleRequired}
+            showClosedScheduleBanner={showClosedScheduleBanner}
+          />
+
+          {selection.fulfillmentType === FulfillmentPickup ? (
+            <div data-testid="pickup-schedule">
+              {renderScheduler("pickup", "checkout-pickup-preferred")}
+            </div>
           ) : null}
 
           {selection.fulfillmentType === FulfillmentDelivery ? (
-            <div className="flex flex-col gap-3" data-testid="delivery-fields">
-              <div className="flex flex-col gap-3" data-testid="delivery-schedule">
-                <PreferredFulfillmentScheduler
-                  mode="delivery"
-                  dayChoice={preferredDayChoice}
-                  onDayChoiceChange={(next) => {
-                    setPreferredDayChoice(next);
-                    setPreferredScheduleError(null);
-                  }}
-                  anotherDate={preferredAnotherDate}
-                  onAnotherDateChange={(next) => {
-                    setPreferredAnotherDate(next);
-                    setPreferredScheduleError(null);
-                  }}
-                  period={preferredPeriod}
-                  onPeriodChange={(next) => {
-                    setPreferredPeriod(next);
-                    setPreferredScheduleError(null);
-                  }}
-                  timeZoneId={selectedBranch?.timeZoneId}
-                  operatingHours={selectedBranch?.operatingHours}
-                  minPreparationLeadMinutes={selectedBranch?.minPreparationLeadMinutes ?? 0}
-                  maxAdvanceScheduleDays={selectedBranch?.maxAdvanceScheduleDays ?? 0}
-                  scheduleRequired={scheduleRequired}
-                  error={preferredScheduleError}
-                  testIdPrefix="checkout-delivery-preferred"
-                />
+            <div className="merchant-checkout-page__fields" data-testid="delivery-fields">
+              <div data-testid="delivery-schedule">
+                {renderScheduler("delivery", "checkout-delivery-preferred")}
               </div>
-              <label className="pc-field">
-                <span className="pc-field__label">{t("orders.deliveryArea")}</span>
+              <div className="merchant-checkout-page__field">
+                <Label htmlFor="checkout-delivery-area" className="merchant-checkout-page__label">
+                  {t("orders.deliveryArea")}
+                </Label>
                 {deliveryAreas.length === 0 ? (
-                  <p
-                    className="m-0 text-[length:var(--exits-text-sm)] text-muted"
-                    data-testid="delivery-area-empty"
-                  >
+                  <p className="merchant-checkout-page__note" data-testid="delivery-area-empty">
                     {t("orders.deliveryAreaEmpty")}
                   </p>
                 ) : (
-                  <select
-                    className="pc-field__control"
-                    data-testid="checkout-delivery-area-select"
-                    value={deliveryServiceAreaId ?? ""}
-                    onChange={(e) => setDeliveryServiceAreaId(e.target.value || null)}
-                  >
-                    {deliveryAreas.map((area) => {
-                      const label = [area.cityMunicipalityName, area.regionOrProvinceName]
-                        .filter(Boolean)
-                        .join(", ");
-                      return (
-                        <option key={area.id} value={area.id}>
-                          {label}
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <div data-testid="checkout-delivery-area-select">
+                    <ExitsSelect
+                      id="checkout-delivery-area"
+                      aria-label={t("orders.deliveryArea")}
+                      value={deliveryServiceAreaId ?? ""}
+                      placeholder={t("orders.deliveryArea")}
+                      options={deliveryAreas.map((area) => ({
+                        value: area.id,
+                        label: [area.cityMunicipalityName, area.regionOrProvinceName]
+                          .filter(Boolean)
+                          .join(", "),
+                      }))}
+                      onChange={(next) => setDeliveryServiceAreaId(next || null)}
+                    />
+                    <span className="merchant-checkout-page__sr">
+                      {deliveryAreas
+                        .map((area) =>
+                          [area.cityMunicipalityName, area.regionOrProvinceName]
+                            .filter(Boolean)
+                            .join(", "),
+                        )
+                        .join(" ")}
+                    </span>
+                  </div>
                 )}
-              </label>
-              <label className="pc-field">
-                <span className="pc-field__label">{t("orders.recipientName")}</span>
-                <input
-                  className="pc-field__control"
-                  value={recipientName}
-                  onChange={(e) => setRecipientName(e.target.value)}
-                  data-testid="delivery-recipient"
+              </div>
+              <CheckoutTextField
+                id="delivery-recipient"
+                label={t("orders.recipientName")}
+                value={recipientName}
+                onChange={setRecipientName}
+                testId="delivery-recipient"
+              />
+              <CheckoutTextField
+                id="delivery-phone"
+                label={t("orders.recipientPhone")}
+                value={recipientPhone}
+                onChange={setRecipientPhone}
+              />
+              <CheckoutTextField
+                id="delivery-address"
+                label={t("orders.addressLine1")}
+                value={addressLine1}
+                onChange={setAddressLine1}
+                testId="delivery-address"
+              />
+              <CheckoutTextField
+                id="delivery-address-2"
+                label={t("orders.addressLine2")}
+                value={addressLine2}
+                onChange={setAddressLine2}
+              />
+              <CheckoutTextField
+                id="delivery-city"
+                label={t("orders.city")}
+                value={city}
+                onChange={setCity}
+              />
+              <CheckoutTextField
+                id="delivery-notes"
+                label={t("orders.deliveryNotes")}
+                value={deliveryNotes}
+                onChange={setDeliveryNotes}
+              />
+              <div className="merchant-checkout-page__coords">
+                <CheckoutTextField
+                  id="delivery-lat"
+                  label={t("orders.latitude")}
+                  value={latitude}
+                  onChange={setLatitude}
+                  testId="delivery-lat"
                 />
-              </label>
-              <label className="pc-field">
-                <span className="pc-field__label">{t("orders.recipientPhone")}</span>
-                <input
-                  className="pc-field__control"
-                  value={recipientPhone}
-                  onChange={(e) => setRecipientPhone(e.target.value)}
+                <CheckoutTextField
+                  id="delivery-lng"
+                  label={t("orders.longitude")}
+                  value={longitude}
+                  onChange={setLongitude}
+                  testId="delivery-lng"
                 />
-              </label>
-              <label className="pc-field">
-                <span className="pc-field__label">{t("orders.addressLine1")}</span>
-                <input
-                  className="pc-field__control"
-                  value={addressLine1}
-                  onChange={(e) => setAddressLine1(e.target.value)}
-                  data-testid="delivery-address"
-                />
-              </label>
-              <label className="pc-field">
-                <span className="pc-field__label">{t("orders.addressLine2")}</span>
-                <input
-                  className="pc-field__control"
-                  value={addressLine2}
-                  onChange={(e) => setAddressLine2(e.target.value)}
-                />
-              </label>
-              <label className="pc-field">
-                <span className="pc-field__label">{t("orders.city")}</span>
-                <input
-                  className="pc-field__control"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                />
-              </label>
-              <label className="pc-field">
-                <span className="pc-field__label">{t("orders.deliveryNotes")}</span>
-                <input
-                  className="pc-field__control"
-                  value={deliveryNotes}
-                  onChange={(e) => setDeliveryNotes(e.target.value)}
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="pc-field">
-                  <span className="pc-field__label">{t("orders.latitude")}</span>
-                  <input
-                    className="pc-field__control"
-                    value={latitude}
-                    onChange={(e) => setLatitude(e.target.value)}
-                    data-testid="delivery-lat"
-                  />
-                </label>
-                <label className="pc-field">
-                  <span className="pc-field__label">{t("orders.longitude")}</span>
-                  <input
-                    className="pc-field__control"
-                    value={longitude}
-                    onChange={(e) => setLongitude(e.target.value)}
-                    data-testid="delivery-lng"
-                  />
-                </label>
               </div>
               {quoteQuery.isFetching ? <LoadingState label={t("orders.quotingFee")} /> : null}
               {quoteQuery.data ? (
-                <p className="m-0 text-[length:var(--exits-text-sm)]" data-testid="delivery-fee-quote">
+                <p className="merchant-checkout-page__note" data-testid="delivery-fee-quote">
                   {quoteQuery.data.available
                     ? `${t("orders.deliveryFee")}: ${money(quoteQuery.data.deliveryFee)}`
                     : (quoteQuery.data.unavailableReason ?? t("orders.deliveryUnavailable"))}
                 </p>
               ) : null}
-              <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-                {t("orders.feeServerAuthoritative")}
-              </p>
+              <p className="merchant-checkout-page__note">{t("orders.feeServerAuthoritative")}</p>
             </div>
           ) : null}
         </section>
 
-        <section className="pc-checkout-section">
-          <h2 className="pc-checkout-section__title">{t("orders.paymentMethod")}</h2>
+        <section className="merchant-checkout-page__section">
+          <h2 className="merchant-checkout-page__section-title exits-card-title">
+            <ExitsCardTitleIcon
+              icon={Wallet}
+              tone={CARD_TITLE_ICON_SECTION_TONE.payment}
+              data-testid="checkout-section-icon-payment"
+            />
+            <span>{t("orders.paymentMethod")}</span>
+          </h2>
           <div
-            className="pc-segmented pc-segmented--payment"
+            className="merchant-checkout-page__pay-grid"
             role="radiogroup"
             aria-label={t("orders.paymentMethod")}
+            style={{
+              gridTemplateColumns: `repeat(${
+                PAYMENT_METHOD_CODES.filter((code) => code !== "Utang" || utangAvailable).length
+              }, minmax(0, 1fr))`,
+            }}
           >
-            {PAYMENT_METHOD_CODES.filter((code) => code !== "Utang" || utangAvailable).map((code) => (
-              <SegmentedOption
-                key={code}
-                pressed={paymentMethod === code}
-                testId={`payment-${code.toLowerCase()}`}
-                onClick={() => setPaymentMethod(code)}
-              >
-                {code === "Cash" ? (
-                  <Wallet className="size-4 shrink-0" aria-hidden />
-                ) : code === "ManualGCash" ? (
-                  <Smartphone className="size-4 shrink-0" aria-hidden />
-                ) : (
-                  <Wallet className="size-4 shrink-0" aria-hidden />
-                )}
-                {paymentLabel(code, t)}
-              </SegmentedOption>
-            ))}
+            {PAYMENT_METHOD_CODES.filter((code) => code !== "Utang" || utangAvailable).map((code) => {
+              const Icon = paymentIcon(code);
+              const selected = paymentMethod === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className="merchant-checkout-page__pay-tile"
+                  data-testid={`payment-${code.toLowerCase()}`}
+                  onClick={() => {
+                    setPaymentMethod(code);
+                    if (code !== "ManualGCash") {
+                      setGcashArrangement(GCASH_ARRANGEMENT_DEFAULT);
+                      setGcashReference("");
+                      setGcashReferenceTouched(false);
+                    }
+                  }}
+                >
+                  <AnimatePresence>
+                    {selected ? (
+                      <motion.span
+                        key="pay-check"
+                        className="merchant-checkout-page__pay-check"
+                        initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={reduceMotion ? undefined : { scale: 0.6, opacity: 0 }}
+                        transition={reduceMotion ? { duration: 0 } : exitsTween.fast}
+                        aria-hidden
+                      >
+                        <Check strokeWidth={3} />
+                      </motion.span>
+                    ) : null}
+                  </AnimatePresence>
+                  <Icon aria-hidden />
+                  <span className="merchant-checkout-page__pay-tile-label">{paymentLabel(code, t)}</span>
+                </button>
+              );
+            })}
           </div>
           {paymentMethod === "ManualGCash" ? (
-            <p className="mt-3 text-[length:var(--exits-text-sm)] text-muted" data-testid="checkout-gcash-hint">
-              {t("orders.gcashPayAtPickupHint")}
-            </p>
+            <div
+              className="merchant-checkout-page__gcash-arrangement"
+              data-testid="checkout-gcash-arrangement"
+            >
+              <RadioGroup
+                value={gcashArrangement}
+                onValueChange={(next) => {
+                  const value = next === "transferred" ? "transferred" : "deferred";
+                  setGcashArrangement(value);
+                  if (value !== "transferred") {
+                    setGcashReference("");
+                    setGcashReferenceTouched(false);
+                  }
+                }}
+                className="merchant-checkout-page__gcash-radio"
+                aria-label={t("orders.gcashArrangement")}
+              >
+                <div className="merchant-checkout-page__gcash-option">
+                  <RadioGroupItem value="deferred" id="gcash-arrangement-deferred" />
+                  <Label
+                    htmlFor="gcash-arrangement-deferred"
+                    className="merchant-checkout-page__gcash-option-label"
+                  >
+                    {t(gcashDeferredLabelKey(gcashDeferredKind))}
+                  </Label>
+                </div>
+                <div className="merchant-checkout-page__gcash-option">
+                  <RadioGroupItem value="transferred" id="gcash-arrangement-transferred" />
+                  <Label
+                    htmlFor="gcash-arrangement-transferred"
+                    className="merchant-checkout-page__gcash-option-label"
+                  >
+                    {t("orders.gcashAlreadyTransferred")}
+                  </Label>
+                </div>
+              </RadioGroup>
+
+              {gcashArrangement === "transferred" ? (
+                <>
+                  <div className="merchant-checkout-page__field">
+                    <Label
+                      htmlFor="gcash-payment-reference"
+                      className="merchant-checkout-page__label"
+                      required
+                    >
+                      {t("orders.gcashReferenceLabel")}
+                    </Label>
+                    <Input
+                      id="gcash-payment-reference"
+                      value={gcashReference}
+                      maxLength={GCASH_PAYMENT_REFERENCE_MAX_LENGTH}
+                      autoComplete="off"
+                      data-testid="checkout-gcash-reference"
+                      aria-invalid={
+                        gcashReferenceTouched && !gcashReferenceValidation.ok
+                          ? true
+                          : undefined
+                      }
+                      onChange={(event) => setGcashReference(event.target.value)}
+                      onBlur={() => setGcashReferenceTouched(true)}
+                    />
+                    {gcashReferenceTouched && !gcashReferenceValidation.ok ? (
+                      <p
+                        className="m-0 text-sm text-destructive"
+                        data-testid="checkout-gcash-reference-error"
+                      >
+                        {t(gcashReferenceValidation.messageKey)}
+                      </p>
+                    ) : null}
+                  </div>
+                  <Alert
+                    tone="info"
+                    appearance="soft"
+                    className="merchant-checkout-page__notice"
+                    data-testid="checkout-gcash-unverified-notice"
+                  >
+                    <AlertTitle>{t("orders.gcashReferenceUnverifiedTitle")}</AlertTitle>
+                    <AlertDescription>
+                      {t("orders.gcashReferenceUnverifiedDetail")}
+                    </AlertDescription>
+                  </Alert>
+                </>
+              ) : null}
+            </div>
           ) : null}
-          <p className="mt-3 text-[length:var(--exits-text-sm)] text-muted" data-testid="checkout-partial-fulfillment">
+          <p className="merchant-checkout-page__note" data-testid="checkout-partial-fulfillment">
             {t("orders.partialFulfillmentDisclosure")}
           </p>
           {paymentMethod === "Utang" && utangAvailable && utangProjection ? (
-            <dl
-              className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm"
+            <ExitsCreditAvailability
+              className="merchant-checkout-page__utang"
               data-testid="checkout-utang-projection"
-            >
-              <dt>{t("orders.utangCreditLimit")}</dt>
-              <dd>{money(utangProjection.creditLimit ?? 0)}</dd>
-              <dt>{t("orders.utangOutstanding")}</dt>
-              <dd>{money(utangProjection.outstandingBalance)}</dd>
-              <dt>{t("orders.utangPending")}</dt>
-              <dd>{money(utangProjection.pendingOnlineUtangCommitment)}</dd>
-              <dt>{t("orders.utangAvailable")}</dt>
-              <dd>{money(utangProjection.availableCredit)}</dd>
-            </dl>
-          ) : null}
-          {paymentMethod === "Utang" && utangInsufficient ? (
-            <p className="m-0 text-sm text-destructive" data-testid="checkout-utang-insufficient">
-              {t("orders.utangInsufficient")}
-            </p>
+              creditLimit={utangProjection.creditLimit}
+              availableCredit={utangProjection.availableCredit}
+              outstandingBalance={utangProjection.outstandingBalance}
+              pendingOrders={utangProjection.pendingOnlineUtangCommitment}
+              orderTotal={total}
+              labels={{
+                available: t("orders.utangAvailable"),
+                remainingPercent: t("orders.utangRemainingPercent"),
+                creditLimit: t("orders.utangCreditLimit"),
+                outstanding: t("orders.utangOutstanding"),
+                pending: t("orders.utangPending"),
+                orderTotal: t("orders.utangOrderTotal"),
+                remainingAfterOrder: t("orders.utangRemainingAfterOrder"),
+                insufficientTitle: t("orders.utangInsufficientTitle"),
+                insufficientDetail: t("orders.utangInsufficient"),
+              }}
+            />
           ) : null}
         </section>
 
-        {!isDesktop ? (
-          <section
-            className="pc-order-items exits-animate-panel"
-            data-testid="checkout-totals"
-            data-shell="soft-glass"
-          >
-            <h2 className="pc-order-items__title">
-              <span className="pc-order-items__title-text">{t("orders.orderSummary")}</span>
-              <span className="pc-order-items__title-rule" aria-hidden />
-            </h2>
-            <ul className="pc-order-items__list" data-testid="checkout-summary-lines">
-              {cart.lines.map((line) => {
-                const lineTotal = Math.round(line.unitPrice * line.quantity * 100) / 100;
-                const qtyLabel = formatQuantityDisplay(line.quantity);
-                return (
-                  <li key={line.productId} className="pc-order-items__line">
-                    <span className="pc-order-items__name">
-                      <span className="pc-order-items__qty">{qtyLabel}x</span> {line.name}
-                      {line.unitOfMeasure ? (
-                        <span className="pc-order-items__meta"> ({line.unitOfMeasure})</span>
-                      ) : null}
-                    </span>
-                    <MoneyDisplay amount={lineTotal} className="pc-order-items__amount" />
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="pc-order-items__totals">
-              <div className="pc-order-items__row">
-                <span>{t("orders.subtotal")}</span>
-                <MoneyDisplay amount={merchandiseSubtotal} className="pc-order-items__amount" />
-              </div>
-              <div className="pc-order-items__row">
-                <span>{t("orders.deliveryFeeLabel")}</span>
-                <MoneyDisplay amount={deliveryFee} className="pc-order-items__amount" />
-              </div>
-              {quoteQuery.data?.distanceExceptionApplied ? (
-                <p
-                  className="m-0 text-[length:var(--exits-text-sm)] text-muted"
-                  data-testid="checkout-distance-exception"
-                >
-                  {t("customers.delivery.extendedApproved")}
-                </p>
-              ) : null}
-              <div className="pc-order-items__row pc-order-items__row--grand">
-                <span>{t("orders.total")}</span>
-                <MoneyDisplay amount={total} className="pc-order-items__grand" />
-              </div>
-            </div>
-          </section>
-        ) : (
-          <section className="pc-checkout-section" data-testid="checkout-totals">
-            <h2 className="pc-checkout-section__title">{t("orders.orderSummary")}</h2>
-            <div className="pc-checkout-totals">
-              <div className="pc-checkout-totals__row">
-                <span>{t("orders.subtotal")}</span>
-                <strong>{money(merchandiseSubtotal)}</strong>
-              </div>
-              <div className="pc-checkout-totals__row">
-                <span>{t("orders.deliveryFee")}</span>
-                <strong>{money(deliveryFee)}</strong>
-              </div>
-              {quoteQuery.data?.distanceExceptionApplied ? (
-                <p
-                  className="m-0 text-[length:var(--exits-text-sm)] text-muted"
-                  data-testid="checkout-distance-exception"
-                >
-                  {t("customers.delivery.extendedApproved")}
-                </p>
-              ) : null}
-              <div className="pc-checkout-totals__row pc-checkout-totals__row--grand">
-                <span>{t("orders.total")}</span>
-                <strong>{money(total)}</strong>
-              </div>
-            </div>
-          </section>
-        )}
+        <section className="merchant-checkout-page__section" data-testid="checkout-totals">
+          <ExitsCompactOrderSummary
+            title={t("orders.orderSummary")}
+            productCountLabel={productCountLabel}
+            lines={cart.lines.map((line) => ({
+              id: line.productId,
+              quantity: line.quantity,
+              name: line.name,
+              unit: line.unitOfMeasure || null,
+              amount: Math.round(line.unitPrice * line.quantity * 100) / 100,
+            }))}
+            subtotalLabel={t("orders.subtotal")}
+            subtotal={merchandiseSubtotal}
+            deliveryFeeLabel={t("orders.deliveryFeeLabel")}
+            deliveryFee={isDelivery ? deliveryFee : null}
+            totalLabel={t("orders.total")}
+            total={total}
+            showTotal={false}
+            data-testid="checkout-compact-summary"
+          />
+          {quoteQuery.data?.distanceExceptionApplied ? (
+            <p className="merchant-checkout-page__note" data-testid="checkout-distance-exception">
+              {t("customers.delivery.extendedApproved")}
+            </p>
+          ) : null}
+          {storefrontQuery.isSuccess
+          && (cartSync.unavailableProductIds.length > 0 || cartSync.overStockLines.length > 0) ? (
+            <Alert
+              tone="info"
+              appearance="soft"
+              className="merchant-checkout-page__notice"
+              data-testid="checkout-availability-notice"
+            >
+              <AlertTitle>{t("orders.stockConflictTitle")}</AlertTitle>
+              <AlertDescription>
+                <p className="m-0">{t("orders.stockConflict")}</p>
+                {cartSync.unavailableProductIds.map((productId) => {
+                  const line = cart.lines.find((item) => item.productId === productId);
+                  return (
+                    <p key={productId} className="m-0">
+                      {line?.name ?? productId}: {t("orders.availabilityOut")}
+                    </p>
+                  );
+                })}
+                {cartSync.overStockLines.map((line) => (
+                  <p key={line.productId} className="m-0">
+                    {line.name}: {formatQuantityDisplay(line.requested)} / {formatQuantityDisplay(line.available)}
+                  </p>
+                ))}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+        </section>
+
         {(!selection.canPlace || !selection.branchId)
         && !(scheduleRequired && scheduleComplete)
-        && selectedBranch?.onlineOrdersPaused !== true ? (
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="checkout-place-unavailable">
+        && selectedBranch?.onlineOrdersPaused !== true
+        && !schedulingDisabledWhileClosed ? (
+          <p className="merchant-checkout-page__note" data-testid="checkout-place-unavailable">
             {t(
               fulfillmentBlockerMessage(
                 selectedBranch?.onlineOrdersPaused
@@ -1163,59 +1499,37 @@ export function MerchantCheckoutPage() {
           </p>
         ) : null}
         {selectedBranch?.onlineOrdersPaused ? (
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="checkout-paused-notice">
+          <p className="merchant-checkout-page__note" data-testid="checkout-paused-notice">
             {t("orders.placePaused")}
           </p>
         ) : null}
-        {scheduleRequired ? (
-          <div className="flex flex-col gap-1" data-testid="checkout-schedule-notice">
-            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-              {t("orders.storeCurrentlyClosed")}
-              {selectedBranch?.name ? ` · ${selectedBranch.name}` : ""}
-            </p>
-            {storeHoursLine ? (
-              <p className="m-0 text-[length:var(--exits-text-xs)] text-muted" data-testid="checkout-schedule-hours">
-                {storeHoursLine}
-              </p>
-            ) : null}
-            <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
-              {t("orders.closedScheduleOpenSlotsOnly")}
-            </p>
-            <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
-              {t("orders.scheduleSubmitExplainer")}
-            </p>
-          </div>
+        {schedulingDisabledWhileClosed ? (
+          <p className="merchant-checkout-page__note" data-testid="checkout-closed-no-scheduling">
+            {t("orders.closedNoScheduling")}
+          </p>
         ) : null}
-        <CheckoutPlaceButton
-          label={t(scheduleRequired ? "orders.scheduleAndPlaceOrder" : "orders.placeOrder")}
-          busyLabel={t("orders.placing")}
-          busy={busy || merchantContextQuery.isLoading}
-          disabled={placeDisabled}
-          onClick={() => placeOrder()}
-        />
-        </div>
       </div>
-      <SellWeightEntryDialog
-        open={weightProduct != null}
-        product={weightProduct ? toWeightDialogProduct(weightProduct, organizationId) : null}
-        initialKilograms={weightProduct ? (cart.lines.find((line) => line.productId === weightProduct.productId)?.quantity ?? null) : null}
-        maxKilograms={weightProduct?.tracksInventory ? (weightProduct.availableQuantity ?? null) : null}
-        onConfirm={(kilograms) => {
-          if (weightProduct) {
-            setQuantity(weightProduct, kilograms);
-          }
-          setWeightProduct(null);
-        }}
-        onRemove={
-          weightProduct
-            ? () => {
-                setQuantity(weightProduct, 0);
-                setWeightProduct(null);
-              }
-            : undefined
-        }
-        onCancel={() => setWeightProduct(null)}
-      />
+
+      <div className="merchant-checkout-page__footer">
+        <div className="merchant-checkout-page__total">
+          <span className="merchant-checkout-page__total-label">{t("orders.total")}</span>
+          <MoneyDisplay amount={total} className="merchant-checkout-page__total-amount" />
+        </div>
+        <Button
+          type="button"
+          variant="default"
+          tone="primary"
+          className="w-full"
+          data-testid="place-order"
+          disabled={placeDisabled || placeBusy}
+          aria-busy={placeBusy || undefined}
+          onClick={() => placeOrder()}
+        >
+          {placeBusy
+            ? t("orders.placing")
+            : t(scheduleRequired ? "orders.scheduleAndPlaceOrder" : "orders.placeOrder")}
+        </Button>
+      </div>
     </div>
   );
 }

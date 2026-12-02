@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+﻿import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { LayoutGroup } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import {
   Calendar,
@@ -16,25 +17,39 @@ import {
   RotateCcw,
   Trash2,
   TriangleAlert,
-  X,
 } from "lucide-react";
 import type { PersonalTodoDto } from "@/api/platform/personal-todo-client";
 import {
   classifyTodoDue,
-  priorityTextToneClass,
   type PersonalTodoCounts,
   type TodoAgendaTab,
 } from "@/api/platform/personal-todo-client";
-import { Button } from "@/components/ui/button";
-import { ConfirmationDialog } from "@/components/exits/SheetDialog";
+import { Button } from "@/components/shadcn/button";
 import {
   ExitsAnimatedTaskCheckbox,
   ExitsAnimatedTaskTitle,
+  ExitsAnimatedTodoList,
+  ExitsAnimatedTodoListItem,
 } from "@/components/exits/todo";
+import { Badge } from "@/components/shadcn/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
+import type { ExitsSemanticTone } from "@/lib/design-system/exits-semantic-tones";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
 import { cn } from "@/lib/cn";
+
+function priorityBadgeTone(priority: string): ExitsSemanticTone {
+  switch (priority) {
+    case "High":
+      return "danger";
+    case "Normal":
+      return "info";
+    case "Low":
+      return "neutral";
+    default:
+      return "neutral";
+  }
+}
 
 function capitalFirst(value: string): string {
   if (!value) {
@@ -59,7 +74,7 @@ export const PERSONAL_TODO_FILTER_TABS: {
   { id: "today", labelKey: "personal.todo.filterToday", icon: Clock3 },
   { id: "upcoming", labelKey: "personal.todo.filterUpcoming", icon: Calendar },
   { id: "completed", labelKey: "personal.todo.filterCompleted", icon: CheckCheck },
-  { id: "cancelled", labelKey: "personal.todo.filterCancelled", icon: X },
+  { id: "cancelled", labelKey: "personal.todo.filterCancelled", icon: Trash2 },
 ];
 
 function countForTab(counts: PersonalTodoCounts | null, id: TodoAgendaTab): number | null {
@@ -70,8 +85,9 @@ function countForTab(counts: PersonalTodoCounts | null, id: TodoAgendaTab): numb
 }
 
 /**
- * Horizontally scrollable Animate UI filter tabs — all seven filters with counts.
- * Selected tab auto-scrolls into the strip only (no page scroll). No filter More dropdown.
+ * Default Auto filter tabs — scroll lives on TabsList (shared `scrollable`)
+ * so the sliding indicator and triggers share one coordinate system. No More dropdown.
+ * Personal routes omit filled-pill (appearance Auto contract).
  */
 export function PersonalTodoFilterRail({
   activeTab,
@@ -83,76 +99,39 @@ export function PersonalTodoFilterRail({
   onChange: (tab: TodoAgendaTab) => void;
 }) {
   const { t } = useI18n();
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const root = scrollRef.current;
-    if (!root) return;
-
-    // Default All stays flush start so the full track opens on "All to-dos".
-    if (activeTab === "all") {
-      root.scrollTo({ left: 0, behavior: "smooth" });
-      return;
-    }
-
-    const active = root.querySelector<HTMLElement>(`[data-testid="todo-tab-${activeTab}"]`);
-    if (!active) return;
-
-    const pad = 10;
-    const rootLeft = root.scrollLeft;
-    const viewStart = rootLeft;
-    const viewEnd = rootLeft + root.clientWidth;
-    const tabStart = active.offsetLeft;
-    const tabEnd = tabStart + active.offsetWidth;
-
-    let next = rootLeft;
-    if (tabStart < viewStart + pad) {
-      next = Math.max(0, tabStart - pad);
-    } else if (tabEnd > viewEnd - pad) {
-      next = Math.min(root.scrollWidth - root.clientWidth, tabEnd - root.clientWidth + pad);
-    }
-    if (Math.abs(next - rootLeft) > 1) {
-      root.scrollTo({ left: next, behavior: "smooth" });
-    }
-  }, [activeTab]);
 
   return (
     <Tabs
       value={activeTab}
       onValueChange={(value) => onChange(value as TodoAgendaTab)}
-      className="personal-todo-filter-tabs"
+      className="personal-todo-filter-tabs w-full min-w-0"
       data-testid="personal-todo-filters"
     >
-      <div
-        ref={scrollRef}
-        className="personal-todo-filter-tabs__scroll"
+      <TabsList
+        scrollable
+        aria-label={t("personal.todo.filters")}
+        className="personal-todo-filter-tabs__list"
         data-testid="personal-todo-filter-scroll"
       >
-        <TabsList
-          appearance="filled-pill"
-          aria-label={t("personal.todo.filters")}
-          className="personal-todo-filter-tabs__list"
-        >
-          {PERSONAL_TODO_FILTER_TABS.map((item) => {
-            const Icon = item.icon;
-            const count = countForTab(counts, item.id);
-            return (
-              <TabsTrigger
-                key={item.id}
-                value={item.id}
-                data-testid={`todo-tab-${item.id}`}
-                className="personal-todo-filter-tabs__trigger"
-              >
-                <Icon className="size-3.5 shrink-0" aria-hidden />
-                <span className="personal-todo-filter-tabs__label">{t(item.labelKey)}</span>
-                {count != null ? (
-                  <span className="personal-todo-filter-tabs__count tabular-nums">{count}</span>
-                ) : null}
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-      </div>
+        {PERSONAL_TODO_FILTER_TABS.map((item) => {
+          const Icon = item.icon;
+          const count = countForTab(counts, item.id);
+          return (
+            <TabsTrigger
+              key={item.id}
+              value={item.id}
+              data-testid={`todo-tab-${item.id}`}
+              className="personal-todo-filter-tabs__trigger"
+            >
+              <Icon className="size-3.5 shrink-0" aria-hidden />
+              <span className="personal-todo-filter-tabs__label">{t(item.labelKey)}</span>
+              {count != null ? (
+                <span className="personal-todo-filter-tabs__count tabular-nums">{count}</span>
+              ) : null}
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
     </Tabs>
   );
 }
@@ -257,9 +236,13 @@ export function PersonalTodoBoard({
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   if (!grouped) {
     return (
-      <div className="personal-todo-board personal-todo-board--flat" data-testid="todo-list">
-        <ul className="personal-todo-board__list m-0 list-none p-0">{items.map(renderItem)}</ul>
-      </div>
+      <LayoutGroup id="personal-todo-board">
+        <div className="personal-todo-board personal-todo-board--flat" data-testid="todo-list">
+          <ExitsAnimatedTodoList className="personal-todo-board__list m-0 list-none p-0">
+            {items.map(renderItem)}
+          </ExitsAnimatedTodoList>
+        </div>
+      </LayoutGroup>
     );
   }
 
@@ -269,45 +252,48 @@ export function PersonalTodoBoard({
   })).filter((group) => group.items.length > 0);
 
   return (
-    <div className="personal-todo-board personal-todo-board--grouped" data-testid="todo-list">
-      {groups.map((group) => {
-        const open = !closed[group.id];
-        return (
-          <section
-            key={group.id}
-            className={cn("personal-todo-tasklist-group", `personal-todo-tasklist-group--${group.id}`)}
-          >
-            <button
-              type="button"
-              className="personal-todo-tasklist-group__toggle"
-              aria-expanded={open}
-              onClick={() => setClosed((current) => ({ ...current, [group.id]: open }))}
+    <LayoutGroup id="personal-todo-board">
+      <div className="personal-todo-board personal-todo-board--grouped" data-testid="todo-list">
+        {groups.map((group) => {
+          const open = !closed[group.id];
+          return (
+            <section
+              key={group.id}
+              className={cn("personal-todo-tasklist-group", `personal-todo-tasklist-group--${group.id}`)}
             >
-              <span className="personal-todo-tasklist-group__title">
-                {String(group.items.length)} {t(group.labelKey)}
-              </span>
-              <ChevronDown
-                className={cn(
-                  "personal-todo-tasklist-group__chevron size-4 shrink-0",
-                  open && "personal-todo-tasklist-group__chevron--open",
-                )}
-                aria-hidden
-              />
-            </button>
-            {open ? (
-              <ul className="personal-todo-board__list m-0 list-none p-0">{group.items.map(renderItem)}</ul>
-            ) : null}
-          </section>
-        );
-      })}
-    </div>
+              <button
+                type="button"
+                className="personal-todo-tasklist-group__toggle"
+                aria-expanded={open}
+                onClick={() => setClosed((current) => ({ ...current, [group.id]: open }))}
+              >
+                <span className="personal-todo-tasklist-group__title">
+                  {String(group.items.length)} {t(group.labelKey)}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "personal-todo-tasklist-group__chevron size-4 shrink-0",
+                    open && "personal-todo-tasklist-group__chevron--open",
+                  )}
+                  aria-hidden
+                />
+              </button>
+              {open ? (
+                <ExitsAnimatedTodoList className="personal-todo-board__list m-0 list-none p-0">
+                  {group.items.map(renderItem)}
+                </ExitsAnimatedTodoList>
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
+    </LayoutGroup>
   );
 }
 
 export function PersonalTodoTaskRow({
   item,
   isActing,
-  isExiting,
   pendingLocal,
   offlineBlocked,
   peekMode,
@@ -319,10 +305,12 @@ export function PersonalTodoTaskRow({
   onCancel,
   onReopen,
   onDelete,
+  onEdit,
+  visualCompleted,
+  onExited,
 }: {
   item: PersonalTodoDto;
   isActing: boolean;
-  isExiting: boolean;
   pendingLocal: boolean;
   offlineBlocked: boolean;
   peekMode: boolean;
@@ -334,13 +322,18 @@ export function PersonalTodoTaskRow({
   onCancel: () => void;
   onReopen: () => void;
   onDelete: () => void;
+  /** Open shared Edit sheet (Open tasks only). */
+  onEdit?: () => void;
+  /** Optimistic checkbox / strikethrough — overrides server status while animating. */
+  visualCompleted?: boolean;
+  onExited?: (id: string) => void;
 }) {
   const { t } = useI18n();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [resetConfirm, setResetConfirm] = useState(false);
-  const completed = item.status === "Completed";
+  const serverCompleted = item.status === "Completed";
+  const completed = visualCompleted ?? serverCompleted;
   const cancelled = item.status === "Cancelled";
-  const open = item.status === "Open";
+  const open = item.status === "Open" && !completed;
   const dueLabel = formatTaskDate(item.dueAtUtc);
   const createdLabel = formatTaskDate(item.createdAtUtc);
   const hasReminder = Boolean(item.reminderAtUtc);
@@ -369,15 +362,16 @@ export function PersonalTodoTaskRow({
       : t("personal.todo.complete");
 
   return (
-    <li
-      className={cn(isExiting && "personal-todo-list__item--exit")}
-      data-testid={`todo-item-${item.id}`}
+    <ExitsAnimatedTodoListItem
+      id={item.id}
+      className="personal-todo-list__item"
+      testId={`todo-item-${item.id}`}
+      onExited={onExited}
     >
       <article
         className={cn(
           "personal-todo-tasklist-row",
           selected && "personal-todo-tasklist-row--selected",
-          isExiting && "personal-todo-row--exit",
         )}
       >
         <div className="personal-todo-tasklist-row__line">
@@ -409,8 +403,8 @@ export function PersonalTodoTaskRow({
               label={statusLabel}
               testId={completed ? `todo-reopen-${item.id}` : `todo-check-${item.id}`}
               onCheckedChange={(next) => {
-                if (next && open) onComplete();
-                if (!next && completed) onReopen();
+                if (next && (open || item.status === "Open")) onComplete();
+                if (!next && (completed || serverCompleted)) onReopen();
               }}
             />
           )}
@@ -424,6 +418,13 @@ export function PersonalTodoTaskRow({
               >
                 {titleText}
               </button>
+            ) : completed ? (
+              <div
+                className="personal-todo-tasklist-row__title-static text-foreground"
+                data-testid={`todo-title-${item.id}`}
+              >
+                {titleText}
+              </div>
             ) : (
               <Link
                 to={`/personal/todo/${item.id}`}
@@ -437,36 +438,36 @@ export function PersonalTodoTaskRow({
                 {item.notes}
               </p>
             ) : null}
-            <div className="personal-todo-tasklist-row__dates">
-              <span className="personal-todo-tasklist-row__date">
-                <CalendarDays className="size-3 shrink-0" aria-hidden strokeWidth={2} />
+            <div className="personal-todo-tasklist-row__dates exits-badge-group">
+              <Badge tone="neutral" appearance="soft" size="xs" className="personal-todo-tasklist-row__date">
+                <CalendarDays aria-hidden strokeWidth={2} />
                 <span className="personal-todo-tasklist-row__date-value">
                   {createdLabel ?? "—"}
                 </span>
-              </span>
-              <span className="personal-todo-tasklist-row__date">
-                <CalendarDays className="size-3 shrink-0" aria-hidden strokeWidth={2} />
+              </Badge>
+              <Badge tone="neutral" appearance="soft" size="xs" className="personal-todo-tasklist-row__date">
+                <CalendarDays aria-hidden strokeWidth={2} />
                 <span className="personal-todo-tasklist-row__date-value">
                   {dueLabel ?? t("personal.todo.noDue")}
                 </span>
-              </span>
-              <span
-                className={cn(
-                  "personal-todo-tasklist-row__priority",
-                  "personal-todo-tasklist-row__priority--soft",
-                  priorityTextToneClass(item.priority),
-                )}
+              </Badge>
+              <Badge
+                tone={priorityBadgeTone(item.priority)}
+                appearance="soft"
+                size="xs"
+                className="personal-todo-tasklist-row__priority"
+                data-testid={`todo-priority-${item.id}`}
               >
                 {t(priorityLabelKey(item.priority))}
-              </span>
+              </Badge>
               {hasExtra ? (
                 <div className="personal-todo-tasklist-row__more">
                   <Button
                     type="button"
-                    intent="info"
-                    appearance="solid"
-                    emphasis="soft"
+                    variant="soft"
+                    tone="info"
                     size="sm"
+                    shape="auto"
                     aria-label={moreOpen ? t("personal.todo.hideMoreOptions") : t("personal.todo.moreOptions")}
                     aria-expanded={moreOpen}
                     aria-controls={`todo-more-panel-${item.id}`}
@@ -509,29 +510,42 @@ export function PersonalTodoTaskRow({
             </div>
           </div>
           <div className="personal-todo-tasklist-row__tools">
-            <Button
-              asChild
-              intent="primary"
-              appearance="ghost"
-              size="sm"
-              className="personal-todo-tasklist-row__icon-btn personal-todo-tasklist-row__icon-btn--edit"
-              aria-label={t("personal.todo.edit")}
-            >
-              <Link to={`/personal/todo/${item.id}?edit=1`} data-testid={`todo-edit-${item.id}`}>
+            {open && onEdit ? (
+              <Button
+                type="button"
+                variant="ghost"
+                tone="primary"
+                size="sm"
+                shape="auto"
+                className="personal-todo-tasklist-row__icon-btn personal-todo-tasklist-row__icon-btn--edit"
+                aria-label={t("personal.todo.edit")}
+                data-testid={`todo-edit-${item.id}`}
+                disabled={isActing || offlineBlocked}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onEdit();
+                }}
+              >
                 <Pencil className="size-4 shrink-0" aria-hidden />
-              </Link>
-            </Button>
+              </Button>
+            ) : null}
             {cancelled ? (
               <Button
                 type="button"
-                intent="info"
-                appearance="ghost"
+                variant="ghost"
+                tone="info"
                 size="sm"
+                shape="auto"
                 className="personal-todo-tasklist-row__icon-btn personal-todo-tasklist-row__icon-btn--reset"
                 aria-label={t("personal.todo.reactivate")}
                 data-testid={`todo-reset-${item.id}`}
                 disabled={isActing || offlineBlocked}
-                onClick={() => setResetConfirm(true)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onReopen();
+                }}
               >
                 <RotateCcw className="size-4 shrink-0" aria-hidden />
               </Button>
@@ -539,28 +553,38 @@ export function PersonalTodoTaskRow({
             {cancelled ? (
               <Button
                 type="button"
-                intent="danger"
-                appearance="ghost"
+                variant="ghost"
+                tone="danger"
                 size="sm"
+                shape="auto"
                 className="personal-todo-tasklist-row__icon-btn personal-todo-tasklist-row__icon-btn--delete"
-                aria-label={t("personal.todo.delete")}
+                aria-label={t("personal.todo.deletePermanentConfirm")}
                 data-testid={`todo-delete-${item.id}`}
                 disabled={isActing || offlineBlocked}
-                onClick={onDelete}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onDelete();
+                }}
               >
                 <Trash2 className="size-4 shrink-0" aria-hidden />
               </Button>
             ) : (
               <Button
                 type="button"
-                intent="danger"
-                appearance="ghost"
+                variant="ghost"
+                tone="danger"
                 size="sm"
+                shape="auto"
                 className="personal-todo-tasklist-row__icon-btn personal-todo-tasklist-row__icon-btn--delete"
-                aria-label={t("personal.todo.cancel")}
+                aria-label={t("personal.todo.delete")}
                 data-testid={`todo-cancel-${item.id}`}
                 disabled={isActing || offlineBlocked}
-                onClick={onCancel}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onCancel();
+                }}
               >
                 <Trash2 className="size-4 shrink-0" aria-hidden />
               </Button>
@@ -573,24 +597,6 @@ export function PersonalTodoTaskRow({
           </span>
         ) : null}
       </article>
-      <ConfirmationDialog
-        open={resetConfirm}
-        title={t("personal.todo.resetConfirmTitle")}
-        detail={t("personal.todo.resetConfirmDetail")}
-        confirmLabel={t("personal.todo.reactivate")}
-        cancelLabel={t("personal.todo.cancel")}
-        busy={isActing}
-        onCancel={() => {
-          if (!isActing) {
-            setResetConfirm(false);
-          }
-        }}
-        onConfirm={() => {
-          onReopen();
-          setResetConfirm(false);
-        }}
-        testId={`todo-reset-confirm-${item.id}`}
-      />
-    </li>
+    </ExitsAnimatedTodoListItem>
   );
 }

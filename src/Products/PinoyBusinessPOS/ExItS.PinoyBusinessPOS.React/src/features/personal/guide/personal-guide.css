@@ -1,0 +1,348 @@
+/**
+ * Explore ExItS (Personal guide) — layout / section / premium card chrome only.
+ * Buttons, Segmented Control, Card Title Icon, CountBadge, StatusChip, Switch from shared foundations.
+ */
+
+.personal-guide-page {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.personal-guide-progress-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--exs-border, var(--exits-border, var(--border)));
+  background: var(--exs-card, var(--exits-surface, #ffffff));
+  box-shadow: none;
+}
+
+[data-theme="dark"] .personal-guide-progress-card,
+html.dark .personal-guide-progress-card,
+.dark .personal-guide-progress-card {
+  background: var(--exs-card, var(--exits-surface, #171b22));
+  border-color: color-mix(in srgb, #fff 12%, transparent);
+}
+
+.personal-guide-progress-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.personal-guide-progress-card__copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.personal-guide-progress-card__title {
+  margin: 0;
+  font-size: 0.875rem; /* 14 */
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-guide-progress-card__percent {
+  margin: 0;
+  font-size: 0.75rem; /* 12 */
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+  font-variant-numeric: tabular-nums;
+}
+
+.personal-guide-progress-card__track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--exits-primary, var(--exs-primary)) 12%, transparent);
+}
+
+.personal-guide-progress-card__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--exits-primary, var(--exs-primary-solid, var(--exs-primary)));
+  transition: width 180ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.personal-guide-filters {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+
+.personal-guide-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.personal-guide-section__header {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  text-align: start;
+}
+
+.personal-guide-section__heading {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--exits-card-title-icon-gap, 0.75rem);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-guide-section__heading-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personal-guide-section__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.personal-guide-section__fraction {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+  font-variant-numeric: tabular-nums;
+}
+
+.personal-guide-section__chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+  transition: transform 160ms ease;
+}
+
+.personal-guide-section__header[aria-expanded="true"] .personal-guide-section__chevron {
+  transform: rotate(180deg);
+}
+
+.personal-guide-section__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.personal-guide-card {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  border-radius: 1rem;
+  border: 1px solid var(--exs-border, var(--exits-border, var(--border)));
+  background: var(--exs-card, var(--exits-surface, #ffffff));
+  box-shadow: none;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .personal-guide-card,
+html.dark .personal-guide-card,
+.dark .personal-guide-card {
+  background: var(--exs-card, var(--exits-surface, #171b22));
+  border-color: color-mix(in srgb, #fff 12%, transparent);
+}
+
+.personal-guide-card[data-learned="true"] {
+  border-color: color-mix(in srgb, var(--exits-success, #34c759) 28%, var(--exs-border, var(--exits-border)));
+}
+
+.personal-guide-card__header {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  text-align: start;
+}
+
+.personal-guide-card__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem; /* 40 */
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--exits-primary, var(--exs-primary)) 14%, transparent);
+  color: var(--exits-primary, var(--exs-primary-solid, var(--exs-primary)));
+}
+
+.personal-guide-card[data-learned="true"] .personal-guide-card__icon {
+  background: color-mix(in srgb, var(--exits-success, #34c759) 16%, transparent);
+  color: var(--exits-success, #34c759);
+}
+
+.personal-guide-card__copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.personal-guide-card__title {
+  margin: 0;
+  font-size: 0.875rem; /* 14 */
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-guide-card__description {
+  margin: 0;
+  font-size: 0.75rem; /* 12 */
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+.personal-guide-card__status {
+  margin-top: 0.15rem;
+  align-self: flex-start;
+}
+
+.personal-guide-card__chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+  transition: transform 160ms ease;
+}
+
+.personal-guide-card__header[aria-expanded="true"] .personal-guide-card__chevron {
+  transform: rotate(180deg);
+}
+
+.personal-guide-card__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+  border-top: 1px solid var(--exs-border, var(--exits-border, var(--border)));
+  padding-top: 0.85rem;
+}
+
+.personal-guide-card__panel-title {
+  margin: 0;
+  font-size: 0.8125rem; /* 13 */
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-guide-card__bullets {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-guide-card__note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+.personal-guide-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .personal-guide-card__actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.personal-guide-card__learned {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-guide-card__learned [data-slot="switch"] {
+  flex: 0 0 auto;
+}
+
+.personal-guide-home-preference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--exs-border, var(--exits-border, var(--border)));
+  background: var(--exs-card, var(--exits-surface, #ffffff));
+  box-shadow: none;
+}
+
+[data-theme="dark"] .personal-guide-home-preference,
+html.dark .personal-guide-home-preference,
+.dark .personal-guide-home-preference {
+  background: var(--exs-card, var(--exits-surface, #171b22));
+  border-color: color-mix(in srgb, #fff 12%, transparent);
+}
+
+.personal-guide-home-preference__label {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--exs-foreground, var(--exits-text));
+}

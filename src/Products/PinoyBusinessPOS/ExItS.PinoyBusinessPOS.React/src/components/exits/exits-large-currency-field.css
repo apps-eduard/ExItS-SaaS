@@ -1,0 +1,85 @@
+/**
+ * Large Currency Input — 64px shell · 24px prefix · 32px amount.
+ * Overrides legacy `.exits-input` (14px / control padding) for this variant only.
+ * Shell uses `exits-input-shell` Signature Accent Edge (input-focus-motion.css).
+ */
+
+.exits-large-currency-field.exits-input-shell {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem; /* 8px */
+  box-sizing: border-box;
+  height: 4rem;
+  min-height: 4rem;
+  padding-inline: 1rem; /* 16px */
+  overflow: hidden;
+  border-radius: var(--exs-radius-field, 0.75rem);
+}
+
+/* Custom Field Shape — shell radius from mergeShapeStyle; keep type vertically centered */
+.exits-large-currency-field.exits-input-shell[data-exs-shape="standard"],
+.exits-large-currency-field.exits-input-shell[data-exs-shape="soft"],
+.exits-large-currency-field.exits-input-shell[data-exs-shape="pill"] {
+  align-items: center;
+}
+
+.exits-large-currency-field__prefix {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  font-size: 1.5rem; /* 24px */
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  user-select: none;
+  pointer-events: none;
+}
+
+html[data-exits-design-system="shadcn"] .exits-large-currency-field [data-slot="large-currency-input"].exits-input,
+.exits-large-currency-field .exits-large-currency-field__input.exits-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 2rem; /* 32px — beats globals `.exits-input` 14px */
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.exits-large-currency-field .exits-large-currency-field__input.exits-input:focus,
+.exits-large-currency-field .exits-large-currency-field__input.exits-input:focus-visible {
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+
+.exits-large-currency-field .exits-large-currency-field__input::-webkit-scrollbar {
+  display: none;
+}
+
+.exits-large-currency-field .exits-large-currency-field__input::placeholder {
+  color: var(--muted-foreground);
+  font-size: 2rem;
+  font-weight: 500;
+}
+
+.exits-large-currency-field .exits-large-currency-field__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

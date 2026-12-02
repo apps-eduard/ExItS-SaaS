@@ -1,123 +1,75 @@
-import { EllipsisVertical, IdCard, Plus, UserPlus } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import {
-  ExitsFileFormatIcon,
-  ExitsPrintFormatIcon,
-} from "@/components/exits/ExitsTable";
+  ArchiveRestore,
+  UserPlus,
+  UserRoundSearch,
+  UsersRound,
+  EllipsisVertical,
+  Plus,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ExitsActionSheet, type ExitsActionSheetAction } from "@/components/exits/ExitsActionSheet";
 import { ExitsTooltip } from "@/components/exits/ExitsTooltip";
-import { BottomSheet } from "@/components/exits/SheetDialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/shadcn/button";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
-
-export type PeopleSpeedDialExportActions = {
-  disabled?: boolean;
-  onCsv: () => void;
-  onXlsx: () => void;
-  onPdf: () => void;
-  onPrint: () => void;
-};
 
 type PeopleAddGlassSpeedDialProps = {
   onAddLocal: () => void;
   onAddExits: () => void;
-  exportActions?: PeopleSpeedDialExportActions | null;
   className?: string;
+  /** TopBar Plus (directory) or legacy ⋮ menu trigger. */
+  trigger?: "plus" | "more";
 };
 
 /**
- * People list header ⋮ (vertical) — plain icon at the trailing end.
- * Opens a bottom drawer of actions (add / connections + optional export).
+ * People trailing actions — add menu sheet + direct deleted-contacts nav on TopBar.
  */
 export function PeopleAddGlassSpeedDial({
   onAddLocal,
   onAddExits,
-  exportActions = null,
   className,
+  trigger = "more",
 }: PeopleAddGlassSpeedDialProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const usePlus = trigger === "plus";
 
-  function close() {
-    setOpen(false);
-  }
-
-  function run(action: () => void) {
-    close();
-    action();
-  }
-
-  const primaryActions = [
-    {
-      id: "local" as const,
-      label: t("people.addLocal"),
-      intent: "info" as const,
-      Icon: Plus,
-      testId: "people-add-toggle",
-      onSelect: onAddLocal,
-    },
-    {
-      id: "exits" as const,
-      label: t("people.addExits"),
-      intent: "primary" as const,
-      Icon: IdCard,
-      testId: "people-add-exits",
-      onSelect: onAddExits,
-    },
-    {
-      id: "requests" as const,
-      label: t("people.connectionInbox"),
-      intent: "neutral" as const,
-      Icon: UserPlus,
-      testId: "people-connection-requests",
-      onSelect: () => {
-        void navigate("/personal/invitations");
+  const actions = useMemo<ReadonlyArray<ExitsActionSheetAction>>(
+    () => [
+      {
+        id: "local",
+        title: t("people.addLocal"),
+        description: t("people.addLocalDesc"),
+        Icon: UserPlus,
+        tone: "blue",
+        testId: "people-add-toggle",
+        onSelect: onAddLocal,
       },
-    },
-  ];
-
-  const exportItems: Array<{
-    id: "csv" | "xlsx" | "pdf" | "print";
-    label: string;
-    testId: string;
-    icon: ReactNode;
-    onSelect: () => void;
-  }> = exportActions
-    ? [
-        {
-          id: "csv",
-          label: t("exitsTable.exportCsv"),
-          testId: "people-export-csv",
-          icon: <ExitsFileFormatIcon format="csv" />,
-          onSelect: exportActions.onCsv,
+      {
+        id: "exits",
+        title: t("people.addExits"),
+        description: t("people.addExitsDesc"),
+        Icon: UserRoundSearch,
+        tone: "teal",
+        testId: "people-add-exits",
+        onSelect: onAddExits,
+      },
+      {
+        id: "requests",
+        title: t("people.connectionInbox"),
+        description: t("people.connectionInboxDesc"),
+        Icon: UsersRound,
+        tone: "violet",
+        testId: "people-connection-requests",
+        onSelect: () => {
+          void navigate("/personal/invitations");
         },
-        {
-          id: "xlsx",
-          label: t("exitsTable.exportExcel"),
-          testId: "people-export-xlsx",
-          icon: <ExitsFileFormatIcon format="xlsx" />,
-          onSelect: exportActions.onXlsx,
-        },
-        {
-          id: "pdf",
-          label: t("exitsTable.exportPdf"),
-          testId: "people-export-pdf",
-          icon: <ExitsFileFormatIcon format="pdf" />,
-          onSelect: exportActions.onPdf,
-        },
-        {
-          id: "print",
-          label: t("exitsTable.print"),
-          testId: "people-export-print",
-          icon: <ExitsPrintFormatIcon />,
-          onSelect: exportActions.onPrint,
-        },
-      ]
-    : [];
-
-  const exportDisabled = Boolean(exportActions?.disabled);
+      },
+    ],
+    [navigate, onAddExits, onAddLocal, t],
+  );
 
   return (
     <div
@@ -125,103 +77,70 @@ export function PeopleAddGlassSpeedDial({
       data-open={open ? "true" : "false"}
       data-testid="people-add-speed-dial"
     >
-      <ExitsTooltip content={t("people.menu.action")}>
-        <button
-          type="button"
-          className="people-add-glass-speed-dial__trigger"
-          aria-label={t("people.addMenu")}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          data-testid="people-add-speed-dial-trigger"
-          onClick={() => setOpen(true)}
+      <div className={cn("people-directory__topbar-actions", !usePlus && "people-directory__topbar-actions--single")}>
+        {usePlus ? (
+          <ExitsTooltip content={t("people.deleted.menu")} disabled={open} placement="top">
+            <Button
+              type="button"
+              variant="soft"
+              tone="primary"
+              size="sm"
+              shape="auto"
+              className="people-directory__topbar-action people-directory__topbar-action--deleted"
+              aria-label={t("people.deleted.menu")}
+              data-testid="people-deleted-contacts-topbar"
+              onClick={() => {
+                void navigate("/personal/people/deleted");
+              }}
+            >
+              <ArchiveRestore className="size-5 shrink-0" strokeWidth={2.25} aria-hidden />
+            </Button>
+          </ExitsTooltip>
+        ) : null}
+        <ExitsTooltip
+          content={usePlus ? t("people.addPerson") : t("people.menu.action")}
+          disabled={open}
         >
-          <EllipsisVertical className="size-5 shrink-0" aria-hidden strokeWidth={2.25} />
-        </button>
-      </ExitsTooltip>
+          {usePlus ? (
+            <Button
+              type="button"
+              variant="solid"
+              tone="primary"
+              size="sm"
+              className="people-directory__add"
+              aria-label={t("people.addMenu")}
+              aria-expanded={open}
+              aria-haspopup="dialog"
+              data-testid="people-add-speed-dial-trigger"
+              onClick={() => setOpen(true)}
+            >
+              <Plus className="size-5 shrink-0" strokeWidth={2.5} aria-hidden />
+            </Button>
+          ) : (
+            <button
+              type="button"
+              className="people-add-glass-speed-dial__trigger"
+              aria-label={t("people.addMenu")}
+              aria-expanded={open}
+              aria-haspopup="dialog"
+              data-testid="people-add-speed-dial-trigger"
+              onClick={() => setOpen(true)}
+            >
+              <EllipsisVertical className="size-5 shrink-0" aria-hidden strokeWidth={2.25} />
+            </button>
+          )}
+        </ExitsTooltip>
+      </div>
 
-      <BottomSheet
+      <ExitsActionSheet
         open={open}
-        onClose={close}
-        title={t("people.menu.action")}
+        onOpenChange={setOpen}
+        title={t("people.addPerson")}
+        closeLabel={t("people.add.close")}
         panelId="people-add-menu-sheet"
         testId="people-add-speed-dial-actions"
-        closeLabel={t("people.add.cancel")}
-        presentation="sheet"
-        panelClassName="people-add-menu-sheet"
-      >
-        <div className="people-add-menu-sheet__body flex min-w-0 flex-col gap-2">
-          <div className="people-add-menu-sheet__row">
-            {primaryActions.slice(0, 2).map((action) => {
-              const ActionIcon = action.Icon;
-              return (
-                <Button
-                  key={action.id}
-                  type="button"
-                  intent={action.intent}
-                  appearance="outline"
-                  size="sm"
-                  aria-label={action.label}
-                  data-testid={action.testId}
-                  onClick={() => run(action.onSelect)}
-                >
-                  <ActionIcon className="size-3.5 shrink-0" aria-hidden />
-                  {action.label}
-                </Button>
-              );
-            })}
-          </div>
-          <div className="people-add-menu-sheet__row people-add-menu-sheet__row--solo">
-            {primaryActions.slice(2).map((action) => {
-              const ActionIcon = action.Icon;
-              return (
-                <Button
-                  key={action.id}
-                  type="button"
-                  intent={action.intent}
-                  appearance="outline"
-                  size="sm"
-                  aria-label={action.label}
-                  data-testid={action.testId}
-                  onClick={() => run(action.onSelect)}
-                >
-                  <ActionIcon className="size-3.5 shrink-0" aria-hidden />
-                  {action.label}
-                </Button>
-              );
-            })}
-          </div>
-          {exportItems.length > 0 ? (
-            <div
-              className="people-add-menu-sheet__export"
-              role="group"
-              aria-label={t("exitsTable.exportPrintMenu")}
-              data-testid="people-list-export"
-            >
-              {exportItems.map((item) => (
-                <Button
-                  key={item.id}
-                  type="button"
-                  intent="neutral"
-                  appearance="outline"
-                  size="sm"
-                  className="people-add-menu-sheet__export-btn"
-                  aria-label={item.label}
-                  disabled={exportDisabled}
-                  data-testid={item.testId}
-                  onClick={() => {
-                    if (exportDisabled) {
-                      return;
-                    }
-                    run(item.onSelect);
-                  }}
-                >
-                  {item.icon}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </BottomSheet>
+        actions={actions}
+      />
     </div>
   );
 }

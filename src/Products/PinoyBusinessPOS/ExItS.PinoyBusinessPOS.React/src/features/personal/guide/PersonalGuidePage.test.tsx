@@ -76,9 +76,45 @@ function renderAt(path: string) {
   );
 }
 
+function stubObservers() {
+  class MockResizeObserver {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+    constructor(_cb: ResizeObserverCallback) {}
+  }
+  class MockIntersectionObserver {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+    takeRecords = vi.fn(() => []);
+    root = null;
+    rootMargin = "";
+    thresholds = [];
+    constructor(_cb: IntersectionObserverCallback) {}
+  }
+  vi.stubGlobal("ResizeObserver", MockResizeObserver);
+  vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    configurable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
 describe("Personal Explore ExItS guide page", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    stubObservers();
   });
 
   afterEach(async () => {
@@ -180,48 +216,31 @@ describe("Personal Explore ExItS guide page", () => {
     expect(screen.getByTestId("guide-progress-text")).toHaveTextContent("1 of 20 features explored");
   });
 
-  it("shows the Home discovery card and hides it when dismissed", async () => {
+  it("toggles the Show guide card on Home preference from Explore", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", createPersonalFetchMock());
-    renderAt("/personal");
+    renderAt("/personal/guide");
 
     await waitFor(() => {
-      expect(screen.getByTestId("personal-guide-home-card")).toBeInTheDocument();
+      expect(screen.getByTestId("guide-show-home-card")).toBeInTheDocument();
     });
-    expect(screen.getByTestId("personal-guide-home-continue")).toHaveAttribute("href", "/personal/guide");
-    await user.click(screen.getByTestId("personal-guide-home-dismiss"));
-    expect(screen.queryByTestId("personal-guide-home-card")).not.toBeInTheDocument();
-  });
-
-  it("keeps the Home guide card until the next sign-in when opted out", async () => {
-    const user = userEvent.setup();
-    const firstSession = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-    vi.stubGlobal("fetch", createPersonalFetchMock(personalUserId, firstSession));
-    const first = renderAt("/personal");
-
+    expect(screen.getByTestId("guide-show-home-card")).toHaveAttribute("data-state", "checked");
+    await user.click(screen.getByTestId("guide-show-home-card"));
     await waitFor(() => {
-      expect(screen.getByTestId("personal-guide-home-hide-next-login")).toBeInTheDocument();
+      expect(screen.getByTestId("guide-show-home-card")).toHaveAttribute("data-state", "unchecked");
     });
-    await user.click(screen.getByTestId("personal-guide-home-hide-next-login"));
-    expect(screen.getByTestId("personal-guide-home-card")).toBeInTheDocument();
     const stored = JSON.parse(window.localStorage.getItem(personalGuideStorageKey(personalUserId)) ?? "{}") as {
-      hideGuideAfterSessionId?: string;
       homeCardDismissed?: boolean;
     };
-    expect(stored.hideGuideAfterSessionId).toBe(firstSession);
-    expect(stored.homeCardDismissed).toBe(false);
-    first.unmount();
-
-    vi.stubGlobal("fetch", createPersonalFetchMock(personalUserId, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"));
-    renderAt("/personal");
-    await waitFor(() => {
-      expect(screen.getByTestId("personal-home-page")).toBeInTheDocument();
-      expect(screen.queryByTestId("personal-guide-home-card")).not.toBeInTheDocument();
-    });
+    expect(stored.homeCardDismissed).toBe(true);
   });
 });
 
 describe("Personal guide account isolation (page)", () => {
+  beforeEach(() => {
+    stubObservers();
+  });
+
   afterEach(async () => {
     await new Promise((resolve) => setTimeout(resolve, 25));
     vi.unstubAllGlobals();

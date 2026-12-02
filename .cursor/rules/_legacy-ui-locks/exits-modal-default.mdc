@@ -1,6 +1,7 @@
 ---
-description: Default modal Cancel and Save buttons
-alwaysApply: true
+description: ARCHIVED — Default modal Cancel and Save buttons
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Modal actions (LOCKED)

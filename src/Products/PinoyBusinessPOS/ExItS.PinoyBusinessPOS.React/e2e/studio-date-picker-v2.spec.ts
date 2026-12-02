@@ -16,28 +16,26 @@ async function openComponents(page: Page, width: number) {
     width,
     height: width >= 1024 ? 900 : width >= 768 ? 900 : 844,
   });
-  await page.goto("/ui-standards/shadcn", { waitUntil: "networkidle" });
-  if (width >= 1024) {
-    await page
-      .getByRole("navigation", { name: "Studio sections" })
-      .getByRole("button", { name: "Components", exact: true })
-      .click();
-  } else {
-    await page.getByRole("button", { name: "Open studio menu" }).click();
-    await page
-      .getByRole("navigation", { name: "Studio drawer navigation" })
-      .getByRole("button", { name: "Components", exact: true })
-      .click();
-  }
+  await page.goto("/ui-standards/shadcn?section=components", {
+    waitUntil: "networkidle",
+  });
   await expect(page.getByTestId("studio-pickers-section")).toBeVisible({
     timeout: 15_000,
   });
+  // Ensure mobile studio nav drawer is not intercepting clicks
+  const menuDialog = page.locator('[data-slot="sheet-content"][data-side="left"]');
+  if (await menuDialog.isVisible().catch(() => false)) {
+    await page.keyboard.press("Escape");
+    await expect(menuDialog).toBeHidden({ timeout: 5_000 });
+  }
   await page.getByTestId("studio-pickers-section").scrollIntoViewIfNeeded();
 }
 
 async function openDueDate(page: Page) {
   await page.getByTestId("studio-date-picker-trigger").click();
   await expect(page.getByTestId("studio-date-picker-calendar")).toBeVisible();
+  // Wait for Floating Sheet slide-in to settle before geometry asserts
+  await page.waitForTimeout(350);
 }
 
 test.describe("Date Picker V2 — geometry + navigation", () => {
@@ -65,18 +63,30 @@ test.describe("Date Picker V2 — geometry + navigation", () => {
 
       const footer = page.getByTestId("studio-date-picker-today");
       await expect(footer).toBeVisible();
-      const footerBox = await footer.boundingBox();
-      expect(footerBox).toBeTruthy();
-      expect(footerBox!.y + footerBox!.height).toBeLessThanOrEqual(
-        (await page.viewportSize())!.height + 2,
-      );
 
       if (width <= 767) {
-        const sheet = page.locator(".exits-date-field__sheet").first();
+        const sheet = page
+          .locator('[data-slot="sheet-content"][data-appearance="floating"]')
+          .first();
         await expect(sheet).toBeVisible();
+        await expect(
+          page.locator(".exits-date-field__sheet--floating").first(),
+        ).toBeVisible();
         const sheetBox = await sheet.boundingBox();
         expect(sheetBox).toBeTruthy();
-        expect(sheetBox!.width).toBeGreaterThan(width * 0.9);
+        // Floating inset: 12px margins, capped at 420px
+        const expected = Math.min(420, width - 24);
+        expect(sheetBox!.width).toBeGreaterThan(expected - 8);
+        expect(sheetBox!.width).toBeLessThanOrEqual(expected + 4);
+        const vh = (await page.viewportSize())!.height;
+        expect(sheetBox!.y).toBeGreaterThanOrEqual(-2);
+        expect(sheetBox!.y + sheetBox!.height).toBeLessThanOrEqual(vh + 2);
+      } else {
+        const footerBox = await footer.boundingBox();
+        expect(footerBox).toBeTruthy();
+        expect(footerBox!.y + footerBox!.height).toBeLessThanOrEqual(
+          (await page.viewportSize())!.height + 2,
+        );
       }
 
       await page.screenshot({
@@ -99,22 +109,30 @@ test.describe("Date Picker V2 — geometry + navigation", () => {
     await expect(
       page.getByTestId("studio-date-picker-calendar-month-grid"),
     ).toBeVisible();
+    await expect(
+      page.getByTestId("studio-date-picker-calendar-picker-label"),
+    ).toHaveText("Choose month");
     await page.screenshot({
       path: path.join(shotDir, "mobile-month-390.png"),
     });
 
-    await page.getByTestId("studio-date-picker-calendar-nav-title").click();
-    // back to day via title; reopen year from day
+    await page.getByTestId("studio-date-picker-calendar-back").click();
+    await expect(
+      page.getByTestId("studio-date-picker-calendar-day-grid"),
+    ).toBeVisible();
     await page.getByTestId("studio-date-picker-calendar-year-label").click();
     await expect(
       page.getByTestId("studio-date-picker-calendar-year-grid"),
     ).toBeVisible();
+    await expect(
+      page.getByTestId("studio-date-picker-calendar-picker-label"),
+    ).toHaveText("Choose year");
     await page.screenshot({
       path: path.join(shotDir, "mobile-year-390.png"),
     });
 
-    // Rapid decade hops backward
-    for (let i = 0; i < 4; i += 1) {
+    // Rapid 16-year window hops backward (2016→2000→1984→1968)
+    for (let i = 0; i < 3; i += 1) {
       await page.getByTestId("studio-date-picker-calendar-prev").click();
     }
     await expect(page.getByRole("option", { name: "1972" })).toBeVisible();
@@ -134,7 +152,7 @@ test.describe("Date Picker V2 — geometry + navigation", () => {
     await page.keyboard.press("Escape");
   });
 
-  test("390 mobile: date range sheet + Apply/Cancel", async ({ page }) => {
+  test("390 mobile: date range floating sheet + Apply/Close", async ({ page }) => {
     await openComponents(page, 390);
     await page.getByTestId("studio-date-range-picker-trigger").click();
     await expect(
@@ -142,7 +160,10 @@ test.describe("Date Picker V2 — geometry + navigation", () => {
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "This month" })).toBeVisible();
     await expect(page.getByTestId("studio-date-range-picker-apply")).toBeVisible();
-    await expect(page.getByTestId("studio-date-range-picker-cancel")).toBeVisible();
+    await expect(page.getByTestId("studio-date-range-picker-close")).toBeVisible();
+    await expect(
+      page.locator('[data-slot="sheet-content"][data-appearance="floating"]').first(),
+    ).toBeVisible();
 
     await page.getByTestId("studio-date-range-picker-calendar-year-label").click();
     await expect(
@@ -153,7 +174,7 @@ test.describe("Date Picker V2 — geometry + navigation", () => {
       path: path.join(shotDir, "mobile-range-390.png"),
     });
 
-    await page.getByTestId("studio-date-range-picker-cancel").click();
+    await page.getByTestId("studio-date-range-picker-close").click();
     await expect(
       page.getByTestId("studio-date-range-picker-calendar"),
     ).toHaveCount(0);
@@ -217,14 +238,30 @@ test.describe("Date Picker V2 — geometry + navigation", () => {
     await page.keyboard.press("Escape");
   });
 
-  test("single select closes; month/year do not commit", async ({ page }) => {
+  test("provisional select + Set date commits; month/year do not commit", async ({
+    page,
+  }) => {
     await openComponents(page, 1280);
     const trigger = page.getByTestId("studio-date-picker-trigger");
     const before = await trigger.innerText();
     await openDueDate(page);
+
+    await expect(page.getByTestId("studio-date-picker-selected-header")).toBeVisible();
+    await expect(page.getByTestId("studio-date-picker-selected-primary")).toHaveText(
+      "Select a date",
+    );
+    await expect(page.getByTestId("studio-date-picker-selected-secondary")).toHaveText(
+      "Choose from the calendar",
+    );
+    await expect(page.getByTestId("studio-date-picker-set")).toBeDisabled();
+    await expect(page.getByTestId("studio-date-picker-footer")).toBeVisible();
+    await expect(page.getByTestId("studio-date-picker-clear")).toBeVisible();
+    await expect(page.getByTestId("studio-date-picker-today")).toBeVisible();
+
     await page.getByTestId("studio-date-picker-calendar-month-label").click();
     await page.getByRole("option", { name: "Jan" }).click();
     await expect(page.getByTestId("studio-date-picker-calendar")).toBeVisible();
+    await expect(page.getByTestId("studio-date-picker-selected-header")).toBeVisible();
     expect(await trigger.innerText()).toBe(before);
 
     const dayCell = page
@@ -232,6 +269,12 @@ test.describe("Date Picker V2 — geometry + navigation", () => {
       .getByRole("gridcell", { name: "15", exact: true })
       .first();
     await dayCell.click();
+    // Provisional — picker stays open until Set date
+    await expect(page.getByTestId("studio-date-picker-calendar")).toBeVisible();
+    await expect(page.getByTestId("studio-date-picker-set")).toBeEnabled();
+    expect(await trigger.innerText()).toBe(before);
+
+    await page.getByTestId("studio-date-picker-set").click();
     await expect(page.getByTestId("studio-date-picker-calendar")).toHaveCount(0);
     expect(await trigger.innerText()).not.toBe(before);
   });

@@ -1,6 +1,7 @@
 ---
-description: Default for a new input/search is Org EHG Input glass
-alwaysApply: true
+description: ARCHIVED — Default for a new input/search is Org EHG Input glass
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Input default (LOCKED)

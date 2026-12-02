@@ -5,14 +5,15 @@ import {
   type ExitsMobileNavItem,
 } from "@/components/exits/mobile-nav/ExitsMobileBottomNav";
 import {
-  buildHomeV3MoreTab,
   buildHomeV3PrimaryNavItems,
+  buildHomeV3SideNavTab,
   matchHomeV3NavItem,
 } from "@/features/personal/home-v3/personal-home-v3-nav";
 import { isPersonalHomePath } from "@/features/shell/shell-home-href";
 import { useI18n } from "@/i18n/I18nProvider";
 
 export type PersonalMobileBottomNavProps = {
+  /** Opens / closes the existing SideNav drawer (Menu ↔ X accessory). */
   onMore: () => void;
   /**
    * Drawer expanded state for aria-expanded only.
@@ -27,7 +28,7 @@ export type PersonalMobileBottomNavProps = {
 
 /**
  * Personal mobile bottom navigation — owned once by PersonalShell.
- * Floating pill dock (Home · Utang · To-do · Orders) + separate More accessory.
+ * Floating pill dock (Home · Utang · To-do · Orders · More) + Menu SideNav accessory.
  */
 export function PersonalMobileBottomNav({
   onMore,
@@ -39,7 +40,7 @@ export function PersonalMobileBottomNav({
   const { t } = useI18n();
   const location = useLocation();
   const primary = useMemo(() => buildHomeV3PrimaryNavItems(), []);
-  const more = useMemo(() => buildHomeV3MoreTab(), []);
+  const sidenav = useMemo(() => buildHomeV3SideNavTab(), []);
 
   const items: ExitsMobileNavItem[] = useMemo(
     () => [
@@ -51,9 +52,9 @@ export function PersonalMobileBottomNav({
         ariaLabel: t(item.labelKey),
       })),
       {
-        id: more.id,
-        label: t(more.labelKey),
-        icon: more.icon,
+        id: sidenav.id,
+        label: t(sidenav.labelKey),
+        icon: sidenav.icon,
         onSelect: onMore,
         ariaLabel: moreExpanded ? t("shell.closeNavigation") : t("shell.openNavigation"),
         ariaExpanded: moreExpanded,
@@ -61,20 +62,13 @@ export function PersonalMobileBottomNav({
         accessory: true,
       },
     ],
-    [more, moreExpanded, onMore, primary, t],
+    [moreExpanded, onMore, primary, sidenav, t],
   );
 
   const matched = matchHomeV3NavItem(location.pathname, primary);
   const onHome = isPersonalHomePath(location.pathname);
-  const onMorePage =
-    location.pathname === "/personal/more" ||
-    location.pathname.startsWith("/personal/more/");
-  // Drawer open must NOT activate More as a route — keep the real primary selection.
-  const activeId = onMorePage
-    ? "more"
-    : matched === "home" && onHome
-      ? "home"
-      : matched;
+  const activeId =
+    matched === "home" && onHome ? "home" : matched === "home" && !onHome ? null : matched;
 
   return (
     <div className="personal-mobile-bottom-host" data-testid="personal-mobile-bottom-host">

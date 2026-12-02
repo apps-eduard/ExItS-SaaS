@@ -1,6 +1,7 @@
 ---
-description: Org EHG Select glass primary stacked global default for new selects
-alwaysApply: true
+description: ARCHIVED — Org EHG Select glass primary stacked global default for new selects
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/**/*,src/Products/PinoyBusinessPOS/Docs/UI/**
+alwaysApply: false
 ---
 
 # Org EHG Select glass (LOCKED — global)

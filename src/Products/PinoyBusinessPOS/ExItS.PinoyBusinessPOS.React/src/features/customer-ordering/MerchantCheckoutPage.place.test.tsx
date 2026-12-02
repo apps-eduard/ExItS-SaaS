@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -17,6 +17,7 @@ const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 const ensurePersonalBuyerPosToken = vi.fn();
 const getCustomerStorefront = vi.fn();
+const getMyCustomerOrder = vi.fn();
 const placeCustomerOrder = vi.fn();
 const getLinkedCustomerStatement = vi.fn();
 const clearAll = vi.fn();
@@ -41,6 +42,7 @@ vi.mock("@/api/pos/pos-customer-orders-client", async () => {
   return {
     ...actual,
     getCustomerStorefront: (...args: unknown[]) => getCustomerStorefront(...args),
+    getMyCustomerOrder: (...args: unknown[]) => getMyCustomerOrder(...args),
     placeCustomerOrder: (...args: unknown[]) => placeCustomerOrder(...args),
     quoteCustomerDelivery: vi.fn(),
   };
@@ -128,10 +130,23 @@ function storefront(partial: Record<string, unknown> = {}) {
     canCustomerOrder: true,
     canCustomerDelivery: false,
     categories: [],
-    products: [],
-    productTotalCount: 0,
+    products: [
+      {
+        productId,
+        name: "Rice",
+        sku: "R1",
+        unitOfMeasure: "pc",
+        unitPrice: 50,
+        isAvailable: true,
+        tracksInventory: false,
+        availableQuantity: null,
+        availabilityStatus: "Untracked",
+        hasImage: false,
+      },
+    ],
+    productTotalCount: 1,
     page: 1,
-    pageSize: 1,
+    pageSize: 100,
     fulfillmentAvailability: "ready",
     branches: [
       {
@@ -145,6 +160,7 @@ function storefront(partial: Record<string, unknown> = {}) {
         onlineOrdersPaused: false,
         storeStatusMessage: null,
         deliveryServiceAreas: [],
+        acceptScheduledOrdersWhileClosed: false,
       },
     ],
     ...partial,
@@ -177,14 +193,25 @@ function renderCheckout(path = `/personal/linked-merchants/${orgId}/shop/checkou
 
 describe("MerchantCheckoutPage place order", () => {
   beforeEach(() => {
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      constructor(_cb: ResizeObserverCallback) {}
+    }
+    vi.stubGlobal("ResizeObserver", MockResizeObserver);
+
+    sessionStorage.clear();
     ensurePersonalBuyerPosToken.mockReset();
     getCustomerStorefront.mockReset();
+    getMyCustomerOrder.mockReset();
     placeCustomerOrder.mockReset();
     getLinkedCustomerStatement.mockReset();
     clearAll.mockReset();
     navigate.mockReset();
     ensurePersonalBuyerPosToken.mockResolvedValue({ ok: true });
     getCustomerStorefront.mockResolvedValue(storefront());
+    getMyCustomerOrder.mockRejectedValue(new PosApiError(404, { detail: "missing" }));
     getLinkedCustomerStatement.mockResolvedValue({
       creditStatus: "Approved",
       availableCredit: 1000,
@@ -235,30 +262,59 @@ describe("MerchantCheckoutPage place order", () => {
   });
 
   it("posts cash pickup once and opens the buyer order", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderCheckout();
-    const button = await screen.findByTestId("place-order");
-    expect(button).toBeEnabled();
-    await userEvent.click(button);
+    await waitFor(() => expect(screen.getByTestId("place-order")).toBeEnabled());
+    await user.click(screen.getByTestId("place-order"));
     await waitFor(() => expect(placeCustomerOrder).toHaveBeenCalledTimes(1));
     expect(clearAll).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith("/personal/orders/dddddddd-dddd-4ddd-8ddd-dddddddddddd");
-    const request = placeCustomerOrder.mock.calls[0]?.[2] as { paymentMethod: string; requestedPickupTime: string | null };
+    const request = placeCustomerOrder.mock.calls[0]?.[2] as {
+      paymentMethod: string;
+      requestedPickupTime: string | null;
+      clientOrderId: string;
+    };
     expect(request.paymentMethod).toBe("Cash");
     expect(request.requestedPickupTime).toBeNull();
+    expect(request.clientOrderId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+  });
+
+  it("reuses the same clientOrderId after an uncertain failure", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    placeCustomerOrder
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ orderId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" });
+    renderCheckout();
+    await waitFor(() => expect(screen.getByTestId("place-order")).toBeEnabled());
+    await user.click(screen.getByTestId("place-order"));
+    await waitFor(() => expect(placeCustomerOrder).toHaveBeenCalledTimes(1));
+    expect(clearAll).not.toHaveBeenCalled();
+    const firstId = (placeCustomerOrder.mock.calls[0]?.[2] as { clientOrderId: string }).clientOrderId;
+    await waitFor(() => expect(screen.getByTestId("place-order")).toBeEnabled());
+    await user.click(screen.getByTestId("place-order"));
+    await waitFor(() => expect(placeCustomerOrder).toHaveBeenCalledTimes(2));
+    const secondId = (placeCustomerOrder.mock.calls[1]?.[2] as { clientOrderId: string }).clientOrderId;
+    expect(secondId).toBe(firstId);
+    expect(clearAll).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the cart when the post fails and shows a stock conflict", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     placeCustomerOrder.mockRejectedValue(
       new PosApiError(409, { errorCode: "pos.inventory.insufficient_stock", detail: "low" }),
     );
     renderCheckout();
-    await userEvent.click(await screen.findByTestId("place-order"));
+    await waitFor(() => expect(screen.getByTestId("place-order")).toBeEnabled());
+    await user.click(screen.getByTestId("place-order"));
     expect(await screen.findByText("Some items are no longer available. Refresh the storefront and update your cart.")).toBeInTheDocument();
     expect(clearAll).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it("ignores a second click while the first post is in flight", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     let release: (value: { orderId: string }) => void = () => undefined;
     placeCustomerOrder.mockImplementation(
       () =>
@@ -267,16 +323,16 @@ describe("MerchantCheckoutPage place order", () => {
         }),
     );
     renderCheckout();
-    const button = await screen.findByTestId("place-order");
-    await userEvent.click(button);
-    await userEvent.click(button);
+    await waitFor(() => expect(screen.getByTestId("place-order")).toBeEnabled());
+    await user.click(screen.getByTestId("place-order"));
+    await user.click(screen.getByTestId("place-order"));
     await waitFor(() => expect(placeCustomerOrder).toHaveBeenCalledTimes(1));
     release({ orderId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" });
     await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
   });
 
   it("closed schedule-available uses Schedule & place order and requires preferred day/period", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     getCustomerStorefront.mockResolvedValue(
       storefront({
@@ -310,23 +366,56 @@ describe("MerchantCheckoutPage place order", () => {
     );
     renderCheckout(`/personal/linked-merchants/${orgId}/shop/checkout?schedule=1`);
 
+    expect(await screen.findByTestId("merchant-checkout-page")).toBeInTheDocument();
+    expect(await screen.findByTestId("checkout-schedule-notice")).toBeInTheDocument();
     const button = await screen.findByTestId("place-order");
-    expect(button).toHaveTextContent("Schedule & place order");
-    expect(screen.getByTestId("checkout-schedule-notice")).toBeInTheDocument();
+    expect(button).toHaveTextContent(/Schedule & place order/i);
     expect(button).toBeDisabled();
 
-    await user.click(screen.getByTestId("checkout-pickup-preferred-day-tomorrow"));
-    await user.click(screen.getByTestId("checkout-pickup-preferred-period-morning"));
+    expect(await screen.findByTestId("checkout-pickup-preferred-date-picker")).toBeInTheDocument();
+    // Ensure a selectable date is committed (DatePicker may start empty if Today had no periods).
+    await user.click(screen.getByTestId("checkout-pickup-preferred-date-picker-trigger"));
+    const todayBtn = await screen.findByTestId("checkout-pickup-preferred-date-picker-today");
+    if (!(todayBtn as HTMLButtonElement).disabled) {
+      await user.click(todayBtn);
+      await user.click(screen.getByTestId("checkout-pickup-preferred-date-picker-set"));
+    } else {
+      // Pick the first enabled calendar day in range.
+      const dayButtons = screen
+        .getAllByRole("gridcell")
+        .map((cell) => cell.querySelector("button"))
+        .filter((btn): btn is HTMLButtonElement => !!btn && !btn.disabled);
+      expect(dayButtons.length).toBeGreaterThan(0);
+      await user.click(dayButtons[0]!);
+      await user.click(screen.getByTestId("checkout-pickup-preferred-date-picker-set"));
+    }
+    const periodIds = [
+      "checkout-pickup-preferred-period-morning",
+      "checkout-pickup-preferred-period-afternoon",
+      "checkout-pickup-preferred-period-evening",
+    ] as const;
+    const isPeriodEnabled = (el: HTMLElement) =>
+      !(el as HTMLButtonElement).disabled && el.getAttribute("aria-disabled") !== "true";
+    await waitFor(() => {
+      const enabled = periodIds
+        .map((id) => screen.getByTestId(id))
+        .find(isPeriodEnabled);
+      expect(enabled).toBeTruthy();
+    });
+    const periodButton = periodIds
+      .map((id) => screen.getByTestId(id))
+      .find(isPeriodEnabled);
+    await user.click(periodButton!);
 
-    await waitFor(() => expect(button).toBeEnabled());
-    await user.click(button);
+    await waitFor(() => expect(screen.getByTestId("place-order")).toBeEnabled());
+    await user.click(screen.getByTestId("place-order"));
     await waitFor(() => expect(placeCustomerOrder).toHaveBeenCalledTimes(1));
     const request = placeCustomerOrder.mock.calls[0]?.[2] as {
       preferredFulfillmentDate: string | null;
       preferredFulfillmentPeriod: string | null;
       requestedPickupTime: string | null;
     };
-    expect(request.preferredFulfillmentPeriod).toBe("Morning");
+    expect(["Morning", "Afternoon", "Evening"]).toContain(request.preferredFulfillmentPeriod);
     expect(request.preferredFulfillmentDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(request.requestedPickupTime).toBeNull();
     expect(clearAll).toHaveBeenCalledTimes(1);

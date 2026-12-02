@@ -1,5 +1,13 @@
 import { z } from "zod";
 import { DESIGN_SYSTEM_DENSITY } from "@/lib/design/exits-design-system-sizing";
+import {
+  applyStudioShapeVars,
+  buildStudioShapeCssVars,
+  clearStudioShapeVars,
+  isStudioShape,
+  STUDIO_SHAPE_DEFAULTS,
+  type StudioShape,
+} from "@/features/shadcn-standards/design-studio/studio-shapes";
 
 export const UI_PREFERENCES_STORAGE_KEY = "exits.pos-client.ui-preferences.v1";
 
@@ -30,7 +38,10 @@ export const backgroundColorPreferenceSchema = z.enum([
   "sand",
   "slate",
 ]);
+/** Legacy POS/Org single control shape (includes square). Adapter for old CSS. */
 export const controlShapePreferenceSchema = z.enum(["square", "standard", "soft", "pill"]);
+/** Independent 2030 component shapes (Button / Field / Badge). */
+export const componentShapePreferenceSchema = z.enum(["standard", "soft", "pill"]);
 export const motionPreferenceSchema = z.enum(["system", "reduced"]);
 export const navigationModePreferenceSchema = z.enum([
   "standard",
@@ -53,8 +64,18 @@ export const uiPreferencesSchema = z.object({
   primaryColor: primaryColorPreferenceSchema.default("green"),
   /** Missing in older storage → the wash that follows the theme color. */
   backgroundColor: backgroundColorPreferenceSchema.default("theme"),
-  /** Missing in older storage → standard interactive radius (Button shape). */
-  controlShape: controlShapePreferenceSchema.default("standard"),
+  /**
+   * Legacy POS/Org single control shape (`data-control-shape`).
+   * Personal Appearance uses independent button/field/badge shapes; this stays
+   * as a compatible adapter (synced from buttonShape when Personal updates).
+   */
+  controlShape: controlShapePreferenceSchema.default("soft"),
+  /** Independent Button shape (Auto inherits `--exs-radius-button`). */
+  buttonShape: componentShapePreferenceSchema.default(STUDIO_SHAPE_DEFAULTS.button),
+  /** Independent Field shape (Input / Select / Search / pickers). */
+  fieldShape: componentShapePreferenceSchema.default(STUDIO_SHAPE_DEFAULTS.field),
+  /** Independent Badge shape. */
+  badgeShape: componentShapePreferenceSchema.default(STUDIO_SHAPE_DEFAULTS.badge),
   /** Missing in older storage → follow OS prefers-reduced-motion. */
   motion: motionPreferenceSchema.default("system"),
   /** Missing in older storage → labeled desktop sidebar. */
@@ -69,6 +90,7 @@ export type DensityPreference = z.infer<typeof densityPreferenceSchema>;
 export type PrimaryColorPreference = z.infer<typeof primaryColorPreferenceSchema>;
 export type BackgroundColorPreference = z.infer<typeof backgroundColorPreferenceSchema>;
 export type ControlShapePreference = z.infer<typeof controlShapePreferenceSchema>;
+export type ComponentShapePreference = z.infer<typeof componentShapePreferenceSchema>;
 export type MotionPreference = z.infer<typeof motionPreferenceSchema>;
 export type NavigationModePreference = z.infer<typeof navigationModePreferenceSchema>;
 export type TabStylePreference = z.infer<typeof tabStylePreferenceSchema>;
@@ -90,7 +112,6 @@ export function nextNavigationModeCycle(
   if (current === "compact") {
     return "hidden";
   }
-  // hidden, reveal, or unknown → restore full labeled sidebar
   return "standard";
 }
 
@@ -123,17 +144,67 @@ export const CONTROL_SHAPE_OPTIONS = [
   "pill",
 ] as const satisfies readonly ControlShapePreference[];
 
+export const COMPONENT_SHAPE_OPTIONS = [
+  "standard",
+  "soft",
+  "pill",
+] as const satisfies readonly ComponentShapePreference[];
+
 export const defaultUiPreferences: UiPreferences = {
   theme: "system",
   locale: "en",
   density: DESIGN_SYSTEM_DENSITY,
   primaryColor: "green",
   backgroundColor: "theme",
-  controlShape: "standard",
+  controlShape: "soft",
+  buttonShape: STUDIO_SHAPE_DEFAULTS.button,
+  fieldShape: STUDIO_SHAPE_DEFAULTS.field,
+  badgeShape: STUDIO_SHAPE_DEFAULTS.badge,
   motion: "system",
   navigationMode: "standard",
   tabStyle: "tabs",
 };
+
+/** Map legacy single control shape → component shape (square → standard). */
+export function controlShapeToComponentShape(
+  controlShape: ControlShapePreference,
+): ComponentShapePreference {
+  return controlShape === "square" ? "standard" : controlShape;
+}
+
+/** Sync legacy adapter when Personal updates Button shape. */
+export function componentShapeToControlShape(
+  buttonShape: ComponentShapePreference,
+): ControlShapePreference {
+  return buttonShape;
+}
+
+function migrateLegacyShapes(raw: Record<string, unknown>): Record<string, unknown> {
+  const next = { ...raw };
+  const hasButton = isStudioShape(next.buttonShape);
+  const hasField = isStudioShape(next.fieldShape);
+  const hasBadge = isStudioShape(next.badgeShape);
+  const control = next.controlShape;
+  const controlOk =
+    control === "square" ||
+    control === "standard" ||
+    control === "soft" ||
+    control === "pill";
+
+  if (!hasButton || !hasField || !hasBadge) {
+    const seeded = controlOk
+      ? controlShapeToComponentShape(control as ControlShapePreference)
+      : STUDIO_SHAPE_DEFAULTS.button;
+    if (!hasButton) next.buttonShape = seeded;
+    if (!hasField) next.fieldShape = seeded;
+    if (!hasBadge) next.badgeShape = STUDIO_SHAPE_DEFAULTS.badge;
+  }
+
+  if (!controlOk && isStudioShape(next.buttonShape)) {
+    next.controlShape = componentShapeToControlShape(next.buttonShape);
+  }
+  return next;
+}
 
 export function parseUiPreferences(raw: string | null): UiPreferences {
   if (!raw) {
@@ -141,15 +212,14 @@ export function parseUiPreferences(raw: string | null): UiPreferences {
   }
   try {
     const parsedJson = JSON.parse(raw) as Record<string, unknown>;
-    // Retired Amber swatch → Orange (warm primary still available).
     if (parsedJson.primaryColor === "amber") {
       parsedJson.primaryColor = "orange";
     }
-    // Global density is design-system locked — migrate any saved value to balance.
     if ("density" in parsedJson) {
       parsedJson.density = DESIGN_SYSTEM_DENSITY;
     }
-    const parsed = uiPreferencesSchema.safeParse(parsedJson);
+    const migrated = migrateLegacyShapes(parsedJson);
+    const parsed = uiPreferencesSchema.safeParse(migrated);
     if (!parsed.success) {
       return defaultUiPreferences;
     }
@@ -165,11 +235,14 @@ export function readUiPreferences(): UiPreferences {
   }
   const raw = window.localStorage.getItem(UI_PREFERENCES_STORAGE_KEY);
   const parsed = parseUiPreferences(raw);
-  // Persist migration so obsolete density values cannot reappear on next load.
   if (raw) {
     try {
       const stored = JSON.parse(raw) as Record<string, unknown>;
-      if (stored.density !== DESIGN_SYSTEM_DENSITY) {
+      const needsShapePersist =
+        !isStudioShape(stored.buttonShape) ||
+        !isStudioShape(stored.fieldShape) ||
+        !isStudioShape(stored.badgeShape);
+      if (stored.density !== DESIGN_SYSTEM_DENSITY || needsShapePersist) {
         writeUiPreferences(parsed);
       }
     } catch {
@@ -180,15 +253,10 @@ export function readUiPreferences(): UiPreferences {
 }
 
 export function writeUiPreferences(preferences: UiPreferences): void {
-  // Never persist a non-default density — structural sizing is design-system owned.
   const toStore: UiPreferences = { ...preferences, density: DESIGN_SYSTEM_DENSITY };
   window.localStorage.setItem(UI_PREFERENCES_STORAGE_KEY, JSON.stringify(toStore));
 }
 
-/**
- * Resolve Light / Dark / System to a concrete appearance.
- * Shared by Preferences apply + PersonalShell / theme toggler sync.
- */
 export function resolveThemePreference(theme: ThemePreference): "light" | "dark" {
   if (theme !== "system") {
     return theme;
@@ -199,12 +267,6 @@ export function resolveThemePreference(theme: ThemePreference): "light" | "dark"
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-/**
- * Apply theme preference to the document.
- * - Keeps `data-theme` as the stored preference (light | dark | system) for Preference UI.
- * - Syncs Tailwind `.dark` to the *resolved* appearance so surfaces never mix.
- * - When 2030 design-system is active, mirrors resolved theme onto `data-exs-theme`.
- */
 export function applyTheme(theme: ThemePreference): void {
   const root = document.documentElement;
   const resolved = resolveThemePreference(theme);
@@ -215,9 +277,6 @@ export function applyTheme(theme: ThemePreference): void {
   }
 }
 
-/**
- * Applies design-system density only. Argument ignored — global user density removed.
- */
 export function applyDensity(_density?: DensityPreference): void {
   void _density;
   document.documentElement.dataset.density = DESIGN_SYSTEM_DENSITY;
@@ -227,7 +286,6 @@ export function applyLocale(locale: LocalePreference): void {
   document.documentElement.lang = locale;
 }
 
-/** Root primary accent — also mirrors data-accent for legacy CSS selectors. */
 export function applyPrimaryColor(primaryColor: PrimaryColorPreference): void {
   document.documentElement.dataset.primary = primaryColor;
   document.documentElement.dataset.accent = primaryColor;
@@ -239,6 +297,26 @@ export function applyBackgroundColor(backgroundColor: BackgroundColorPreference)
 
 export function applyControlShape(controlShape: ControlShapePreference): void {
   document.documentElement.dataset.controlShape = controlShape;
+}
+
+/** Authoritative independent Button / Field / Badge radii (inline CSS vars). */
+export function applyComponentShapes(preferences: Pick<
+  UiPreferences,
+  "buttonShape" | "fieldShape" | "badgeShape"
+>): void {
+  const root = document.documentElement;
+  applyStudioShapeVars(
+    root,
+    buildStudioShapeCssVars({
+      buttonShape: preferences.buttonShape,
+      fieldShape: preferences.fieldShape,
+      badgeShape: preferences.badgeShape,
+    }),
+  );
+}
+
+export function clearComponentShapes(): void {
+  clearStudioShapeVars(document.documentElement);
 }
 
 export function applyMotion(motion: MotionPreference): void {
@@ -260,7 +338,10 @@ export function applyUiPreferences(preferences: UiPreferences): void {
   applyPrimaryColor(preferences.primaryColor);
   applyBackgroundColor(preferences.backgroundColor);
   applyControlShape(preferences.controlShape);
+  applyComponentShapes(preferences);
   applyMotion(preferences.motion);
   applyNavigationMode(preferences.navigationMode);
   applyTabStyle(preferences.tabStyle);
 }
+
+export type { StudioShape };

@@ -15,6 +15,8 @@ export const personalContactSchema = z.object({
   linkedMaskedEmail: z.string().nullable().optional().default(null),
   linkedMaskedPhone: z.string().nullable().optional().default(null),
   status: z.string(),
+  isDeleted: z.boolean().optional().default(false),
+  deletedAtUtc: z.string().nullable().optional().default(null),
   createdAtUtc: z.string(),
 });
 
@@ -39,6 +41,10 @@ export const personalDebtRelationshipSummarySchema = z.object({
   status: z.string(),
   version: z.number().int(),
   updatedAtUtc: z.string(),
+  /** Immutable server audit time when API supplies it. */
+  createdAtUtc: z.string().optional(),
+  /** Calendar lend/borrow date (`yyyy-MM-dd`) when API supplies it. */
+  transactionDate: z.string().optional(),
   isSharedLedger: z.boolean().optional().default(false),
   isPrivate: z.boolean().optional().default(true),
   ledgerOwnerUserIdentityId: guidSchema.nullable().optional().default(null),
@@ -53,6 +59,9 @@ export const personalUtangBalanceSchema = z.object({
   version: z.number().int(),
   updatedAtUtc: z.string(),
 });
+
+/** When true, Platform exposes safe local-contact archive/delete. */
+export const PERSONAL_CONTACT_DELETE_API_SUPPORTED = true;
 
 export const personalUtangEntrySchema = z.object({
   id: guidSchema,
@@ -156,6 +165,8 @@ export type CreatePersonalDebtRelationshipRequest = {
   debtorContactId: string | null;
   currencyCode?: string | null;
   dueDateUtc?: string | null;
+  /** Date-only opening transaction (`yyyy-MM-dd`). */
+  transactionDate?: string | null;
   initialLoanAmount?: number | null;
   initialLoanNotes?: string | null;
   /** Client-stable id for offline replay / ambiguous-outcome reconciliation (PERS-IDEM-01). */
@@ -180,6 +191,7 @@ export type RecordPersonalUtangEntryRequest = {
   expectedVersion?: number | null;
   notes?: string | null;
   dueDateUtc?: string | null;
+  transactionDate?: string | null;
   /** Client-stable id for offline replay / ambiguous-outcome reconciliation (PERS-IDEM-01). */
   entryId?: string | null;
 };
@@ -214,6 +226,8 @@ function normalizeContact(raw: unknown): unknown {
     linkedMaskedEmail: pick(r, "linkedMaskedEmail", "LinkedMaskedEmail") ?? null,
     linkedMaskedPhone: pick(r, "linkedMaskedPhone", "LinkedMaskedPhone") ?? null,
     status: pick(r, "status", "Status"),
+    isDeleted: Boolean(pick(r, "isDeleted", "IsDeleted") ?? false),
+    deletedAtUtc: pick(r, "deletedAtUtc", "DeletedAtUtc") ?? null,
     createdAtUtc: pick(r, "createdAtUtc", "CreatedAtUtc"),
   };
 }
@@ -231,6 +245,21 @@ function normalizeShareOutcome(raw: unknown): string | null {
     return value;
   }
   return null;
+}
+
+function normalizeApiDateOnly(raw: unknown): string | undefined {
+  if (raw == null) {
+    return undefined;
+  }
+  const value = String(raw).trim();
+  if (!value) {
+    return undefined;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+  const datePrefix = /^(\d{4}-\d{2}-\d{2})/.exec(value);
+  return datePrefix?.[1];
 }
 
 function normalizeRelationship(raw: unknown): unknown {
@@ -252,6 +281,9 @@ function normalizeRelationship(raw: unknown): unknown {
     status: pick(r, "status", "Status"),
     version: Number(pick(r, "version", "Version") ?? 0),
     updatedAtUtc: pick(r, "updatedAtUtc", "UpdatedAtUtc"),
+    createdAtUtc: pick(r, "createdAtUtc", "CreatedAtUtc") ?? undefined,
+    transactionDate:
+      normalizeApiDateOnly(pick(r, "transactionDate", "TransactionDate")) ?? undefined,
     isSharedLedger,
     isPrivate: isPrivateRaw == null ? !isSharedLedger : Boolean(isPrivateRaw),
     ledgerOwnerUserIdentityId:
@@ -419,6 +451,57 @@ export async function updatePersonalContact(
     signal,
   });
   return personalContactSchema.parse(normalizeContact(raw));
+}
+
+export type PersonalContactDeleteEligibility = {
+  allowed: boolean;
+  blockReason: string | null;
+  openRecordCount: number;
+  receivableBalance: number;
+  payableBalance: number;
+  activeReminderCount: number;
+};
+
+export async function assessPersonalContactDelete(
+  contactId: string,
+  signal?: AbortSignal,
+): Promise<PersonalContactDeleteEligibility> {
+  const raw = await platformRequest<Record<string, unknown>>({
+    path: `${UTANG}/contacts/${contactId}/delete-eligibility`,
+    signal,
+  });
+  return {
+    allowed: Boolean(raw.allowed ?? raw.Allowed),
+    blockReason: (raw.blockReason ?? raw.BlockReason ?? null) as string | null,
+    openRecordCount: Number(raw.openRecordCount ?? raw.OpenRecordCount ?? 0),
+    receivableBalance: Number(raw.receivableBalance ?? raw.ReceivableBalance ?? 0),
+    payableBalance: Number(raw.payableBalance ?? raw.PayableBalance ?? 0),
+    activeReminderCount: Number(raw.activeReminderCount ?? raw.ActiveReminderCount ?? 0),
+  };
+}
+
+export async function softDeletePersonalContact(contactId: string): Promise<PersonalContactDto> {
+  const raw = await platformRequest<unknown>({
+    method: "POST",
+    path: `${UTANG}/contacts/${contactId}/soft-delete`,
+  });
+  return personalContactSchema.parse(normalizeContact(raw));
+}
+
+export async function restorePersonalContact(contactId: string): Promise<PersonalContactDto> {
+  const raw = await platformRequest<unknown>({
+    method: "POST",
+    path: `${UTANG}/contacts/${contactId}/restore`,
+  });
+  return personalContactSchema.parse(normalizeContact(raw));
+}
+
+export async function listDeletedPersonalContacts(
+  signal?: AbortSignal,
+): Promise<PersonalContactDto[]> {
+  const raw = await platformRequest<unknown>({ path: `${UTANG}/contacts/deleted`, signal });
+  const items = Array.isArray(raw) ? raw : [];
+  return items.map((item) => personalContactSchema.parse(normalizeContact(item)));
 }
 
 export async function listLentRelationships(

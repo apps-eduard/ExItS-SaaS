@@ -45,12 +45,14 @@ afterEach(() => {
 });
 
 describe("Button motion presets", () => {
-  it("defaults to none and preserves data-slot / variants", () => {
+  it("defaults to press and preserves data-slot / variants", () => {
+    expect(BUTTON_MOTION_DEFAULT).toBe("press");
     render(<Button>Save</Button>);
     const btn = screen.getByRole("button", { name: "Save" });
     expect(btn).toHaveAttribute("data-slot", "button");
-    expect(btn).toHaveAttribute("data-motion", BUTTON_MOTION_DEFAULT);
+    expect(btn).toHaveAttribute("data-motion", "press");
     expect(btn).toHaveAttribute("data-variant", "default");
+    expect(btn).toHaveAttribute("data-elevation", "none");
     expect(btn.className).toContain("exits-button");
   });
 

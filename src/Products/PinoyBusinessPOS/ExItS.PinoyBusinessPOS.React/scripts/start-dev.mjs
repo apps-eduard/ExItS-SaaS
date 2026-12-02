@@ -1,4 +1,5 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -11,6 +12,57 @@ import { isFastLocalDevPort } from "./fast-local-dev-ports.mjs";
 const clientRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const requestedPort = Number.parseInt(process.env.POS_DEV_PORT ?? "", 10);
 const devPort = Number.isInteger(requestedPort) && requestedPort > 0 ? requestedPort : POS_DEV_PORT;
+
+/** Refuse when the Vite port is held by another ExItS worktree. Does not kill processes. */
+function assertDevPortSafe(port) {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", (err) => {
+      if (err && /** @type {{ code?: string }} */ (err).code === "EADDRINUSE") {
+        let detail = "";
+        try {
+          const ps = spawnSync(
+            "powershell.exe",
+            [
+              "-NoProfile",
+              "-Command",
+              `$c=Get-NetTCPConnection -LocalPort ${port} -State Listen -EA SilentlyContinue | Select-Object -First 1; if(-not $c){''} else { $p=Get-CimInstance Win32_Process -Filter ("ProcessId="+$c.OwningProcess) -EA SilentlyContinue; \"$($c.OwningProcess)|$($p.CommandLine)\" }`,
+            ],
+            { encoding: "utf8", windowsHide: true },
+          );
+          detail = String(ps.stdout || "").trim();
+        } catch {
+          detail = "";
+        }
+        const [pid, cmd = ""] = detail.split("|");
+        const normalized = clientRoot.replaceAll("\\", "/").toLowerCase();
+        const cmdNorm = cmd.replaceAll("\\", "/").toLowerCase();
+        const otherWorktree =
+          /\/exits/i.test(cmdNorm) && normalized && !cmdNorm.includes(normalized);
+        if (otherWorktree) {
+          reject(
+            new Error(
+              `[pos-dev] Port ${port} is occupied by another ExItS worktree (PID ${pid || "?"}). Free it manually and retry. This launcher does not stop unrelated processes.`,
+            ),
+          );
+          return;
+        }
+        reject(
+          new Error(
+            `[pos-dev] Port ${port} is already in use (PID ${pid || "?"}). Free it and retry. This launcher does not stop unrelated processes.`,
+          ),
+        );
+        return;
+      }
+      reject(err);
+    });
+    server.once("listening", () => {
+      server.close(() => resolve());
+    });
+    server.listen(port, "127.0.0.1");
+  });
+}
+
 const forwardResult = ensureEmulatorPortForward({ port: devPort });
 
 for (const line of formatPosDevStartupLines(forwardResult)) {
@@ -57,6 +109,8 @@ console.log(
   `[pos-dev] Platform API proxy → ${childEnv.EXITS_PLATFORM_API_PROXY_TARGET}`,
 );
 console.log(`[pos-dev] POS API proxy → ${childEnv.EXITS_POS_API_PROXY_TARGET}`);
+
+await assertDevPortSafe(devPort);
 
 const viteBin = path.join(clientRoot, "node_modules", "vite", "bin", "vite.js");
 const vite = spawn(

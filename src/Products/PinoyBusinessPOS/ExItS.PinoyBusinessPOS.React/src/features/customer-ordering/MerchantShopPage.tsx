@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-import type { CustomerStorefrontProductDto } from "@/api/pos/pos-customer-orders-client";
-import type { PosCatalogProductDto } from "@/api/pos/pos-catalog-types";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ArrowRight, RefreshCw, ShoppingCart, Users, WifiOff } from "lucide-react";
+import { RefreshCw, ShoppingCart, Users, WifiOff } from "lucide-react";
 import { ensurePersonalBuyerPosToken } from "@/api/platform/personal-buyer-token";
 import {
   getCustomerStorefront,
@@ -12,27 +9,37 @@ import {
   sellerWorkspace,
 } from "@/api/pos/pos-customer-orders-client";
 import { ActionTileGrid } from "@/components/exits/ActionTileGrid";
+import { CountBadge } from "@/components/exits/CountChip";
 import { EmptyState } from "@/components/exits/EmptyState";
 import { ErrorState } from "@/components/exits/ErrorState";
+import { ExitsExpandableSearch } from "@/components/exits/ExitsExpandableSearch";
+import { ExitsFilterTabs } from "@/components/exits/ExitsFilterTabs";
+import {
+  ExitsFloatingCartBar,
+  ExitsFloatingCartClearance,
+} from "@/components/exits/ExitsFloatingCartBar";
+import { productGridGapStyle } from "@/components/exits/ExitsProductCard";
+import { ExitsTooltip } from "@/components/exits/ExitsTooltip";
+import { PRODUCT_CARD_GRID_GAP_PX } from "@/features/ui-standards/product-card-global-default";
 import { LoadingSkeleton } from "@/components/exits/FoundationStates";
 import { PageHeader } from "@/components/exits/PageHeader";
-import { SearchField } from "@/components/exits/SearchField";
+import { Button } from "@/components/shadcn/button";
 import { useBrowserOnline } from "@/connectivity/browser-online";
 import { OrderingUnavailablePanel } from "@/features/customer-ordering/OrderingUnavailablePanel";
 import { PersonalStoreIdentityCard } from "@/features/customer-ordering/PersonalStoreIdentity";
 import { usePersonalMerchantCart } from "@/features/customer-ordering/PersonalMerchantCartProvider";
-import { PersonalCommerceNav } from "@/features/customer-ordering/PersonalCommerceNav";
 import { CommerceLoadMore } from "@/features/customer-ordering/personal-commerce-ui";
 import {
-  shopCheckoutBlocker,
-  shopCheckoutUiMode,
-} from "@/features/customer-ordering/checkout-place-readiness";
-import { ShopOrderCart } from "@/features/customer-ordering/ShopOrderCart";
+  merchantShopCartPath,
+  readMerchantShopUiState,
+  writeMerchantShopUiState,
+} from "@/features/customer-ordering/merchant-shop-ui-state";
+import {
+  ProductSelectionSheetHost,
+  type ProductSelectionTarget,
+} from "@/features/customer-ordering/ProductSelectionSheetHost";
 import { StoreProductCard } from "@/features/customer-ordering/StoreProductCard";
-import { SellCategoryFilter } from "@/features/sell/SellCategoryFilter";
-import { SellWeightEntryDialog } from "@/features/sell/SellWeightEntryDialog";
-import { useMediaMin } from "@/hooks/useMediaQuery";
-import { cn } from "@/lib/cn";
+import { PersonalTopBarExtension } from "@/features/personal/PersonalTopBarExtension";
 import {
   canIncrementStorefrontQuantity,
   isKiloStorefrontProduct,
@@ -49,30 +56,9 @@ import { peekStoreAcquisitionIntent } from "@/features/store/store-acquisition";
 import { useI18n } from "@/i18n/I18nProvider";
 import { personalPageBackNav } from "@/navigation/page-back-nav";
 import { useSession } from "@/session/SessionProvider";
+import "@/components/exits/exits-product-card.css";
 
 const STOREFRONT_PAGE_SIZE = 40;
-
-function toWeightDialogProduct(
-  product: CustomerStorefrontProductDto,
-  organizationId: string,
-): PosCatalogProductDto {
-  return {
-    productId: product.productId,
-    organizationId,
-    name: product.name,
-    sku: product.sku ?? null,
-    unitOfMeasure: product.unitOfMeasure,
-    sellingMode: "ByWeight",
-    sellingPrice: product.unitPrice,
-    effectiveSellingPrice: product.unitPrice,
-    status: "Active",
-    createdAtUtc: "1970-01-01T00:00:00.000Z",
-    updatedAtUtc: "1970-01-01T00:00:00.000Z",
-    isTracked: product.tracksInventory,
-    onHandQuantity: product.availableQuantity ?? undefined,
-    stockStatus: product.availabilityStatus,
-  };
-}
 
 export function MerchantShopPage() {
   const { t } = useI18n();
@@ -82,27 +68,24 @@ export function MerchantShopPage() {
   const { organizationId = "" } = useParams();
   const [searchParams] = useSearchParams();
   useCustomerStorefrontRealtime(organizationId || null);
-  const { cart, merchandiseSubtotal, ensureMerchant, increment, setQuantity, clearLines, quantityOf } =
-    usePersonalMerchantCart();
-  const sideCartLayout = useMediaMin(1024);
-  const [cartSheetOpen, setCartSheetOpen] = useState(false);
-  const [weightProduct, setWeightProduct] = useState<CustomerStorefrontProductDto | null>(null);
+  const {
+    cart,
+    merchandiseSubtotal,
+    ensureMerchant,
+    increment,
+    setQuantity,
+    quantityOf,
+    itemCount,
+  } = usePersonalMerchantCart();
+  const [selection, setSelection] = useState<ProductSelectionTarget | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const restoredUi = useMemo(
+    () => (organizationId ? readMerchantShopUiState(organizationId) : null),
+    [organizationId],
+  );
 
-  // Hide Personal bottom nav while the mobile cart sheet is open (nav sits above page chrome).
-  useEffect(() => {
-    const shell = document.querySelector(".personal-shell");
-    if (!shell) return;
-    if (cartSheetOpen && !sideCartLayout) {
-      shell.setAttribute("data-shop-cart-open", "true");
-    } else {
-      shell.removeAttribute("data-shop-cart-open");
-    }
-    return () => {
-      shell.removeAttribute("data-shop-cart-open");
-    };
-  }, [cartSheetOpen, sideCartLayout]);
-  const [search, setSearch] = useState("");
-  const [debounced, setDebounced] = useState("");
+  const [search, setSearch] = useState(() => restoredUi?.search ?? "");
+  const [debounced, setDebounced] = useState(() => restoredUi?.search.trim() ?? "");
   const lockedBranchId = useMemo(() => {
     const fromQuery = normalizePublicBranchId(searchParams.get("branchId"));
     if (fromQuery) {
@@ -111,7 +94,7 @@ export function MerchantShopPage() {
     return peekStoreAcquisitionIntent()?.branchId ?? null;
   }, [searchParams]);
   const [branchId, setBranchId] = useState<string | null>(() => lockedBranchId);
-  const [categoryId, setCategoryId] = useState("all");
+  const [categoryId, setCategoryId] = useState(() => restoredUi?.categoryId ?? "all");
   const [tokenReady, setTokenReady] = useState(false);
   const [tokenError, setTokenError] = useState<string | null>(null);
 
@@ -125,6 +108,19 @@ export function MerchantShopPage() {
     const handle = window.setTimeout(() => setDebounced(search.trim()), 250);
     return () => window.clearTimeout(handle);
   }, [search]);
+
+  useEffect(() => {
+    if (!organizationId || !restoredUi?.scrollY) return;
+    const frame = window.requestAnimationFrame(() => {
+      const scroller = document.querySelector(
+        '[data-testid="personal-shell-scroll"]',
+      ) as HTMLElement | null;
+      if (scroller) {
+        scroller.scrollTop = restoredUi.scrollY;
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [organizationId, restoredUi?.scrollY]);
 
   useEffect(() => {
     let cancelled = false;
@@ -180,13 +176,6 @@ export function MerchantShopPage() {
     () => query.data?.pages.flatMap((page) => page.products) ?? [],
     [query.data?.pages],
   );
-  const productsById = useMemo(() => {
-    const map = new Map<string, CustomerStorefrontProductDto>();
-    for (const product of products) {
-      map.set(product.productId, product);
-    }
-    return map;
-  }, [products]);
   const orderingUnavailable =
     (query.isError && isCustomerOrderingUnavailable(query.error)) ||
     (storefront !== null && !storefront.canCustomerOrder);
@@ -222,7 +211,7 @@ export function MerchantShopPage() {
     !storefront!.branches.some((b) => b.branchId.toLowerCase() === lockedBranchId);
 
   const pageShell =
-    "personal-page personal-commerce-page merchant-shop-page exits-page flex min-w-0 flex-col gap-3";
+    "personal-page personal-commerce-page merchant-shop-page exits-page flex min-w-0 flex-col";
   const storeName = personalStoreDisplayName(
     storefront?.organizationDisplayName ?? merchantContextQuery.data?.organizationDisplayName,
   );
@@ -231,14 +220,49 @@ export function MerchantShopPage() {
     session?.displayName,
   );
 
-  function shopPageHeader() {
+  const openCart = () => {
+    if (!organizationId) return;
+    const scroller = document.querySelector(
+      '[data-testid="personal-shell-scroll"]',
+    ) as HTMLElement | null;
+    writeMerchantShopUiState(organizationId, {
+      search,
+      categoryId,
+      scrollY: scroller?.scrollTop ?? 0,
+    });
+    navigate(merchantShopCartPath(organizationId));
+  };
+
+  const cartAction = (
+    <ExitsTooltip content={t("sell.cartLabel")} placement="bottom">
+      <span className="merchant-shop-cart-action">
+        <Button
+          type="button"
+          size="icon"
+          shape="pill"
+          variant="ghost"
+          tone="neutral"
+          aria-label={t("sell.cartLabel")}
+          data-testid="merchant-shop-cart-action"
+          onClick={openCart}
+        >
+          <ShoppingCart className="size-[1.125rem]" aria-hidden strokeWidth={2} />
+        </Button>
+        <CountBadge count={itemCount} size="sm" overlay hideZero tone="primary" />
+      </span>
+    </ExitsTooltip>
+  );
+
+  function shopPageHeader(title = storeName || t("personal.shopLink"), withCart = false) {
     return (
       <PageHeader
-        title={t("personal.shopLink")}
-        description={t("personal.shopLede")}
+        variant="compact"
+        contextual
+        title={title}
         backTo={personalPageBackNav.merchants.to}
         backLabel={t(personalPageBackNav.merchants.labelKey)}
         backTestId="page-header-back-merchant-shop"
+        actions={withCart ? cartAction : undefined}
       />
     );
   }
@@ -261,7 +285,7 @@ export function MerchantShopPage() {
   if (!tokenReady && !tokenError) {
     return (
       <div className={pageShell}>
-        {shopPageHeader()}
+        {shopPageHeader(t("personal.shopLink"))}
         <LoadingSkeleton label={t("loading.label")} />
       </div>
     );
@@ -270,7 +294,7 @@ export function MerchantShopPage() {
   if (tokenError) {
     return (
       <div className={pageShell}>
-        {shopPageHeader()}
+        {shopPageHeader(t("personal.shopLink"))}
         <ErrorState title={t("orders.error")} detail={tokenError} />
       </div>
     );
@@ -280,7 +304,6 @@ export function MerchantShopPage() {
     return (
       <div className={pageShell} data-testid="merchant-shop-offline">
         {shopPageHeader()}
-        <PersonalCommerceNav active="stores" />
         {shopIdentity(false, Boolean(orderingProbe?.pending))}
         <section
           className="pc-commerce-status exits-animate-panel"
@@ -293,9 +316,9 @@ export function MerchantShopPage() {
             <WifiOff className="pc-commerce-status__icon" />
           </span>
           <EmptyState
-              variant="setup"
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />}
+            variant="setup"
+            align="center"
+            icon={<Users className="size-5" strokeWidth={1.75} />}
             title={t("offline.internetRequiredTitle")}
             detail={t("offline.internetRequiredDetail")}
           />
@@ -312,7 +335,6 @@ export function MerchantShopPage() {
     return (
       <div className={pageShell}>
         {shopPageHeader()}
-        <PersonalCommerceNav active="stores" />
         {shopIdentity(
           Boolean(orderingProbe?.resolved && orderingProbe.canCustomerOrder),
           !orderingProbe || orderingProbe.pending || merchantContextQuery.isLoading,
@@ -330,7 +352,6 @@ export function MerchantShopPage() {
     return (
       <div className={pageShell} data-testid="merchant-shop-unavailable">
         {shopPageHeader()}
-        <PersonalCommerceNav active="stores" />
         <OrderingUnavailablePanel
           storeName={storeName || t("personal.shopLink")}
           relationshipLabel={relationshipLabel}
@@ -344,7 +365,6 @@ export function MerchantShopPage() {
     return (
       <div className={pageShell} data-testid="merchant-shop-error">
         {shopPageHeader()}
-        <PersonalCommerceNav active="stores" />
         {shopIdentity(
           Boolean(orderingProbe?.resolved && orderingProbe.canCustomerOrder),
           !orderingProbe || orderingProbe.pending,
@@ -373,7 +393,6 @@ export function MerchantShopPage() {
     return (
       <div className={pageShell} data-testid="merchant-shop-branch-missing">
         {shopPageHeader()}
-        <PersonalCommerceNav active="stores" />
         {shopIdentity(storefront.canCustomerOrder)}
         <ErrorState
           title={t("orders.branchUnavailableTitle")}
@@ -387,118 +406,100 @@ export function MerchantShopPage() {
     storefront.branches.find((branch) => branch.branchId === branchId) ??
     storefront.branches[0] ??
     null;
-  const showFloatingCart = !sideCartLayout && !cartSheetOpen && cart.lines.length > 0;
-  const checkoutBlock = shopCheckoutBlocker(
-    storefront.branches,
-    storefront.canCustomerDelivery,
-    storefront.fulfillmentAvailability,
-  );
-  const checkoutMode = shopCheckoutUiMode(
-    storefront.branches,
-    storefront.canCustomerDelivery,
-    storefront.fulfillmentAvailability,
-    selectedBranch,
-  );
-  const continueToCheckout = () => {
-    if (checkoutBlock && checkoutMode !== "schedule") {
-      return;
-    }
-    navigate(`/personal/linked-merchants/${organizationId}/shop/checkout`);
-  };
-  const scheduleCheckout = () => {
-    navigate(`/personal/linked-merchants/${organizationId}/shop/checkout?schedule=1`);
-  };
-  const cartPanel = (sheet: boolean) => (
-    <ShopOrderCart
-      lines={cart.lines}
-      productsById={productsById}
-      workspace={workspace}
-      sellerOrganizationId={organizationId}
-      subtotal={merchandiseSubtotal}
-      showClose={sheet}
-      onClose={sheet ? () => setCartSheetOpen(false) : undefined}
-      onChangeQuantity={setQuantity}
-      onEditWeight={setWeightProduct}
-      onClear={clearLines}
-      onContinue={continueToCheckout}
-      onScheduleOrder={scheduleCheckout}
-      continueBlockedDetail={checkoutBlock ? t(checkoutBlock) : null}
-      checkoutMode={checkoutMode}
-      operatingHours={selectedBranch?.operatingHours ?? null}
-    />
-  );
+  const showFloatingCart = cart.lines.length > 0;
+
+  const categoryItems = [
+    {
+      value: "all",
+      label: t("sell.categoryAll"),
+      testId: "sell-category-all",
+    },
+    ...storefront.categories.map((category) => ({
+      value: category.categoryId,
+      label: category.name,
+      testId: `sell-category-${category.categoryId}`,
+    })),
+  ];
 
   return (
-    <div
-      className={`${pageShell} merchant-shop-page--floor`}
-      data-shell="soft-glass"
-      data-testid="merchant-shop-page"
-    >
+    <div className={`${pageShell} merchant-shop-page--floor`} data-testid="merchant-shop-page">
       <PageHeader
         variant="compact"
+        contextual
         title={storeName || t("personal.shopLink")}
         subtitle={selectedBranch?.name}
         backTo={personalPageBackNav.merchants.to}
         backLabel={t(personalPageBackNav.merchants.labelKey)}
         backTestId="page-header-back-merchant-shop"
+        actions={cartAction}
       />
-      <div className="sell-floor-root flex min-h-0 min-w-0 flex-1 flex-col" data-testid="shop-order-floor">
-        <div className="sell-floor-layout flex min-h-0 min-w-0 flex-1 flex-col">
-          <section
-            className={cn(
-              "sell-floor-workspace sell-floor-browse flex min-h-0 min-w-0 flex-1 flex-col",
-              showFloatingCart && "pb-[calc(6.75rem+env(safe-area-inset-bottom))]",
-            )}
-          >
-            {storefront.branches.length > 1 && !lockedBranchId ? (
-              <div className="sell-floor-workspace__search">
-                <label className="pc-field">
-                  <span className="pc-field__label">{t("orders.branch")}</span>
-                  <select
-                    className="pc-field__control"
-                    data-testid="shop-branch-select"
-                    value={branchId ?? ""}
-                    onChange={(event) => setBranchId(event.target.value || null)}
-                  >
-                    {storefront.branches.map((branch) => (
-                      <option key={branch.branchId} value={branch.branchId}>
-                        {branch.name}
-                        {branch.onlineOrdersPaused ? ` (${t("orders.paused")})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            ) : null}
-            <div className="sell-floor-workspace__search">
-              <SearchField
-                label={t("sell.searchLabel")}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                onClear={() => setSearch("")}
-                placeholder={t("sell.searchPlaceholder")}
-              />
-            </div>
-            <div className="sell-floor-workspace__categories">
-              <SellCategoryFilter
-                categories={storefront.categories.map((category) => ({
-                  categoryId: category.categoryId,
-                  name: category.name,
-                }))}
-                activeCategoryId={categoryId}
-                allLabel={t("sell.categoryAll")}
-                listLabel={t("sell.categoriesLabel")}
-                onSelect={setCategoryId}
-              />
-            </div>
+
+      <PersonalTopBarExtension
+        className="merchant-shop-sticky"
+        data-testid="merchant-shop-sticky-chrome"
+      >
+        <div className="merchant-shop-sticky__search min-w-0">
+          <ExitsExpandableSearch
+            layoutGroupId="merchant-shop"
+            collapsedWidth="100%"
+            value={search}
+            onValueChange={setSearch}
+            expanded={searchOpen}
+            onExpandedChange={setSearchOpen}
+            label={t("sell.searchLabel")}
+            placeholder={t("sell.searchPlaceholder")}
+            searchAriaLabel={t("sell.searchLabel")}
+            clearAriaLabel={t("personal.todo.searchClear")}
+            closeAriaLabel={t("personal.todo.searchClose")}
+            data-testid="shop-product-search"
+          />
+        </div>
+        {storefront.branches.length > 1 && !lockedBranchId ? (
+          <div className="merchant-shop-sticky__branch">
+            <label className="pc-field">
+              <span className="pc-field__label">{t("orders.branch")}</span>
+              <select
+                className="pc-field__control"
+                data-testid="shop-branch-select"
+                value={branchId ?? ""}
+                onChange={(event) => setBranchId(event.target.value || null)}
+              >
+                {storefront.branches.map((branch) => (
+                  <option key={branch.branchId} value={branch.branchId}>
+                    {branch.name}
+                    {branch.onlineOrdersPaused ? ` (${t("orders.paused")})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        ) : null}
+        <ExitsFilterTabs
+          appearance="soft-solid"
+          shape="pill"
+          size="md"
+          widthMode="content"
+          value={categoryId}
+          onValueChange={setCategoryId}
+          aria-label={t("sell.categoriesLabel")}
+          testId="sell-categories"
+          items={categoryItems}
+        />
+      </PersonalTopBarExtension>
+
+      <div className="merchant-shop-floor" data-testid="shop-order-floor">
+        <div className="merchant-shop-floor__layout flex min-h-0 min-w-0 flex-1 flex-col">
+          <section className="merchant-shop-floor__browse min-h-0 min-w-0 flex-1">
             <div
-              className="sell-floor-product-pane sell-product-grid sell-product-grid--enter min-h-0 flex-1 content-start items-start overflow-y-auto overscroll-contain"
+              className="exits-product-grid merchant-shop-floor__products"
               data-testid="storefront-products"
+              style={productGridGapStyle(PRODUCT_CARD_GRID_GAP_PX)}
             >
               {products.length === 0 ? (
                 <div className="col-span-full">
                   <EmptyState
                     align="center"
+                    appearance="clean"
                     icon={<Users className="size-5" strokeWidth={1.75} />}
                     title={t("orders.noProductsTitle")}
                     detail={t("orders.noProductsDetail")}
@@ -522,8 +523,9 @@ export function MerchantShopPage() {
                       quantity={qty}
                       canAdd={canAdd}
                       onAdd={() => {
+                        // Weighted → Add Weight sheet. Regular units → direct +1 (no sheet).
                         if (kilo) {
-                          setWeightProduct(product);
+                          setSelection({ product, kind: "weight" });
                           return;
                         }
                         increment(product);
@@ -546,108 +548,37 @@ export function MerchantShopPage() {
               ) : null}
             </div>
           </section>
-          <aside
-            className={cn(
-              "sell-cart-landscape sell-cart-shell min-h-0 min-w-0 flex-col overflow-hidden",
-              !sideCartLayout && "hidden",
-            )}
-            aria-label={t("sell.cartLabel")}
-            aria-hidden={!sideCartLayout}
-          >
-            {sideCartLayout ? cartPanel(false) : null}
-          </aside>
         </div>
       </div>
 
-      {showFloatingCart
-        ? createPortal(
-            <button
-              type="button"
-              className="sell-cart-floating sell-cart-bar sell-cart-bar--shop-dock"
-              onClick={() => setCartSheetOpen(true)}
-              aria-expanded={cartSheetOpen}
-              aria-label={t("sell.floatingCartView")}
-              data-testid="shop-floating-cart"
-            >
-              <span className="sell-cart-bar__handle" aria-hidden>
-                <span className="sell-cart-bar__handle-bar" />
-              </span>
-              <span className="sell-cart-bar__body">
-                <span className="sell-cart-bar__summary">
-                  <span className="sell-cart-bar__icon" aria-hidden>
-                    <ShoppingCart className="size-5" strokeWidth={2} />
-                  </span>
-                  <span className="sell-cart-bar__copy">
-                    <span className="sell-cart-bar__count">
-                      {cart.lines.length}{" "}
-                      {cart.lines.length === 1 ? t("sell.cartItemSingular") : t("sell.cartItemPlural")}
-                    </span>
-                    <span className="sell-cart-bar__total">₱{merchandiseSubtotal.toFixed(2)}</span>
-                  </span>
-                </span>
-                <span className="sell-cart-bar__divider" aria-hidden />
-                <span className="sell-cart-bar__action">
-                  <span className="sell-cart-bar__action-label">{t("sell.floatingCartView")}</span>
-                  <ArrowRight className="sell-cart-bar__action-arrow size-5" strokeWidth={2.5} aria-hidden />
-                </span>
-              </span>
-            </button>,
-            document.querySelector("[data-testid='personal-crystal-screen']") ?? document.body,
-          )
-        : null}
-
-      {!sideCartLayout && cartSheetOpen ? (
+      {showFloatingCart ? (
         <>
-          <div
-            className="sell-cart-sheet-backdrop fixed inset-0 z-[55]"
-            role="presentation"
-            onClick={() => setCartSheetOpen(false)}
+          <ExitsFloatingCartClearance />
+          <ExitsFloatingCartBar
+            itemCount={itemCount}
+            total={merchandiseSubtotal}
+            itemLabel={`${itemCount} ${
+              itemCount === 1 ? t("sell.cartItemSingular") : t("sell.cartItemPlural")
+            }`}
+            actionLabel={t("sell.floatingCartView")}
+            onOpen={openCart}
+            testId="shop-floating-cart"
           />
-          <div
-            className="sell-cart-sheet sell-cart-sheet--personal-mobile z-[60] flex flex-col gap-2 overflow-hidden"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t("sell.cartLabel")}
-          >
-            <div className="sell-cart-sheet__handle" aria-hidden>
-              <span className="sell-cart-sheet__handle-bar" />
-            </div>
-            {cartPanel(true)}
-          </div>
         </>
       ) : null}
 
-      <SellWeightEntryDialog
-        open={weightProduct != null}
-        product={weightProduct ? toWeightDialogProduct(weightProduct, organizationId) : null}
-        initialKilograms={weightProduct ? quantityOf(weightProduct.productId) : null}
-        maxKilograms={
-          weightProduct?.tracksInventory ? (weightProduct.availableQuantity ?? null) : null
-        }
-        stockHint={
-          weightProduct
-            ? {
-                isTracked: weightProduct.tracksInventory,
-                onHandQuantity: weightProduct.availableQuantity,
-                stockStatus: weightProduct.availabilityStatus,
-              }
-            : null
-        }
-        onConfirm={(kilograms) => {
-          if (weightProduct) {
-            setQuantity(weightProduct, kilograms);
-          }
-          setWeightProduct(null);
+      <ProductSelectionSheetHost
+        target={selection}
+        workspace={workspace}
+        sellerOrganizationId={organizationId}
+        initialValue={selection ? quantityOf(selection.product.productId) : 0}
+        onConfirm={(product, value) => {
+          setQuantity(product, value);
+          setSelection(null);
         }}
-        onRemove={
-          weightProduct && quantityOf(weightProduct.productId) > 0
-            ? () => {
-                setQuantity(weightProduct, 0);
-                setWeightProduct(null);
-              }
-            : undefined
-        }
-        onCancel={() => setWeightProduct(null)}
+        onOpenChange={(open) => {
+          if (!open) setSelection(null);
+        }}
       />
     </div>
   );

@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { ChevronRight, Download, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ExitsCardTitleIcon } from "@/components/exits/ExitsCardTitleIcon";
+import {
+  ExitsCleanList,
+  ExitsCleanListRowMain,
+  ExitsCleanListRowTrailing,
+  ExitsCleanListRows,
+} from "@/components/exits/ExitsCleanList";
+import { Button } from "@/components/shadcn/button";
 import { useI18n } from "@/i18n/I18nProvider";
 import {
   dismissPersonalInstallPrompt,
@@ -15,6 +21,7 @@ import {
   subscribePersonalInstallCapture,
   type PersonalInstallMode,
 } from "@/pwa/personal-install-prompt";
+import "@/features/personal/personal-install.css";
 
 export function PersonalInstallHomeOffer() {
   const location = useLocation();
@@ -40,6 +47,9 @@ export function PersonalInstallHomeOffer() {
   );
 }
 
+/**
+ * More directory install entry — Clean List trigger, expands to premium install card.
+ */
 export function PersonalInstallMoreEntry() {
   const { t } = useI18n();
   const state = usePersonalInstallState();
@@ -48,8 +58,14 @@ export function PersonalInstallMoreEntry() {
     return null;
   }
   return (
-    <section className="catalog-form-section exits-animate-panel personal-section gap-3" data-testid="personal-more-install">
-      <h2 className="catalog-form-section__title text-muted">{t("personal.install.more")}</h2>
+    <section
+      className="personal-more-group personal-more-install exits-animate-panel"
+      data-testid="personal-more-install"
+      aria-labelledby="personal-more-install-title"
+    >
+      <h2 id="personal-more-install-title" className="personal-more-group__title">
+        {t("personal.install.more")}
+      </h2>
       {open ? (
         <PersonalInstallCard
           mode={state.mode}
@@ -57,9 +73,35 @@ export function PersonalInstallMoreEntry() {
           onFinished={() => setOpen(false)}
         />
       ) : (
-        <Button type="button" data-testid="personal-more-install-open" onClick={() => setOpen(true)}>
-          {t("personal.install.more")}
-        </Button>
+        <ExitsCleanList ownInlineInset={false} data-testid="personal-more-install-list">
+          <ExitsCleanListRows>
+            <li className="exits-clean-list__row-item">
+              <button
+                type="button"
+                className="exits-clean-list__row exits-clean-list__row--interactive personal-more-row flex w-full items-center gap-3"
+                data-testid="personal-more-install-open"
+                onClick={() => setOpen(true)}
+              >
+                <ExitsCardTitleIcon
+                  icon={Download}
+                  tone="teal"
+                  className="personal-more-row__icon"
+                />
+                <ExitsCleanListRowMain
+                  title={t("personal.install.more")}
+                  meta={
+                    <p className="subscriptions-other-meta personal-install-row__meta">
+                      {t("personal.install.detail")}
+                    </p>
+                  }
+                />
+                <ExitsCleanListRowTrailing>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                </ExitsCleanListRowTrailing>
+              </button>
+            </li>
+          </ExitsCleanListRows>
+        </ExitsCleanList>
       )}
     </section>
   );
@@ -93,17 +135,27 @@ function PersonalInstallCard({
 
   if (mode === "ios-safari") {
     return (
-      <Card className="relative flex flex-col gap-2 p-3" data-testid={testId}>
-        <InstallCloseButton label={t("personal.install.close")} onClick={dismissCard} />
-        <p className="m-0 pe-8 text-[length:var(--exits-text-sm)] font-semibold">{t("personal.install.iosTitle")}</p>
-        <ol className="m-0 list-decimal ps-5 text-[length:var(--exits-text-xs)] text-muted">
+      <article className="personal-install-card exits-animate-panel" data-testid={testId}>
+        <div className="personal-install-card__head">
+          <ExitsCardTitleIcon icon={Download} tone="teal" className="personal-install-card__icon" />
+          <div className="personal-install-card__copy">
+            <h3 className="personal-install-card__title">{t("personal.install.iosTitle")}</h3>
+          </div>
+          <InstallCloseButton label={t("personal.install.close")} onClick={dismissCard} />
+        </div>
+        <ol className="personal-install-card__steps">
           <li>{t("personal.install.iosStep1")}</li>
           <li>{t("personal.install.iosStep2")}</li>
           <li>{t("personal.install.iosStep3")}</li>
         </ol>
-        <div className="flex flex-wrap gap-2">
+        <div className="personal-install-card__actions">
           <Button
             type="button"
+            variant="solid"
+            tone="primary"
+            size="md"
+            shape="auto"
+            className="w-full"
             data-testid="personal-install-got-it"
             onClick={dismissCard}
           >
@@ -112,37 +164,61 @@ function PersonalInstallCard({
           <Button
             type="button"
             variant="ghost"
+            tone="neutral"
+            size="md"
+            shape="auto"
+            className="w-full"
             data-testid="personal-install-later"
             onClick={dismissCard}
           >
             {t("personal.install.later")}
           </Button>
         </div>
-      </Card>
+      </article>
     );
   }
 
   if (mode !== "installable") {
     return (
-      <p className="m-0 text-[length:var(--exits-text-xs)] text-muted" data-testid="personal-install-unsupported">
+      <p
+        className="m-0 text-[length:var(--exits-text-sm)] text-muted-foreground"
+        data-testid="personal-install-unsupported"
+      >
         {t("personal.install.unsupported")}
       </p>
     );
   }
 
   return (
-    <Card className="relative flex flex-col gap-2 p-3" data-testid={testId}>
-      <InstallCloseButton label={t("personal.install.close")} disabled={busy} onClick={dismissCard} />
-      <p className="m-0 pe-8 text-[length:var(--exits-text-sm)] font-semibold">{t("personal.install.title")}</p>
-      <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">{t("personal.install.detail")}</p>
+    <article className="personal-install-card exits-animate-panel" data-testid={testId}>
+      <div className="personal-install-card__head">
+        <ExitsCardTitleIcon icon={Download} tone="teal" className="personal-install-card__icon" />
+        <div className="personal-install-card__copy">
+          <h3 className="personal-install-card__title">{t("personal.install.title")}</h3>
+          <p className="personal-install-card__detail">{t("personal.install.detail")}</p>
+        </div>
+        <InstallCloseButton
+          label={t("personal.install.close")}
+          disabled={busy}
+          onClick={dismissCard}
+        />
+      </div>
       {outcome === "accepted" ? (
-        <p className="m-0 text-[length:var(--exits-text-xs)] text-muted" data-testid="personal-install-accepted">
+        <p
+          className="m-0 text-[length:var(--exits-text-sm)] text-muted-foreground"
+          data-testid="personal-install-accepted"
+        >
           {t("personal.install.accepted")}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="personal-install-card__actions">
         <Button
           type="button"
+          variant="solid"
+          tone="primary"
+          size="md"
+          shape="auto"
+          className="w-full"
           data-testid="personal-install-accept"
           disabled={busy || outcome === "accepted"}
           onClick={() => {
@@ -168,6 +244,10 @@ function PersonalInstallCard({
         <Button
           type="button"
           variant="ghost"
+          tone="neutral"
+          size="md"
+          shape="auto"
+          className="w-full"
           data-testid="personal-install-later"
           disabled={busy}
           onClick={dismissCard}
@@ -175,7 +255,7 @@ function PersonalInstallCard({
           {t("personal.install.later")}
         </Button>
       </div>
-    </Card>
+    </article>
   );
 }
 
@@ -192,8 +272,10 @@ function InstallCloseButton({
     <Button
       type="button"
       variant="ghost"
+      tone="neutral"
       size="icon"
-      className="absolute end-1 top-1"
+      shape="auto"
+      className="personal-install-card__close shrink-0"
       data-testid="personal-install-close"
       aria-label={label}
       disabled={disabled}

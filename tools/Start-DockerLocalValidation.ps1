@@ -115,7 +115,7 @@ function Get-FastLocalDevProcessIds {
         catch { }
     }
 
-    foreach ($port in @(5288, 5290, 5178, 5195, 5176)) {
+    foreach ($port in @(5288, 5290, 5178, 2030, 5195, 5176)) {
         $owners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
         foreach ($owner in $owners) {
             if ($owner.OwningProcess) { $roots.Add([int]$owner.OwningProcess) }

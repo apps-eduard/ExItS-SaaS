@@ -317,6 +317,8 @@ describe("SignInPage LOGIN-UX-01", () => {
     vi.stubEnv("MODE", "production");
     renderSignInPage();
     expect(screen.queryByText(/Development Test User/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("auth-dev-dock")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("dev-port-health")).not.toBeInTheDocument();
     vi.unstubAllEnvs();
   });
 
@@ -339,13 +341,27 @@ describe("SignInPage LOGIN-UX-01", () => {
     expect(screen.queryByTestId("connect-resumed")).not.toBeInTheDocument();
   });
 
-  it("renders MAUI-inspired hero branding", () => {
+  it("renders premium brand panel and opaque form panel", () => {
     renderSignInPage();
-    expect(screen.getByText("Expert IT Solutions")).toBeInTheDocument();
-    expect(screen.getByText("Pinoy Business POS")).toBeInTheDocument();
+    expect(screen.getByText("Everything starts here.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Your business. Your finances. One connected experience."),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Expert IT Solutions").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Welcome back")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-hero")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-sheet")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-aside")).toBeInTheDocument();
-    expect(screen.getByTestId("auth-experience-main")).toHaveClass("lg:flex-row");
+    expect(screen.getByTestId("auth-dev-dock")).toBeInTheDocument();
+    expect(screen.getByTestId("auth-theme-toggler")).toBeInTheDocument();
+    expect(screen.getByTestId("auth-experience")).toHaveClass("auth-layout");
+  });
+
+  it("keeps development tools collapsed and production-gated", async () => {
+    const user = userEvent.setup();
+    renderSignInPage();
+    expect(screen.queryByTestId("auth-dev-dock-body")).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("auth-dev-dock-toggle"));
+    expect(screen.getByTestId("auth-dev-dock-body")).toBeInTheDocument();
   });
 });

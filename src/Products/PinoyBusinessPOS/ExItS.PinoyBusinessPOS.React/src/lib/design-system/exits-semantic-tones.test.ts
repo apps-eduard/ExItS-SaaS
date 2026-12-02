@@ -30,11 +30,24 @@ describe("ExItS semantic tones", () => {
   it("ships full token sets in the design-system CSS", () => {
     for (const tone of EXITS_SEMANTIC_TONES) {
       expect(css).toContain(`--exs-${tone}:`);
+      expect(css).toContain(`--exs-${tone}-accent:`);
       expect(css).toContain(`--exs-${tone}-bg:`);
       expect(css).toContain(`--exs-${tone}-border:`);
       expect(css).toContain(`--exs-${tone}-foreground:`);
       expect(css).toContain(`--exs-${tone}-solid:`);
       expect(css).toContain(`--exs-${tone}-solid-foreground:`);
+    }
+  });
+
+  it("documents Accent · Soft · Foreground · Border · Solid in tone meta", () => {
+    for (const meta of EXITS_SEMANTIC_TONE_META) {
+      expect(meta.light.accent).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(meta.light.border).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(meta.dark.accent).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(meta.dark.border).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(meta.light.accent.toLowerCase()).not.toBe(
+        meta.light.foreground.toLowerCase(),
+      );
     }
   });
 

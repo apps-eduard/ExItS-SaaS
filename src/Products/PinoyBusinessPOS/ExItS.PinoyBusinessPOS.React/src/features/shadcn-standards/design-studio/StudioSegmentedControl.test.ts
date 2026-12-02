@@ -30,14 +30,14 @@ describe("StudioSegmentedControl primary selected state", () => {
     expect(css).not.toMatch(/\.exits-appearance__segment-pill[^{]*\{[^}]*#1d4ed8/);
   });
 
-  it("re-exports shared ExitsSegmentedControl with menu transition + reduced motion", () => {
+  it("re-exports shared ExitsSegmentedControl with sliding selection + reduced motion", () => {
     const reexport = read("StudioSegmentedControl.tsx");
     expect(reexport).toContain("ExitsSegmentedControl");
     const shared = readFileSync(
       join(root, "../../../components/exits/ExitsSegmentedControl.tsx"),
       "utf8",
     );
-    expect(shared).toContain("exitsMenuTransition");
+    expect(shared).toContain("tabsFamilySelectionTween");
     expect(shared).toContain("useReducedMotion");
     expect(shared).toContain('role="radiogroup"');
   });
