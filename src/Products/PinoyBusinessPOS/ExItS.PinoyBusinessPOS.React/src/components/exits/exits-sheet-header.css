@@ -1,0 +1,134 @@
+/**
+ * Shared Sheet Header foundation — Form / Search / Action sheets.
+ * Lock: `ext sheet-header close-inset global-default`
+ */
+
+.exits-floating-sheet__panel,
+.exits-action-sheet__panel {
+  --exits-sheet-header-inline: 1rem; /* 16px */
+  --exits-sheet-header-close: 2rem; /* 32px */
+  --exits-sheet-header-close-icon: 1rem; /* 16px */
+  --exits-sheet-header-touch: 2.75rem; /* 44px */
+  --exits-sheet-header-divider-gap: 0.5rem; /* 8px */
+  --exits-sheet-header-content-gap: 0.75rem; /* 12px */
+  --exits-sheet-header-handle-w: 2rem; /* 32px */
+  --exits-sheet-header-handle-h: 0.25rem; /* 4px */
+  /* Keep BottomSheet `fixed` — never set position:relative here (hides the overlay). */
+  gap: 0 !important;
+  /* 16px top inset so title/close row starts flush with Close top */
+  padding: var(--exits-sheet-header-inline) 0 0.75rem !important;
+}
+
+/* Drag handle overlays the top inset — centered 32×4 */
+.exits-floating-sheet__panel .bottom-sheet__handle,
+.exits-action-sheet__panel .bottom-sheet__handle {
+  position: absolute;
+  top: 0.375rem; /* 6px */
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  pointer-events: auto;
+}
+
+.exits-floating-sheet__panel .bottom-sheet__handle-bar,
+.exits-action-sheet__panel .bottom-sheet__handle-bar {
+  width: var(--exits-sheet-header-handle-w);
+  height: var(--exits-sheet-header-handle-h);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--exs-muted-foreground, var(--muted-foreground)) 35%, transparent);
+}
+
+.exits-floating-sheet__header,
+.exits-action-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0 var(--exits-sheet-header-inline) var(--exits-sheet-header-divider-gap);
+  border-bottom: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 88%, transparent);
+}
+
+.exits-action-sheet__heading {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.exits-action-sheet__subtitle {
+  margin: 0;
+  min-width: 0;
+}
+
+.exits-floating-sheet__title,
+.exits-action-sheet__title {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline-end: 0.25rem;
+  font-size: 1.25rem; /* 20px */
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--exs-foreground, var(--foreground));
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.exits-floating-sheet__close,
+.exits-action-sheet__close,
+.exits-sheet-close {
+  position: relative;
+  box-sizing: border-box !important;
+  flex-shrink: 0;
+  width: var(--exits-sheet-header-close) !important;
+  height: var(--exits-sheet-header-close) !important;
+  min-width: var(--exits-sheet-header-close) !important;
+  min-height: var(--exits-sheet-header-close) !important;
+  max-width: var(--exits-sheet-header-close) !important;
+  max-height: var(--exits-sheet-header-close) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  color: var(--exs-muted-foreground, var(--muted-foreground)) !important;
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 72%, transparent) !important;
+}
+
+.exits-floating-sheet__close svg,
+.exits-action-sheet__close svg,
+.exits-sheet-close svg {
+  width: var(--exits-sheet-header-close-icon) !important;
+  height: var(--exits-sheet-header-close-icon) !important;
+}
+
+.exits-floating-sheet__close:hover,
+.exits-action-sheet__close:hover,
+.exits-sheet-close:hover {
+  color: var(--exs-foreground, var(--foreground)) !important;
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 92%, transparent) !important;
+}
+
+/* Expand hit area to 44×44 without growing the visible circle. */
+.exits-floating-sheet__close::before,
+.exits-action-sheet__close::before,
+.exits-sheet-close::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--exits-sheet-header-touch) - var(--exits-sheet-header-close)) / -2);
+}
+
+.exits-floating-sheet__body,
+.exits-action-sheet__body {
+  padding-top: var(--exits-sheet-header-content-gap);
+  padding-inline: var(--exits-sheet-header-inline);
+}
+
+.exits-floating-sheet__footer {
+  padding-top: var(--exits-sheet-header-content-gap);
+  padding-inline: var(--exits-sheet-header-inline);
+}

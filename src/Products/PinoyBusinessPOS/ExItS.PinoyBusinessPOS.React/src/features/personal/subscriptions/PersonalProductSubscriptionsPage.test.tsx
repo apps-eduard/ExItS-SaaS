@@ -4,7 +4,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PersonalProductAffiliationDto } from "@/api/platform/product-affiliations-client";
-import { PersonalProductSubscriptionsPage } from "@/features/personal/subscriptions/PersonalProductSubscriptionsPage";
+import { PersonalPageChromeProvider } from "@/features/personal/personal-page-chrome";
+import {
+  PersonalProductSubscriptionsPage,
+  resolveProductIdentity,
+} from "@/features/personal/subscriptions/PersonalProductSubscriptionsPage";
 import { PreferencesProvider } from "@/hooks/usePreferences";
 import { I18nProvider } from "@/i18n/I18nProvider";
 
@@ -45,7 +49,14 @@ function row(overrides: Partial<PersonalProductAffiliationDto>): PersonalProduct
 function renderPage() {
   const router = createMemoryRouter(
     [
-      { path: "/personal/subscriptions", element: <PersonalProductSubscriptionsPage /> },
+      {
+        path: "/personal/subscriptions",
+        element: (
+          <PersonalPageChromeProvider>
+            <PersonalProductSubscriptionsPage />
+          </PersonalPageChromeProvider>
+        ),
+      },
       { path: "/", element: <div data-testid="opened-product">open</div> },
       { path: "/org/subscription", element: <div data-testid="manage-subscription">manage</div> },
       { path: "/personal/explore-pos", element: <div data-testid="choose-plan">plans</div> },
@@ -70,16 +81,34 @@ describe("PersonalProductSubscriptionsPage", () => {
     enterBusiness.mockReset();
   });
 
-  it("shows the existing organization and billing actions for an owner", async () => {
+  it("maps fixed product identity tones", () => {
+    expect(resolveProductIdentity("pinoy-business-pos", "Pinoy Business POS").tone).toBe("teal");
+    expect(resolveProductIdentity("pinoy-bnpl", "Pinoy Buy Now Pay Later").tone).toBe("orange");
+    expect(resolveProductIdentity("pinoy-loan-manager", "Pinoy Loan Manager").tone).toBe("violet");
+    expect(resolveProductIdentity("pinoy-pawn-manager", "Pinoy Pawn Manager").tone).toBe("blue");
+    expect(resolveProductIdentity("pinoy-service-pro", "Pinoy Service Pro").tone).toBe("rose");
+  });
+
+  it("shows premium subscription card with Soft Violet plan and equal actions", async () => {
     listPersonalProductAffiliations.mockResolvedValue([row({})]);
     renderPage();
 
+    const page = await screen.findByTestId("personal-subscriptions-page");
+    expect(page).toHaveAttribute("data-migrated-route", "personal-subscriptions");
     expect(await screen.findByText("ABC Grocery")).toBeInTheDocument();
+    expect(screen.getByText("PinoyBusinessPOS")).toBeInTheDocument();
     expect(screen.getByText("Pro")).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByText("You already have a PinoyBusinessPOS organization.")).toBeInTheDocument();
+    expect(screen.getByTestId("subscription-plan-pinoy-business-pos").className).toContain(
+      "subscriptions-plan-chip",
+    );
+    expect(screen.getByTestId("subscription-product-icon-pinoy-business-pos")).toHaveAttribute(
+      "data-tone",
+      "teal",
+    );
+    expect(screen.queryByText("You already have a PinoyBusinessPOS organization.")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Manage Subscription" }));
+    await userEvent.click(screen.getByRole("button", { name: "Manage plan" }));
     expect(enterBusiness).toHaveBeenCalledWith(orgId, "/org/subscription");
   });
 
@@ -94,14 +123,14 @@ describe("PersonalProductSubscriptionsPage", () => {
     renderPage();
 
     expect(await screen.findByText(/Cashier/)).toBeInTheDocument();
-    expect(screen.getByText("Subscription managed by organization")).toBeInTheDocument();
+    expect(screen.queryByText("Subscription managed by organization")).not.toBeInTheDocument();
     expect(screen.queryByText("You already have a PinoyBusinessPOS organization.")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Manage Subscription" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Manage plan" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Open/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Get Started" })).toBeInTheDocument();
   });
 
-  it("offers Get Started when the product has no organization", async () => {
+  it("lists products without organizations in Other products Clean List", async () => {
     listPersonalProductAffiliations.mockResolvedValue([
       row({
         organizationId: null,
@@ -116,6 +145,8 @@ describe("PersonalProductSubscriptionsPage", () => {
     ]);
     renderPage();
 
+    expect(await screen.findByTestId("personal-subscriptions-other-list")).toBeInTheDocument();
+    expect(screen.getByText("No organization")).toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Get Started" }));
     expect(await screen.findByTestId("choose-plan")).toBeInTheDocument();
   });

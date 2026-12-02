@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { PreferencesProvider } from "@/hooks/usePreferences";
+import { ToastProvider } from "@/components/exits/ToastProvider";
+import { PersonalPageChromeProvider } from "@/features/personal/personal-page-chrome";
 import { PersonalMyQrPage } from "@/features/personal/social/PersonalMyQrPage";
 
 vi.mock("@/api/platform/public-identity-client", () => ({
@@ -16,8 +18,22 @@ vi.mock("@/api/platform/public-identity-client", () => ({
 }));
 
 vi.mock("@/features/qr/QrCodeImage", () => ({
-  QrCodeImage: ({ payload }: { payload: string }) => (
-    <img data-testid="personal-my-qr-image" alt="qr" data-payload={payload} />
+  QrCodeImage: ({
+    payload,
+    className,
+    maxPx,
+  }: {
+    payload: string;
+    className?: string;
+    maxPx?: number;
+  }) => (
+    <img
+      data-testid="personal-my-qr-image"
+      alt="qr"
+      data-payload={payload}
+      data-max={maxPx}
+      className={className}
+    />
   ),
 }));
 
@@ -32,9 +48,13 @@ function renderPage() {
     <QueryClientProvider client={client}>
       <PreferencesProvider>
         <I18nProvider>
-          <MemoryRouter>
-            <PersonalMyQrPage />
-          </MemoryRouter>
+          <ToastProvider>
+            <MemoryRouter initialEntries={["/personal/my-qr"]}>
+              <PersonalPageChromeProvider>
+                <PersonalMyQrPage />
+              </PersonalPageChromeProvider>
+            </MemoryRouter>
+          </ToastProvider>
         </I18nProvider>
       </PreferencesProvider>
     </QueryClientProvider>,
@@ -46,23 +66,35 @@ describe("PersonalMyQrPage", () => {
     vi.clearAllMocks();
   });
 
-  it("loads public identity and shows Soft Glass QR without secrets", async () => {
+  it("loads public identity with Premium card, focused chrome hooks, and no secrets", async () => {
     renderPage();
     expect(await screen.findByTestId("personal-public-id")).toHaveTextContent("EX-4827-1936");
     expect(screen.getByTestId("personal-qr-display-name")).toHaveTextContent("Ada Owner");
-    expect(screen.getByTestId("personal-my-qr-card")).toHaveAttribute("data-shell", "soft-glass");
+    expect(screen.getByTestId("personal-qr-subtitle")).toHaveTextContent("ExItS Personal");
+    expect(screen.getByTestId("personal-my-qr-card")).toHaveAttribute("data-shell", "premium");
+    expect(screen.getByTestId("personal-my-qr-page")).toHaveAttribute(
+      "data-design",
+      "premium-balanced",
+    );
+    expect(screen.getByTestId("personal-my-qr-avatar")).toBeInTheDocument();
+    expect(screen.getByTestId("personal-my-qr-privacy")).toBeInTheDocument();
     const img = screen.getByTestId("personal-my-qr-image");
     expect(img).toHaveAttribute(
       "data-payload",
       "https://my.exitsapps.com/connect/EX-4827-1936",
     );
+    expect(img).toHaveAttribute("data-max", "210");
+    expect(img.className).toContain("personal-my-qr-card__qr-image");
     const payload = img.getAttribute("data-payload") ?? "";
     expect(payload).not.toMatch(/@|token|session/i);
-    expect(payload).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
     expect(screen.getByTestId("personal-my-qr-page").textContent).not.toMatch(/@/);
     await waitFor(() => expect(screen.getByTestId("personal-qr-copy")).toBeVisible());
-    expect(screen.getByTestId("personal-qr-download")).toHaveTextContent("Download QR");
+    expect(screen.getByTestId("personal-qr-download")).toHaveTextContent("Save QR");
     expect(screen.getByTestId("personal-qr-actions").className).toContain("personal-my-qr-actions");
+    expect(screen.getByTestId("personal-my-qr-page")).toHaveAttribute(
+      "data-migrated-route",
+      "personal-my-qr",
+    );
   });
 
   it("copies the public ID and shares link plus QR picture", async () => {

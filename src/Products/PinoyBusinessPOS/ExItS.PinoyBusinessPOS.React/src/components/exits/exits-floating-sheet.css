@@ -1,0 +1,84 @@
+/**
+ * Shared floating sheet chrome — Form Sheet + Search Sheet.
+ * Header / close / handle / content gaps: exits-sheet-header.css (LOCKED).
+ * Height: content-driven · expand to viewport max · body scrolls only at max
+ * (form-sheet-global-default.ts · FORM_SHEET_GLOBAL_HEIGHT_MODE / OVERFLOW).
+ */
+
+@import "./exits-sheet-header.css";
+
+.exits-floating-sheet__panel {
+  --exits-sheet-side-margin: 0.75rem; /* 12px */
+  --exits-sheet-top-clearance: 4.5rem; /* 72px — FORM_SHEET_GLOBAL_TOP_CLEARANCE_PX */
+  --exits-sheet-bottom-inset: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  --exits-sheet-keyboard-inset: env(keyboard-inset-height, 0px);
+
+  display: flex !important;
+  flex-direction: column !important;
+  left: var(--exits-sheet-side-margin) !important;
+  right: var(--exits-sheet-side-margin) !important;
+  bottom: calc(var(--exits-sheet-bottom-inset) + var(--exits-sheet-keyboard-inset)) !important;
+  width: auto !important;
+  /* Content-driven — never stretch to max-height while content fits. */
+  height: fit-content !important;
+  max-height: calc(
+    100dvh - var(--exits-sheet-top-clearance) - var(--exits-sheet-bottom-inset) -
+      var(--exits-sheet-keyboard-inset)
+  ) !important;
+  border-radius: 1.5rem !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16) !important;
+  overflow: hidden !important;
+}
+
+/* Outer BottomSheet body must not force flex-grow blank space or nested scroll. */
+.exits-floating-sheet__panel > .bottom-sheet__body {
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+@media (min-width: 768px) {
+  .exits-floating-sheet__panel {
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: min(calc(100vw - 1.5rem), 28rem) !important;
+    height: auto !important;
+    max-height: calc(100dvh - 1.5rem - var(--exits-sheet-keyboard-inset)) !important;
+    transform: translate(-50%, -50%);
+  }
+
+  .exits-floating-sheet__panel--wide {
+    width: min(calc(100vw - 1.5rem), 32rem) !important;
+  }
+}
+
+.exits-floating-sheet__header {
+  flex-shrink: 0;
+}
+
+.exits-floating-sheet__body {
+  display: flex;
+  min-height: 0;
+  /* Grow only when the panel hits max-height; otherwise hug content. */
+  flex: 0 1 auto;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.exits-floating-sheet__footer {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 88%, transparent);
+}
+
+.exits-floating-sheet__footer > * {
+  width: 100%;
+  min-width: 0;
+}

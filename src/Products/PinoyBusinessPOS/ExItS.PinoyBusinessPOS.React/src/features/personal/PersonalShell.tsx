@@ -199,6 +199,10 @@ export function PersonalShell() {
               data-sidebar-hidden={sidebarHidden ? "true" : "false"}
               data-tablet-rail={isTabletRail ? "true" : "false"}
               data-header-behavior={layout.headerBehavior}
+              data-navigation-mode={layout.navigationMode}
+              data-focused-navigation={
+                layout.navigationMode === "focused" ? "true" : "false"
+              }
               data-hide-bottom-nav={hideBottomNav ? "true" : "false"}
               data-hide-top-bar={layout.hideTopBar ? "true" : "false"}
               data-reserve-mobile-dock={reserveMobileDockSpace ? "true" : "false"}
@@ -240,6 +244,8 @@ export function PersonalShell() {
                     moreOpen={moreOpen}
                     onToggleMore={() => setMoreOpen((open) => !open)}
                     badge={badge}
+                    unreadCount={unreadCount}
+                    navigationMode={layout.navigationMode}
                     onOpenNotifications={() =>
                       openNotifications({
                         returnTo: `${location.pathname}${location.search}`,
@@ -283,25 +289,28 @@ export function PersonalShell() {
                 </div>
               </div>
 
-              <div
-                className={cn(
-                  "personal-mobile-bottom-slot exits-shadcn-scope",
-                  hideDockForHomeTablet && "personal-mobile-bottom-slot--home-tablet-hidden",
-                )}
-                data-testid="personal-mobile-bottom-slot"
-              >
-                <PersonalMobileBottomNav
-                  onMore={() => setMoreOpen((open) => !open)}
-                  moreExpanded={moreOpen}
-                  reduceMotion={reduceMotion}
-                  scrollContainerRef={scrollRef}
-                />
-                <PersonalHomeV3MoreSheet
-                  open={moreOpen}
-                  onOpenChange={setMoreOpen}
-                  reduceMotion={reduceMotion}
-                />
-              </div>
+              {!hideBottomNav ? (
+                <div
+                  className={cn(
+                    "personal-mobile-bottom-slot exits-shadcn-scope",
+                    hideDockForHomeTablet &&
+                      "personal-mobile-bottom-slot--home-tablet-hidden",
+                  )}
+                  data-testid="personal-mobile-bottom-slot"
+                >
+                  <PersonalMobileBottomNav
+                    onMore={() => setMoreOpen((open) => !open)}
+                    moreExpanded={moreOpen}
+                    reduceMotion={reduceMotion}
+                    scrollContainerRef={scrollRef}
+                  />
+                  <PersonalHomeV3MoreSheet
+                    open={moreOpen}
+                    onOpenChange={setMoreOpen}
+                    reduceMotion={reduceMotion}
+                  />
+                </div>
+              ) : null}
             </SidebarProvider>
           </div>
   );

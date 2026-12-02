@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import * as workplacesClient from "@/api/platform/personal-workplaces-client";
 import * as inviteClient from "@/api/platform/staff-invitation-client";
+import { PersonalPageChromeProvider } from "@/features/personal/personal-page-chrome";
 import { PersonalWorkplacesPage } from "@/features/personal/workplaces/PersonalWorkplacesPage";
 import { PreferencesProvider } from "@/hooks/usePreferences";
 import { I18nProvider } from "@/i18n/I18nProvider";
@@ -58,12 +59,18 @@ function renderPage(initial = "/personal/workplaces") {
       <PreferencesProvider>
         <I18nProvider>
           <MemoryRouter initialEntries={[initial]}>
-            <Routes>
-              <Route path="/personal/workplaces" element={<PersonalWorkplacesPage />} />
-              <Route path="/switching-context" element={<div data-testid="switching-context" />} />
-              <Route path="/" element={<div data-testid="post-login-home" />} />
-              <Route path="/sign-in" element={<div data-testid="sign-in-page" />} />
-            </Routes>
+            <PersonalPageChromeProvider>
+              <Routes>
+                <Route path="/personal/workplaces" element={<PersonalWorkplacesPage />} />
+                <Route path="/switching-context" element={<div data-testid="switching-context" />} />
+                <Route path="/" element={<div data-testid="post-login-home" />} />
+                <Route path="/sign-in" element={<div data-testid="sign-in-page" />} />
+                <Route
+                  path="/personal/staff-invitations"
+                  element={<div data-testid="staff-invitations-page" />}
+                />
+              </Routes>
+            </PersonalPageChromeProvider>
           </MemoryRouter>
         </I18nProvider>
       </PreferencesProvider>
@@ -119,48 +126,64 @@ describe("PersonalWorkplacesPage", () => {
     vi.clearAllMocks();
   });
 
-  it("shows workplaces and pending invitations with distinguished personal/work logins", async () => {
+  it("shows Clean List workplaces and pending invitations with shared chrome", async () => {
     renderPage();
 
+    const page = await screen.findByTestId("personal-workplaces-page");
+    expect(page).toHaveAttribute("data-migrated-route", "personal-workplaces");
+
     const workplace = await screen.findByTestId(`personal-workplace-${membershipId}`);
-    expect(workplace).toHaveClass("personal-home-step-card");
-    expect(workplace.querySelector(".personal-home-step-card__rail")).toBeTruthy();
-    expect(workplace.querySelector(".personal-home-step-card__title")).toHaveTextContent("Mica Store");
-    expect(workplace.querySelector(".personal-home-step-card__panel")).toBeTruthy();
+    expect(workplace.querySelector(".personal-home-step-card")).toBeNull();
+    expect(within(workplace).getByText("Mica Store")).toBeInTheDocument();
     expect(within(workplace).getByText("Active staff")).toBeInTheDocument();
-    expect(within(workplace).getByText(/Role:\s*Cashier/)).toBeInTheDocument();
-    expect(within(workplace).getByText(/Branch:\s*Kalibo Branch/)).toBeInTheDocument();
+    expect(within(workplace).getByText(/Cashier · Kalibo Branch/)).toBeInTheDocument();
     expect(within(workplace).queryByText("kizy@ORG012345")).not.toBeInTheDocument();
-    expect(within(workplace).queryByText("Work login")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("personal-workplaces-personal-email")).not.toBeInTheDocument();
-    const pending = screen.getByTestId("personal-workplaces-pending");
+    expect(workplace.querySelector('[data-slot="status-dot"]')).toBeTruthy();
+    expect(within(workplace).getByTestId("person-avatar")).toBeInTheDocument();
+
     const mine = screen.getByTestId("personal-workplaces-list");
+    const pending = screen.getByTestId("personal-workplaces-pending");
     expect(mine.compareDocumentPosition(pending) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(pending).toHaveClass("person-ribbon-card");
-    expect(pending.querySelector("h2")).toHaveClass("personal-tracker-card__ribbon");
-    expect(pending.querySelector(".lucide-mail")).toBeTruthy();
-    expect(mine).toHaveClass("person-ribbon-card");
-    expect(mine.querySelector("h2")).toHaveClass("personal-tracker-card__ribbon");
-    expect(mine.querySelector(".lucide-briefcase-business")).toBeTruthy();
-    const signIn = within(workplace).getByTestId(`personal-workplace-sign-in-${membershipId}`);
-    expect(signIn).toHaveClass("exits-btn--glossy");
-    expect(signIn.querySelector(".lucide-log-in")).toBeTruthy();
+    expect(screen.getByTestId("personal-workplaces-mine-icon")).toHaveAttribute("data-tone", "blue");
+    expect(screen.getByTestId("personal-workplaces-pending-icon")).toHaveAttribute(
+      "data-tone",
+      "violet",
+    );
+
+    const signInBtn = within(workplace).getByTestId(`personal-workplace-sign-in-${membershipId}`);
+    expect(signInBtn.className).toMatch(/exits-button/);
+    expect(signInBtn.querySelector(".lucide-log-in")).toBeTruthy();
     expect(screen.getByTestId(`personal-workplaces-pending-${pendingId}`)).toHaveTextContent(
       "North Shop",
     );
+    expect(screen.getByTestId("personal-workplaces-view-invitations")).toHaveTextContent(
+      "View staff invitations",
+    );
   });
 
-  it("centers the pending invitations empty state with an icon", async () => {
+  it("centers the pending invitations empty state with Soft Primary CTA", async () => {
     vi.mocked(inviteClient.listMyPendingStaffInvitations).mockResolvedValue([]);
     renderPage();
 
     const empty = await screen.findByTestId("personal-workplaces-pending-empty");
     expect(empty).toHaveAttribute("data-align", "center");
+    expect(empty).toHaveAttribute("data-appearance", "clean");
     expect(empty).toHaveTextContent("No pending staff invitations.");
     expect(empty.querySelector(".lucide-mail")).toBeTruthy();
-    const icon = empty.querySelector(".lucide-mail")?.parentElement;
-    const title = empty.querySelector("p");
-    expect(icon && title && icon.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("personal-workplaces-view-invitations")).toBeInTheDocument();
+  });
+
+  it("shows Soft Primary empty for My workplaces", async () => {
+    vi.mocked(workplacesClient.listPersonalWorkplaces).mockResolvedValue({
+      ok: true,
+      workplaces: [],
+    });
+    vi.mocked(inviteClient.listMyPendingStaffInvitations).mockResolvedValue([]);
+    renderPage();
+
+    const empty = await screen.findByTestId("personal-workplaces-empty");
+    expect(empty).toHaveAttribute("data-appearance", "clean");
+    expect(empty.className).toContain("personal-notifications-empty");
   });
 
   it("signs in with the workplace password on this page", async () => {
@@ -172,14 +195,18 @@ describe("PersonalWorkplacesPage", () => {
     const username = screen.getByTestId("workplace-sign-in-username");
     const password = screen.getByTestId("workplace-sign-in-password");
     expect(username).toHaveValue("kizy@ORG012345");
-    expect(username).toHaveAttribute("readonly");
+    expect(username).not.toHaveAttribute("readonly");
     await waitFor(() => expect(password).toHaveFocus());
+    expect(screen.getByTestId("workplace-sign-in-hero")).toBeInTheDocument();
+    expect(screen.getByTestId("workplace-sign-in-status")).toHaveTextContent("Active staff");
     const login = screen.getByTestId("workplace-sign-in-submit");
     const forgot = screen.getByTestId("workplace-sign-in-forgot");
-    expect(login).toHaveClass("exits-btn--glossy");
-    expect(forgot).toHaveClass("exits-btn--glossy");
-    expect(login.parentElement).toBe(forgot.parentElement);
-    expect(login.compareDocumentPosition(forgot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const cancel = screen.getByTestId("workplace-sign-in-cancel");
+    expect(login.className).toMatch(/exits-button/);
+    expect(forgot.className).toMatch(/exits-button/);
+    expect(cancel.className).toMatch(/exits-button/);
+    expect(login.parentElement).toBe(cancel.parentElement);
+    expect(forgot.compareDocumentPosition(login) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.type(password, "workplace-secret");
     await user.click(login);
     expect(signIn).toHaveBeenCalledWith("kizy@ORG012345", "workplace-secret");
@@ -212,5 +239,8 @@ describe("PersonalWorkplacesPage", () => {
     const workplace = await screen.findByTestId(`personal-workplace-${membershipId}`);
     expect(within(workplace).getByText("Suspended")).toBeInTheDocument();
     expect(within(workplace).queryByText("Active staff")).not.toBeInTheDocument();
+    expect(
+      within(workplace).queryByTestId(`personal-workplace-sign-in-${membershipId}`),
+    ).not.toBeInTheDocument();
   });
 });

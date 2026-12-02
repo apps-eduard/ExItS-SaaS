@@ -1,0 +1,44 @@
+---
+description: Authoritative Personal 2030 modernization contract — shared components, quality gate, no superseded Soft Glass/Org EHG defaults
+alwaysApply: true
+---
+
+# Personal 2030 modernization contract (LOCKED)
+
+Authoritative for Personal UI on ExItS-Shadcn (:2030). Supersedes Soft Glass / Org EHG “when creating UI” locks in `_legacy-ui-locks/` (archived).
+
+Inspect approved implementations first: `docs/design/exits-2030-component-registry.md`, `components/shadcn/*`, `components/exits/*`, `PersonalShell` / `PersonalTopBar` / `PageHeader`, Design Studio live mounts. Inventory: `docs/design/exits-personal-ui-modernization-inventory.md`.
+
+## Required shared foundations (migrated Personal)
+
+| Job | Use |
+| --- | --- |
+| Shell chrome | `PersonalShell` only — TopBar, Sidebar, BottomNav, scroll |
+| Page header | Hosted `PageHeader` (`contextual` / compact as contract) |
+| Buttons | Shared `Button` (`@/components/ui/button` or shadcn `Button` per existing page pattern) — Solid / Soft / Ghost Primary recipes |
+| Fields | 2030 field / `ExitsOrgEhgInput` only when already on the page; **do not** introduce Soft Glass primary fields or new `ExitsOutline*` on migrated pages |
+| Overlays | `ExitsFormSheet`, `ExitsActionSheet`, `ExitsConfirmDialog`, shared Toast |
+| Lists | `ExitsCleanList` / Responsive Records |
+| Cards | Solid theme premium surfaces (`data-shell="premium"`) unless an approved Soft Glass card remains |
+
+## Forbidden on migrated Personal pages
+
+- Soft Glass / Org EHG as the **default** for new fields, buttons, tables, or sheets (historical Soft Glass cards need explicit authorization to keep or replace).
+- New `ExitsOutlineInput` / `ExitsOutlineSelect` / `PlaygroundTextField` Soft Glass groups.
+- `AppTopBar`, page-mounted `PersonalMobileBottomNav`, second `PersonalTopBar`, gradient Back chrome outside shell `PageHeader`.
+- Local CSS that recreates Button / Field / Sheet / TopBar foundations.
+- Changing global Appearance / Soft Glass / Org EHG defaults without approval.
+- Adding or modifying UI Standards / playgrounds unless the user explicitly asks.
+- Claiming **MODERNIZED** / **COMPLETE** from TypeScript or functional tests alone.
+
+## Quality gate
+
+1. Shared-component compliance (this table + registry).  
+2. Design-contract compliance (TopBar matrix, focused/standard nav).  
+3. Actual rendered visual verification.  
+4. Responsive + Light/Dark where applicable.  
+5. Existing behavior preserved.
+
+If authenticated visual verification is unavailable → **IMPLEMENTED — VISUAL APPROVAL PENDING**.
+
+Architecture guards: `features/personal/personal-modernization-architecture.guard.test.ts`.

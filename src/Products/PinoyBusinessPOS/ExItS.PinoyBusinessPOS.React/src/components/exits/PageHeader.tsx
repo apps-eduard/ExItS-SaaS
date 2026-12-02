@@ -78,9 +78,15 @@ export type PageHeaderProps = {
   hostInShell?: boolean;
   /**
    * Contextual shell Top Bar — Back | Title | actions only (no global Home/theme/bell row).
-   * Used by full To-do and similar focused list pages.
+   * Used by full To-do, Utang hub, and similar focused list pages.
    */
   contextual?: boolean;
+  /**
+   * Personal Top Bar visibility while this header is hosted.
+   * `false` hides the entire shell Top Bar (page-level). Default `true`.
+   * Route-level hide remains `resolvePersonalShellLayout.hideTopBar`.
+   */
+  topBarVisible?: boolean;
 };
 
 /**
@@ -130,7 +136,8 @@ export function PageHeaderView({
         }
       }
     : undefined;
-  const hasDescription = Boolean(description?.trim()) && !compact;
+  /* Info icon stays available in compact/contextual TopBar when a description is provided. */
+  const hasDescription = Boolean(description?.trim());
   const toggleLabel = infoToggleLabel ?? t("pageHeader.infoToggle");
   const rightSlot = actions ?? trailing;
 
@@ -349,6 +356,7 @@ export function PageHeader(props: PageHeaderProps) {
     props.infoToggleLabel,
     props.infoTitle,
     props.contextual,
+    props.topBarVisible,
   ]);
 
   if (shouldHost) {

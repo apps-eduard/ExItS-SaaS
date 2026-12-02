@@ -1,17 +1,26 @@
 import { useMemo, useState } from "react";
-import { CalendarClock, Check, HandCoins, Hourglass, Loader2, UserRound, Users, X, type LucideIcon } from "lucide-react";
+import { ChevronRight, HandCoins, Loader2, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PlatformApiError } from "@/api/platform/platform-http";
 import type { PersonalConnectionRequestDto } from "@/api/platform/personal-types";
 import { EmptyState } from "@/components/exits/EmptyState";
-import { Notice } from "@/components/exits/Notice";
 import { ErrorState } from "@/components/exits/ErrorState";
+import {
+  ExitsCleanList,
+  ExitsCleanListRow,
+  ExitsCleanListRowMain,
+  ExitsCleanListRowTrailing,
+  ExitsCleanListRows,
+} from "@/components/exits/ExitsCleanList";
+import { ExitsConfirmDialog } from "@/components/exits/ExitsConfirmDialog";
+import { ExitsSegmentedControl } from "@/components/exits/ExitsSegmentedControl";
+import { Notice } from "@/components/exits/Notice";
 import { PageHeader } from "@/components/exits/PageHeader";
-import { StatusChip } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { PageSkeleton } from "@/components/exits/loading/PageSkeleton";
+import { PersonAvatar } from "@/components/exits/PersonAvatar";
+import { StatusChip } from "@/components/exits/StatusChip";
 import { BackgroundRefreshIndicator } from "@/components/exits/loading/BackgroundRefreshIndicator";
+import { PageSkeleton } from "@/components/exits/loading/PageSkeleton";
+import { Button } from "@/components/shadcn/button";
 import {
   cascadeResolveSiblingRequests,
   groupByKey,
@@ -28,167 +37,24 @@ import {
 } from "@/features/personal/people-queries";
 import { formatShortDate, isPendingConnectionRequest } from "@/features/personal/people-status";
 import { useConsentActionGuard } from "@/features/personal/useConsentActionGuard";
+import { SEGMENTED_CONTROL_MIN_SEGMENT_FULFILLMENT_PX } from "@/features/ui-standards/segmented-control-global-default";
 import { useI18n } from "@/i18n/I18nProvider";
+import { buttonPropsFromActionPreset } from "@/lib/design-system/exits-button-action-presets";
+import "@/features/personal/connection-requests.css";
+import "@/features/personal/personal-notifications-ui.css";
 
 type RequestGroup = ConsentRequestGroup<PersonalConnectionRequestDto>;
-
-function RibbonPennant({ icon: Icon }: { icon: LucideIcon }) {
-  return (
-    <span className="personal-tracker-card__pennant" aria-hidden>
-      <Icon className="personal-tracker-card__pennant-icon size-[0.95rem] shrink-0" />
-    </span>
-  );
-}
-
-function ConnectionRequestCard({
-  request,
-  group,
-  variant,
-  displayName,
-  publicUserId,
-  personHref,
-  actionsDisabled,
-  isAccepting,
-  isDeclining,
-  isRevoking,
-  onAccept,
-  onDecline,
-  onRevoke,
-}: {
-  request: PersonalConnectionRequestDto;
-  group: RequestGroup;
-  variant: "received" | "sent";
-  displayName: string;
-  publicUserId?: string | null;
-  personHref?: string | null;
-  actionsDisabled: boolean;
-  isAccepting: boolean;
-  isDeclining: boolean;
-  isRevoking: boolean;
-  onAccept?: () => void;
-  onDecline?: () => void;
-  onRevoke?: () => void;
-}) {
-  const { t } = useI18n();
-
-  return (
-    <Card
-      className="person-ribbon-card invitations-glass invitations-glass--people flex flex-col gap-3"
-      data-shell="soft-glass"
-      data-testid={`connection-request-${request.id}`}
-      data-busy={isAccepting || isDeclining || isRevoking ? "true" : "false"}
-    >
-      <h3 className="personal-tracker-card__ribbon">
-        <RibbonPennant icon={UserRound} />
-        {personHref ? (
-          <Link to={personHref} className="min-w-0 truncate text-inherit no-underline">
-            {displayName}
-          </Link>
-        ) : (
-          <span className="min-w-0 truncate">{displayName}</span>
-        )}
-      </h3>
-      <div className="flex flex-wrap items-center gap-1">
-        <StatusChip tone="neutral">{t("invitations.connectionRequests")}</StatusChip>
-        <StatusChip tone={variant === "received" ? "warning" : "info"}>
-          {variant === "received"
-            ? t("people.status.requestReceived")
-            : t("people.status.requestSent")}
-        </StatusChip>
-        {group.duplicateCount > 1 ? (
-          <StatusChip tone="neutral">
-            {(variant === "received"
-              ? t("invitations.duplicateCount")
-              : t("invitations.duplicateCountSent")
-            ).replace("{count}", String(group.duplicateCount))}
-          </StatusChip>
-        ) : null}
-      </div>
-      <p className="m-0 text-[length:var(--exits-text-sm)]">
-        {variant === "received"
-          ? t("invitations.connectionRequestBody")
-          : t("invitations.waitingResponse")}
-      </p>
-      {publicUserId ? (
-        <p className="m-0 truncate text-[length:var(--exits-text-xs)] text-muted">
-          {publicUserId}
-        </p>
-      ) : null}
-
-      <div className="customer-link-card__meta">
-        <span className="customer-link-card__meta-item">
-          <CalendarClock className="size-3.5 shrink-0" aria-hidden />
-          <span>
-            {t("invitations.requestedAt")}: {formatShortDate(request.createdAtUtc)}
-          </span>
-        </span>
-        <span className="customer-link-card__meta-item">
-          <Hourglass className="size-3.5 shrink-0" aria-hidden />
-          <span>
-            {t("invitations.expiresAt")}: {formatShortDate(request.expiresAtUtc)}
-          </span>
-        </span>
-      </div>
-
-      {variant === "received" ? (
-        <div className="customer-link-card__actions invitations-glass__actions grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <Button
-            type="button"
-            intent="danger"
-            appearance="glossy"
-            emphasis="strong"
-            className="invitations-glass__btn w-full sm:w-auto"
-            disabled={actionsDisabled}
-            onClick={onDecline}
-          >
-            {isDeclining ? (
-              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-            ) : null}
-            {t("invitations.decline")}
-          </Button>
-          <Button
-            type="button"
-            intent="primary"
-            appearance="glossy"
-            className="invitations-glass__btn w-full sm:w-auto"
-            disabled={actionsDisabled}
-            onClick={onAccept}
-          >
-            {isAccepting ? (
-              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-            ) : (
-              <Check className="size-4 shrink-0" aria-hidden />
-            )}
-            {t("invitations.accept")}
-          </Button>
-        </div>
-      ) : (
-        <div className="customer-link-card__actions invitations-glass__actions">
-          <Button
-            type="button"
-            intent="danger"
-            appearance="glossy"
-            emphasis="strong"
-            className="invitations-glass__btn w-full sm:w-auto"
-            disabled={actionsDisabled}
-            onClick={onRevoke}
-          >
-            {isRevoking ? (
-              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-            ) : (
-              <X className="size-4 shrink-0" aria-hidden />
-            )}
-            {t("people.detail.cancelRequest")}
-          </Button>
-        </div>
-      )}
-    </Card>
-  );
-}
+type InboxTab = "incoming" | "outgoing";
+type PendingConfirm =
+  | { kind: "decline"; group: RequestGroup }
+  | { kind: "revoke"; group: RequestGroup }
+  | null;
 
 export function InvitationsPage() {
   const { t } = useI18n();
+  const [tab, setTab] = useState<InboxTab>("incoming");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
 
   const connectionsQuery = usePersonalConnectionRequestsQuery();
   const contactsQuery = usePersonalContactsQuery();
@@ -204,6 +70,9 @@ export function InvitationsPage() {
   const acceptingId = acceptMutation.isPending ? acceptMutation.variables : null;
   const decliningId = declineMutation.isPending ? declineMutation.variables : null;
   const revokingId = revokeMutation.isPending ? revokeMutation.variables : null;
+
+  const cancelProps = buttonPropsFromActionPreset("cancel");
+  const acceptProps = buttonPropsFromActionPreset("save");
 
   const contactsByIdentity = useMemo(() => {
     const map = new Map<string, { displayName: string; id: string; publicUserId?: string | null }>();
@@ -253,7 +122,6 @@ export function InvitationsPage() {
 
   async function onDeclineGroup(group: RequestGroup) {
     setActionError(null);
-
     try {
       for (const request of group.items) {
         await declineMutation.mutateAsync(request.id);
@@ -267,7 +135,6 @@ export function InvitationsPage() {
 
   async function onRevokeGroup(group: RequestGroup) {
     setActionError(null);
-
     try {
       for (const request of group.items) {
         await revokeMutation.mutateAsync(request.id);
@@ -279,16 +146,27 @@ export function InvitationsPage() {
     }
   }
 
+  const pageHeader = (
+    <PageHeader
+      variant="compact"
+      contextual
+      title={t("invitations.title")}
+      description={t("invitations.lede")}
+      titleTestId="invitations-page-title"
+      backTo="/personal/people"
+      backLabel={t("people.backToList")}
+      backTestId="page-header-back-invitations"
+    />
+  );
+
   if (connectionsQuery.isLoading && !connectionsQuery.data) {
     return (
-      <div className="personal-page invitations-page exits-page flex w-full min-w-0 flex-col gap-3">
-        <PageHeader
-          title={t("invitations.title")}
-          description={t("invitations.lede")}
-          backTo="/personal/people"
-          backLabel={t("people.backToList")}
-          backTestId="page-header-back-invitations"
-        />
+      <div
+        className="connection-requests-page personal-page exits-page"
+        data-design="premium-balanced"
+        data-migrated-route="personal-connection-requests"
+      >
+        {pageHeader}
         <PageSkeleton label={t("loading.label")} />
       </div>
     );
@@ -297,14 +175,12 @@ export function InvitationsPage() {
   if (connectionsQuery.error) {
     const err = connectionsQuery.error;
     return (
-      <div className="personal-page invitations-page exits-page flex w-full min-w-0 flex-col gap-3">
-        <PageHeader
-          title={t("invitations.title")}
-          description={t("invitations.lede")}
-          backTo="/personal/people"
-          backLabel={t("people.backToList")}
-          backTestId="page-header-back-invitations"
-        />
+      <div
+        className="connection-requests-page personal-page exits-page"
+        data-design="premium-balanced"
+        data-migrated-route="personal-connection-requests"
+      >
+        {pageHeader}
         <ErrorState
           title={t("error.title")}
           detail={err instanceof PlatformApiError ? err.message : t("error.body")}
@@ -314,195 +190,332 @@ export function InvitationsPage() {
     );
   }
 
-  const pendingTotal = receivedGroups.length + sentGroups.length;
+  const incomingCount = receivedGroups.length;
+  const outgoingCount = sentGroups.length;
+  const activeGroups = tab === "incoming" ? receivedGroups : sentGroups;
 
   return (
     <section
-      className="personal-page invitations-page exits-page flex w-full min-w-0 flex-col gap-4"
+      className="connection-requests-page personal-page invitations-page exits-page"
       data-testid="invitations-page"
+      data-design="premium-balanced"
+      data-migrated-route="personal-connection-requests"
     >
-      <PageHeader
-        title={t("invitations.title")}
-        description={t("invitations.lede")}
-        titleTestId="invitations-page-title"
-        backTo="/personal/people"
-        backLabel={t("people.backToList")}
-        backTestId="page-header-back-invitations"
-      />
+      {pageHeader}
 
       {(connectionsQuery.isFetching || contactsQuery.isFetching) && connectionsQuery.data ? (
         <BackgroundRefreshIndicator active label={t("loading.updating")} />
       ) : null}
 
-      <div
-        className={pendingTotal === 0 ? "invitations-top invitations-top--pair" : "invitations-top"}
-        data-testid="invitations-top"
-      >
-        <Card
-          className="person-ribbon-card invitations-glass invitations-glass--lent flex flex-col gap-3"
-          data-shell="soft-glass"
-          data-testid="invitations-utang-card"
-        >
-          <h2 className="personal-tracker-card__ribbon">
-            <RibbonPennant icon={HandCoins} />
-            {t("invitations.utangCardTitle")}
-          </h2>
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-            {t("invitations.utangCardHelp")}
-          </p>
-          <div className="invitations-glass__actions flex justify-end">
-            <Button
-              asChild
-              intent="success"
-              appearance="glossy"
-              className="invitations-glass__btn w-full sm:w-auto"
-            >
-              <Link to="/personal/utang/invitations" data-testid="invitations-open-utang">
-                <HandCoins className="size-4 shrink-0" aria-hidden />
-                {t("invitations.openUtangInvites")}
-              </Link>
-            </Button>
-          </div>
-        </Card>
-
-        {pendingTotal === 0 ? (
-          <Card
-            className="person-ribbon-card invitations-glass invitations-glass--people flex flex-col gap-3"
-            data-shell="soft-glass"
-            data-testid="invitations-empty-hub"
-          >
-            <h2 className="personal-tracker-card__ribbon">
-              <RibbonPennant icon={UserRound} />
-              {t("invitations.emptyHubTitle")}
-            </h2>
-            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
-              {t("invitations.emptyHubBody")}
-            </p>
-            <div className="invitations-glass__actions flex justify-end">
-              <Button
-                asChild
-                intent="primary"
-                appearance="glossy"
-                className="invitations-glass__btn w-full sm:w-auto"
-              >
-                <Link to="/personal/people" data-testid="invitations-open-people">
-                  <Users className="size-4 shrink-0" aria-hidden />
-                  {t("invitations.openPeople")}
-                </Link>
-              </Button>
-            </div>
-          </Card>
-        ) : null}
-      </div>
-
       {!cooledDown ? (
-        <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" role="status">
+        <p className="m-0 text-sm text-muted-foreground" role="status">
           {t("personal.consentAction.waitCooldown")}
         </p>
       ) : null}
 
-      {actionError ? (
-        <Notice tone="danger">{actionError}</Notice>
-      ) : null}
+      {actionError ? <Notice tone="danger">{actionError}</Notice> : null}
 
-      <div className="invitations-top invitations-top--pair">
-      <section
-        className="person-ribbon-card invitations-glass invitations-glass--people catalog-form-section exits-animate-panel personal-section flex flex-col gap-3"
-        data-shell="soft-glass"
-        aria-label={t("invitations.received")}
-        data-testid="invitations-received"
+      <div
+        className="connection-requests__segments flex w-full justify-center"
+        data-testid="invitations-tabs"
       >
-        <h2 className="personal-tracker-card__ribbon">
-          <RibbonPennant icon={Users} />
-          {t("invitations.received")}
-        </h2>
+        <ExitsSegmentedControl
+          label={t("invitations.title")}
+          hideLabel
+          appearance="solid"
+          shape="pill"
+          size="md"
+          fitContent
+          overflowChevrons={false}
+          minSegmentWidthPx={SEGMENTED_CONTROL_MIN_SEGMENT_FULFILLMENT_PX}
+          value={tab}
+          onChange={setTab}
+          options={[
+            {
+              value: "incoming",
+              label: t("invitations.incoming"),
+              count: incomingCount,
+              testId: "invitations-tab-incoming",
+            },
+            {
+              value: "outgoing",
+              label: t("invitations.outgoing"),
+              count: outgoingCount,
+              testId: "invitations-tab-outgoing",
+            },
+          ]}
+        />
+      </div>
 
-        {receivedGroups.length === 0 ? (
-          <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />} title={t("invitations.emptyTitle")} detail={t("invitations.emptyBody")} />
-        ) : (
-          <ul className="exits-list m-0 grid list-none gap-4 p-0">
-            {receivedGroups.map((group) => {
-              const request = group.primary;
-              const isAccepting = group.items.some((item) => acceptingId === item.id);
-              const isDeclining = group.items.some((item) => decliningId === item.id);
-              return (
-                <li key={group.key}>
-                  <ConnectionRequestCard
-                    request={request}
-                    group={group}
-                    variant="received"
-                    displayName={request.requesterDisplayName}
-                    publicUserId={request.requesterPublicUserId}
-                    personHref={
-                      request.requesterContactId
-                        ? `/personal/people/${request.requesterContactId}`
-                        : null
-                    }
-                    actionsDisabled={actionsDisabled}
-                    isAccepting={isAccepting}
-                    isDeclining={isDeclining}
-                    isRevoking={false}
-                    onAccept={() => void onAcceptGroup(group)}
-                    onDecline={() => void onDeclineGroup(group)}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section
-        className="person-ribbon-card invitations-glass invitations-glass--info catalog-form-section exits-animate-panel personal-section flex flex-col gap-3"
-        data-shell="soft-glass"
-        aria-label={t("invitations.sent")}
-        data-testid="invitations-sent"
+      <div
+        data-testid={tab === "incoming" ? "invitations-received" : "invitations-sent"}
       >
-        <h2 className="personal-tracker-card__ribbon">
-          <RibbonPennant icon={Hourglass} />
-          {t("invitations.sent")}
-        </h2>
-
-        {sentGroups.length === 0 ? (
+        {activeGroups.length === 0 ? (
           <EmptyState
-              align="center"
-              icon={<Users className="size-5" strokeWidth={1.75} />} title={t("invitations.sentEmptyTitle")} detail={t("invitations.sentEmpty")} />
+            appearance="clean"
+            align="center"
+            className="personal-notifications-empty"
+            icon={<Users strokeWidth={1.75} aria-hidden />}
+            title={
+              tab === "incoming" ? t("invitations.emptyTitle") : t("invitations.sentEmptyTitle")
+            }
+            detail={tab === "incoming" ? t("invitations.emptyBody") : t("invitations.sentEmpty")}
+            testId={
+              tab === "incoming"
+                ? "invitations-received-empty"
+                : "invitations-sent-empty"
+            }
+          />
         ) : (
-          <ul className="exits-list m-0 grid list-none gap-4 p-0">
-            {sentGroups.map((group) => {
-              const request = group.primary;
-              const targetContact = contactsByIdentity.get(request.targetUserIdentityId);
-              const isRevoking = group.items.some((item) => revokingId === item.id);
-              return (
-                <li key={group.key}>
-                  <ConnectionRequestCard
-                    request={request}
-                    group={group}
-                    variant="sent"
-                    displayName={
+          <ExitsCleanList
+            ownInlineInset={false}
+            data-testid={
+              tab === "incoming"
+                ? "invitations-received-list"
+                : "invitations-sent-list"
+            }
+          >
+            <ExitsCleanListRows>
+              {tab === "incoming"
+                ? receivedGroups.map((group) => {
+                    const request = group.primary;
+                    const isAccepting = group.items.some((item) => acceptingId === item.id);
+                    const isDeclining = group.items.some((item) => decliningId === item.id);
+                    const displayName = request.requesterDisplayName;
+                    return (
+                      <ExitsCleanListRow
+                        key={group.key}
+                        className="flex w-full flex-col gap-2"
+                        data-testid={`connection-request-${request.id}`}
+                      >
+                        <div className="flex w-full min-w-0 items-start gap-3">
+                          <PersonAvatar
+                            name={displayName}
+                            size="directory"
+                            soft
+                            className="exits-clean-list__avatar"
+                          />
+                          <ExitsCleanListRowMain
+                            title={
+                              request.requesterContactId ? (
+                                <Link
+                                  to={`/personal/people/${request.requesterContactId}`}
+                                  className="no-underline"
+                                >
+                                  {displayName}
+                                </Link>
+                              ) : (
+                                displayName
+                              )
+                            }
+                            meta={
+                              <div className="flex flex-col gap-1.5">
+                                <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+                                  {t("invitations.connectionRequestBody")}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <StatusChip tone="warning" appearance="soft">
+                                    {t("people.status.requestReceived")}
+                                  </StatusChip>
+                                  {group.duplicateCount > 1 ? (
+                                    <StatusChip tone="neutral" appearance="soft">
+                                      {t("invitations.duplicateCount").replace(
+                                        "{count}",
+                                        String(group.duplicateCount),
+                                      )}
+                                    </StatusChip>
+                                  ) : null}
+                                </div>
+                                <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+                                  {t("invitations.requestedAt")}:{" "}
+                                  {formatShortDate(request.createdAtUtc)}
+                                </p>
+                              </div>
+                            }
+                          />
+                        </div>
+                        <ExitsCleanListRowTrailing className="grid w-full min-w-[14rem] grid-cols-2 gap-2">
+                          <Button
+                            type="button"
+                            variant={cancelProps?.variant ?? "outline"}
+                            tone="danger"
+                            size="sm"
+                            shape="auto"
+                            disabled={actionsDisabled}
+                            onClick={() => setPendingConfirm({ kind: "decline", group })}
+                          >
+                            {isDeclining ? (
+                              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+                            ) : null}
+                            {t("invitations.decline")}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant={acceptProps?.variant ?? "solid"}
+                            tone={acceptProps?.tone ?? "primary"}
+                            size="sm"
+                            shape="auto"
+                            disabled={actionsDisabled}
+                            onClick={() => void onAcceptGroup(group)}
+                          >
+                            {isAccepting ? (
+                              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+                            ) : null}
+                            {t("invitations.accept")}
+                          </Button>
+                        </ExitsCleanListRowTrailing>
+                      </ExitsCleanListRow>
+                    );
+                  })
+                : sentGroups.map((group) => {
+                    const request = group.primary;
+                    const targetContact = contactsByIdentity.get(request.targetUserIdentityId);
+                    const isRevoking = group.items.some((item) => revokingId === item.id);
+                    const displayName =
                       targetContact?.displayName ??
                       request.targetPublicUserId ??
-                      t("invitations.someone")
-                    }
-                    publicUserId={
-                      targetContact?.publicUserId ?? request.targetPublicUserId ?? null
-                    }
-                    personHref={targetContact ? `/personal/people/${targetContact.id}` : null}
-                    actionsDisabled={actionsDisabled}
-                    isAccepting={false}
-                    isDeclining={false}
-                    isRevoking={isRevoking}
-                    onRevoke={() => void onRevokeGroup(group)}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+                      t("invitations.someone");
+                    return (
+                      <ExitsCleanListRow
+                        key={group.key}
+                        className="flex w-full flex-col gap-2"
+                        data-testid={`connection-request-${request.id}`}
+                      >
+                        <div className="flex w-full min-w-0 items-start gap-3">
+                          <PersonAvatar
+                            name={displayName}
+                            size="directory"
+                            soft
+                            className="exits-clean-list__avatar"
+                          />
+                          <ExitsCleanListRowMain
+                            title={
+                              targetContact ? (
+                                <Link
+                                  to={`/personal/people/${targetContact.id}`}
+                                  className="no-underline"
+                                >
+                                  {displayName}
+                                </Link>
+                              ) : (
+                                displayName
+                              )
+                            }
+                            meta={
+                              <div className="flex flex-col gap-1.5">
+                                <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+                                  {t("invitations.waitingResponse")}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <StatusChip tone="info" appearance="soft">
+                                    {t("people.status.requestSent")}
+                                  </StatusChip>
+                                  {group.duplicateCount > 1 ? (
+                                    <StatusChip tone="neutral" appearance="soft">
+                                      {t("invitations.duplicateCountSent").replace(
+                                        "{count}",
+                                        String(group.duplicateCount),
+                                      )}
+                                    </StatusChip>
+                                  ) : null}
+                                </div>
+                                <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+                                  {t("invitations.requestedAt")}:{" "}
+                                  {formatShortDate(request.createdAtUtc)}
+                                </p>
+                              </div>
+                            }
+                          />
+                        </div>
+                        <ExitsCleanListRowTrailing className="flex w-full justify-end">
+                          <Button
+                            type="button"
+                            variant={cancelProps?.variant ?? "outline"}
+                            tone="danger"
+                            size="sm"
+                            shape="auto"
+                            disabled={actionsDisabled}
+                            onClick={() => setPendingConfirm({ kind: "revoke", group })}
+                          >
+                            {isRevoking ? (
+                              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+                            ) : null}
+                            {t("people.detail.cancelRequest")}
+                          </Button>
+                        </ExitsCleanListRowTrailing>
+                      </ExitsCleanListRow>
+                    );
+                  })}
+            </ExitsCleanListRows>
+          </ExitsCleanList>
         )}
-      </section>
       </div>
+
+      <div className="connection-requests__footer">
+        <Link
+          to="/personal/utang/invitations"
+          className="connection-requests__footer-link"
+          data-testid="invitations-open-utang"
+        >
+          <span className="connection-requests__footer-icon" aria-hidden>
+            <HandCoins strokeWidth={2.25} />
+          </span>
+          <span className="connection-requests__footer-label">
+            {t("invitations.openUtangInvites")}
+          </span>
+          <ChevronRight
+            className="connection-requests__footer-chevron"
+            aria-hidden
+            strokeWidth={2.25}
+          />
+        </Link>
+      </div>
+
+      <ExitsConfirmDialog
+        open={pendingConfirm?.kind === "decline"}
+        onOpenChange={(next) => {
+          if (!next) {
+            setPendingConfirm(null);
+          }
+        }}
+        variant="danger"
+        title={t("invitations.declineConfirmTitle")}
+        description={t("invitations.declineConfirmBody")}
+        confirmLabel={t("invitations.decline")}
+        cancelLabel={t("people.add.cancel")}
+        pending={declineMutation.isPending}
+        onConfirm={() => {
+          const group = pendingConfirm?.kind === "decline" ? pendingConfirm.group : null;
+          setPendingConfirm(null);
+          if (group) {
+            void onDeclineGroup(group);
+          }
+        }}
+        data-testid="invitations-decline-confirm"
+      />
+
+      <ExitsConfirmDialog
+        open={pendingConfirm?.kind === "revoke"}
+        onOpenChange={(next) => {
+          if (!next) {
+            setPendingConfirm(null);
+          }
+        }}
+        variant="warning"
+        title={t("invitations.revokeConfirmTitle")}
+        description={t("invitations.revokeConfirmBody")}
+        confirmLabel={t("people.detail.cancelRequest")}
+        cancelLabel={t("people.add.cancel")}
+        pending={revokeMutation.isPending}
+        onConfirm={() => {
+          const group = pendingConfirm?.kind === "revoke" ? pendingConfirm.group : null;
+          setPendingConfirm(null);
+          if (group) {
+            void onRevokeGroup(group);
+          }
+        }}
+        data-testid="invitations-revoke-confirm"
+      />
     </section>
   );
 }

@@ -8,6 +8,11 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
+import {
+  EXITS_OVERLAY_HOST_ATTR,
+  ExitsOverlayHostProvider,
+  exitsChildOverlayOpen,
+} from "@/components/exits/exits-overlay-nesting";
 import { cn } from "@/lib/cn";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
@@ -33,6 +38,8 @@ export function BottomSheet({
   open,
   onClose,
   title,
+  ariaLabel,
+  header,
   children,
   panelId,
   testId = "bottom-sheet",
@@ -40,6 +47,7 @@ export function BottomSheet({
   closeTestId,
   panelClassName,
   backdropClassName,
+  bodyClassName,
   /** Mobile bottom sheet; from md+ optionally center as a compact dialog. */
   presentation = "sheet",
   /** `full` uses near-viewport height so long lists (e.g. activity) can scroll all entries. */
@@ -48,6 +56,8 @@ export function BottomSheet({
   open: boolean;
   onClose: () => void;
   title?: string;
+  ariaLabel?: string;
+  header?: ReactNode;
   children: ReactNode;
   panelId: string;
   testId?: string;
@@ -57,6 +67,8 @@ export function BottomSheet({
   panelClassName?: string;
   /** Extra classes for the dimmed backdrop (e.g. nested stack z-index). */
   backdropClassName?: string;
+  /** Extra classes for the scrollable body. */
+  bodyClassName?: string;
   presentation?: BottomSheetPresentation;
   size?: BottomSheetSize;
 }) {
@@ -68,11 +80,16 @@ export function BottomSheet({
   const dragYRef = useRef(0);
   const closingRef = useRef(false);
   const exitTimerRef = useRef<number | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   useBodyScrollLock(rendered);
 
   useEffect(() => {
     if (open) {
+      restoreFocusRef.current =
+        typeof document !== "undefined" && document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
       closingRef.current = false;
       if (exitTimerRef.current != null) {
         window.clearTimeout(exitTimerRef.current);
@@ -97,6 +114,8 @@ export function BottomSheet({
       dragYRef.current = 0;
       setDragY(0);
       setRendered(false);
+      restoreFocusRef.current?.focus?.();
+      restoreFocusRef.current = null;
     }, SHEET_EXIT_MS);
     return () => {
       if (exitTimerRef.current != null) {
@@ -111,13 +130,19 @@ export function BottomSheet({
       return;
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
+      if (event.key !== "Escape") {
+        return;
       }
+      // Nested picker / menu owns Escape first — do not dismiss the host sheet.
+      if (exitsChildOverlayOpen()) {
+        return;
+      }
+      event.preventDefault();
+      onClose();
     }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    // Capture so we see nested pickers before they close themselves on Escape.
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [rendered, entered, onClose]);
 
   function endDrag() {
@@ -189,6 +214,8 @@ export function BottomSheet({
     closingRef.current = false;
     setRendered(false);
     setDragY(0);
+    restoreFocusRef.current?.focus?.();
+    restoreFocusRef.current = null;
   }
 
   if (!rendered || typeof document === "undefined") {
@@ -200,7 +227,7 @@ export function BottomSheet({
   const backdropOpacity = dragging ? Math.max(0.08, 0.4 * (1 - dragY / 320)) : undefined;
 
   return createPortal(
-    <>
+    <ExitsOverlayHostProvider>
       <div
         className={cn(
           "bottom-sheet__backdrop fixed inset-0 z-[60] bg-black/40",
@@ -209,9 +236,10 @@ export function BottomSheet({
         )}
         role="presentation"
         onClick={() => {
-          if (!closingRef.current) {
-            onClose();
+          if (closingRef.current || exitsChildOverlayOpen()) {
+            return;
           }
+          onClose();
         }}
         data-testid={`${testId}-backdrop`}
         style={backdropOpacity != null ? { opacity: backdropOpacity / 0.4 } : undefined}
@@ -222,6 +250,7 @@ export function BottomSheet({
         data-presentation={presentation}
         data-size={size}
         data-state={entered ? "open" : "closed"}
+        {...{ [EXITS_OVERLAY_HOST_ATTR]: "" }}
         className={cn(
           "bottom-sheet__panel fixed z-[70] flex min-h-0 flex-col gap-3 overflow-hidden border border-border bg-surface p-4",
           responsiveDialog
@@ -245,7 +274,7 @@ export function BottomSheet({
         )}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-label={ariaLabel ?? title}
         onTransitionEnd={onPanelTransitionEnd}
         style={
           dragY > 0
@@ -267,7 +296,9 @@ export function BottomSheet({
         >
           <span className="bottom-sheet__handle-bar" />
         </div>
-        {title ? (
+        {header ? (
+          header
+        ) : title ? (
           <div className="bottom-sheet__header flex shrink-0 items-center justify-between gap-3 border-b border-border pb-3">
             <h2
               className="bottom-sheet__title m-0 min-w-0 flex-1 text-[length:var(--exits-text-md)] font-semibold"
@@ -289,11 +320,11 @@ export function BottomSheet({
             </Button>
           </div>
         ) : null}
-        <div className="bottom-sheet__body flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+        <div className={cn("bottom-sheet__body flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto", bodyClassName)}>
           {children}
         </div>
       </div>
-    </>,
+    </ExitsOverlayHostProvider>,
     document.body,
   );
 }

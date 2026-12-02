@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import "./exits-empty-state.css";
 
 export type EmptyStateVariant = "default" | "filtered" | "setup";
 export type EmptyStateSize = "standard" | "compact";
 export type EmptyStateAlign = "start" | "center";
 export type EmptyStateShell = "soft-glass";
+/** bordered = dashed panel (legacy tables); clean = transparent soft-icon empty */
+export type EmptyStateAppearance = "bordered" | "clean";
 
 export type EmptyStateProps = {
   title: string;
@@ -28,6 +31,11 @@ export type EmptyStateProps = {
    * `[data-shell="soft-glass"] .exits-empty-state` CSS; set when not nested.
    */
   shell?: EmptyStateShell;
+  /**
+   * bordered (default) keeps the dashed panel.
+   * clean = transparent centered empty with soft icon circle (Personal lists).
+   */
+  appearance?: EmptyStateAppearance;
   className?: string;
   testId?: string;
 };
@@ -46,10 +54,41 @@ export function EmptyState({
   variant = "default",
   size = "standard",
   shell,
+  appearance = "bordered",
   className,
   testId,
 }: EmptyStateProps) {
   const hasActions = Boolean(action || secondaryAction);
+  const isClean = appearance === "clean";
+
+  if (isClean) {
+    return (
+      <div
+        className={cn("exits-empty-state exits-empty-state--clean", className)}
+        data-testid={testId ?? "exits-empty-state"}
+        data-align="center"
+        data-variant={variant}
+        data-size={size}
+        data-appearance="clean"
+        data-shell={shell}
+      >
+        {icon ? (
+          <span className="exits-empty-state__icon-circle" aria-hidden>
+            {icon}
+          </span>
+        ) : null}
+        <p className="exits-empty-state__title">{title}</p>
+        {detail ? <p className="exits-empty-state__detail">{detail}</p> : null}
+        {hasActions ? (
+          <div className="exits-empty-state__actions">
+            {action}
+            {secondaryAction}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -66,6 +105,7 @@ export function EmptyState({
       data-align={align}
       data-variant={variant}
       data-size={size}
+      data-appearance="bordered"
       data-shell={shell}
     >
       {icon ? (
@@ -97,3 +137,6 @@ export function EmptyState({
     </div>
   );
 }
+
+/** Alias for shared ExItS naming (`ExitsEmptyState`). */
+export { EmptyState as ExitsEmptyState };
