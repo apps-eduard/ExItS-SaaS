@@ -14,13 +14,13 @@ import {
   softGlassDateTimeInputPlaceholder,
   todayIsoDate,
   UiStandardsQdate,
-} from "@/features/ui-standards/UiStandardsDateGallery";
-import { UiStandardsQinput } from "@/features/ui-standards/UiStandardsInputGallery";
+} from "@/components/exits/exits-qdate";
+import { UiStandardsQinput } from "@/components/exits/exits-qinput";
 import {
   displayTime,
   nowTime,
   UiStandardsQtime,
-} from "@/features/ui-standards/UiStandardsTimeGallery";
+} from "@/components/exits/exits-qtime";
 import {
   SOFT_GLASS_DATETIME_COLOR,
   SOFT_GLASS_DATETIME_DEFAULT_HOUR24,

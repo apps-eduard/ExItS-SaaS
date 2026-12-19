@@ -29,7 +29,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { useSwitchToBusiness } from "@/workspace/use-switch-to-business";
 
-/** Desktop (lg+) Personal sidebar — primary tabs + More destinations as groups. */
+/** Desktop (lg+) Personal sidebar — Personal-owned chrome (no admin-sidebar* classes). */
 export function PersonalSidebar() {
   const { t } = useI18n();
   const { preferences } = usePreferences();
@@ -89,10 +89,10 @@ export function PersonalSidebar() {
         data-testid={sidebarTestId}
         aria-label={label}
         aria-current={isActive ? "page" : undefined}
-        className={cn("admin-sidebar__link", isActive && "admin-sidebar__link--active")}
+        className={cn("personal-sidebar__link", isActive && "personal-sidebar__link--active")}
       >
-        <Icon className="admin-sidebar__icon size-5 shrink-0" strokeWidth={1.75} aria-hidden />
-        <span className="admin-sidebar__label min-w-0 flex-1 truncate">{label}</span>
+        <Icon className="personal-sidebar__icon size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+        <span className="personal-sidebar__label min-w-0 flex-1 truncate">{label}</span>
       </NavLink>
     );
     return (
@@ -106,23 +106,24 @@ export function PersonalSidebar() {
 
   return (
     <aside
-      className={cn("admin-sidebar", "admin-sidebar--expanded", "personal-sidebar")}
+      className={cn("personal-sidebar", "personal-sidebar--expanded")}
       data-testid="personal-sidebar"
       aria-label={t("personal.nav.aria")}
     >
       <SidebarBrandHeader
+        chrome="personal"
         testId="personal-sidebar-brand"
         allGroupsExpanded={accordion.allExpanded}
         onToggleAllGroups={accordion.toggleAll}
       />
 
-      <nav className="admin-sidebar__nav">
+      <nav className="personal-sidebar__nav">
         {groups.map((group, index) => {
           if (group.id === "primary") {
             return (
               <ul
                 key={group.id}
-                className="admin-sidebar__solo m-0 list-none p-0"
+                className="personal-sidebar__solo m-0 list-none p-0"
                 data-testid="sidebar-nav-solo-primary"
               >
                 {group.items.map(renderItem)}
@@ -138,9 +139,10 @@ export function PersonalSidebar() {
           const showRule = prev != null;
 
           return (
-            <div key={group.id} className="admin-sidebar__group-block">
-              {showRule ? <div className="admin-sidebar__nav-rule" aria-hidden="true" /> : null}
+            <div key={group.id} className="personal-sidebar__group-block">
+              {showRule ? <div className="personal-sidebar__nav-rule" aria-hidden="true" /> : null}
               <SidebarNavGroup
+                chrome="personal"
                 id={group.id}
                 title={t(group.titleKey)}
                 icon={group.icon}
@@ -161,18 +163,18 @@ export function PersonalSidebar() {
       </nav>
 
       {canSwitch ? (
-        <div className="admin-sidebar__footer">
+        <div className="personal-sidebar__footer">
           <ExitsTooltip content={switchLabel} placement="end" disabled={!tooltipEnabled}>
             <button
               type="button"
-              className="admin-sidebar__switch w-full cursor-pointer border-0 bg-transparent text-left"
+              className="personal-sidebar__switch w-full cursor-pointer border-0 bg-transparent text-left"
               data-testid="personal-sidebar-switch-workspace"
               aria-label={switchLabel}
               disabled={switching || !online}
               onClick={() => void switchToBusiness()}
             >
               <SwitchIcon className="size-5 shrink-0" aria-hidden />
-              <span className="admin-sidebar__label">{switchLabel}</span>
+              <span className="personal-sidebar__label">{switchLabel}</span>
             </button>
           </ExitsTooltip>
         </div>

@@ -5,6 +5,8 @@ import { SHELL_DESKTOP_MIN_PX } from "@/features/shell/shell-breakpoints";
 import { useMediaMin } from "@/hooks/useMediaQuery";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { ExitsExperienceProvider } from "@/lib/theme/ExitsExperienceScope";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
 import { isWarehouseBranch } from "@/features/branches/branch-type";
 
@@ -36,6 +38,7 @@ export function OperationsShell({
   const showBottomNav = !hideBottomNav && !isDesktop;
 
   return (
+    <ExitsExperienceProvider experience="business">
     <div
       className={cn(
         "operations-shell operations-shell--viewport-lock flex h-[100dvh] max-h-[100dvh] w-full min-w-0 flex-col overflow-hidden",
@@ -48,6 +51,7 @@ export function OperationsShell({
       )}
       data-testid="operations-shell"
       data-branch-kind={warehouse ? "warehouse" : "retail"}
+      {...{ [EXITS_EXPERIENCE_ATTR]: "business" }}
     >
       <a
         href="#main-content"
@@ -110,5 +114,6 @@ export function OperationsShell({
 
       {showBottomNav ? <OperationsBottomNav /> : null}
     </div>
+    </ExitsExperienceProvider>
   );
 }

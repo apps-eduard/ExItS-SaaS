@@ -4,7 +4,7 @@
 **Scope:** `ExItS.PinoyBusinessPOS.React`  
 **Compact visual reference:** `/ui-standards` (development only — not in production or preview builds; `/ui-standard` redirects here). See [ui-standards-development-only.md](./ui-standards-development-only.md).  
 **Live samples + catalog:** single canonical page (search + category filters)  
-**Organization live reference:** [exits-organization-enterprise-hybrid-glass.md](./exits-organization-enterprise-hybrid-glass.md) — five Enterprise Hybrid Glass pages on `/ui-standards` using real Platform/POS APIs; does **not** change Personal Soft Glass or production Organization layouts.
+**Organization live reference:** [exits-organization-enterprise-hybrid-glass.md](./exits-organization-enterprise-hybrid-glass.md) — five Enterprise Hybrid Glass pages on `/ui-standards` using real Platform/POS APIs. These pages are **legacy references**. They do not change Personal appearance or production Organization layouts.
 
 This document locks **interaction semantics** so features reuse one set of primitives instead of inventing local Save/Edit/Delete/toast/confirm/drawer/modal patterns.
 
@@ -12,10 +12,13 @@ This document locks **interaction semantics** so features reuse one set of primi
 
 | Surface | System | Rule |
 |--------|--------|------|
-| Personal | Soft Glass | Existing locks and `.personal-*` scopes — do not replace with Organization Hybrid Glass |
-| Organization (UI Standards live) | Enterprise Hybrid Glass | `.org-ehg` + `data-exits-product="organization"` in UI Standards only until migration is explicitly approved |
+| Personal | Modern Solid / Premium Balanced | Preserve current appearance and `.personal-*` scopes. Soft Glass is a legacy reference, not the mandatory Personal standard. |
+| Business (Admin + POS + Ops) | Business experience (`data-exits-experience="business"`) | Shared Business visual foundation; Admin and POS do not diverge into separate token trees. Final visual direction remains pending approval. |
+| Organization (UI Standards live) | Enterprise Hybrid Glass (legacy reference) | `.org-ehg` + `data-exits-product="organization"` in UI Standards only. Not a mandatory product standard. |
 
-The corresponding Cursor Project Rules under `.cursor/rules` (`exits-ui-architecture.mdc`, `exits-responsive-data.mdc`, `exits-ui-reuse-interactions.mdc`) enforce these standards for Agent-assisted development.
+Stage 1 / 1.1 / 1.2 architecture (folders, experience attribute, isolation, governance): [exits-personal-business-visual-architecture.md](./exits-personal-business-visual-architecture.md). Product direction: [`PRODUCT.md`](../../../../PRODUCT.md).
+
+The corresponding Cursor Project Rules under `.cursor/rules` (`exits-ui-architecture.mdc`, `exits-responsive-data.mdc`, `exits-ui-reuse-interactions.mdc`, `exits-personal-business-visual-architecture.mdc`) enforce these standards for Agent-assisted development.
 
 Related locked standards:
 

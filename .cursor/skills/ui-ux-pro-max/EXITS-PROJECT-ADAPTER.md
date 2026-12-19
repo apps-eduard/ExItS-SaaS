@@ -12,7 +12,7 @@ Thin adapter only. ExItS `.cursor/rules` locks and `AGENTS.md` always win over P
 
 ## Design system authority
 
-1. Read ExItS locks first: `exits-component-priority`, `exits-ui-architecture`, Soft Glass / Org EHG locks, table/modal/tooltip defaults, Personal vs Org vs Admin separation.
+1. Read ExItS locks first: `PRODUCT.md`, `exits-component-priority`, `exits-ui-architecture`, table/modal/tooltip defaults, Stage 1 experience isolation, Personal vs Org vs Admin separation. Soft Glass / Org EHG files are legacy references only.
 2. Reuse locked ExItS components under `components/exits/` and `/ui-standards` patterns.
 3. Style with existing `--exits-*` CSS variables and scoped product CSS — do not invent parallel token trees or persist a competing `design-system/.../MASTER.md` unless the user explicitly asks.
 4. Honor light/dark via existing theme (`data-theme`) and ExItS tokens.

@@ -1,0 +1,10 @@
+/**
+ * Personal sidebar ownership (Stage 1.1).
+ * Markup uses `personal-sidebar*` only. Structural defaults are dual-listed with
+ * Business `.admin-sidebar*` in globals.css; Soft Glass / Premium overrides stay
+ * under `.personal-shell .personal-sidebar` in globals.css.
+ */
+
+.personal-sidebar {
+  --exits-personal-sidebar: 1;
+}

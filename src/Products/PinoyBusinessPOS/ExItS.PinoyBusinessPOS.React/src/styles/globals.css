@@ -1,10 +1,8 @@
 @import "tailwindcss";
-@import "./org-ehg-qa-glass.css";
-@import "./personal-main-card-header.css";
-@import "./personal-shell-premium-chrome.css";
-@import "./personal-home-surface-style.css";
-@import "./personal-home-kpi-premium-compact.css";
-@import "./personal-contact-stacked-sheets.css";
+/* Stage 1 visual ownership: shared technical + Personal + Business layers */
+@import "./shared/index.css";
+@import "./personal/index.css";
+@import "./business/index.css";
 
 /*
  * POS global visual theme (POS-REACT-GLOBAL-SURFACE-THEME-V2)
@@ -19881,7 +19879,7 @@ a.dashboard-metric-card:focus-visible {
     font-size: var(--exits-text-xs);
   }
 
-  .personal-shell .personal-sidebar .admin-sidebar__brand {
+  .personal-shell .personal-sidebar .personal-sidebar__brand {
     position: relative;
     z-index: 2;
     height: 4.25rem;
@@ -27557,7 +27555,7 @@ a.exits-chip--primary:hover {
 .personal-shell .personal-page,
 .personal-shell .personal-commerce-page,
 .personal-shell .personal-commerce-page.personal-page,
-.personal-shell .admin-shell__content > .exits-page,
+.personal-shell .personal-shell__content > .exits-page,
 .personal-shell .personal-shell__content > .exits-page {
   max-width: none;
   margin-inline: 0;
@@ -27595,7 +27593,7 @@ html:has(.operations-shell) #root,
   background-image: none !important;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__brand {
+.personal-shell .personal-sidebar .personal-sidebar__brand {
   background: transparent;
   box-shadow: none;
   border-bottom: 1px solid var(--exits-shell-divider, var(--exits-border));
@@ -27654,7 +27652,7 @@ html:has(.operations-shell) #root,
   display: none;
 }
 
-.personal-shell .personal-sidebar.admin-sidebar {
+.personal-shell .personal-sidebar {
   position: relative;
   isolation: isolate;
   /* Layered-solid — flush to crystal when --ui-standards-crystal-radius is 0. */
@@ -27672,8 +27670,8 @@ html:has(.operations-shell) #root,
  * The 1.1rem white/shadow edges read as a floating card with a gray band above
  * the chrome even when getBoundingClientRect().top === 0.
  */
-.personal-shell .personal-sidebar.admin-sidebar::before,
-.personal-shell .personal-sidebar.admin-sidebar::after {
+.personal-shell .personal-sidebar::before,
+.personal-shell .personal-sidebar::after {
   content: none !important;
   display: none !important;
   width: 0 !important;
@@ -27835,18 +27833,18 @@ html:has(.operations-shell) #root,
   color: var(--exits-text);
 }
 
-[data-theme="dark"] .personal-shell .personal-sidebar .admin-sidebar__brand {
+[data-theme="dark"] .personal-shell .personal-sidebar .personal-sidebar__brand {
   background: transparent;
   box-shadow: none;
   border-bottom-color: var(--exits-shell-divider, var(--exits-border));
 }
 
-[data-theme="dark"] .personal-shell .personal-sidebar.admin-sidebar {
+[data-theme="dark"] .personal-shell .personal-sidebar {
   background: var(--personal-chrome-surface, var(--exits-shell-sidebar-bg, #12161e)) !important;
 }
 
-[data-theme="dark"] .personal-shell .personal-sidebar.admin-sidebar::before,
-[data-theme="dark"] .personal-shell .personal-sidebar.admin-sidebar::after {
+[data-theme="dark"] .personal-shell .personal-sidebar::before,
+[data-theme="dark"] .personal-shell .personal-sidebar::after {
   content: none !important;
   display: none !important;
   width: 0 !important;
@@ -27890,20 +27888,20 @@ html:has(.operations-shell) #root,
 }
 
 /* Personal shell fills the viewport — override Admin shell content caps. */
-.personal-shell .admin-shell__body {
+.personal-shell .personal-shell__body {
   max-width: none;
   margin-inline: 0;
   width: 100%;
 }
 
-.personal-shell .admin-shell__content,
+.personal-shell .personal-shell__content,
 .personal-shell__content {
   max-width: none;
   width: 100%;
 }
 
 /* Page canvas: no floating card chrome on small screens (desktop adds it below). */
-.personal-shell .admin-shell__content.personal-shell__content {
+.personal-shell .personal-shell__content {
   background: transparent;
   border: none;
   box-shadow: none;
@@ -28223,7 +28221,7 @@ html:has(.operations-shell) #root,
     cursor: pointer;
   }
 
-  .personal-shell > .admin-sidebar-rail.personal-mobile-nav-rail {
+  .personal-shell > .personal-sidebar-rail.personal-mobile-nav-rail {
     display: flex !important;
     position: fixed;
     z-index: 80;
@@ -28237,7 +28235,7 @@ html:has(.operations-shell) #root,
     box-shadow: none;
   }
 
-  .personal-shell > .admin-sidebar-rail.personal-mobile-nav-rail .personal-sidebar {
+  .personal-shell > .personal-sidebar-rail.personal-mobile-nav-rail .personal-sidebar {
     width: 100%;
     height: 100%;
     border: 1px solid var(--exits-shell-divider, var(--exits-border));
@@ -28248,15 +28246,15 @@ html:has(.operations-shell) #root,
     box-shadow: none;
   }
 
-  .personal-shell > .admin-sidebar-rail.personal-mobile-nav-rail .admin-sidebar__link,
-  .personal-shell > .admin-sidebar-rail.personal-mobile-nav-rail .admin-sidebar__switch,
-  .personal-shell > .admin-sidebar-rail.personal-mobile-nav-rail .admin-sidebar__group-toggle {
+  .personal-shell > .personal-sidebar-rail.personal-mobile-nav-rail .personal-sidebar__link,
+  .personal-shell > .personal-sidebar-rail.personal-mobile-nav-rail .personal-sidebar__switch,
+  .personal-shell > .personal-sidebar-rail.personal-mobile-nav-rail .personal-sidebar__group-toggle {
     display: flex;
     align-items: center;
   }
 
-  .personal-shell > .admin-sidebar-rail.personal-mobile-nav-rail .admin-sidebar__icon,
-  .personal-shell > .admin-sidebar-rail.personal-mobile-nav-rail .admin-sidebar__switch .material-symbols-outlined {
+  .personal-shell > .personal-sidebar-rail.personal-mobile-nav-rail .personal-sidebar__icon,
+  .personal-shell > .personal-sidebar-rail.personal-mobile-nav-rail .personal-sidebar__switch .material-symbols-outlined {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -28269,7 +28267,7 @@ html:has(.operations-shell) #root,
  * content column holds top bar + main.
  */
 @media (min-width: 1024px) {
-  .personal-shell .personal-sidebar.admin-sidebar {
+  .personal-shell .personal-sidebar {
     /* Flush crystal radius is 0 — do not fall back to Soft Glass 1.1rem. */
     border-radius: var(--ui-standards-crystal-radius, 0) !important;
     border: 0;
@@ -28278,7 +28276,7 @@ html:has(.operations-shell) #root,
     max-height: none;
   }
 
-  .personal-shell .admin-sidebar-rail {
+  .personal-shell .personal-sidebar-rail {
     height: 100%;
     max-height: none;
     align-self: stretch;
@@ -28319,7 +28317,7 @@ html:has(.operations-shell) #root,
     gap: 0.15rem;
   }
 
-  .personal-shell .admin-shell__content.personal-shell__content {
+  .personal-shell .personal-shell__content {
     border-radius: 0;
     border: 0;
     background: transparent;
@@ -28347,7 +28345,7 @@ html:has(.operations-shell) #root,
 /* Small screens: stretch the task card flush to the fixed bottom menu.
    Shell already reserves bottom-nav height via pb; do not add a second pad. */
 @media (max-width: 1023.98px) {
-  .personal-shell .admin-shell__content.personal-shell__content:has(.personal-todo-hub) {
+  .personal-shell .personal-shell__content:has(.personal-todo-hub) {
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -31608,7 +31606,7 @@ html:has(.operations-shell) #root,
   }
 }
 
-.personal-shell .personal-sidebar.admin-sidebar {
+.personal-shell .personal-sidebar {
   position: relative;
   top: auto;
   align-self: stretch;
@@ -31617,44 +31615,44 @@ html:has(.operations-shell) #root,
   overflow: hidden;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__nav {
+.personal-shell .personal-sidebar .personal-sidebar__nav {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   padding: 0.35rem 0.65rem 0.75rem;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__nav-rule {
+.personal-shell .personal-sidebar .personal-sidebar__nav-rule {
   display: none;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__group-block {
+.personal-shell .personal-sidebar .personal-sidebar__group-block {
   margin-top: 1.15rem;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__group-icon-wrap {
+.personal-shell .personal-sidebar .personal-sidebar__group-icon-wrap {
   display: none;
 }
 
-[data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__collapse-toggle,
-[data-navigation-mode="reveal"] .personal-shell .personal-sidebar .admin-sidebar__collapse-toggle {
+[data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__collapse-toggle,
+[data-navigation-mode="reveal"] .personal-shell .personal-sidebar .personal-sidebar__collapse-toggle {
   display: none;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__group-toggle {
+.personal-shell .personal-sidebar .personal-sidebar__group-toggle {
   min-height: 2rem;
   padding: 0.35rem 0.55rem;
   border-radius: 0.65rem;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__group-title {
+.personal-shell .personal-sidebar .personal-sidebar__group-title {
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.08em;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__link,
-.personal-shell .personal-sidebar .admin-sidebar__switch {
+.personal-shell .personal-sidebar .personal-sidebar__link,
+.personal-shell .personal-sidebar .personal-sidebar__switch {
   min-height: 2.75rem;
   gap: 0.7rem;
   padding: 0.4rem 0.7rem;
@@ -31663,10 +31661,10 @@ html:has(.operations-shell) #root,
   font-size: 0.9rem;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__icon,
-.personal-shell .personal-sidebar .admin-sidebar__switch svg,
-.personal-shell .personal-sidebar .admin-sidebar__switch .material-symbols-outlined,
-.personal-shell .personal-sidebar .admin-sidebar__group-chevron.material-symbols-outlined {
+.personal-shell .personal-sidebar .personal-sidebar__icon,
+.personal-shell .personal-sidebar .personal-sidebar__switch svg,
+.personal-shell .personal-sidebar .personal-sidebar__switch .material-symbols-outlined,
+.personal-shell .personal-sidebar .personal-sidebar__group-chevron.material-symbols-outlined {
   width: 1.2rem;
   height: 1.2rem;
   font-size: 1.2rem;
@@ -31708,18 +31706,18 @@ html:has(.operations-shell) #root,
 }
 
 /* Personal sidenav — thick primary bar on the left (start) of the active item. */
-.personal-shell .personal-sidebar .admin-sidebar__link {
+.personal-shell .personal-sidebar .personal-sidebar__link {
   position: relative;
   isolation: isolate;
   border-inline-start: 3px solid transparent;
   overflow: visible;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__link::after {
+.personal-shell .personal-sidebar .personal-sidebar__link::after {
   content: none;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__link--active {
+.personal-shell .personal-sidebar .personal-sidebar__link--active {
   background: color-mix(in srgb, var(--exits-primary) 12%, #ffffff);
   color: var(--exits-primary);
   font-weight: 600;
@@ -31729,31 +31727,31 @@ html:has(.operations-shell) #root,
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--exits-primary) 10%, transparent);
 }
 
-[data-theme="dark"] .personal-shell .personal-sidebar .admin-sidebar__link--active {
+[data-theme="dark"] .personal-shell .personal-sidebar .personal-sidebar__link--active {
   background: color-mix(in srgb, var(--exits-primary) 18%, transparent);
   color: color-mix(in srgb, #fff 78%, var(--exits-primary));
   border-inline-start-color: var(--exits-primary);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--exits-primary) 20%, transparent);
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__link--active::before {
+.personal-shell .personal-sidebar .personal-sidebar__link--active::before {
   content: none;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__link--active::after {
+.personal-shell .personal-sidebar .personal-sidebar__link--active::after {
   content: none;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__link:focus-visible,
-.personal-shell .personal-sidebar .admin-sidebar__switch:focus-visible,
-.personal-shell .personal-sidebar .admin-sidebar__group-toggle:focus-visible {
+.personal-shell .personal-sidebar .personal-sidebar__link:focus-visible,
+.personal-shell .personal-sidebar .personal-sidebar__switch:focus-visible,
+.personal-shell .personal-sidebar .personal-sidebar__group-toggle:focus-visible {
   outline: 2px solid var(--exits-focus, var(--exits-primary));
   outline-offset: 2px;
 }
 
 @media (min-width: 1024px) {
   /* Full-height sidenav flush to Soft Glass screen top (beside top bar + main). */
-  .personal-shell.admin-shell {
+  .personal-shell {
     display: flex;
     flex-direction: row;
     column-gap: 0;
@@ -31761,14 +31759,14 @@ html:has(.operations-shell) #root,
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  .personal-shell > .admin-sidebar-rail {
+  .personal-shell > .personal-sidebar-rail {
     margin: 0;
     align-self: stretch;
     height: 100%;
     max-height: none;
   }
 
-  [data-navigation-mode="standard"] .personal-shell > .admin-sidebar-rail {
+  [data-navigation-mode="standard"] .personal-shell > .personal-sidebar-rail {
     width: 17rem;
     flex: 0 0 17rem;
     overflow: hidden;
@@ -31779,7 +31777,7 @@ html:has(.operations-shell) #root,
       visibility 0s;
   }
 
-  .personal-shell .personal-sidebar.admin-sidebar {
+  .personal-shell .personal-sidebar {
     border: 0;
     border-inline-end: 0;
     height: 100%;
@@ -31798,7 +31796,7 @@ html:has(.operations-shell) #root,
     border-radius: 0;
   }
 
-  [data-navigation-mode="compact"] .personal-shell > .admin-sidebar-rail {
+  [data-navigation-mode="compact"] .personal-shell > .personal-sidebar-rail {
     width: 4.75rem;
     flex: 0 0 4.75rem;
     overflow: hidden;
@@ -31809,7 +31807,7 @@ html:has(.operations-shell) #root,
       visibility 0s;
   }
 
-  [data-navigation-mode="hidden"] .personal-shell > .admin-sidebar-rail {
+  [data-navigation-mode="hidden"] .personal-shell > .personal-sidebar-rail {
     width: 0;
     flex: 0 0 0;
     min-width: 0;
@@ -31822,43 +31820,43 @@ html:has(.operations-shell) #root,
       visibility 0s linear var(--exits-sidebar-collapse-duration);
   }
 
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__nav {
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__nav {
     padding: 0.5rem 0 0.75rem;
     overflow-x: hidden;
     scrollbar-width: none;
   }
 
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__nav::-webkit-scrollbar {
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__nav::-webkit-scrollbar {
     display: none;
   }
 
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__group-icon-wrap {
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__group-icon-wrap {
     display: inline-flex;
     width: 1.35rem;
     height: 1.35rem;
     background: transparent;
   }
 
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__group-icon,
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__group-icon.material-symbols-outlined {
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__group-icon,
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__group-icon.material-symbols-outlined {
     width: 1.35rem;
     height: 1.35rem;
     font-size: 1.35rem;
   }
 
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__group-panel,
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__group-panel--open {
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__group-panel,
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__group-panel--open {
     display: block;
   }
 
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__group-panel-inner {
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__group-panel-inner {
     overflow: visible;
     padding: 0;
   }
 
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__link,
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__switch,
-  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .admin-sidebar__group-toggle {
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__link,
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__switch,
+  [data-navigation-mode="compact"] .personal-shell .personal-sidebar .personal-sidebar__group-toggle {
     justify-content: center;
     align-items: center;
     gap: 0;
@@ -38965,7 +38963,7 @@ button.people-table-edit {
 
 .admin-shell .admin-sidebar,
 .operations-shell .admin-sidebar,
-.personal-shell .admin-sidebar {
+.personal-shell .personal-sidebar {
   background: var(--exits-shell-sidebar-bg, var(--exits-surface));
   border-color: var(--exits-shell-divider, var(--exits-border));
   box-shadow: none;
@@ -39006,7 +39004,7 @@ button.people-table-edit {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .admin-sidebar__link,
+  .admin-sidebar__link, .personal-sidebar__link,
   .admin-shell .app-top-bar,
   .operations-shell .app-top-bar,
   .personal-shell .app-top-bar {
@@ -39048,7 +39046,7 @@ button.people-table-edit {
   padding-block: var(--exits-page-gutter-block);
 }
 
-.admin-sidebar {
+.admin-sidebar, .personal-sidebar {
   position: relative;
   top: auto;
   align-self: stretch;
@@ -39066,13 +39064,13 @@ button.people-table-edit {
   padding: 0;
 }
 
-.admin-sidebar--expanded {
+.admin-sidebar--expanded, .personal-sidebar--expanded {
   width: 100%;
   max-width: none;
 }
 
 /* Desktop sidebar rail — authoritative shell track width. */
-.admin-sidebar-rail {
+.admin-sidebar-rail, .personal-sidebar-rail {
   position: relative;
   align-self: stretch;
   flex-shrink: 0;
@@ -39087,7 +39085,7 @@ button.people-table-edit {
 @media (max-width: 63.99rem) {
   .admin-shell > .admin-sidebar-rail,
   .operations-shell > .admin-sidebar-rail,
-  .personal-shell > .admin-sidebar-rail {
+  .personal-shell > .personal-sidebar-rail {
     display: none !important;
   }
 }
@@ -39247,14 +39245,14 @@ html[data-motion="reduced"] .exits-tooltip {
 @media (min-width: 1024px) {
   .admin-shell__column,
   .operations-shell__column,
-  .personal-shell .admin-shell__column {
+  .personal-shell .personal-shell__column {
     min-width: 0;
     min-height: 0;
   }
 
   .admin-shell .admin-sidebar,
   .operations-shell .admin-sidebar,
-  .personal-shell .admin-sidebar {
+  .personal-shell .personal-sidebar {
     border-radius: 0;
     border-block: none;
     border-inline-start: none;
@@ -39266,7 +39264,7 @@ html[data-motion="reduced"] .exits-tooltip {
 
   .admin-shell .admin-sidebar-rail,
   .operations-shell .admin-sidebar-rail,
-  .personal-shell .admin-sidebar-rail {
+  .personal-shell .personal-sidebar-rail {
     height: 100%;
     max-height: 100dvh;
     align-self: stretch;
@@ -39290,14 +39288,14 @@ html[data-motion="reduced"] .exits-tooltip {
       visibility 0s;
   }
 
-  [data-navigation-mode="standard"] .admin-sidebar.admin-sidebar--expanded {
+  [data-navigation-mode="standard"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded {
     position: relative;
     width: 100%;
   }
 
-  [data-navigation-mode="standard"] .admin-sidebar__brand-label,
-  [data-navigation-mode="standard"] .admin-sidebar__group-title,
-  [data-navigation-mode="standard"] .admin-sidebar__label {
+  [data-navigation-mode="standard"] .admin-sidebar__brand-label, .personal-sidebar__brand-label,
+  [data-navigation-mode="standard"] .admin-sidebar__group-title, .personal-sidebar__group-title,
+  [data-navigation-mode="standard"] .admin-sidebar__label, .personal-sidebar__label {
     opacity: 1;
     transition:
       opacity var(--exits-sidebar-label-fade-duration) var(--exits-ease-standard) 60ms;
@@ -39326,7 +39324,7 @@ html[data-motion="reduced"] .exits-tooltip {
    * Personal (hidden sidenav): equal float gutters; top bar still full column width;
    * content keeps the Gmail-style rounded panel.
    */
-  [data-navigation-mode="hidden"] .personal-shell .admin-shell__column {
+  [data-navigation-mode="hidden"] .personal-shell .personal-shell__column {
     padding-inline: 0;
   }
 
@@ -39337,7 +39335,7 @@ html[data-motion="reduced"] .exits-tooltip {
       max(0.25rem, env(safe-area-inset-right));
   }
 
-  [data-navigation-mode="hidden"] .personal-shell .admin-shell__body {
+  [data-navigation-mode="hidden"] .personal-shell .personal-shell__body {
     padding-inline: 0;
   }
 
@@ -39353,13 +39351,13 @@ html[data-motion="reduced"] .exits-tooltip {
       visibility 0s;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar.admin-sidebar--expanded {
+  [data-navigation-mode="compact"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded {
     position: relative;
     width: 100%;
     box-shadow: none;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__brand {
+  [data-navigation-mode="compact"] .admin-sidebar__brand, .personal-sidebar__brand {
     flex-direction: column;
     justify-content: center;
     align-items: center;
@@ -39370,12 +39368,12 @@ html[data-motion="reduced"] .exits-tooltip {
     max-height: var(--exits-shell-chrome-height);
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__brand-main {
+  [data-navigation-mode="compact"] .admin-sidebar__brand-main, .personal-sidebar__brand-main {
     justify-content: center;
     flex: 0 0 auto;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__brand-label {
+  [data-navigation-mode="compact"] .admin-sidebar__brand-label, .personal-sidebar__brand-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -39389,12 +39387,12 @@ html[data-motion="reduced"] .exits-tooltip {
     transition: opacity var(--exits-sidebar-label-fade-duration) var(--exits-ease-standard);
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__collapse-toggle {
+  [data-navigation-mode="compact"] .admin-sidebar__collapse-toggle, .personal-sidebar__collapse-toggle {
     width: 2rem;
     height: 2rem;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__group-title {
+  [data-navigation-mode="compact"] .admin-sidebar__group-title, .personal-sidebar__group-title {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -39408,36 +39406,36 @@ html[data-motion="reduced"] .exits-tooltip {
     transition: opacity var(--exits-sidebar-label-fade-duration) var(--exits-ease-standard);
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__group-toggle {
+  [data-navigation-mode="compact"] .admin-sidebar__group-toggle, .personal-sidebar__group-toggle {
     justify-content: center;
     padding: 0.2rem;
     min-height: 1.75rem;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__group-leading {
+  [data-navigation-mode="compact"] .admin-sidebar__group-leading, .personal-sidebar__group-leading {
     justify-content: center;
     flex: 0 0 auto;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__group-icon-wrap {
+  [data-navigation-mode="compact"] .admin-sidebar__group-icon-wrap, .personal-sidebar__group-icon-wrap {
     width: 1.55rem;
     height: 1.55rem;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__group-chevron-wrap {
+  [data-navigation-mode="compact"] .admin-sidebar__group-chevron-wrap, .personal-sidebar__group-chevron-wrap {
     display: none;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__group-chevron {
+  [data-navigation-mode="compact"] .admin-sidebar__group-chevron, .personal-sidebar__group-chevron {
     margin: 0;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__group + .admin-sidebar__group {
+  [data-navigation-mode="compact"] .admin-sidebar__group, .personal-sidebar__group + .admin-sidebar__group, .personal-sidebar__group {
     margin-top: 0.45rem;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__link,
-  [data-navigation-mode="compact"] .admin-sidebar__switch {
+  [data-navigation-mode="compact"] .admin-sidebar__link, .personal-sidebar__link,
+  [data-navigation-mode="compact"] .admin-sidebar__switch, .personal-sidebar__switch {
     position: relative;
     justify-content: center;
     gap: 0;
@@ -39446,7 +39444,7 @@ html[data-motion="reduced"] .exits-tooltip {
     border-radius: var(--exits-radius-sm, 4px);
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__label {
+  [data-navigation-mode="compact"] .admin-sidebar__label, .personal-sidebar__label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -39460,7 +39458,7 @@ html[data-motion="reduced"] .exits-tooltip {
     transition: opacity var(--exits-sidebar-label-fade-duration) var(--exits-ease-standard);
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__badge {
+  [data-navigation-mode="compact"] .admin-sidebar__badge, .personal-sidebar__badge {
     position: absolute;
     top: 0.1rem;
     inset-inline-end: 0.05rem;
@@ -39468,17 +39466,17 @@ html[data-motion="reduced"] .exits-tooltip {
     transform-origin: top center;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__footer {
+  [data-navigation-mode="compact"] .admin-sidebar__footer, .personal-sidebar__footer {
     padding-top: 0.45rem;
     padding-inline: 0.35rem;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__nav {
+  [data-navigation-mode="compact"] .admin-sidebar__nav, .personal-sidebar__nav {
     padding-inline: 0.35rem;
   }
 
-  [data-navigation-mode="compact"] .admin-sidebar__link:focus-visible,
-  [data-navigation-mode="compact"] .admin-sidebar__switch:focus-visible {
+  [data-navigation-mode="compact"] .admin-sidebar__link, .personal-sidebar__link:focus-visible,
+  [data-navigation-mode="compact"] .admin-sidebar__switch, .personal-sidebar__switch:focus-visible {
     outline: 2px solid var(--exits-focus);
     outline-offset: 2px;
   }
@@ -39514,7 +39512,7 @@ html[data-motion="reduced"] .exits-tooltip {
       flex-basis var(--exits-sidebar-collapse-duration) var(--exits-ease-standard) var(--exits-sidebar-collapse-grace);
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded {
     position: relative;
     inset: auto;
     width: 100%;
@@ -39527,7 +39525,7 @@ html[data-motion="reduced"] .exits-tooltip {
 
   /* Open: pointer-capable hover OR keyboard focus-within → push shell to 15.5rem. */
   @media (hover: hover) and (pointer: fine) {
-    html[data-navigation-mode="reveal"]:has(.admin-sidebar:hover) .admin-sidebar-rail {
+    html[data-navigation-mode="reveal"]:has(.admin-sidebar, .personal-sidebar:hover) .admin-sidebar-rail {
       --exits-shell-sidebar-width: 15.5rem;
       width: 15.5rem;
       flex: 0 0 15.5rem;
@@ -39537,7 +39535,7 @@ html[data-motion="reduced"] .exits-tooltip {
     }
   }
 
-  html[data-navigation-mode="reveal"]:has(.admin-sidebar:focus-within) .admin-sidebar-rail {
+  html[data-navigation-mode="reveal"]:has(.admin-sidebar, .personal-sidebar:focus-within) .admin-sidebar-rail {
     --exits-shell-sidebar-width: 15.5rem;
     width: 15.5rem;
     flex: 0 0 15.5rem;
@@ -39546,7 +39544,7 @@ html[data-motion="reduced"] .exits-tooltip {
       flex-basis var(--exits-sidebar-reveal-duration) var(--exits-ease-standard);
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__brand {
+  [data-navigation-mode="reveal"] .admin-sidebar__brand, .personal-sidebar__brand {
     flex-direction: column;
     justify-content: center;
     align-items: center;
@@ -39557,12 +39555,12 @@ html[data-motion="reduced"] .exits-tooltip {
     max-height: var(--exits-shell-chrome-height);
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__brand-main {
+  [data-navigation-mode="reveal"] .admin-sidebar__brand-main, .personal-sidebar__brand-main {
     justify-content: center;
     flex: 0 0 auto;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__brand-label {
+  [data-navigation-mode="reveal"] .admin-sidebar__brand-label, .personal-sidebar__brand-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -39579,7 +39577,7 @@ html[data-motion="reduced"] .exits-tooltip {
       translate var(--exits-sidebar-label-fade-duration) var(--exits-ease-standard);
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__group-title {
+  [data-navigation-mode="reveal"] .admin-sidebar__group-title, .personal-sidebar__group-title {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -39592,21 +39590,21 @@ html[data-motion="reduced"] .exits-tooltip {
     opacity: 0;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__group + .admin-sidebar__group {
+  [data-navigation-mode="reveal"] .admin-sidebar__group, .personal-sidebar__group + .admin-sidebar__group, .personal-sidebar__group {
     margin-top: 0.45rem;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__nav {
+  [data-navigation-mode="reveal"] .admin-sidebar__nav, .personal-sidebar__nav {
     padding-inline: 0.35rem;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__footer {
+  [data-navigation-mode="reveal"] .admin-sidebar__footer, .personal-sidebar__footer {
     padding-inline: 0.35rem;
     padding-top: 0.45rem;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__link,
-  [data-navigation-mode="reveal"] .admin-sidebar__switch {
+  [data-navigation-mode="reveal"] .admin-sidebar__link, .personal-sidebar__link,
+  [data-navigation-mode="reveal"] .admin-sidebar__switch, .personal-sidebar__switch {
     position: relative;
     justify-content: center;
     gap: 0;
@@ -39615,7 +39613,7 @@ html[data-motion="reduced"] .exits-tooltip {
     border-radius: var(--exits-radius-sm, 4px);
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__label {
+  [data-navigation-mode="reveal"] .admin-sidebar__label, .personal-sidebar__label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -39632,7 +39630,7 @@ html[data-motion="reduced"] .exits-tooltip {
       translate var(--exits-sidebar-label-fade-duration) var(--exits-ease-standard);
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__badge {
+  [data-navigation-mode="reveal"] .admin-sidebar__badge, .personal-sidebar__badge {
     position: absolute;
     top: 0.1rem;
     inset-inline-end: 0.05rem;
@@ -39643,15 +39641,15 @@ html[data-motion="reduced"] .exits-tooltip {
       inset-inline-end var(--exits-sidebar-collapse-duration) var(--exits-ease-standard);
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar__link:focus-visible,
-  [data-navigation-mode="reveal"] .admin-sidebar__switch:focus-visible {
+  [data-navigation-mode="reveal"] .admin-sidebar__link, .personal-sidebar__link:focus-visible,
+  [data-navigation-mode="reveal"] .admin-sidebar__switch, .personal-sidebar__switch:focus-visible {
     outline: 2px solid var(--exits-focus);
     outline-offset: 2px;
   }
 
   /* Reveal open — labels / brand text fade after width starts pushing. */
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__brand,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__brand {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__brand, .personal-sidebar__brand,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__brand, .personal-sidebar__brand {
     flex-direction: row;
     justify-content: flex-start;
     align-items: center;
@@ -39662,14 +39660,14 @@ html[data-motion="reduced"] .exits-tooltip {
     max-height: var(--exits-shell-chrome-height);
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__brand-main,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__brand-main {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__brand-main, .personal-sidebar__brand-main,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__brand-main, .personal-sidebar__brand-main {
     flex: 1 1 auto;
     justify-content: flex-start;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__brand-label,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__brand-label {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__brand-label, .personal-sidebar__brand-label,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__brand-label, .personal-sidebar__brand-label {
     position: static;
     width: auto;
     height: auto;
@@ -39686,8 +39684,8 @@ html[data-motion="reduced"] .exits-tooltip {
       translate var(--exits-sidebar-label-fade-duration) var(--exits-ease-standard) 80ms;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__group-title,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__group-title {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__group-title, .personal-sidebar__group-title,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__group-title, .personal-sidebar__group-title {
     position: static;
     width: auto;
     height: auto;
@@ -39701,29 +39699,29 @@ html[data-motion="reduced"] .exits-tooltip {
     transition: opacity var(--exits-sidebar-label-fade-duration) var(--exits-ease-standard) 70ms;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__group + .admin-sidebar__group,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__group + .admin-sidebar__group {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__group, .personal-sidebar__group + .admin-sidebar__group, .personal-sidebar__group,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__group, .personal-sidebar__group + .admin-sidebar__group, .personal-sidebar__group {
     margin-top: 0.85rem;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__nav,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__footer,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__nav,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__footer {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__nav, .personal-sidebar__nav,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__footer, .personal-sidebar__footer,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__nav, .personal-sidebar__nav,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__footer, .personal-sidebar__footer {
     padding-inline: 0.45rem;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__link,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__switch,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__link,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__switch {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__link, .personal-sidebar__link,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__switch, .personal-sidebar__switch,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__link, .personal-sidebar__link,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__switch, .personal-sidebar__switch {
     justify-content: flex-start;
     gap: 0.5rem;
     padding: 0.35rem 0.55rem;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__label,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__label {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__label, .personal-sidebar__label,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__label, .personal-sidebar__label {
     position: static;
     width: auto;
     height: auto;
@@ -39743,8 +39741,8 @@ html[data-motion="reduced"] .exits-tooltip {
       translate var(--exits-sidebar-label-fade-duration) var(--exits-ease-standard) 80ms;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__badge,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__badge {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__badge, .personal-sidebar__badge,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__badge, .personal-sidebar__badge {
     position: static;
     top: auto;
     inset-inline-end: auto;
@@ -39752,8 +39750,8 @@ html[data-motion="reduced"] .exits-tooltip {
     margin-inline-start: auto;
   }
 
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover .admin-sidebar__footer,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:focus-within .admin-sidebar__footer {
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover .admin-sidebar__footer, .personal-sidebar__footer,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:focus-within .admin-sidebar__footer, .personal-sidebar__footer {
     padding-top: 0.65rem;
   }
 
@@ -39762,7 +39760,7 @@ html[data-motion="reduced"] .exits-tooltip {
    * Keyboard :focus-within still pushes the shell; Compact tooltips cover discovery.
    */
   @media (hover: none) {
-    [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__brand {
+    [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__brand, .personal-sidebar__brand {
       flex-direction: column;
       justify-content: center;
       align-items: center;
@@ -39773,14 +39771,14 @@ html[data-motion="reduced"] .exits-tooltip {
       max-height: var(--exits-shell-chrome-height);
     }
 
-    [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__brand-main {
+    [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__brand-main, .personal-sidebar__brand-main {
       justify-content: center;
       flex: 0 0 auto;
     }
 
-    [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__brand-label,
-    [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__label,
-    [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__group-title {
+    [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__brand-label, .personal-sidebar__brand-label,
+    [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__label, .personal-sidebar__label,
+    [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded:hover:not(:focus-within) .admin-sidebar__group-title, .personal-sidebar__group-title {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -39797,13 +39795,13 @@ html[data-motion="reduced"] .exits-tooltip {
 
 /* Below lg, Compact/Reveal preferences do not apply (mobile bottom nav). */
 @media (max-width: 1023px) {
-  [data-navigation-mode="compact"] .admin-sidebar.admin-sidebar--expanded,
-  [data-navigation-mode="reveal"] .admin-sidebar.admin-sidebar--expanded {
+  [data-navigation-mode="compact"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded,
+  [data-navigation-mode="reveal"] .admin-sidebar, .personal-sidebar.admin-sidebar--expanded, .personal-sidebar--expanded {
     width: 100%;
   }
 }
 
-.admin-sidebar__brand {
+.admin-sidebar__brand, .personal-sidebar__brand {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -39816,7 +39814,7 @@ html[data-motion="reduced"] .exits-tooltip {
   flex-shrink: 0;
 }
 
-.admin-sidebar__brand-main {
+.admin-sidebar__brand-main, .personal-sidebar__brand-main {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -39824,7 +39822,7 @@ html[data-motion="reduced"] .exits-tooltip {
   flex: 1 1 auto;
 }
 
-.admin-sidebar__collapse-toggle {
+.admin-sidebar__collapse-toggle, .personal-sidebar__collapse-toggle {
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
@@ -39834,16 +39832,16 @@ html[data-motion="reduced"] .exits-tooltip {
   border-radius: var(--exits-radius-sm, 4px);
 }
 
-.admin-sidebar__collapse-toggle:hover {
+.admin-sidebar__collapse-toggle, .personal-sidebar__collapse-toggle:hover {
   color: var(--exits-text);
   background: var(--exits-surface-muted);
 }
 
-.admin-sidebar__collapse-icon {
+.admin-sidebar__collapse-icon, .personal-sidebar__collapse-icon {
   color: currentColor;
 }
 
-.admin-sidebar__mark {
+.admin-sidebar__mark, .personal-sidebar__mark {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -39864,15 +39862,15 @@ html[data-motion="reduced"] .exits-tooltip {
     inset 0 1px 0 color-mix(in srgb, white 28%, transparent);
 }
 
-.admin-sidebar__mark-glyph {
+.admin-sidebar__mark-glyph, .personal-sidebar__mark-glyph {
   font-size: var(--exits-text-xs);
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1;
 }
 
-.admin-sidebar__product,
-.admin-sidebar__brand-label {
+.admin-sidebar__product, .personal-sidebar__product,
+.admin-sidebar__brand-label, .personal-sidebar__brand-label {
   font-size: var(--exits-text-xs);
   font-weight: var(--exits-font-weight-semibold);
   letter-spacing: var(--exits-tracking-eyebrow);
@@ -39884,48 +39882,48 @@ html[data-motion="reduced"] .exits-tooltip {
   min-width: 0;
 }
 
-.admin-sidebar__experience {
+.admin-sidebar__experience, .personal-sidebar__experience {
   font-size: var(--exits-text-sm);
   font-weight: var(--exits-font-weight-medium);
   margin-top: 0.15rem;
 }
 
-.admin-sidebar__org {
+.admin-sidebar__org, .personal-sidebar__org {
   font-size: var(--exits-text-xs);
   color: var(--exits-text-muted, #64748b);
   margin-top: 0.25rem;
 }
 
-.admin-sidebar__nav {
+.admin-sidebar__nav, .personal-sidebar__nav {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   padding: 0.65rem 0.45rem 0.5rem;
 }
 
-.admin-sidebar__solo {
+.admin-sidebar__solo, .personal-sidebar__solo {
   margin: 0;
 }
 
-.admin-sidebar__solo--after {
+.admin-sidebar__solo--after, .personal-sidebar__solo--after {
   margin-top: 0.35rem;
 }
 
-.admin-sidebar__nav-rule {
+.admin-sidebar__nav-rule, .personal-sidebar__nav-rule {
   height: 1px;
   margin: 0.45rem 0.45rem 0.55rem;
   background: color-mix(in srgb, var(--exits-border) 85%, transparent);
 }
 
-.admin-sidebar__group-block + .admin-sidebar__solo {
+.admin-sidebar__group-block, .personal-sidebar__group-block + .admin-sidebar__solo, .personal-sidebar__solo {
   margin-top: 0.55rem;
 }
 
-.admin-sidebar__group + .admin-sidebar__group {
+.admin-sidebar__group, .personal-sidebar__group + .admin-sidebar__group, .personal-sidebar__group {
   margin-top: 0.55rem;
 }
 
-.admin-sidebar__group-toggle {
+.admin-sidebar__group-toggle, .personal-sidebar__group-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -39941,20 +39939,20 @@ html[data-motion="reduced"] .exits-tooltip {
   text-align: start;
 }
 
-.admin-sidebar__group-toggle:hover {
+.admin-sidebar__group-toggle, .personal-sidebar__group-toggle:hover {
   background: color-mix(in srgb, var(--exits-surface-muted) 88%, transparent);
 }
 
-.admin-sidebar__group-toggle:focus-visible {
+.admin-sidebar__group-toggle, .personal-sidebar__group-toggle:focus-visible {
   outline: 2px solid var(--exits-primary);
   outline-offset: 1px;
 }
 
-.admin-sidebar__group-toggle--active:not(:hover) {
+.admin-sidebar__group-toggle--active, .personal-sidebar__group-toggle--active:not(:hover) {
   background: transparent;
 }
 
-.admin-sidebar__group-leading {
+.admin-sidebar__group-leading, .personal-sidebar__group-leading {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -39962,7 +39960,7 @@ html[data-motion="reduced"] .exits-tooltip {
   flex: 1 1 auto;
 }
 
-.admin-sidebar__group-icon-wrap {
+.admin-sidebar__group-icon-wrap, .personal-sidebar__group-icon-wrap {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -39974,18 +39972,18 @@ html[data-motion="reduced"] .exits-tooltip {
   color: var(--exits-text-muted, #64748b);
 }
 
-.admin-sidebar__group-toggle--open .admin-sidebar__group-icon-wrap,
-.admin-sidebar__group-toggle--active .admin-sidebar__group-icon-wrap {
+.admin-sidebar__group-toggle--open, .personal-sidebar__group-toggle--open .admin-sidebar__group-icon-wrap, .personal-sidebar__group-icon-wrap,
+.admin-sidebar__group-toggle--active, .personal-sidebar__group-toggle--active .admin-sidebar__group-icon-wrap, .personal-sidebar__group-icon-wrap {
   background: color-mix(in srgb, var(--exits-primary-soft) 88%, var(--exits-primary) 12%);
   color: var(--exits-primary);
 }
 
-.admin-sidebar__group-icon {
+.admin-sidebar__group-icon, .personal-sidebar__group-icon {
   width: 0.92rem;
   height: 0.92rem;
 }
 
-.admin-sidebar__group-title {
+.admin-sidebar__group-title, .personal-sidebar__group-title {
   padding: 0;
   font-size: 0.8125rem;
   font-weight: var(--exits-font-weight-medium);
@@ -39997,12 +39995,12 @@ html[data-motion="reduced"] .exits-tooltip {
   white-space: nowrap;
 }
 
-.admin-sidebar__group-toggle--open .admin-sidebar__group-title,
-.admin-sidebar__group-toggle--active .admin-sidebar__group-title {
+.admin-sidebar__group-toggle--open, .personal-sidebar__group-toggle--open .admin-sidebar__group-title, .personal-sidebar__group-title,
+.admin-sidebar__group-toggle--active, .personal-sidebar__group-toggle--active .admin-sidebar__group-title, .personal-sidebar__group-title {
   color: color-mix(in srgb, var(--exits-text) 72%, var(--exits-primary) 28%);
 }
 
-.admin-sidebar__group-chevron-wrap {
+.admin-sidebar__group-chevron-wrap, .personal-sidebar__group-chevron-wrap {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -40014,38 +40012,38 @@ html[data-motion="reduced"] .exits-tooltip {
   color: var(--exits-text-muted, #64748b);
 }
 
-.admin-sidebar__group-toggle:hover .admin-sidebar__group-chevron-wrap {
+.admin-sidebar__group-toggle, .personal-sidebar__group-toggle:hover .admin-sidebar__group-chevron-wrap, .personal-sidebar__group-chevron-wrap {
   background: color-mix(in srgb, var(--exits-border) 55%, transparent);
 }
 
-.admin-sidebar__group-chevron-wrap--open {
+.admin-sidebar__group-chevron-wrap--open, .personal-sidebar__group-chevron-wrap--open {
   background: color-mix(in srgb, var(--exits-primary-soft) 70%, transparent);
   color: var(--exits-primary);
 }
 
-.admin-sidebar__group-chevron {
+.admin-sidebar__group-chevron, .personal-sidebar__group-chevron {
   color: currentColor;
   transform: rotate(-90deg);
   transition: transform var(--exits-sidebar-collapse-duration, 240ms)
     var(--exits-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
-.admin-sidebar__group-chevron--open {
+.admin-sidebar__group-chevron--open, .personal-sidebar__group-chevron--open {
   transform: rotate(0deg);
 }
 
-.admin-sidebar__group-panel {
+.admin-sidebar__group-panel, .personal-sidebar__group-panel {
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows var(--exits-sidebar-collapse-duration, 240ms)
     var(--exits-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
-.admin-sidebar__group-panel--open {
+.admin-sidebar__group-panel--open, .personal-sidebar__group-panel--open {
   grid-template-rows: 1fr;
 }
 
-.admin-sidebar__group-panel-inner {
+.admin-sidebar__group-panel-inner, .personal-sidebar__group-panel-inner {
   overflow: hidden;
   min-height: 0;
   padding-top: 0.15rem;
@@ -40053,18 +40051,18 @@ html[data-motion="reduced"] .exits-tooltip {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .admin-sidebar__group-chevron,
-  .admin-sidebar__group-panel {
+  .admin-sidebar__group-chevron, .personal-sidebar__group-chevron,
+  .admin-sidebar__group-panel, .personal-sidebar__group-panel {
     transition: none;
   }
 }
 
-[data-motion="reduced"] .admin-sidebar__group-chevron,
-[data-motion="reduced"] .admin-sidebar__group-panel {
+[data-motion="reduced"] .admin-sidebar__group-chevron, .personal-sidebar__group-chevron,
+[data-motion="reduced"] .admin-sidebar__group-panel, .personal-sidebar__group-panel {
   transition: none;
 }
 
-.admin-sidebar__link {
+.admin-sidebar__link, .personal-sidebar__link {
   display: flex;
   align-items: center;
   gap: 0.55rem;
@@ -40082,49 +40080,49 @@ html[data-motion="reduced"] .exits-tooltip {
     border-color var(--exits-shell-transition, 130ms) ease;
 }
 
-.admin-sidebar__link .admin-sidebar__icon {
+.admin-sidebar__link, .personal-sidebar__link .admin-sidebar__icon, .personal-sidebar__icon {
   width: var(--exits-shell-icon-size, 1.25rem);
   height: var(--exits-shell-icon-size, 1.25rem);
   color: var(--exits-text-muted, #64748b);
 }
 
-.admin-sidebar__link:hover {
+.admin-sidebar__link, .personal-sidebar__link:hover {
   background: var(--exits-shell-nav-hover-bg, var(--exits-surface-muted));
 }
 
-.admin-sidebar__link:hover .admin-sidebar__icon {
+.admin-sidebar__link, .personal-sidebar__link:hover .admin-sidebar__icon, .personal-sidebar__icon {
   color: var(--exits-text);
 }
 
-.admin-sidebar__link--active {
+.admin-sidebar__link--active, .personal-sidebar__link--active {
   background: var(--exits-shell-nav-active-bg, var(--exits-primary-soft));
   color: var(--exits-shell-nav-active-fg, var(--exits-primary));
   font-weight: var(--exits-font-weight-medium);
   border-inline-start-color: var(--exits-shell-nav-active-border, var(--exits-primary));
 }
 
-.admin-sidebar__link--active .admin-sidebar__icon {
+.admin-sidebar__link--active, .personal-sidebar__link--active .admin-sidebar__icon, .personal-sidebar__icon {
   color: var(--exits-shell-nav-active-fg, var(--exits-primary));
 }
 
-.admin-sidebar__link--locked {
+.admin-sidebar__link--locked, .personal-sidebar__link--locked {
   opacity: 0.85;
 }
 
-.admin-sidebar__lock-hint {
+.admin-sidebar__lock-hint, .personal-sidebar__lock-hint {
   font-weight: 500;
   font-size: var(--exits-text-xs);
   color: var(--exits-text-muted, #64748b);
 }
 
-.admin-sidebar__footer {
+.admin-sidebar__footer, .personal-sidebar__footer {
   flex-shrink: 0;
   margin-top: auto;
   padding: 0.65rem 0.45rem;
   border-top: 1px solid var(--exits-border);
 }
 
-.admin-sidebar__switch {
+.admin-sidebar__switch, .personal-sidebar__switch {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -40137,7 +40135,7 @@ html[data-motion="reduced"] .exits-tooltip {
   font-weight: var(--exits-font-weight-medium);
 }
 
-.admin-sidebar__switch:hover {
+.admin-sidebar__switch, .personal-sidebar__switch:hover {
   background: var(--exits-surface-muted);
   color: var(--exits-primary, #0f766e);
 }

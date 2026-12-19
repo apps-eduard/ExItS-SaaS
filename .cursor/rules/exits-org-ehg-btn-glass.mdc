@@ -1,9 +1,13 @@
 ---
 description: Org EHG Button glass primary flat global default for new buttons
-alwaysApply: true
+alwaysApply: false
 ---
 
-# Org EHG Button glass (LOCKED — global)
+# Org EHG Button glass (LEGACY REFERENCE ONLY)
+
+**LEGACY REFERENCE ONLY.** Hybrid Glass / EHG is not a mandatory standard. Keep this specification for historical rendering. Apply it to new work only when the user explicitly approves EHG.
+
+# Org EHG Button glass (LOCKED historical recipe)
 
 When creating a button (not Speed dial / FAB), use the lock in
 `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-btn-glass-global-default.ts`.

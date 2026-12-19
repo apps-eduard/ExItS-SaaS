@@ -1,0 +1,122 @@
+/**
+ * Experience visual ownership (Stage 1).
+ *
+ * Document theme tokens remain on :root / [data-theme] in globals.css.
+ * Each experience subtree re-binds the same semantic --exits-* names with
+ * `inherit` so Stage 1 appearance is unchanged, while a later override on
+ * one experience selector cannot leak into the other subtree.
+ *
+ * Portaled overlays must carry data-exits-experience (see ExitsExperienceScope).
+ */
+
+[data-exits-experience="personal"],
+[data-exits-experience="business"] {
+  /* Marker for diagnostics / isolation tests */
+  --exits-experience-bound: 1;
+}
+
+[data-exits-experience="personal"] {
+  --exits-experience: personal;
+
+  --exits-bg: inherit;
+  --exits-surface: inherit;
+  --exits-surface-elevated: inherit;
+  --exits-surface-muted: inherit;
+  --exits-border: inherit;
+  --exits-border-strong: inherit;
+  --exits-text: inherit;
+  --exits-text-muted: inherit;
+  --exits-text-subtle: inherit;
+  --exits-primary: inherit;
+  --exits-primary-hover: inherit;
+  --exits-primary-soft: inherit;
+  --exits-primary-foreground: inherit;
+  --exits-primary-contrast: inherit;
+  --exits-primary-border: inherit;
+  --exits-success: inherit;
+  --exits-success-soft: inherit;
+  --exits-warning: inherit;
+  --exits-warning-soft: inherit;
+  --exits-warning-foreground: inherit;
+  --exits-danger: inherit;
+  --exits-danger-soft: inherit;
+  --exits-info: inherit;
+  --exits-focus: inherit;
+  --exits-ring: inherit;
+  --exits-shadow-sm: inherit;
+  --exits-shadow-md: inherit;
+  --exits-shadow-lg: inherit;
+  --exits-radius-sm: inherit;
+  --exits-radius-md: inherit;
+  --exits-radius-lg: inherit;
+  --exits-radius-soft: inherit;
+  --exits-font-sans: inherit;
+  --exits-control-height: inherit;
+  --exits-control-radius: inherit;
+  --exits-shell-sidebar-bg: inherit;
+  --exits-shell-topbar-bg: inherit;
+  --exits-shell-content-bg: inherit;
+  --exits-shell-panel-bg: inherit;
+  --exits-shell-divider: inherit;
+  --exits-shell-nav-hover-bg: inherit;
+  --exits-shell-nav-active-bg: inherit;
+  --exits-shell-nav-active-fg: inherit;
+  --exits-shell-nav-active-border: inherit;
+  --exits-motion-instant: inherit;
+  --exits-motion-fast: inherit;
+  --exits-motion-normal: inherit;
+  --exits-page-gutter-inline: inherit;
+}
+
+[data-exits-experience="business"] {
+  --exits-experience: business;
+
+  --exits-bg: inherit;
+  --exits-surface: inherit;
+  --exits-surface-elevated: inherit;
+  --exits-surface-muted: inherit;
+  --exits-border: inherit;
+  --exits-border-strong: inherit;
+  --exits-text: inherit;
+  --exits-text-muted: inherit;
+  --exits-text-subtle: inherit;
+  --exits-primary: inherit;
+  --exits-primary-hover: inherit;
+  --exits-primary-soft: inherit;
+  --exits-primary-foreground: inherit;
+  --exits-primary-contrast: inherit;
+  --exits-primary-border: inherit;
+  --exits-success: inherit;
+  --exits-success-soft: inherit;
+  --exits-warning: inherit;
+  --exits-warning-soft: inherit;
+  --exits-warning-foreground: inherit;
+  --exits-danger: inherit;
+  --exits-danger-soft: inherit;
+  --exits-info: inherit;
+  --exits-focus: inherit;
+  --exits-ring: inherit;
+  --exits-shadow-sm: inherit;
+  --exits-shadow-md: inherit;
+  --exits-shadow-lg: inherit;
+  --exits-radius-sm: inherit;
+  --exits-radius-md: inherit;
+  --exits-radius-lg: inherit;
+  --exits-radius-soft: inherit;
+  --exits-font-sans: inherit;
+  --exits-control-height: inherit;
+  --exits-control-radius: inherit;
+  --exits-shell-sidebar-bg: inherit;
+  --exits-shell-topbar-bg: inherit;
+  --exits-shell-content-bg: inherit;
+  --exits-shell-panel-bg: inherit;
+  --exits-shell-divider: inherit;
+  --exits-shell-nav-hover-bg: inherit;
+  --exits-shell-nav-active-bg: inherit;
+  --exits-shell-nav-active-fg: inherit;
+  --exits-shell-nav-active-border: inherit;
+  --exits-motion-instant: inherit;
+  --exits-motion-fast: inherit;
+  --exits-motion-normal: inherit;
+  --exits-page-gutter-inline: inherit;
+}

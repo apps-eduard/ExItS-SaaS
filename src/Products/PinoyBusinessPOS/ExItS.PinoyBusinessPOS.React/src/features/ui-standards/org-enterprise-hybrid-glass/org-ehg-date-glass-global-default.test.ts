@@ -17,7 +17,10 @@ import {
   ORG_EHG_DATE_GLASS_TITLE,
 } from "@/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-date-glass-global-default";
 
-const fieldSrc = readFileSync(resolve(__dirname, "OrgEhgDateGlassField.tsx"), "utf8");
+const fieldSrc = readFileSync(
+  resolve(__dirname, "../../../components/exits/OrgEhgDateGlassField.tsx"),
+  "utf8",
+);
 const playgroundSrc = readFileSync(resolve(__dirname, "OrgEhgDateGlassPlayground.tsx"), "utf8");
 const css = readFileSync(resolve(__dirname, "org-enterprise-hybrid-glass.css"), "utf8");
 

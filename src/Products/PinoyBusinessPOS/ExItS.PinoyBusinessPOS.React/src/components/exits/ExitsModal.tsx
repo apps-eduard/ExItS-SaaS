@@ -12,6 +12,8 @@ import type { LucideIcon } from "lucide-react";
 import { getActionIcon } from "@/components/exits/action-semantics";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { INTENT_GLOBAL_SECONDARY } from "@/features/ui-standards/intent-color-global-default";
 
@@ -100,6 +102,7 @@ export function ExitsModal({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const experience = useExitsExperience();
   const CloseIcon = getActionIcon("close");
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) {
@@ -279,6 +282,7 @@ export function ExitsModal({
       role="presentation"
       data-state={motionState}
       data-testid={`${testId}-backdrop`}
+      {...(experience ? { [EXITS_EXPERIENCE_ATTR]: experience } : {})}
       onClick={() => {
         if (!closing && !busy && closeOnOutsideClick) {
           onOpenChange(false);

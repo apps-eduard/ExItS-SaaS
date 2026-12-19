@@ -1,9 +1,13 @@
 ---
 description: Soft Glass date and date-time roll global default
-alwaysApply: true
+alwaysApply: false
 ---
 
-# Soft Glass date / date-time (LOCKED)
+# Soft Glass date / date-time (LEGACY REFERENCE ONLY)
+
+**LEGACY REFERENCE ONLY.** Soft Glass is not a mandatory standard. Keep this specification for historical rendering. Apply it to new work only when the user explicitly approves Soft Glass.
+
+# Soft Glass date / date-time (LOCKED historical recipe)
 
 When creating a Soft Glass **date** or Soft Glass **date-time** field, use the lock in `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/soft-glass-datetime-global-default.ts`.
 

@@ -11,6 +11,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
+import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 
 type MenuAlign = "start" | "end" | "center";
 
@@ -190,6 +192,7 @@ export function DropdownMenu({
 }: DropdownMenuProps) {
   const triggerId = useId();
   const menuId = useId();
+  const experience = useExitsExperience();
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -392,6 +395,7 @@ export function DropdownMenu({
       data-placement={coords?.placement}
       data-transition={menuTransition}
       data-state={menuTransition ? menuState : undefined}
+      {...(experience ? { [EXITS_EXPERIENCE_ATTR]: experience } : {})}
       style={menuStyle}
       className={cn(
         "overflow-y-auto overflow-x-hidden rounded-[var(--exits-radius-md)] border border-[var(--exits-border-strong)] bg-[var(--exits-surface-elevated)] py-1 shadow-[var(--exits-shadow-md)]",

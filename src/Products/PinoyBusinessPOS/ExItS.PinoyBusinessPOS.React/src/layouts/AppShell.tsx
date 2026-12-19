@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import {
+  EXITS_EXPERIENCE_ATTR,
+  type ExitsExperience,
+} from "@/lib/theme/exits-experience";
+import { ExitsExperienceProvider } from "@/lib/theme/ExitsExperienceScope";
 
 export function AppShell({
   children,
@@ -8,6 +13,7 @@ export function AppShell({
   withOrgBottomNav = false,
   sellFloor = false,
   fullScreen = false,
+  experience = null,
 }: {
   children: ReactNode;
   header?: ReactNode;
@@ -20,10 +26,12 @@ export function AppShell({
   sellFloor?: boolean;
   /** Edge-to-edge viewport, used by the UI standards reference. */
   fullScreen?: boolean;
+  /** Visual experience scope when this shell is the page root. */
+  experience?: ExitsExperience | null;
 }) {
   const { t } = useI18n();
 
-  return (
+  const shell = (
     <div
       className={cn(
         "app-shell mx-auto flex w-full min-w-0 flex-col overflow-x-hidden",
@@ -37,6 +45,7 @@ export function AppShell({
                 : "pb-[max(2rem,env(safe-area-inset-bottom))]",
             ),
       )}
+      {...(experience ? { [EXITS_EXPERIENCE_ATTR]: experience } : {})}
     >
       <a
         href="#main-content"
@@ -57,4 +66,10 @@ export function AppShell({
       </main>
     </div>
   );
+
+  if (!experience) {
+    return shell;
+  }
+
+  return <ExitsExperienceProvider experience={experience}>{shell}</ExitsExperienceProvider>;
 }

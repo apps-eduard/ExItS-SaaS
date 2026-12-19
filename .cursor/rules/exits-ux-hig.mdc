@@ -10,10 +10,10 @@ Apply when adding or changing user-facing UI. Do not restyle existing screens to
 
 ## Priority
 
-1. ExItS design system owns visual identity. Locked rules win: component priority, button height, modal actions, tables, inputs, selects, Soft Glass, Org EHG, tooltips, warn color, English-only, Personal / Organization / Admin separation.
+1. ExItS design system owns visual identity. Locked rules win: component priority, button height, modal actions, tables, inputs, selects, tooltips, warn color, English-only, Personal / Organization / Admin separation. Soft Glass, Hybrid Glass, and EHG are legacy references only.
 2. Apple HIG ([Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/), [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), [Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode)) guides usability, accessibility, and interaction quality.
    - PinoyBusinessPOS: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` and `Docs/UI`.
-   - ExItS Premium (port 5180): `src/ExItS.Premium/ExItS.Premium.Web`. Use Premium tokens and components there. Do not restyle Premium with POS Org EHG or Personal Soft Glass.
+   - ExItS Premium (port 5180): `src/ExItS.Premium/ExItS.Premium.Web`. Use Premium tokens and components there. Do not restyle Premium with POS Business or Personal recipes.
 3. Do not change business logic, APIs, or validation behavior to satisfy layout.
 
 ## Keep ExItS identity
@@ -22,7 +22,7 @@ Apply when adding or changing user-facing UI. Do not restyle existing screens to
 - Primary color follows Preferences. Support Light, Dark, and System.
 - Icons: Material Symbols Rounded.
 - Soft corners, the existing five elevations, and Compact / Standard / Comfort density.
-- Keep Button, Badge, Toast, Dialog, and Input variants. Soft Glass and custom motion stay opt-in where already locked.
+- Keep Button, Badge, Toast, Dialog, and Input variants. Custom motion stays opt-in where already locked. Legacy Glass recipes stay historical unless explicitly approved.
 
 ## HIG checks (new or touched UI)
 
@@ -58,7 +58,7 @@ Use existing ExItS tokens and `[data-theme]`. Do not invent a second dark palett
 - Hierarchy stays visible in dark: page background darkest, cards next, elevated overlays (Dialog, Bottom Sheet, Toast, menus) one step lighter than the page. Depth comes from that step plus the existing elevation, not from a bright fill.
 - Text and icons meet contrast on the surface they sit on. Primary stays the Preferences color; use it for actions and focus, not for large fills.
 - Dialogs, Bottom Sheets, Toasts, and Inputs use the same dark surface, border, and text tokens as the rest of the product. Dividers stay subtle. Inputs remain distinguishable from the sheet or dialog behind them.
-- Avoid washed-out gray-on-gray, large pure-white panels, heavy blur, and neon accents. Soft Glass stays on the locked recipe.
+- Avoid washed-out gray-on-gray, large pure-white panels, heavy blur, and neon accents. Preserve the current experience appearance; do not introduce a new Glass recipe.
 
 ## Do not
 

@@ -18,6 +18,7 @@ It is **not** included in:
 | Route and page | `src/app/router.tsx` registers `/ui-standards` and `/ui-standard` only when `import.meta.env.DEV` is true, and loads the page with a lazy `import()` | Vite replaces `import.meta.env.DEV` with `false`, so the routes, the page chunk, and everything it imports are removed. `/ui-standards` falls through to the route error page. |
 | Showcase CSS | `src/features/ui-standards/ui-standards.css`, imported only by `UiStandardsPage.tsx` | Not bundled, because the page is not bundled. |
 | Organization Hybrid Glass CSS | `src/features/ui-standards/org-enterprise-hybrid-glass/org-enterprise-hybrid-glass.css`, imported only by `UiStandardsPage.tsx` | Same DEV tree-shake; never a Personal Soft Glass default. Includes the experimental Background playground (`.org-ehg-bg-lab*`) — local preview only, not production Org pages. See [exits-organization-enterprise-hybrid-glass.md](./exits-organization-enterprise-hybrid-glass.md). |
+| Product Org EHG field CSS | `src/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-product.css`, imported by `ExitsOrgEhg*`, `ExitsDateGlassDateTimeField`, and `OrgEhgDateGlassField` | Bundled for current product field rendering. Does not include gallery wrappers or `.org-ehg-bg-lab*`. |
 | Top bar shortcut | `ShellUiStandardsButton` renders only when `import.meta.env.DEV` is true and the mode is local validation | Not rendered. |
 
 Measured on Oct 18, 2026 after this change: the production CSS went from 1,155 KB to 945 KB raw (140 KB to 115 KB gzip), and the main JS bundle no longer contains the page.
@@ -36,7 +37,7 @@ Every other `ui-standards-*` rule belongs in `ui-standards.css`.
 
 ## Rules for contributors
 
-- Do not import `UiStandardsPage`, any `features/ui-standards/UiStandards*` component, or `ui-standards.css` from product code. Product code may import the small lock constant files (`intent-color-global-default.ts` and similar).
+- Do not import `UiStandardsPage`, any `features/ui-standards/UiStandards*` component, or `ui-standards.css` from product code. Product code may import the small lock constant files (`intent-color-global-default.ts` and similar) and extracted product widgets (`components/exits/exits-qinput.tsx`, `exits-qdate.tsx`, `exits-qtime.tsx`).
 - New showcase styles go in `ui-standards.css`, not `globals.css`.
 - If a product component needs a showcase look, give it a product class in `globals.css` (or add the showcase class to the product list above and keep its rules in `globals.css`).
 - Do not link to `/ui-standards` from product UI except through `ShellUiStandardsButton`.
@@ -50,6 +51,7 @@ Every other `ui-standards-*` rule belongs in `ui-standards.css`.
 - `globals.css` gains a `ui-standards-*` class that is not on the product list
 - anything other than `UiStandardsPage.tsx` imports `ui-standards.css`
 - product code imports a `UiStandards*` component
+- product components import the playground Hybrid Glass stylesheet instead of `org-ehg-product.css`
 
 ## Verify a build
 

@@ -27,6 +27,8 @@ import { SHELL_DESKTOP_MIN_PX } from "@/features/shell/shell-breakpoints";
 import { useMediaMin } from "@/hooks/useMediaQuery";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { ExitsExperienceProvider } from "@/lib/theme/ExitsExperienceScope";
 import { useSession } from "@/session/SessionProvider";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
 
@@ -81,8 +83,13 @@ export function PersonalShell() {
   }
 
   return (
+    <ExitsExperienceProvider experience="personal">
     <PersonalAvatarProvider>
-      <div className="personal-crystal-screen" data-testid="personal-crystal-screen">
+      <div
+        className="personal-crystal-screen"
+        data-testid="personal-crystal-screen"
+        {...{ [EXITS_EXPERIENCE_ATTR]: "personal" }}
+      >
         <div className="personal-shell-atmosphere" aria-hidden="true" data-testid="personal-shell-atmosphere">
           <div className="personal-shell-atmosphere__canvas" />
           <svg
@@ -113,7 +120,8 @@ export function PersonalShell() {
         </div>
         <div
           className={cn(
-            "personal-shell admin-shell flex h-[100dvh] max-h-[100dvh] w-full min-w-0 flex-col overflow-hidden",
+            /* Personal-owned shell — do not use Business admin-shell presentation classes. */
+            "personal-shell flex h-[100dvh] max-h-[100dvh] w-full min-w-0 flex-col overflow-hidden",
             /*
              * Flush chrome to viewport top — do NOT pad the shell with safe-area-inset-top.
              * Atmosphere would show through that pad as a gray band above sidebar/topbar.
@@ -128,6 +136,7 @@ export function PersonalShell() {
             "lg:flex-row lg:gap-0 lg:pt-0 lg:pb-[env(safe-area-inset-bottom)] lg:ps-[env(safe-area-inset-left)] lg:pe-[env(safe-area-inset-right)]",
           )}
           data-testid="personal-shell"
+          {...{ [EXITS_EXPERIENCE_ATTR]: "personal" }}
         >
         <a
           href="#main-content"
@@ -149,7 +158,7 @@ export function PersonalShell() {
         <div
           id="personal-mobile-nav"
           className={cn(
-            "admin-sidebar-rail hidden min-h-0 lg:block",
+            "personal-sidebar-rail hidden min-h-0 lg:block",
             !isDesktop && navOpen && "personal-mobile-nav-rail",
           )}
           data-testid="personal-desktop-sidebar"
@@ -157,7 +166,7 @@ export function PersonalShell() {
           <PersonalSidebar />
         </div>
 
-        <div className="admin-shell__column flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="personal-shell__column flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <header
             className={cn(
               "app-top-bar app-top-bar--personal shrink-0",
@@ -232,11 +241,11 @@ export function PersonalShell() {
             </div>
           </header>
 
-          <div className="admin-shell__body personal-shell__body mt-0 flex min-h-0 min-w-0 flex-1 gap-3 overflow-hidden lg:mt-0 lg:gap-0">
-            <div className="admin-shell__main flex min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden">
+          <div className="personal-shell__body mt-0 flex min-h-0 min-w-0 flex-1 gap-3 overflow-hidden lg:mt-0 lg:gap-0">
+            <div className="personal-shell__main flex min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden">
               <main
                 id="main-content"
-                className="admin-shell__content personal-shell__content min-h-0 min-w-0 flex-1"
+                className="personal-shell__content min-h-0 min-w-0 flex-1"
                 tabIndex={-1}
               >
                 <PersonalInstallHomeOffer />
@@ -251,5 +260,6 @@ export function PersonalShell() {
         <PersonalBottomNav />
       </div>
     </PersonalAvatarProvider>
+    </ExitsExperienceProvider>
   );
 }

@@ -1,9 +1,13 @@
 ---
 description: Org EHG Date glass Quasar medium datetime global default
-alwaysApply: true
+alwaysApply: false
 ---
 
-# Org EHG Date glass (LOCKED)
+# Org EHG Date glass (LEGACY REFERENCE ONLY)
+
+**LEGACY REFERENCE ONLY.** Hybrid Glass / EHG is not a mandatory standard. Keep this specification for historical rendering. Apply it to new work only when the user explicitly approves EHG.
+
+# Org EHG Date glass (LOCKED historical recipe)
 
 When creating an **Organization Enterprise Hybrid Glass** date / date-time field (UI Standards Org EHG), use the lock in
 `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-date-glass-global-default.ts`.

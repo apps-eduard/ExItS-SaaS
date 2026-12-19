@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 import { prefersReducedMotion } from "@/lib/motion";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
@@ -48,6 +50,7 @@ export function SideDrawer({
   const resolvedPanelId = panelId ?? `${testId}-panel`;
   const titleId = `${autoId}-title`;
   const descriptionId = description ? `${autoId}-description` : undefined;
+  const experience = useExitsExperience();
   const [mounted, setMounted] = useState(open);
   const [entered, setEntered] = useState(false);
   const exitingRef = useRef(false);
@@ -159,6 +162,7 @@ export function SideDrawer({
       data-open={entered}
       data-interactive={interactive ? "true" : "false"}
       data-center-lg={centerOnLarge ? "true" : "false"}
+      {...(experience ? { [EXITS_EXPERIENCE_ATTR]: experience } : {})}
       // inert removes the whole exiting portal from hit-testing (stronger than CSS alone).
       {...(!interactive ? { inert: true } : {})}
     >

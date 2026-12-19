@@ -122,11 +122,30 @@ describe("UI Standards is development-only", () => {
       .filter((file) => !file.startsWith("features/ui-standards/") && file !== "app/router.tsx")
       .filter((file) => /from "@\/features\/ui-standards\/UiStandards/.test(read(file)))
       .sort();
-    // SoftGlassDateTimeField: Soft Glass Roll host. AppTopBar + RootLayout: UI Standards sidenav topbar toggle.
-    expect(importers).toEqual([
-      "app/RootLayout.tsx",
-      "components/exits/AppTopBar.tsx",
-      "components/exits/SoftGlassDateTimeField.tsx",
+    expect(importers).toEqual([]);
+  });
+
+  it("loads product Org EHG CSS from product components, not the playground stylesheet", () => {
+    const playgroundImporters = sourceFiles(srcDir)
+      .filter((file) =>
+        readFileSync(file, "utf8").includes("org-enterprise-hybrid-glass/org-enterprise-hybrid-glass.css"),
+      )
+      .map((file) => relative(srcDir, file).replace(/\\/g, "/"));
+    expect(playgroundImporters).toEqual(["features/ui-standards/UiStandardsPage.tsx"]);
+
+    const productCssImporters = sourceFiles(srcDir)
+      .map((file) => relative(srcDir, file).replace(/\\/g, "/"))
+      .filter((file) => !file.startsWith("features/ui-standards/"))
+      .filter((file) =>
+        /import\s+["'][^"']*org-enterprise-hybrid-glass\/org-ehg-product\.css["']/.test(read(file)),
+      )
+      .sort();
+    expect(productCssImporters).toEqual([
+      "components/exits/ExitsDateGlassDateTimeField.tsx",
+      "components/exits/ExitsOrgEhgButton.tsx",
+      "components/exits/ExitsOrgEhgInput.tsx",
+      "components/exits/ExitsOrgEhgSelect.tsx",
+      "components/exits/OrgEhgDateGlassField.tsx",
     ]);
   });
 });

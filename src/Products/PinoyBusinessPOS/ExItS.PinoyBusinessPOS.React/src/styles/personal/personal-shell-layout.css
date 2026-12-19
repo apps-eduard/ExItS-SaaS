@@ -1,0 +1,70 @@
+/**
+ * Personal shell layout — Personal-owned presentation.
+ * Stage 1: mirrors former admin-shell structural roles so Personal no longer
+ * depends on Business `.admin-shell*` class names in markup.
+ */
+
+.personal-shell__column {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.personal-shell__body {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+
+@media (min-width: 1024px) {
+  .personal-shell__body {
+    margin-top: 0;
+    gap: 0;
+  }
+}
+
+.personal-shell__main {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+}
+
+.personal-shell__content {
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+
+/* Mirrors Business `.admin-sidebar-rail` structure for Personal-owned class names. */
+.personal-sidebar-rail {
+  align-self: stretch;
+  flex-shrink: 0;
+  display: none;
+  min-height: 0;
+  height: 100%;
+  width: var(--exits-shell-sidebar-width);
+  flex: 0 0 var(--exits-shell-sidebar-width);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .personal-sidebar-rail {
+    display: block;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .personal-shell > .personal-sidebar-rail {
+    display: none !important;
+  }
+}

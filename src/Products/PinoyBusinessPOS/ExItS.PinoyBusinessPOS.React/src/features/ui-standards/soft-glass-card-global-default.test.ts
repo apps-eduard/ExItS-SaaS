@@ -74,7 +74,7 @@ describe("Soft Glass card global default", () => {
     expect(css).toContain("--ui-standards-crystal-radius: 0");
     // Flush Personal sidebar: Soft Glass side lips off (floating card read as top gap).
     expect(css).toMatch(
-      /\.personal-shell \.personal-sidebar\.admin-sidebar::before,\s*\n\s*\.personal-shell \.personal-sidebar\.admin-sidebar::after \{[\s\S]*?content:\s*none !important;/,
+      /\.personal-shell \.personal-sidebar::before,\s*\n\s*\.personal-shell \.personal-sidebar::after \{[\s\S]*?content:\s*none !important;/,
     );
   });
 

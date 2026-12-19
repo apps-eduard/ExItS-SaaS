@@ -2149,7 +2149,7 @@
     padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .personal-shell .admin-shell__content.personal-shell__content:has(.merchant-checkout-page) {
+  .personal-shell .personal-shell__content:has(.merchant-checkout-page) {
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;

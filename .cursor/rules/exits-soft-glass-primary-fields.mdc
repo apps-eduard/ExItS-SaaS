@@ -1,9 +1,13 @@
 ---
 description: Soft Glass primary input, select, and search global default
-alwaysApply: true
+alwaysApply: false
 ---
 
-# Soft Glass · Primary, global default (LOCKED)
+# Soft Glass · Primary, global default (LEGACY REFERENCE ONLY)
+
+**LEGACY REFERENCE ONLY.** Soft Glass is not a mandatory standard. Keep this specification for historical rendering. Apply it to new work only when the user explicitly approves Soft Glass.
+
+# Soft Glass · Primary, global default (LOCKED historical recipe)
 
 When creating a Soft Glass primary field group (glass input, glass select, and glass search), use the lock in `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/soft-glass-primary-fields-global-default.ts`.
 

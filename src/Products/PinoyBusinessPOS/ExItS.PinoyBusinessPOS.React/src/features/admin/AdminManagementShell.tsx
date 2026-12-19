@@ -5,6 +5,8 @@ import { AdminMobileNav } from "@/features/admin/AdminMobileNav";
 import { AdminSidebar } from "@/features/admin/AdminSidebar";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { ExitsExperienceProvider } from "@/lib/theme/ExitsExperienceScope";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
 
 type AdminManagementShellProps = {
@@ -24,6 +26,7 @@ export function AdminManagementShell({ children, header }: AdminManagementShellP
   const showContextPanel = location.pathname.startsWith("/org/manage");
 
   return (
+    <ExitsExperienceProvider experience="business">
     <div
       className={cn(
         "admin-shell flex h-[100dvh] max-h-[100dvh] w-full min-w-0 flex-col overflow-hidden",
@@ -32,6 +35,7 @@ export function AdminManagementShell({ children, header }: AdminManagementShellP
         "lg:flex-row lg:gap-0 lg:px-0 lg:pt-0",
       )}
       data-testid="admin-management-shell"
+      {...{ [EXITS_EXPERIENCE_ATTR]: "business" }}
     >
       <a
         href="#main-content"
@@ -89,5 +93,6 @@ export function AdminManagementShell({ children, header }: AdminManagementShellP
 
       <AdminMobileNav />
     </div>
+    </ExitsExperienceProvider>
   );
 }

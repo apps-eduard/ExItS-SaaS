@@ -4,7 +4,7 @@
  * Personal home → Stores to pay → Stores tile (light + dark).
  *
  * Keep `.cursor/rules/exits-org-ehg-qa-glass.mdc`, `SoftGlassQuickAction`
- * (`shell="ehg"` default), and `src/styles/org-ehg-qa-glass.css` aligned.
+ * (`shell="ehg"` default), and `src/styles/personal/org-ehg-qa-glass.css` aligned.
  *
  * Command: ext org-ehg qa-glass md icon-soft card-soft trail-auto no-shadow no-icon-shadow
  */

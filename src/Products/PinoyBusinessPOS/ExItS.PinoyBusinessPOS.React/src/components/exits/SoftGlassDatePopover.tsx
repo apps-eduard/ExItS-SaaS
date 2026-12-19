@@ -12,7 +12,7 @@ import {
   softGlassComboDateHeading,
   todayIsoDate,
   UiStandardsQdate,
-} from "@/features/ui-standards/UiStandardsDateGallery";
+} from "@/components/exits/exits-qdate";
 import { SOFT_GLASS_DATETIME_COLOR } from "@/features/ui-standards/soft-glass-datetime-global-default";
 import { useScalePresence } from "@/features/ui-standards/soft-glass-scale-presence";
 import "@/features/ui-standards/exits-datetime-roll.css";

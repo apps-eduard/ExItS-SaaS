@@ -57,14 +57,14 @@ describe("AppTopBar on UI Standards", () => {
     vi.clearAllMocks();
   });
 
-  it("uses the ui-standards row: sidenav toggle, page title, no workspace chrome", () => {
+  it("uses the ui-standards row: sidenav toggle, page title, no workspace chrome", async () => {
     renderUiStandardsTopBar();
     const topBar = screen.getByTestId("app-top-bar");
     expect(topBar).toHaveAttribute("data-ui-standards", "true");
     expect(topBar.className).toMatch(/app-top-bar--ui-standards/);
     expect(topBar.querySelector(".app-top-bar__row--ui-standards")).toBeInTheDocument();
     expect(screen.getByTestId("app-top-bar-leading")).toBeInTheDocument();
-    expect(screen.getByTestId("ui-standards-sidenav-toggle")).toBeInTheDocument();
+    expect(await screen.findByTestId("ui-standards-sidenav-toggle")).toBeInTheDocument();
     expect(screen.getByText("ExItS UI Standard")).toBeInTheDocument();
     const home = screen.getByTestId("org-shell-home");
     expect(home).toHaveAttribute("href", "/personal");

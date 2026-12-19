@@ -1,0 +1,55 @@
+---
+description: >-
+  ExItS frontend UI/UX and visual design workflow — Impeccable primary for
+  critique/distill/layout/typeset/adapt/quieter/polish/harden/audit; UI/UX Pro Max
+  supporting usability only. Use for product UI, dashboards, sell/checkout chrome,
+  and visual refinement. Do not use for backend, database, infrastructure,
+  authentication, or non-UI business logic.
+alwaysApply: false
+---
+
+# ExItS UI/UX design workflow
+
+## Skill priority
+
+1. **Impeccable** (`.cursor/skills/impeccable`) — primary visual design and refinement skill.
+2. **UI/UX Pro Max** (`.cursor/skills/ui-ux-pro-max`) — supporting usability, a11y, and UX checklists only. Read `EXITS-PROJECT-ADAPTER.md` when used.
+3. **ExItS locks and approved UI standards** — always authoritative. Never override without explicit user approval.
+
+## When to load
+
+Load this workflow only for frontend visual / UX work. Skip for backend, database, infrastructure, auth, migrations, and unrelated domain logic.
+
+Use only the Impeccable command playbooks relevant to the request. Do **not** auto-run the full command set, repeat redundant audits, or burn tokens on repository-wide inspections for minor tweaks.
+
+### Appropriate Impeccable commands
+
+`critique` · `distill` · `layout` · `typeset` · `adapt` · `quieter` · `polish` · `harden` · `audit`
+
+Invoke others (`shape`, `animate`, `colorize`, `bolder`, `overdrive`, `new-work`, etc.) only when the user asks or the task clearly requires them. Do not establish a new visual direction without approval.
+
+## ExItS architecture protection (Stage 1 / 1.1 / 1.2)
+
+- **Personal:** Modern Solid / Premium Balanced; preserve current appearance, Personal-scoped styles, and `personal-sidebar*`.
+- **Business:** Admin, POS, and Operations share Business visual ownership (`data-exits-experience="business"`). Future Business work stays Business-scoped (`styles/business/`, `.admin-shell*`, `.operations-shell*`, `.sell-*`). Final Business visual direction remains pending approval.
+- Soft Glass, Hybrid Glass, and EHG are legacy references only. Do not auto-apply them.
+- Never apply Business styling to Personal (or the reverse). Shared visual changes require cross-experience verification.
+- Preserve shared technical behavior (a11y, focus, validation, loading, disabled).
+- Reuse existing React, Tailwind, Lucide, Motion, and ExItS components (`components/exits/`). No new UI libraries.
+
+Authoritative pointers: `PRODUCT.md`, `exits-personal-business-visual-architecture`, `exits-component-priority`, `exits-ui-architecture`, `Docs/UI/EXITS_UI_STANDARD.md`, `/ui-standards`.
+
+## Token efficiency
+
+- Targeted Playwright (or Impeccable shot) only for meaningful visual changes.
+- Prefer scoped file reads over repo-wide sweeps for small refinements.
+- Prefer `/impeccable <command>` on a named surface over open-ended redesign tours.
+
+## Impeccable init (prepared — do not invent a second design system)
+
+When the user runs `/impeccable init` or Impeccable needs product context:
+
+- Prefer existing ExItS docs over new parallel design docs: `PRODUCT.md`, `AGENTS.md`, `docs/`, `Docs/UI/EXITS_UI_STANDARD.md`, `Docs/UI/exits-personal-business-visual-architecture.md`, Stage 1/1.1/1.2 rules, locked `.cursor/rules/exits-*`.
+- Do **not** invent a competing visual world, palette, or DESIGN.md direction without approval.
+- If writing `PRODUCT.md`, capture product truth only; keep Personal and Business visual identities independent; mark open aesthetic decisions as open.
+- Avoid duplicating lock content already in `.cursor/rules`.

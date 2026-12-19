@@ -1,9 +1,13 @@
 ---
 description: Org EHG Select glass primary stacked global default for new selects
-alwaysApply: true
+alwaysApply: false
 ---
 
-# Org EHG Select glass (LOCKED — global)
+# Org EHG Select glass (LEGACY REFERENCE ONLY)
+
+**LEGACY REFERENCE ONLY.** Hybrid Glass / EHG is not a mandatory standard. Keep this specification for historical rendering. Apply it to new work only when the user explicitly approves EHG.
+
+# Org EHG Select glass (LOCKED historical recipe)
 
 When creating a select, use the lock in
 `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-select-glass-global-default.ts`.

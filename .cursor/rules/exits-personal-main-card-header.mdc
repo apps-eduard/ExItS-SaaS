@@ -5,7 +5,7 @@ When creating or restyling a **Personal main-card title** (icon + label), use th
 
 The locked command is `ext personal main-card-header icon-round label`.
 
-CSS: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/personal-main-card-header.css`
+CSS: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/personal/personal-main-card-header.css`
 
 ## Recipe (one spot)
 

@@ -10,8 +10,8 @@ import {
 import {
   OrgEhgDateGlassField,
   type OrgEhgDateGlassIntensity,
-} from "@/features/ui-standards/org-enterprise-hybrid-glass/OrgEhgDateGlassField";
-import "@/features/ui-standards/org-enterprise-hybrid-glass/org-enterprise-hybrid-glass.css";
+} from "@/components/exits/OrgEhgDateGlassField";
+import "@/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-product.css";
 
 export type ExitsDateGlassDateTimeFieldProps = {
   label: string;

@@ -1,7 +1,7 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { DropdownMenu, MenuItem, useDismissibleOpen } from "@/components/ui/dropdown-menu";
-import "@/features/ui-standards/org-enterprise-hybrid-glass/org-enterprise-hybrid-glass.css";
+import "@/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-product.css";
 import {
   ORG_EHG_SELECT_GLASS_DEFAULT_APPEARANCE,
   ORG_EHG_SELECT_GLASS_DEFAULT_COMMAND,

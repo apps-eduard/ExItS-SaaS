@@ -1,14 +1,18 @@
 ---
 description: Org EHG Quick Action glass global default (Stores to pay lock)
-alwaysApply: true
+alwaysApply: false
 ---
 
-# Org EHG Quick Action glass (LOCKED — global)
+# Org EHG Quick Action glass (LEGACY REFERENCE ONLY)
+
+**LEGACY REFERENCE ONLY.** Hybrid Glass / EHG is not a mandatory standard. Keep this specification for historical rendering. Apply it to new work only when the user explicitly approves EHG.
+
+# Org EHG Quick Action glass (LOCKED historical recipe)
 
 **Every Quick Action** (create, convert, or restyle) uses Org EHG — Personal home → **Stores to pay → Stores** (light + dark). No Soft Glass QA wash. No plain-white QA tiles.
 
 Lock file: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-qa-glass-global-default.ts`  
-CSS: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/org-ehg-qa-glass.css`
+CSS: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/styles/personal/org-ehg-qa-glass.css`
 
 The locked command is `ext org-ehg qa-glass md icon-soft card-soft trail-auto no-shadow no-icon-shadow`.
 

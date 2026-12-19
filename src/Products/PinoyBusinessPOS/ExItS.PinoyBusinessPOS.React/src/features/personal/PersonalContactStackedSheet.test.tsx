@@ -15,7 +15,7 @@ import type { PeopleRowModel } from "@/features/personal/people-status";
 import type { PersonalContactDto } from "@/api/platform/personal-types";
 
 const stackedSheetsCss = readFileSync(
-  resolve(__dirname, "../../styles/personal-contact-stacked-sheets.css"),
+  resolve(__dirname, "../../styles/personal/personal-contact-stacked-sheets.css"),
   "utf8",
 );
 

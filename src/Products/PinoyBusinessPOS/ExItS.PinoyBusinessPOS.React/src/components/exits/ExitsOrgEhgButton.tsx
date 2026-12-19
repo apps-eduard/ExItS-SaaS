@@ -1,6 +1,6 @@
 import { Slot } from "@radix-ui/react-slot";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import "@/features/ui-standards/org-enterprise-hybrid-glass/org-enterprise-hybrid-glass.css";
+import "@/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-product.css";
 import { cn } from "@/lib/cn";
 
 /** Product default: ext org-ehg btn-glass solid primary flat md no-shadow */

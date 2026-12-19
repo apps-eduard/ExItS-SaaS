@@ -4,7 +4,7 @@
  * Each card keeps its identity chip color; change size/design here only.
  *
  * Keep `.cursor/rules/exits-personal-main-card-header.mdc` and
- * `src/styles/personal-main-card-header.css` aligned.
+ * `src/styles/personal/personal-main-card-header.css` aligned.
  *
  * Command: ext personal main-card-header icon-round label
  */

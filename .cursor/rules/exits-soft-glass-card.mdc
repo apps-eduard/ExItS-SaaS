@@ -1,9 +1,13 @@
 ---
 description: Soft Glass Enterprise card lock (Quick Actions light + dark)
-alwaysApply: true
+alwaysApply: false
 ---
 
-# Soft Glass card (LOCKED)
+# Soft Glass card (LEGACY REFERENCE ONLY)
+
+**LEGACY REFERENCE ONLY.** Soft Glass is not a mandatory Personal or Business standard. Keep this specification for historical rendering. Apply it to new work only when the user explicitly approves Soft Glass.
+
+# Soft Glass card (LOCKED historical recipe)
 
 When creating or restyling a Personal / Utang **card**, use the Soft Glass Enterprise lock from Quick Actions.
 

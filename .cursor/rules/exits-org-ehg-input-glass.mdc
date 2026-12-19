@@ -1,9 +1,13 @@
 ---
 description: Org EHG Input and Search glass global defaults for new fields
-alwaysApply: true
+alwaysApply: false
 ---
 
-# Org EHG Input / Search glass (LOCKED — global)
+# Org EHG Input / Search glass (LEGACY REFERENCE ONLY)
+
+**LEGACY REFERENCE ONLY.** Hybrid Glass / EHG is not a mandatory standard. Keep this specification for historical rendering. Apply it to new work only when the user explicitly approves EHG.
+
+# Org EHG Input / Search glass (LOCKED historical recipe)
 
 When creating an **input** or **search** field, use the lock in
 `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/src/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-input-glass-global-default.ts`.

@@ -302,56 +302,6 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--exits-primary) 22%, transparent);
 }
 
-/* Sidebar — flush to crystal when --ui-standards-crystal-radius is 0 (locked). */
-.personal-shell .personal-sidebar.admin-sidebar {
-  background: var(--personal-chrome-surface) !important;
-  border: 0 !important;
-  border-inline-end: 1px solid var(--personal-chrome-divider) !important;
-  /* Follow crystal frame radius — flush screen uses 0 (no floating top inset look). */
-  border-radius: var(--ui-standards-crystal-radius, 0) !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-/* Flush crystal: no Soft Glass side lips (floating-card look reads as top/side gap). */
-.personal-shell .personal-sidebar.admin-sidebar::before,
-.personal-shell .personal-sidebar.admin-sidebar::after {
-  content: none !important;
-  display: none !important;
-  width: 0 !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  background: none !important;
-}
-
-[data-theme="dark"] .personal-shell .personal-sidebar.admin-sidebar {
-  background: var(--personal-chrome-surface) !important;
-}
-
-[data-theme="dark"] .personal-shell .personal-sidebar.admin-sidebar::before,
-[data-theme="dark"] .personal-shell .personal-sidebar.admin-sidebar::after {
-  content: none !important;
-  display: none !important;
-  width: 0 !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  background: none !important;
-}
-
-.personal-shell .personal-sidebar .admin-sidebar__brand {
-  border-bottom: 1px solid var(--personal-chrome-divider);
-  padding-inline: 0.85rem;
-  /*
-   * Top-align brand flush to chrome top. Vertical centering left ~14px empty white
-   * above the logo that reads as a false “gray top gap” in screenshots.
-   * Only safe-area (notches) may inset — Playwright/desktop stay at 0.
-   */
-  align-items: flex-start;
-  padding-block-start: env(safe-area-inset-top, 0px);
-  padding-block-end: 0.35rem;
-}
-
 .personal-shell .app-top-bar--personal .app-top-bar__row--personal {
   /* Match brand: controls flush to top; notch via safe-area only. */
   align-items: flex-start;
@@ -359,57 +309,7 @@
   padding-block-end: 0.35rem;
 }
 
-.personal-shell .personal-sidebar .admin-sidebar__nav {
-  padding-block: 0.55rem;
-  padding-inline: 0.45rem;
-  gap: 0.15rem;
-}
-
-.personal-shell .personal-sidebar .admin-sidebar__link {
-  min-height: 2.5rem;
-  gap: 0.65rem;
-  padding-inline: 0.7rem;
-  border-radius: var(--exits-radius-md, 0.5rem);
-  border-inline-start-width: 3px;
-}
-
-.personal-shell .personal-sidebar .admin-sidebar__icon {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.personal-shell .personal-sidebar .admin-sidebar__link--active {
-  background: color-mix(in srgb, var(--exits-primary) 12%, #ffffff);
-  color: var(--exits-primary);
-  border-inline-start-color: var(--exits-primary);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--exits-primary) 10%, transparent);
-}
-
-.personal-shell .personal-sidebar .admin-sidebar__link--active .admin-sidebar__icon {
-  color: var(--exits-primary);
-}
-
-[data-theme="dark"] .personal-shell .personal-sidebar .admin-sidebar__link--active {
-  background: color-mix(in srgb, var(--exits-primary) 18%, transparent);
-  color: color-mix(in srgb, #fff 78%, var(--exits-primary));
-  border-inline-start-color: var(--exits-primary);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--exits-primary) 20%, transparent);
-}
-
-[data-theme="dark"] .personal-shell .personal-sidebar .admin-sidebar__link--active .admin-sidebar__icon {
-  color: color-mix(in srgb, #fff 70%, var(--exits-primary));
-}
-
-.personal-shell .personal-sidebar .admin-sidebar__link:hover:not(.admin-sidebar__link--active) {
-  background: color-mix(in srgb, var(--exits-primary) 6%, transparent);
-  color: color-mix(in srgb, var(--exits-text) 90%, var(--exits-primary));
-}
-
 @media (min-width: 1024px) {
-  .personal-shell .personal-sidebar.admin-sidebar {
-    border-radius: var(--ui-standards-crystal-radius, 0) !important;
-  }
-
   /* Keep topbar flush with canvas — no chrome radius that reads as a bar. */
   .personal-shell .app-top-bar--personal {
     border-radius: 0 !important;

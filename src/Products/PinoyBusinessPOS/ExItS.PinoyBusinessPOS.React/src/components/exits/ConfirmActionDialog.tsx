@@ -9,6 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { EXITS_CANCEL_BUTTON_CLASS } from "@/components/exits/exits-cancel-button";
 import { cn } from "@/lib/cn";
+import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 export type ConfirmActionVariant = "default" | "info" | "warning" | "danger";
@@ -81,6 +83,7 @@ export function ConfirmActionDialog({
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const experience = useExitsExperience();
   const Icon = VARIANT_ICON[variant];
   const confirmBlocked = pending || confirmDisabled;
 
@@ -154,6 +157,7 @@ export function ConfirmActionDialog({
       role="presentation"
       data-state="open"
       data-testid={`${testId}-backdrop`}
+      {...(experience ? { [EXITS_EXPERIENCE_ATTR]: experience } : {})}
       onClick={() => {
         if (!pending) {
           onCancel();

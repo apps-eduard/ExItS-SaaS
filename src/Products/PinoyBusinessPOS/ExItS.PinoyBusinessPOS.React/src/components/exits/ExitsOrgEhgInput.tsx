@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import type { InputHTMLAttributes, ReactNode } from "react";
-import "@/features/ui-standards/org-enterprise-hybrid-glass/org-enterprise-hybrid-glass.css";
+import "@/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-product.css";
 import {
   ORG_EHG_INPUT_GLASS_DEFAULT_APPEARANCE,
   ORG_EHG_INPUT_GLASS_DEFAULT_COMMAND,

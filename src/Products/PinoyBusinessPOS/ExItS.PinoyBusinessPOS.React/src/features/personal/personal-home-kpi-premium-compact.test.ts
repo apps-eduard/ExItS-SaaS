@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const cssPath = resolve(process.cwd(), "src/styles/personal-home-kpi-premium-compact.css");
+const cssPath = resolve(process.cwd(), "src/styles/personal/personal-home-kpi-premium-compact.css");
 const globalsPath = resolve(process.cwd(), "src/styles/globals.css");
 const css = readFileSync(cssPath, "utf8");
 const globalsCss = readFileSync(globalsPath, "utf8");

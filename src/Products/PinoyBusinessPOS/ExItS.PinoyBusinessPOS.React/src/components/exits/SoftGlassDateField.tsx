@@ -4,8 +4,8 @@ import { SoftGlassDatePopover } from "@/components/exits/SoftGlassDatePopover";
 import {
   isoDateToDisplay,
   SOFT_GLASS_DATE_INPUT_PLACEHOLDER,
-} from "@/features/ui-standards/UiStandardsDateGallery";
-import { UiStandardsQinput } from "@/features/ui-standards/UiStandardsInputGallery";
+} from "@/components/exits/exits-qdate";
+import { UiStandardsQinput } from "@/components/exits/exits-qinput";
 import { SOFT_GLASS_DATETIME_COLOR } from "@/features/ui-standards/soft-glass-datetime-global-default";
 import "@/features/ui-standards/exits-qfield.css";
 import "@/features/ui-standards/exits-datetime-roll.css";

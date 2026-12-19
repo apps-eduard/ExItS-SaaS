@@ -1,31 +1,37 @@
-# Personal / Organization visual isolation (LOCKED)
+---
+description: Personal and Business visual isolation; Glass/EHG are legacy references
+alwaysApply: false
+---
 
-Personal Soft Glass and Organization Enterprise Hybrid Glass are **separate visual systems**.
+# Personal / Business visual isolation (LOCKED)
+
+Personal and Business are **independent visual systems**. Soft Glass, Hybrid Glass, and EHG are legacy references only.
 
 ## Ownership
 
 | Surface | System | Allowed style scopes |
 | --- | --- | --- |
-| Personal | Soft Glass | `.personal-*`, Soft Glass locks (`exits-soft-glass-*.mdc`), Personal feature CSS |
-| Organization (UI Standards live) | Enterprise Hybrid Glass | `.org-ehg` / `[data-org-ehg]` / `data-exits-product="organization"` under UI Standards until migration is explicitly approved |
-| Shared primitives | Behavior locks | `Button`, `ExitsSelect`, modals, tables — **do not** restyle their global defaults to Org Hybrid Glass |
+| Personal | Modern Solid / Premium Balanced | `.personal-*`, `.utang-*`, `.people-*`, `styles/personal/`, `[data-exits-experience="personal"]` |
+| Business (Admin + POS + Operations) | Shared Business foundation; final visual direction pending approval | `styles/business/`, `[data-exits-experience="business"]`, `.admin-shell*`, `.operations-shell*`, `.sell-*` |
+| UI Standards Organization live pages | Legacy Hybrid Glass / EHG reference | `.org-ehg` under `/ui-standards` only |
+| Shared primitives | Behavior locks | `Button`, selects, modals, tables — keep contracts; visual values come from the nearest experience |
 
 ## Forbidden
 
-- Making Organization Hybrid Glass the Personal Soft Glass default
-- Adding a global Glass / Normal / Hybrid user preference that overwrites Personal
+- Treating Soft Glass, Hybrid Glass, or EHG as mandatory styling for new work without explicit approval
+- Applying Business styling to Personal, or Personal styling to Business
+- Adding a global Glass / Normal / Hybrid user preference that overwrites an experience
 - Putting unscoped `.org-ehg` rules in `globals.css`
-- Importing `org-enterprise-hybrid-glass.css` from product Organization or Personal pages without an explicit migration task
-- “Reusing” Soft Glass by editing Personal selectors to look like Organization
-- Migrating production Organization pages before the five UI Standards Org Hybrid Glass live pages are reviewed and approved
+- Importing `org-enterprise-hybrid-glass.css` from product pages
+- Restyling Personal selectors to look like Business, or the reverse, without explicit approval
 
 ## UI Standards
 
-Five live reference pages under `/ui-standards` → **Organization — Enterprise Hybrid Glass** (DEV / local-validation only).  
-Sidenav/topbar Hybrid Glass chrome must not replace ExItS UI Standards data bindings (title, toggle, connection / prefs / account).  
-Doc: `src/Products/PinoyBusinessPOS/Docs/UI/exits-organization-enterprise-hybrid-glass.md`
+`/ui-standards` remains the central component playground (development only). Legacy Hybrid Glass live pages stay reference material until a later approved direction. They must not leak into product screens.
 
 ## Related
 
-- `exits-personal-org-admin-separation.mdc` (surface / code ownership)
-- Soft Glass locks remain Personal-owned
+- `exits-personal-org-admin-separation.mdc`
+- `exits-personal-business-visual-architecture.mdc`
+- Doc: `src/Products/PinoyBusinessPOS/Docs/UI/exits-personal-business-visual-architecture.md`
+- Product context: `PRODUCT.md`

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AppTopBar } from "@/components/exits/AppTopBar";
 import { WorkspaceTransitionOverlay } from "@/components/exits/loading/WorkspaceTransitionOverlay";
@@ -15,11 +16,18 @@ import {
 } from "@/features/sell/sell-org-bottom-nav-chrome";
 import { useMediaMin } from "@/hooks/useMediaQuery";
 import { useI18n } from "@/i18n/I18nProvider";
-import { UiStandardsSidenavProvider } from "@/features/ui-standards/UiStandardsSidenav";
 import { AppShell } from "@/layouts/AppShell";
 import { isAuthenticatedOrColdStartOffline, useSession } from "@/session/SessionProvider";
 import { WorkspaceBootNavigator } from "@/workspace/WorkspaceBootNavigator";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
+
+const UiStandardsDevShell = import.meta.env.DEV
+  ? lazy(() =>
+      import("@/features/ui-standards/UiStandardsDevChrome").then((module) => ({
+        default: module.UiStandardsDevShell,
+      })),
+    )
+  : null;
 
 export function RootLayout() {
   const { t } = useI18n();
@@ -54,7 +62,8 @@ export function RootLayout() {
       grant: sessionGrant,
     });
   const isUiStandards =
-    location.pathname === "/ui-standards" || location.pathname.startsWith("/ui-standards/");
+    import.meta.env.DEV &&
+    (location.pathname === "/ui-standards" || location.pathname.startsWith("/ui-standards/"));
   const showOrgBottomNav =
     !isPersonal &&
     !isOnboarding &&
@@ -77,12 +86,12 @@ export function RootLayout() {
     <>
       <WorkspaceBootNavigator />
       <PersonalMerchantCartProvider>
-        {isUiStandards ? (
-          <UiStandardsSidenavProvider>
-            <AppShell header={<AppTopBar />} fullScreen>
+        {isUiStandards && UiStandardsDevShell ? (
+          <Suspense fallback={null}>
+            <UiStandardsDevShell>
               <Outlet />
-            </AppShell>
-          </UiStandardsSidenavProvider>
+            </UiStandardsDevShell>
+          </Suspense>
         ) : useAdminShell ? (
           <AdminManagementShell header={<AppTopBar hideDesktopBrand />}>
             <Outlet />
@@ -103,6 +112,7 @@ export function RootLayout() {
             header={isPersonal ? undefined : <AppTopBar />}
             withOrgBottomNav={orgBottomNavVisible}
             sellFloor={isSellFloor}
+            experience={isPersonal ? "personal" : "business"}
           >
             <Outlet />
           </AppShell>

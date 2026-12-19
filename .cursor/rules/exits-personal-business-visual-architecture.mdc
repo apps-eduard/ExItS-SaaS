@@ -1,0 +1,54 @@
+---
+description: Personal / Business visual architecture and CSS isolation (Stage 1 / 1.1 / 1.2)
+alwaysApply: false
+---
+
+# Personal / Business visual architecture (LOCKED — Stage 1 / 1.1 / 1.2)
+
+Personal and Business are **independent visual systems** inside one React app.
+
+## Experiences
+
+| Experience | Attribute | Surfaces |
+| --- | --- | --- |
+| Personal | `data-exits-experience="personal"` | Personal shell; Modern Solid / Premium Balanced; current appearance preserved |
+| Business | `data-exits-experience="business"` | Organization Management, Business Admin, POS sell/cart/checkout, Operations |
+
+Admin and POS **share** the Business visual foundation. They do not get a third token tree. Final Business visual direction remains pending approval.
+
+Soft Glass, Hybrid Glass, and EHG are legacy references. They must not auto-activate as mandatory styling.
+
+## Style ownership folders
+
+```
+src/.../React/src/styles/
+  shared/     technical contracts + experience token re-bind layer
+  personal/   Personal-owned CSS
+  business/   Business-owned CSS
+  globals.css entry + remaining mixed legacy (no mass rewrite in Stage 1.2)
+```
+
+## Rules
+
+1. Put new Personal presentation under `styles/personal/` (or Personal-scoped selectors). Never under `styles/business/`.
+2. Put new Business / Admin / POS presentation under `styles/business/` (or Business-scoped selectors). Never under `styles/personal/`.
+3. Future Business visual changes must remain Business-scoped. Do not restyle Business by editing shared defaults, Personal folders, or unscoped globals in a way that leaks into Personal.
+4. Shared primitives keep **behavior** shared; visual values come from `--exits-*` resolved inside the nearest experience scope.
+5. Portaled overlays must carry `data-exits-experience` from `useExitsExperience()`.
+6. Personal markup must not use Business `admin-shell*` or `admin-sidebar*` presentation classes. Personal sidebar uses `personal-sidebar*` (Stage 1.1).
+7. Do not add new unscoped experience-specific selectors in `globals.css`. Documented mixed legacy selectors stay until a later extraction.
+8. Shared visual changes require cross-experience verification.
+9. Do not install a competing design system or redesign screens under this rule.
+
+## Guards
+
+- `src/lib/theme/experience-architecture.guard.test.ts`
+- `src/lib/theme/experience-css-isolation.guard.test.ts`
+- `src/lib/theme/experience-visual-isolation.test.ts`
+
+## Related
+
+- `exits-personal-org-admin-separation.mdc`
+- `exits-personal-org-visual-isolation.mdc`
+- Doc: `src/Products/PinoyBusinessPOS/Docs/UI/exits-personal-business-visual-architecture.md`
+- Product context: `PRODUCT.md`
