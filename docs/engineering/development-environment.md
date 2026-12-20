@@ -1,6 +1,8 @@
 # Development Environment Baseline
 
-[Home](../index.md) | [Repository boundaries](repository-boundaries.md) | [Local Validation workflow](../../deploy/docker/README.local-validation-workflow.md) | [P2-WP01 report](../reports/P2-WP01-extraction-baseline-and-safety.md)
+[Home](../index.md) | [**Canonical environments & ports**](../development-environments.md) | [Repository boundaries](repository-boundaries.md) | [Local Validation workflow](../../deploy/docker/README.local-validation-workflow.md) | [P2-WP01 report](../reports/P2-WP01-extraction-baseline-and-safety.md)
+
+**Ports, worktrees, and start/stop commands** live in [`docs/development-environments.md`](../development-environments.md). This page keeps the SDK / build baseline only. If another document disagrees on ports, the canonical environments doc wins after script verification.
 
 ExItS-SaaS is an independent multi-product portfolio. Use ExItS Platform + PinoyBusinessPOS Local Validation only.
 
@@ -22,7 +24,7 @@ dotnet test ExItS.slnx -c Release --no-build
 
 ## Local Validation (preferred for POS + Platform together)
 
-Use the Local Validation stack (not a nested product tree):
+Summary only — full map in [development-environments.md](../development-environments.md):
 
 | Port | Service |
 |---|---|
@@ -33,6 +35,8 @@ Use the Local Validation stack (not a nested product tree):
 | **15533** | Platform PostgreSQL (Docker; do not expose) |
 | **15534** | POS PostgreSQL (Docker; do not expose) |
 | **8025** | Mailpit UI |
+
+Related fast-local ports (not started by `Start-LocalValidation.ps1`): UI **5178** (reference), UI **2030** (ExItS-Shadcn), APIs **5288** / **5290**.
 
 Local ports are **internal**. Production public entry is HTTPS **:443** via reverse proxy (see [ADR-022](../decisions/ADR-022-separated-antdesign-web-hosts-and-unified-auth.md)).
 

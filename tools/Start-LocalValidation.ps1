@@ -14,6 +14,8 @@
   - Optional BackendMode=Watch: `dotnet watch` for backend hot reload (slower first readiness).
   - Starts apps in separate PowerShell windows, in order: Platform → seed-identities → POS → web/React.
   - Starts canonical React POS Vite on :5177 (ExItS.PinoyBusinessPOS.React) via npm run dev.
+  - Port 5177 is exclusive: full host start stops Docker react-pos first. Do not leave host Vite
+    on :5177 while Docker public preview (Publish-ExitsFrontend / cloudflared app|my) owns that port.
   - Uses deploy/docker/.env.local-validation (gitignored) - no secrets committed.
   - Admin DataProtection keys: %LOCALAPPDATA%\ExItS\LocalValidation\DataProtectionKeys
   - Platform API DataProtection keys: same directory (shared path, distinct application name)
@@ -753,6 +755,17 @@ if (Test-ShouldStartLocalValidationService 'react-pos') {
     $reactPosClientDir = Join-Path $repoRoot 'src\Products\PinoyBusinessPOS\ExItS.PinoyBusinessPOS.React'
     if (-not (Test-Path -LiteralPath (Join-Path $reactPosClientDir 'package.json'))) {
         throw "Missing canonical React POS client: $reactPosClientDir"
+    }
+    # Soft guard: Docker public preview must not share :5177 with host Vite.
+    $dockerReact = $null
+    $prevEapReact = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $dockerReact = (& docker inspect -f '{{.State.Status}}' $LocalValidationStack.ReactPosContainer 2>$null | Out-String).Trim()
+    } catch { }
+    $ErrorActionPreference = $prevEapReact
+    if ($dockerReact -eq 'running') {
+        throw ("Docker {0} is still running on :{1}. Stop it (or use Publish-ExitsFrontend for Docker UI) before starting host Vite — port 5177 is exclusive." -f $LocalValidationStack.ReactPosContainer, $reactPosPort)
     }
     Write-Step "Starting React POS Vite on :$reactPosPort (after POS API healthy; canonical ExItS.PinoyBusinessPOS.React)..."
     $reactPosEnv = @{
