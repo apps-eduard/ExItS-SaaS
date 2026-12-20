@@ -9,6 +9,8 @@
 **Final closeout:** P16-WP12 — Not Started  
 **Last reconciled:** 2026-08-03
 
+**Stage A note (2026-12-20):** this page remains a historical Platform/POS implementation summary. Current session state, Consumer/Business direction, and ports live in [`PROJECT_STATE.md`](../../PROJECT_STATE.md). Do not treat the Phase 16 header above as the current workstream.
+
 .NET MAUI, Blazor frontend hosts, ExItS.Web.UI, and Ant Design Blazor are retired. The React client is the canonical Personal, Organization, and POS browser experience. See [ADR-024](../decisions/ADR-024-react-only-client-standard-and-legacy-ui-retirement.md).
 
 ---

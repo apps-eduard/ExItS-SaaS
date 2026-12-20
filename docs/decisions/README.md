@@ -28,5 +28,6 @@
 | ADR-022 | Separated AntDesign browser hosts and unified authentication | **Accepted** — [Open](ADR-022-separated-antdesign-web-hosts-and-unified-auth.md) |
 | ADR-023 | Organization Supplier Payables (AP) vs Customer Utang (AR) | **Accepted** — [Open](ADR-023-organization-supplier-payables.md) |
 | ADR-024 | React-only client standard and legacy UI retirement | **Accepted** — [Open](ADR-024-react-only-client-standard-and-legacy-ui-retirement.md) |
+| ADR-025 | Consumer independence and Business product separation | **Recorded direction** — not implemented — [Open](ADR-025-consumer-independence-and-business-product-separation.md) |
 
 Cursor creates detailed ADR files only when the related phase validates the decision against the repository.

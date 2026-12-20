@@ -6,6 +6,13 @@ Current client standard: React + TypeScript in the browser, and React PWA/Capaci
 
 | Document | Purpose |
 |---|---|
+| [Project state](../../PROJECT_STATE.md) | Session entry point: current architecture, ports, checkpoints, next authorized phase |
+| [Enterprise architecture and portfolio](enterprise-architecture-and-portfolio.md) | Current vs recorded vs proposed portfolio architecture |
+| [Consumer architecture](consumer-architecture.md) | Current Personal and recorded Consumer direction |
+| [Business product architecture](business-product-architecture.md) | Current POS and proposed independent business products |
+| [Application ownership and dependencies](application-ownership-and-dependency-boundaries.md) | App, API, storage, and dependency boundaries |
+| [Consumer / legacy Personal parity](consumer-legacy-personal-feature-parity.md) | 2030 vs 5178 feature and dependency matrix |
+| [Stage A–E migration roadmap](stage-a-to-e-migration-roadmap.md) | Architecture migration stages, acceptance, rollback |
 | [Domain and subdomain strategy](domain-and-subdomain-strategy.md) | Canonical `exitsapps.com` brand domain, marketing paths, and application subdomains |
 | [Client experience boundaries](client-experience-boundaries.md) | **Approved MVP** Mobile vs Web ownership (Platform Admin, Personal, Org Owner essentials, full Org Admin, POS ops) |
 | [SaaS scopes, users, boundaries, navigation](saas-scopes-users-boundaries-navigation.md) | Account classes, scopes, and navigation model |

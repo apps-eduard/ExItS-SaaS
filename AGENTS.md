@@ -1,5 +1,13 @@
 # Repository Instructions
 
+## Start here
+
+Read [`PROJECT_STATE.md`](PROJECT_STATE.md) first. Then open only the canonical documents required by the current task. Do not scan the whole repository by default.
+
+Meaningful development work must update project status, decisions, verification evidence, and next steps.
+
+Port **2030** is the current Personal implementation and is protected. Never replace it with legacy Personal from **5178**. Do not start Stage A2 or any application migration unless the owner explicitly authorizes that phase.
+
 ## Git workflow
 
 - Start every task from a clean working tree.

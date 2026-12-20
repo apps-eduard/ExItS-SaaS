@@ -4,6 +4,8 @@
 
 Approved for MVP. Client technology is React + TypeScript, with PWA/Capacitor for mobile. .NET MAUI and the Blazor frontend hosts are retired. The React client is the canonical Personal, Organization, and POS experience. See [ADR-024](../decisions/ADR-024-react-only-client-standard-and-legacy-ui-retirement.md).
 
+**Stage A1 note:** this page remains the current MVP client map. Recorded direction is an independent Consumer app and independent Business products. That split is not implemented. See [PROJECT_STATE.md](../../PROJECT_STATE.md) and [ADR-025](../decisions/ADR-025-consumer-independence-and-business-product-separation.md). Current Personal on port 2030 is protected.
+
 ## Purpose
 
 This document defines which client application owns each ExItS SaaS experience.

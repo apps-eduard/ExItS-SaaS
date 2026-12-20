@@ -19,6 +19,8 @@ ExItS-SaaS root repository
 
 Active portfolio: **Platform** + **PinoyBusinessPOS** + **PinoyLoanManager** + **PinoyPawnManager** (PPM-01 scaffold only). Adding another product requires explicit authorization and the same ownership and isolation rules.
 
+Current browser Personal/Organization/POS still share `ExItS.PinoyBusinessPOS.React`. Recorded direction is an independent Consumer application; that split is not implemented. See [`PROJECT_STATE.md`](../../PROJECT_STATE.md).
+
 ## Root Git responsibility
 
 - Owns ExITS portfolio docs, phase tracking, engineering standards, Platform, and PinoyBusinessPOS.

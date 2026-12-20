@@ -1,0 +1,73 @@
+# Application ownership and dependency boundaries
+
+[Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [Client experience boundaries](client-experience-boundaries.md)
+
+**Status:** Stage A1 verified current ownership, plus recorded future split. Current runtime is unchanged.
+
+## Current applications
+
+| Application | Source | Depends on | Must not own |
+|---|---|---|---|
+| Combined Personal / Organization / POS React PWA | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` | Platform API `/platform-api`, POS API `/pos-api` | Platform Admin, other product databases |
+| Platform Admin React | `src/Platform/ExItS.Platform.Admin.Web` | Platform API | POS operational UI |
+| Platform API | `src/Platform/ExItS.Platform.Api` | `ExItS_Platform` | Product operational tables |
+| POS API | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Api` | `ExItS_PinoyBusinessPOS` plus Platform contracts | Platform identity store as product data |
+
+Vite proxies keep browser calls on relative `/platform-api` and `/pos-api`. Fast-local 2030/5178 target host APIs 5288/5290. Local Validation 5177 targets 8091/8092 unless overridden.
+
+## Current shared versus independent folders
+
+Shared across 2030 and 5178 today:
+
+- Combined React package structure, React Router, Vite PWA, `idb` offline layer
+- Platform and POS API clients
+- Identity/session handling against Platform auth endpoints
+- Organization, staff, sell, catalog, inventory, and Personal feature folders inside the same SPA
+
+Independent or divergent:
+
+- Git worktrees and branches
+- 2030 extra UI libraries and Personal modernization
+- 5178 Stage 1.2 style folders and Stage 2A.1 playground
+- Runtime ports, cookies, localStorage, and service workers (separate origins)
+
+## Authentication and session
+
+Verified from source on both trees:
+
+- Browser session snapshot is kept without persisting `sessionToken` in browser storage (`browser-session.ts`).
+- Auth endpoints include `/api/v1/platform/auth/login`, `/me`, `/logout`, account-profile selection, and organization context.
+- Personal routes use `RequirePersonalSession`. Organization routes use organization session gates.
+- Scope-bound sessions remain [ADR-017](../decisions/ADR-017-scope-bound-sessions.md).
+
+Stage A1 did not re-prove live login in the browser.
+
+## PWA, storage, offline
+
+Both clients:
+
+- `vite-plugin-pwa`, `registerType: "prompt"`, service worker disabled in Vite dev
+- IndexedDB via `idb`, database name `exits-offline-${scope}-${scopeKey}`
+- Personal and Organization offline scopes
+- localStorage for UI preferences and similar non-session data
+
+Offline POS operations remain product-owned. A future Consumer split must not move POS outbox data into Consumer.
+
+## Proposed future applications
+
+| Proposed app | May depend on | Must not depend on |
+|---|---|---|
+| Consumer (2030) | Platform identity and Personal contracts; published product customer contracts | POS Infrastructure, other product DBs, staff session as Consumer login |
+| Pinoy Business POS (2031) | POS API and Platform commercial/session contracts | Consumer UI package as its runtime host |
+| Future products (2032–2035) | Their own API/DB plus Platform entitlements | Direct reads of POS or sibling product tables |
+| Platform Admin (5195) | Platform API | Product operational UI |
+
+No Stage A1 source split was performed.
+
+## Cross-application rules
+
+- Preserve Platform / product database ownership.
+- Do not introduce cross-product foreign keys.
+- Do not point 2030 at 5178 Personal as a replacement.
+- Cookie and storage state do not automatically transfer across ports.
+- 2030 source changes do not appear on 5177 until an authorized merge or publish.

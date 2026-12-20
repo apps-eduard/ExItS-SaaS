@@ -1,7 +1,7 @@
 # Personal / Business visual architecture (Stage 1)
 
-**Status:** Implemented — Stage 1 + Stage 1.1 closeout, plus Stage 1.2 CSS isolation enforcement and design-governance reconciliation.  
-**Scope:** PinoyBusinessPOS React (`ExItS.PinoyBusinessPOS.React`).  
+**Status:** Implemented — Stage 1 + Stage 1.1 closeout, plus Stage 1.2 CSS isolation enforcement and design-governance reconciliation. Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later visual work are paused.
+**Scope:** PinoyBusinessPOS React (`ExItS.PinoyBusinessPOS.React`).
 **Product direction:** [`PRODUCT.md`](../../../../PRODUCT.md).
 
 ## Purpose
@@ -48,8 +48,8 @@ src/styles/
 
 ## Isolation proof
 
-Vitest: `src/lib/theme/experience-visual-isolation.test.ts`  
-Overrides cover typography, field radius, button appearance, surfaces, borders, shadows, and representative dialog/drawer portal hosts (plus primary).  
+Vitest: `src/lib/theme/experience-visual-isolation.test.ts`
+Overrides cover typography, field radius, button appearance, surfaces, borders, shadows, and representative dialog/drawer portal hosts (plus primary).
 Stage 1.2 adds PostCSS-based CSS ownership guards, a `globals.css` unscoped-selector baseline, negative leak fixtures, and Playwright coverage in `e2e/stage-1-2-experience-isolation.spec.ts`.
 
 ## Stage 1.2 governance

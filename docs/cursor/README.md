@@ -3,7 +3,7 @@
 [Home](../index.md) | [Dashboard](../portfolio-progress.md)
 
 1. Use one work package per prompt.
-2. Cursor reads dashboard, active phase and relevant architecture/security documents.
+2. Cursor reads [`PROJECT_STATE.md`](../../PROJECT_STATE.md) first, then only the dashboard, active phase, and architecture/security documents required by the task.
 3. Cursor inspects Git and existing code before changes.
 4. Cursor implements only approved scope.
 5. Cursor runs tests and records exact evidence.

@@ -5,6 +5,7 @@ alwaysApply: true
 
 # ExItS development environments (LOCKED)
 
+Read [`PROJECT_STATE.md`](../../PROJECT_STATE.md) first.
 Canonical document: [`docs/development-environments.md`](docs/development-environments.md).
 Read that document whenever the user asks about environments, ports, worktrees, Local Validation, LocalDev, 2030, 5177, 5178, or deployment/preview routing.
 
@@ -12,9 +13,11 @@ Read that document whenever the user asks about environments, ports, worktrees, 
 
 | Environment | Worktree | UI | Platform API | POS API |
 |---|---|---|---|---|
-| Active UI development | `C:\Users\speed\Desktop\ExItS-Shadcn` | **2030** | **5288** | **5290** |
-| Original reference | same repo / linked worktree | **5178** | **5288** | **5290** |
+| Current Personal (protected) | `C:\Users\speed\Desktop\ExItS-Shadcn` | **2030** | **5288** | **5290** |
+| Existing POS + legacy Personal | same repo / linked worktree | **5178** | **5288** | **5290** |
 | Docker Local Validation | `C:\Users\speed\Desktop\ExItS-SaaS` | **5177** | **8091** | **8092** |
+
+Proposed, not operational: **2031** POS destination, **2032** BNPL, **2033** Loan, **2034** Pawn, **2035** Service Pro. Fast-local Admin remains **5195**. Never replace 2030 with 5178 Personal.
 
 Local Validation also uses Admin **8095**, PostgreSQL **15533/15534**, Mailpit **8025**.
 **Port 2030 is not part of `.\tools\Start-LocalValidation.ps1`.**

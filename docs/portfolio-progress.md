@@ -10,8 +10,10 @@ Authoritative **current status** dashboard. Work-package evidence lives in [repo
 |---|---|
 | Portfolio | ExItS SaaS |
 | Active products | ExItS Platform, PinoyBusinessPOS, Personal Web |
-| Current phase | **Phase 29** — Open / Partial Closeout ([phase](phases/phase-29-data-integrity-query-performance-and-database-hardening.md)) |
-| Latest evidence | **P29-WP14** PostgreSQL backup/restore recovery validation — Code Complete / Validation Evidence Recorded ([report](reports/P29-WP14-postgresql-backup-restore-and-recovery-validation.md)) |
+| Current architecture workstream | **Stage A** — A1 discovery/documentation complete pending Git sync; A2 not authorized ([roadmap](architecture/stage-a-to-e-migration-roadmap.md), [PROJECT_STATE](../PROJECT_STATE.md)) |
+| Historical delivery phase | **Phase 29** — Open / Partial Closeout ([phase](phases/phase-29-data-integrity-query-performance-and-database-hardening.md)) |
+| Latest historical evidence | **P29-WP14** PostgreSQL backup/restore recovery validation — Code Complete / Validation Evidence Recorded ([report](reports/P29-WP14-postgresql-backup-restore-and-recovery-validation.md)) |
+| Latest architecture evidence | **Stage A1** enterprise discovery ([report](reports/STAGE-A1-enterprise-architecture-discovery.md)) |
 | Development backup/restore | **Proven** (clean restore drill) |
 | Production Backup/Restore Proven | **No** |
 | Production Payment Ready | **No** |
@@ -19,7 +21,7 @@ Authoritative **current status** dashboard. Work-package evidence lives in [repo
 | Browser Verified | **No** |
 | Production Ready | **No** |
 | Open blockers (summary) | TLS-PROD; MAUI-HTTPS; auth email vendor; MFA deferred; owner/physical validation pending on several open phases |
-| Last updated | 2026-08-18 |
+| Last updated | 2026-12-20 |
 
 Also open (prior statuses unchanged): Phases **14**, **19–28**.
 
@@ -54,6 +56,8 @@ Statuses match [phases/README.md](phases/README.md). Do not treat this table as 
 
 | Need | Location |
 |---|---|
+| Project state | [../PROJECT_STATE.md](../PROJECT_STATE.md) |
+| Stage A–E roadmap | [architecture/stage-a-to-e-migration-roadmap.md](architecture/stage-a-to-e-migration-roadmap.md) |
 | Phase roadmap | [phases/README.md](phases/README.md) |
 | Work-package / completion reports | [reports/README.md](reports/README.md) |
 | Current phase detail | [Phase 29](phases/phase-29-data-integrity-query-performance-and-database-hardening.md) |

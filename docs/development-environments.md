@@ -2,7 +2,7 @@
 
 **Authoritative map of local worktrees, ports, and launchers.**
 Not Production. For SDK/build baseline see also [engineering/development-environment.md](engineering/development-environment.md).
-Cursor agents: read this document before any environment, port, worktree, or Local Validation work (rule `exits-development-environments.mdc`).
+Cursor agents: read [`PROJECT_STATE.md`](../PROJECT_STATE.md) first, then this document, before any environment, port, worktree, or Local Validation work (rule `exits-development-environments.mdc`).
 
 ---
 
@@ -10,8 +10,8 @@ Cursor agents: read this document before any environment, port, worktree, or Loc
 
 | Environment | Worktree path | Typical branch | UI port | Platform API | POS API |
 |---|---|---|---|---|---|
-| **Active UI development** | `C:\Users\speed\Desktop\ExItS-Shadcn` | `feat/exits-shadcn-ui` | **2030** | **5288** | **5290** |
-| **Original reference (fast local)** | Same git repo (any linked worktree) | often `main` or feature | **5178** | **5288** | **5290** |
+| **Current Personal (protected)** | `C:\Users\speed\Desktop\ExItS-Shadcn` | `feat/exits-shadcn-ui` | **2030** | **5288** | **5290** |
+| **Existing POS + legacy Personal** | Same git repo (any linked worktree) | often `main` or feature | **5178** | **5288** | **5290** |
 | **Docker / host Local Validation** | `C:\Users\speed\Desktop\ExItS-SaaS` | `main` | **5177** | **8091** | **8092** |
 
 All three share Local Validation PostgreSQL volumes (**15533** / **15534**) and Mailpit (**8025**) when those containers are up. They do **not** share UI processes or automatic code sync across ports.
@@ -20,7 +20,9 @@ Verify with `git worktree list` and `git branch --show-current` in the folder yo
 
 ---
 
-## 1. Active UI development (port 2030)
+## 1. Current Personal implementation (port 2030)
+
+**2030 is the current Personal implementation. It is protected. It is not an obsolete experimental workspace. Never replace it with legacy Personal from 5178.** Proposed later role: Consumer destination. The current runtime still co-hosts Organization and POS.
 
 | Item | Verified value |
 |---|---|
@@ -32,7 +34,7 @@ Verify with `git worktree list` and `git branch --show-current` in the folder yo
 | API proxies | Platform `http://127.0.0.1:5288`, POS `http://127.0.0.1:5290` (`FAST_LOCAL_DEV_PORTS` includes `2030` and `5178`) |
 | Stack constant | `tools/LocalDev.stack.ps1` → `ShadcnReactPort = 2030` (present in the Shadcn worktree) |
 | Dedicated launcher | `tools/Start-ShadcnDev.ps1` (DBs + 5288/5290 + 2030 only; does not start 5178/5177) |
-| Purpose | Active UI modernization, shared components, ExItS 2030 / shadcn feature work |
+| Purpose | Current Personal implementation. Proposed Consumer destination after an authorized split. |
 
 **Port 2030 is not started by `.\tools\Start-LocalValidation.ps1`.** That launcher targets validation ports (8091 / 8092 / 8095 / 5177).
 
@@ -67,11 +69,11 @@ npm run dev:shadcn
 
 ---
 
-## 2. Original reference (port 5178)
+## 2. Existing POS and legacy Personal source (port 5178)
 
 | Item | Verified value |
 |---|---|
-| Role | Fast-local **reference** React Personal / Organization / POS |
+| Role | Existing POS and **legacy Personal** migration source / fast-local reference |
 | Port | **5178** (`LocalDev.stack.ps1` → `ReactPosPort`) |
 | APIs | Same as 2030: **5288** / **5290** |
 | Admin (fast local) | **5195** |
@@ -138,8 +140,8 @@ Destructive DB wipe/reseed: only via explicit Reset flow (`Reset-LocalValidation
 
 | Goal | Use |
 |---|---|
-| Daily UI modernization / component work | **2030** in `ExItS-Shadcn` + APIs **5288/5290** |
-| Stable fast-local reference UI | **5178** via `Start-LocalDev.ps1` (do not casually change) |
+| Current Personal | **2030** in `ExItS-Shadcn` + APIs **5288/5290** (protected) |
+| Existing POS + legacy Personal reference | **5178** via `Start-LocalDev.ps1` (do not casually change) |
 | Validation / preview parity, Admin on 8095, Tailscale | `Start-LocalValidation.ps1` → **5177** + **8091/8092/8095** |
 | Outside-network preview hostnames | Opt-in Cloudflare tunnel overlay only (`deploy/docker/README.cloudflare-local-preview.md`) — Access required; not daily workflow; not Production |
 
@@ -208,6 +210,26 @@ If another doc disagrees with this file on ports or worktrees, **this file wins*
 
 ---
 
+## 9. Current versus proposed port registry
+
+Current verified ports above remain in force. Proposed ports below are **planning allocations only**. Stage A1 did not start, bind, or change them. On 2026-12-20, listeners were present for **2030**, **5177**, **5178**, **5195**, **5288**, **5290**, **8091**, **8092**, **15533**, **15534**, and **8025**. Ports **2031–2035** were not listening. Compose and `LocalValidation.stack.ps1` still declare Local Validation Admin default **8095**; the running `exits-local-validation-admin-web` container was published on host port **8090** in that snapshot. Stage A1 did not change that mapping.
+
+| Port | Class | Assignment |
+|---|---|---|
+| **2030** | Current, protected | Current Personal implementation; proposed Consumer destination |
+| **2031** | Proposed | Pinoy Business POS migration destination |
+| **2032** | Proposed | Pinoy Buy Now Pay Later |
+| **2033** | Proposed | Pinoy Loan Manager |
+| **2034** | Proposed | Pinoy Pawn Manager |
+| **2035** | Proposed | Pinoy Service Pro |
+| **5195** | Current | Fast-local Platform Admin |
+| **5178** | Current | Existing POS and legacy Personal migration source |
+| **5177** | Current | Local Validation / preview combined React client |
+
+Do not start planned product UIs on 2032–2035 merely because a port is reserved. Do not change 2030 or 5178 without explicit authorization.
+
+---
+
 ## Verification snapshot (documentation pass)
 
 | Check | Result |
@@ -218,6 +240,8 @@ If another doc disagrees with this file on ports or worktrees, **this file wins*
 | `Start-LocalValidation` starts 2030? | **No** |
 | `npm run dev:shadcn` → 2030? | **Yes** |
 | Fast-local APIs | **5288** / **5290** |
-| Reference UI | **5178** |
+| Current Personal UI | **2030** (protected) |
+| Existing POS + legacy Personal UI | **5178** |
+| Proposed 2031–2035 | Not verified as running |
 | LV React UI | **5177** |
 | LV Personal Web 8094 | **Not in current stack catalog** (docs that still list it are outdated) |

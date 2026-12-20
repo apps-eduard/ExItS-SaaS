@@ -18,7 +18,9 @@ Identity rules: [`.cursor/rules/exits-identity-model.mdc`](.cursor/rules/exits-i
 
 ExItS is a multi-product SaaS portfolio. The Platform owns shared identity, organizations, plans, subscriptions, entitlements, and Platform Admin. PinoyBusinessPOS is the first independent retail product: catalog, sales, inventory, credit/utang, and cashier operations for Philippine SMEs, starting with sari-sari and mini-grocery retail.
 
-Success is reliable, isolated product operations under explicit entitlements, with Personal and Business remaining independent experiences.
+**Recorded direction:** Consumer is an independent cross-product consumer application. Personal Finance remains a Consumer domain. Consumer users may be customers across products and may become business owners. Business is a classification and a potential common design foundation for independent business products. This direction is not yet a runtime split. Current Personal lives on protected port **2030** and must not be replaced by legacy Personal from **5178**.
+
+Success is reliable, isolated product operations under explicit entitlements, with Personal/Consumer and Business remaining independent experiences.
 
 Canonical: [`README.md`](README.md), [`docs/product/portfolio-vision.md`](docs/product/portfolio-vision.md), [`docs/product/pinoy-business-pos-requirements.md`](docs/product/pinoy-business-pos-requirements.md), [`docs/Product-Foundation/exits-product-foundation-reference.md`](docs/Product-Foundation/exits-product-foundation-reference.md).
 
@@ -28,11 +30,11 @@ One Platform control plane plus independently subscribed products. Product opera
 
 ## Operating Context
 
-- **Personal:** mobile-first Personal account in `ExItS.PinoyBusinessPOS.React`.
-- **Business:** Organization admin, POS, and Operations in the same React client, sharing one Business visual ownership (`data-exits-experience="business"`).
+- **Personal / current Consumer precursor:** mobile-first Personal account in `ExItS.PinoyBusinessPOS.React`. Current implementation is protected on port **2030**. Legacy Personal remains on **5178** as a migration source.
+- **Business:** Organization admin, POS, and Operations currently share the same React client, with Business visual ownership (`data-exits-experience="business"`) on `main`.
 - **Platform Admin:** separate React app at `src/Platform/ExItS.Platform.Admin.Web`.
 - Browser clients are React + TypeScript PWAs. Capacitor is the native-packaging direction. MAUI and Blazor hosts are retired ([ADR-024](docs/decisions/ADR-024-react-only-client-standard-and-legacy-ui-retirement.md)).
-- Local environments and ports: [`docs/development-environments.md`](docs/development-environments.md). This product is not production-ready.
+- Session entry: [`PROJECT_STATE.md`](PROJECT_STATE.md). Local environments and ports: [`docs/development-environments.md`](docs/development-environments.md). This product is not production-ready.
 
 Client ownership: [`docs/architecture/client-experience-boundaries.md`](docs/architecture/client-experience-boundaries.md).
 

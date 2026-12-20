@@ -2,6 +2,8 @@
 
 Multi-product SaaS platform for shared identity, subscriptions, and entitlements, with PinoyBusinessPOS as the first retail product.
 
+**Session entry point:** [`PROJECT_STATE.md`](PROJECT_STATE.md). Read that file first, then only the documents required by the current task.
+
 ## Overview
 
 ExItS is an independent multi-product portfolio. Shared commercial and identity capabilities live on the **Platform**. Product-specific operations and data stay inside each product.
@@ -12,7 +14,7 @@ ExItS is an independent multi-product portfolio. Shared commercial and identity 
 | **PinoyBusinessPOS** | Retail POS operations (catalog, sales, inventory, credit/utang, offline, mobile/web) |
 | **PinoyLoanManager** | Independent lending product (separate subscription) |
 | **PinoyPawnManager** | Independent pawn/custody product — **PPM-01 scaffold only** (no operational pawn domain yet) |
-| **React client** | Personal, Organization, and POS experiences (utang, business upgrade, organization admin, sell floor) |
+| **React client** | Current combined Personal, Organization, and POS experiences. Recorded direction: independent Consumer app; Personal Finance stays a Consumer domain. See [`PROJECT_STATE.md`](PROJECT_STATE.md). |
 
 Platform and product databases are separate authorities. There are no cross-database foreign keys or joins. Authorization and entitlements are explicit; product operational data never becomes Platform data.
 
@@ -21,7 +23,8 @@ Platform and product databases are separate authorities. There are no cross-data
 | Area | Status |
 |---|---|
 | Development | Active |
-| Current delivery focus | [Phase 29](docs/phases/phase-29-data-integrity-query-performance-and-database-hardening.md) — Open / Partial Closeout |
+| Current delivery focus | Historical Phase 29 remains Open / Partial Closeout. Current architecture workstream: Stage A — see [`PROJECT_STATE.md`](PROJECT_STATE.md). |
+| Current Personal | Port **2030** (`ExItS-Shadcn`) — protected. Not replaceable by 5178 legacy Personal. |
 | Local Validation (host apps) | Available |
 | Full Docker Local Validation | Available |
 | Development PostgreSQL backup/restore | Proven |
@@ -125,7 +128,9 @@ dotnet test ExItS.slnx -c Release
 
 | Topic | Link |
 |---|---|
+| Project state | [PROJECT_STATE.md](PROJECT_STATE.md) |
 | Documentation home | [docs/index.md](docs/index.md) |
+| Development environments | [docs/development-environments.md](docs/development-environments.md) |
 | Portfolio progress | [docs/portfolio-progress.md](docs/portfolio-progress.md) |
 | Phase roadmap | [docs/phases/README.md](docs/phases/README.md) |
 | Work-package reports | [docs/reports/README.md](docs/reports/README.md) |

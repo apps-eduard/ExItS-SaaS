@@ -8,8 +8,13 @@ Broken links: none found in spot-check of presentation paths
 .gitignore (also ignores `*.dump` / encrypted backup artifacts)
 .cursor/rules/exits-workflow.mdc
 .cursor/rules/exits-product-context.mdc
+.cursor/rules/exits-project-state.mdc
+.cursor/rules/exits-development-environments.mdc
 .dockerignore
 README.md
+AGENTS.md
+PRODUCT.md
+PROJECT_STATE.md
 CONTRIBUTING.md
 SECURITY.md
 Start-LocalValidation.md
@@ -217,6 +222,16 @@ docs/engineering/platform-organization-compliance-eligibility.md
 docs/engineering/organization-compliance-profile.md
 docs/architecture/personal-organization-identity-boundaries.md
 docs/architecture/client-experience-boundaries.md
+docs/architecture/enterprise-architecture-and-portfolio.md
+docs/architecture/consumer-architecture.md
+docs/architecture/business-product-architecture.md
+docs/architecture/application-ownership-and-dependency-boundaries.md
+docs/architecture/consumer-legacy-personal-feature-parity.md
+docs/architecture/stage-a-to-e-migration-roadmap.md
+docs/architecture/session-handoff.md
+docs/development-environments.md
+docs/decisions/ADR-025-consumer-independence-and-business-product-separation.md
+docs/reports/STAGE-A1-enterprise-architecture-discovery.md
 docs/specs/identity/public-user-id-and-qr.md
 docs/decisions/ADR-022-separated-antdesign-web-hosts-and-unified-auth.md
 docs/reports/P24-WP01-current-state-and-architecture-contract.md

@@ -1,9 +1,18 @@
 # ExItS SaaS Documentation
 
-[Portfolio Dashboard](portfolio-progress.md) | [All Phases](phases/README.md) | [Cursor Workflow](cursor/README.md)
+[Project state](../PROJECT_STATE.md) | [Portfolio Dashboard](portfolio-progress.md) | [All Phases](phases/README.md) | [Cursor Workflow](cursor/README.md)
+
+Read [`PROJECT_STATE.md`](../PROJECT_STATE.md) first. Then open only the documents required by the current task.
 
 ## Product and platform
 
+- [Project state and session handoff](../PROJECT_STATE.md)
+- [Enterprise architecture and portfolio](architecture/enterprise-architecture-and-portfolio.md)
+- [Consumer architecture](architecture/consumer-architecture.md)
+- [Business product architecture](architecture/business-product-architecture.md)
+- [Application ownership and dependency boundaries](architecture/application-ownership-and-dependency-boundaries.md)
+- [Consumer and legacy Personal feature parity](architecture/consumer-legacy-personal-feature-parity.md)
+- [Migration roadmap Stages A–E](architecture/stage-a-to-e-migration-roadmap.md)
 - [Portfolio vision](product/portfolio-vision.md)
 - [ExItS Product Foundation reference](Product-Foundation/exits-product-foundation-reference.md)
 - [Platform Admin Web modernization](Platform-Admin-Web/README.md)
@@ -88,9 +97,11 @@
 
 ## Delivery
 
-- [Portfolio progress](portfolio-progress.md) — current status and latest verified work
-- [All phases](phases/README.md) — authoritative phase roadmap (Phases 1–29)
+- [Project state](../PROJECT_STATE.md) — current workstream, checkpoints, and next authorized phase
+- [Portfolio progress](portfolio-progress.md) — historical phase dashboard plus Stage A workstream
+- [All phases](phases/README.md) — authoritative historical phase roadmap (Phases 1–29)
+- [Stage A1 discovery report](reports/STAGE-A1-enterprise-architecture-discovery.md)
 - [Completion / work-package reports](reports/README.md) — authoritative report index
-- [Phase 29 — Data Integrity & DB Hardening](phases/phase-29-data-integrity-query-performance-and-database-hardening.md) — current active phase (Open / Partial Closeout)
+- [Phase 29 — Data Integrity & DB Hardening](phases/phase-29-data-integrity-query-performance-and-database-hardening.md) — historical delivery phase (Open / Partial Closeout). Current architecture workstream: Stage A.
 - [Risks and issues](risks-and-issues.md)
 - [Decisions](decisions/README.md)

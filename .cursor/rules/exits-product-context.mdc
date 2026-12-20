@@ -15,12 +15,13 @@ Templates: `docs/Product-Foundation/Templates/`
 
 ## Context order (smallest sufficient set)
 
-1. `.cursor/rules/exits-workflow.mdc`
-2. This rule (`.cursor/rules/exits-product-context.mdc`)
-3. `docs/Product-Foundation/exits-product-foundation-reference.md`
-4. Active product docs: `src/Products/<ProductName>/Docs/`
-5. Current phase / work-package document or authorized prompt
-6. Only source, tests, contracts, migrations, and reports **directly required** by the task
+1. [`PROJECT_STATE.md`](../../PROJECT_STATE.md)
+2. `.cursor/rules/exits-workflow.mdc`
+3. This rule (`.cursor/rules/exits-product-context.mdc`)
+4. `docs/Product-Foundation/exits-product-foundation-reference.md`
+5. Active product docs: `src/Products/<ProductName>/Docs/`
+6. Current phase / work-package document or authorized prompt
+7. Only source, tests, contracts, migrations, and reports **directly required** by the task
 
 Prefer the smallest sufficient context. Do not open the full Platform or POS trees by default.
 

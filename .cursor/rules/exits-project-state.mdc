@@ -1,0 +1,18 @@
+---
+description: Read PROJECT_STATE.md first, then only the documents required by the current task
+alwaysApply: true
+---
+
+# Project state first
+
+Before architecture, environment, migration, or meaningful development work:
+
+1. Read [`PROJECT_STATE.md`](../../PROJECT_STATE.md).
+2. Open only the canonical documents that the current task needs.
+3. Do not scan the whole repository or the full `docs/` tree by default.
+
+Meaningful development work must update project status, decisions, verification evidence, and next steps in `PROJECT_STATE.md` and the affected canonical docs.
+
+Do not start Stage A2 or any application migration unless the owner explicitly authorizes that phase.
+
+Port 2030 is the current Personal implementation and is protected. Never replace it with legacy Personal from 5178.

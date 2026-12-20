@@ -5,6 +5,10 @@ alwaysApply: true
 
 # ExItS-SaaS Permanent Workflow Rules
 
+## Start here
+
+Read [`PROJECT_STATE.md`](../../PROJECT_STATE.md) first, then only the documents required by the current task. Meaningful development work must update project status, decisions, verification evidence, and next steps.
+
 ## Repository Safety
 
 - ExItS is an independent multi-product portfolio repository. Do not recreate, clone, import, or nest an external product source tree into this workspace without explicit authorization.

@@ -133,6 +133,11 @@
 | R-127 | Derived outstanding mistaken for stored balance / repayment ledger | High | Document sum-of-active-entries only; no edit/delete; repayments deferred to P6-WP03 | Mitigated in P6-WP03 — outstanding = active credits − active repayments; ledger is read-only; FIFO aging in P6-WP04 also derived |
 | R-128 | Dev actor header mistaken for production audit identity | High | Document `X-Dev-Platform-User-Id` as Development/Testing-only; production JWT still required (R-091) | Open — introduced P6-WP03; also used for due-date set/clear in P6-WP04 |
 | R-129 | Transitive SQLitePCLRaw NU1903 advisory on Microsoft.Data.Sqlite 10.0.4 | Medium | Track package upgrade when Microsoft ships fixed transitive; P7-WP03 mitigated by row-level AES-GCM instead of SQLCipher; advisory remains open on Microsoft.Data.Sqlite transitive | Open — introduced P7-WP01; WP03 avoided SQLCipher |
+| R-130 | Current 2030 Personal replaced by legacy 5178 Personal during migration | Critical | Protect 2030; treat 5178 as legacy Personal / POS source; Stage B must start from 2030 Personal | Open — introduced Stage A1 |
+| R-131 | Combined Personal/POS client split loses routes, session, or offline data | Critical | Feature parity matrix, rollback to combined clients, no A2 without authorization | Open — introduced Stage A1 |
+| R-132 | Proposed ports 2031–2035 mistaken for running product apps | High | Port registry distinguishes current vs proposed; do not start planned products without authorization | Open — introduced Stage A1 |
+| R-133 | Pre-existing `org-ehg-isolation` failures treated as resolved | High | Keep failures recorded until tests pass; Stage A1 did not claim resolution | Open — recorded Stage A1 |
+| R-134 | Dirty 2030 worktree diverges from committed `feat/exits-shadcn-ui` | High | Stage A1 inspected 2030 read-only and did not commit it; later work must re-verify dirty state | Open — introduced Stage A1 |
 
 
 ## Phase 9 note (P9-WP06 closeout)
