@@ -1,0 +1,17 @@
+---
+description: Require final implementation, investigation, and verification reports in one fenced text block
+alwaysApply: true
+---
+
+# Task report format (LOCKED)
+
+Every final implementation, investigation, or verification report must appear inside exactly ONE fenced Markdown text code block.
+
+- Use a single ` ```text ` fence.
+- Put no surrounding text before or after that block.
+- Do not nest additional fenced blocks inside the report.
+- Include concise status, changes, verification, unresolved failures, commit hashes, push status, and blockers when applicable.
+- Preserve explicitly requested reporting fields.
+- Exclude secrets and raw logs.
+
+Normal discussion and progress updates remain conversational. This rule applies only to the final report.
