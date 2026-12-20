@@ -1,8 +1,8 @@
 # Migration roadmap — Stages A to E
 
-[Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md)
+[Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [A2 design](stage-a2-enterprise-architecture-and-migration-design.md)
 
-**Status:** Stage A1 documented this roadmap. Stage A2 and later stages are **not authorized** by this document.
+**Status:** Stage A2 designed this roadmap. Stage B and later stages are **not authorized** by this document.
 **Historical phases 1–29** remain the delivery numbering for Platform/POS work. Stage A–E is a separate architecture-migration workstream.
 
 Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later visual work are **paused**.
@@ -13,40 +13,68 @@ Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later 
 
 | Substage | Scope | Status |
 |---|---|---|
-| A1 | Discovery, documentation, continuity, Git sync of `main` | This phase |
-| A2 | Detailed migration design after A1 acceptance | Not started; not authorized here |
+| A1 | Discovery, documentation, continuity, Git sync of `main` | Complete at `69e5a4cd7` |
+| A2 | Detailed migration design after A1 acceptance | Design authorized and documented; Stage B still unauthorized |
 
-**A1 acceptance:**
+**A1 acceptance:** 2030 inspected read-only; ports, parity, and risks recorded; canonical docs updated; reviewed `main` commits pushed.
 
-- 2030 inspected read-only and left uncommitted
-- Current vs planned ports recorded
-- Feature parity and risks recorded without invented findings
-- `PROJECT_STATE.md` and canonical docs updated
-- Reviewed `main` commits pushed if checks succeed
+**A2 acceptance:**
 
-**A1 rollback:** revert documentation commits on `main` only. Do not reset 2030.
+- Design and decision register distinguish implemented, recommended, and owner-pending items
+- Database, identity, cookie, UI, risk, and Stage B subphases documented
+- Agent 2 Consumer handoff integrated or explicitly marked pending
+- No application extraction, DB migration, port change, or 2030 modification
+- Reviewed A2 documentation commits pushed if checks succeed
 
-**A1 verification:** Git hashes, doc links, Stage 2A.1 tests, solution restore/build/test as recorded in the A1 report.
+**A2 rollback:** revert A2 documentation commits on `main` only. Do not reset 2030.
 
 ## Stage B — Consumer consolidation and POS separation
 
-**Depends on:** accepted Stage A design, explicit authorization, 2030 protection.
+**Depends on:** accepted Stage A2 design, explicit Stage B authorization, 2030 protection.
 
-**Scope:** make Consumer an independent app from the current 2030 Personal implementation; separate Business POS from that app; keep Platform Admin separate.
+**Scope:** make Pinoy One an independent app from the current 2030 Personal implementation; separate Business POS from that app; keep Platform Admin separate.
 
-**Out of scope:** new BNPL/Loan/Pawn/Service Pro product implementation; Business visual redesign; production cutover.
+**Out of scope:** new BNPL/Loan/Pawn/Service Pro product implementation; Business visual redesign; production cutover; treating test data as permanent production records.
 
-**Acceptance:**
+**Stage-level acceptance:**
 
 - 2030 Personal features preserved
 - 5178 POS features preserved
-- Identity, session, and database ownership unchanged unless separately authorized
+- Identity classes unchanged
+- Session and database ownership unchanged unless a later B subphase is separately authorized
 - No 5178-over-2030 replacement
 - Rollback path to the pre-split combined clients
 
 **Verification:** route/feature matrix, auth/session, PWA/offline scope, API ownership, build/tests.
 
 **Rollback:** keep 2030 and 5178 runnable until acceptance.
+
+### Stage B subphases (designed, not started)
+
+Agent 1 owns `main` / 5178 POS reference, Platform/POS APIs, and canonical docs.
+Agent 2 owns protected 2030 Consumer analysis and, after authorization, 2030 Consumer extraction.
+
+| Subphase | Owner | File ownership | Prerequisites | Acceptance | Checkpoint / rollback |
+|---|---|---|---|---|---|
+| B0 Authorization freeze | Owner + Agent 1 | Docs only | A2 accepted; Stage B authorized | Written start order; 2030 still protected; no source split | Revert docs if start is withdrawn |
+| B1 Baseline lock | Agent 2 on 2030; Agent 1 on 5178 | Agent 2: 2030 read/inventory. Agent 1: `main` POS/docs | B0; owner-authorized 2030 checkpoint of accepted dirty Personal source | 2030 Consumer route/feature inventory from A2 Agent 2, including Home V3 and dirty reminder/cart/sidenav work; 5178 POS inventory; dirty 2030 recorded | Inventories only; no overwrite |
+| B2 Schema and API freeze | Agent 1 | Platform/POS API contracts; migration lists | B1 | `main` vs 2030 vs LV schema compared; no migrate-at-start; published API list frozen | Stop if LV schema cannot be reconciled |
+| B3 Session and cookie design implementation | Agent 1 | Auth cookie policy, Vite proxy cookie rewrite, session gates | B2; owner decision A2-D10 | Consumer, POS, and Admin sessions do not authorize each other; ports are not the isolation mechanism | Restore previous cookie names/hosts |
+| B4 Consumer UI extraction | Agent 2 | Future Pinoy One package from 2030 Personal | B1–B3 | 2030 Personal features run in Consumer app on 2030; Organization/POS routes no longer required for Consumer | Keep combined 2030 runnable |
+| B5 POS UI separation | Agent 1 | POS/Organization package toward proposed 2031 | B4 or parallel after B3 if owner allows | 5178 POS workflows run without Consumer screens; staff login intact | Keep 5178 combined client until acceptance |
+| B6 PWA / IndexedDB / offline isolation | Agent 2 Consumer stores; Agent 1 POS stores | Offline DB names, manifests, service workers | B4–B5 | Consumer stores cannot open POS outbox DBs and the reverse | Restore combined offline schema |
+| B7 Optional persistence split | Agent 1 | Consumer DB + Platform identity DB | Owner decisions A2-D05, A2-D06, A2-D09, A2-D11 | No Personal operational tables remain in Platform; no cross-DB FKs; backup/restore per DB | Restore pre-split dumps; do not delete volumes without approval |
+| B8 Stage B acceptance | Both agents | Docs, matrices, hashes | B4–B6; B7 only if authorized | Feature, auth, offline, and ownership gates pass; combined clients retired only after acceptance | Keep 2030/5178 until owner signs off |
+
+**Dependency order:** B0 → B1 → B2 → B3 → B4 and B5 → B6 → B8. B7 is optional and separately authorized. Do not start B7 from UI extraction alone.
+
+**Stage B migration gates:**
+
+- 2030 remains the Consumer source of truth
+- Cookie isolation proven on chosen hosts
+- No cross-product FKs
+- EHG isolation failures are not claimed resolved unless tests pass
+- Unresolved 370 solution failures are triaged or explicitly waived by the owner before calling Stage B complete
 
 ## Stage C — Independent UI standards and design systems
 
@@ -80,3 +108,4 @@ Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later 
 - Do not change ports as a side effect of documentation.
 - Do not claim EHG isolation failures resolved until the tests pass.
 - Preserve historical ADR and phase numbering.
+- Do not start Stage B from Stage A2 documentation alone.

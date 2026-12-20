@@ -179,6 +179,7 @@ The dashboard links to the latest accepted report.
 | [phase-29-data-integrity-query-performance-and-database-hardening.md](../phases/phase-29-data-integrity-query-performance-and-database-hardening.md) | Phase 29 | Open / Partial Closeout |
 | [phase-28-customer-ordering-pickup-and-delivery.md](../phases/phase-28-customer-ordering-pickup-and-delivery.md) | Phase 28 Customer Ordering, Pickup & Delivery | Open / In Progress |
 | [STAGE-A1-enterprise-architecture-discovery.md](STAGE-A1-enterprise-architecture-discovery.md) | Stage A1 Enterprise Architecture Discovery | Complete pending Git sync evidence in the report |
+| [STAGE-A2-enterprise-architecture-and-migration-design.md](STAGE-A2-enterprise-architecture-and-migration-design.md) | Stage A2 Enterprise Architecture and Migration Design | Design documented; Stage B not started |
 
 Related engineering: [product-images-and-storefront-availability.md](../engineering/product-images-and-storefront-availability.md) — shared Platform template image + org merchant override + Personal storefront available stock. No CDN/object storage deployed.
 

@@ -7,6 +7,8 @@
 **5178 tree:** `C:\Users\speed\Desktop\ExItS-SaaS` `main`.
 **Not done:** authenticated browser walkthrough of every Personal screen.
 
+**Stage A2 update:** Agent 2 re-inspected 2030 at the same HEAD `aef2d3b69` on 2026-12-20T13:49:34+03:00. Agent 1 validated that HEAD, the `/personal/home` redirect, deleted-contacts and cart routes, absence of `data-exits-experience` on 2030, Personal Web online-only policy, and the uncommitted reminder-sheet file. The A1 matrix below remains the baseline; Agent 2 added Home V3, dirty-tree, buyer/seller split, and extraction-coupling detail. 2030 remains the Consumer source of truth.
+
 2030 is the current Personal implementation. 5178 is the legacy Personal / existing POS source. Parity work must move 2030 forward or preserve 2030 features. It must not replace 2030 with 5178.
 
 ## Dependency matrix

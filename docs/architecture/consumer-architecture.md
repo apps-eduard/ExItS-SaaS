@@ -2,8 +2,8 @@
 
 [Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [Feature parity](consumer-legacy-personal-feature-parity.md)
 
-**Status:** Recorded Stage A1 direction plus current implementation facts.
-**Not implemented:** a standalone Consumer application.
+**Status:** Recorded Stage A1 direction, current implementation facts, Stage A2 Consumer design, and validated Agent 2 2030 analysis.
+**Not implemented:** a standalone Consumer application. Detailed design: [stage-a2-enterprise-architecture-and-migration-design.md](stage-a2-enterprise-architecture-and-migration-design.md).
 
 ## Current implementation
 
@@ -17,7 +17,16 @@ The current consumer experience is named **Personal** and lives inside `ExItS.Pi
 | Session gate | `RequirePersonalSession` | `RequirePersonalSession` |
 | Co-hosted with | Organization and POS routes in the same SPA | Organization and POS routes in the same SPA |
 
-**2030 is the current Personal implementation and is protected.** It is not an experimental leftover. Stage A1 inspected it read-only and did not commit or push that worktree.
+**2030 is the current Personal implementation and is protected.** It is not an experimental leftover. Stage A1 and Agent 2 inspected it read-only. Stage A2 did not commit or push that worktree.
+
+Agent 2 validated findings (2030 HEAD `aef2d3b69`, dirty):
+
+- Canonical Home is `/personal/home` / Home V3. Do not restore 5178 `PersonalHomePage` over it.
+- 2030-only Personal capabilities include deleted contacts, dedicated shop cart, `PersonalCommerceLayout`, Design Studio, and extra 2030 UI libraries.
+- Uncommitted reminder-sheet, cart-line, and sidenav work is user-visible and must be checkpointed before any Stage B copy.
+- Buyer commerce currently depends on published POS customer contracts plus some POS sell-cart helpers. Seller order UI stays with POS.
+- Personal Web remains online-only.
+- 2030 does not currently carry Stage 1.2 `data-exits-experience` isolation. Re-home isolation after the split; do not restyle 2030 Personal to 5178 Business chrome.
 
 5178 Personal is the legacy migration source. It must not overwrite 2030.
 
@@ -40,10 +49,12 @@ Organization staff (`<local>@ORG######`) are not Consumer users. Platform Admin 
 ## Proposed runtime (Stage B, not started)
 
 - Consumer UI destination: port **2030**
-- Consumer continues to use Platform APIs for identity and Personal records
+- Consumer continues to use Platform APIs for identity; Personal HTTP contracts may stay on Platform API until an owner-approved Consumer API exists
 - Product operational APIs remain product-owned; Consumer may call published customer contracts only
 - POS / Organization move toward a separate Business POS app on proposed port **2031**
 - Shared Local Validation databases stay shared until an authorized split
+- Stage A2 recommends a dedicated Consumer database for `personal_*` tables. Current persistence is still Platform. Do not extract data in Stage A2
+- Cookie isolation must use host and cookie name, not port alone
 
 ## Current versus planned boundaries
 

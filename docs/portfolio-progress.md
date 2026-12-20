@@ -10,10 +10,10 @@ Authoritative **current status** dashboard. Work-package evidence lives in [repo
 |---|---|
 | Portfolio | ExItS SaaS |
 | Active products | ExItS Platform, PinoyBusinessPOS, Personal Web |
-| Current architecture workstream | **Stage A** — A1 discovery/documentation complete pending Git sync; A2 not authorized ([roadmap](architecture/stage-a-to-e-migration-roadmap.md), [PROJECT_STATE](../PROJECT_STATE.md)) |
+| Current architecture workstream | **Stage A** — A2 design documented; Stage B not authorized ([roadmap](architecture/stage-a-to-e-migration-roadmap.md), [PROJECT_STATE](../PROJECT_STATE.md)) |
 | Historical delivery phase | **Phase 29** — Open / Partial Closeout ([phase](phases/phase-29-data-integrity-query-performance-and-database-hardening.md)) |
 | Latest historical evidence | **P29-WP14** PostgreSQL backup/restore recovery validation — Code Complete / Validation Evidence Recorded ([report](reports/P29-WP14-postgresql-backup-restore-and-recovery-validation.md)) |
-| Latest architecture evidence | **Stage A1** enterprise discovery ([report](reports/STAGE-A1-enterprise-architecture-discovery.md)) |
+| Latest architecture evidence | **Stage A2** enterprise architecture and migration design ([report](reports/STAGE-A2-enterprise-architecture-and-migration-design.md)) |
 | Development backup/restore | **Proven** (clean restore drill) |
 | Production Backup/Restore Proven | **No** |
 | Production Payment Ready | **No** |
@@ -57,6 +57,7 @@ Statuses match [phases/README.md](phases/README.md). Do not treat this table as 
 | Need | Location |
 |---|---|
 | Project state | [../PROJECT_STATE.md](../PROJECT_STATE.md) |
+| Stage A2 design | [architecture/stage-a2-enterprise-architecture-and-migration-design.md](architecture/stage-a2-enterprise-architecture-and-migration-design.md) |
 | Stage A–E roadmap | [architecture/stage-a-to-e-migration-roadmap.md](architecture/stage-a-to-e-migration-roadmap.md) |
 | Phase roadmap | [phases/README.md](phases/README.md) |
 | Work-package / completion reports | [reports/README.md](reports/README.md) |

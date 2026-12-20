@@ -19,7 +19,7 @@ ExItS-SaaS root repository
 
 Active portfolio: **Platform** + **PinoyBusinessPOS** + **PinoyLoanManager** + **PinoyPawnManager** (PPM-01 scaffold only). Adding another product requires explicit authorization and the same ownership and isolation rules.
 
-Current browser Personal/Organization/POS still share `ExItS.PinoyBusinessPOS.React`. Recorded direction is an independent Consumer application; that split is not implemented. See [`PROJECT_STATE.md`](../../PROJECT_STATE.md).
+Current browser Personal/Organization/POS still share `ExItS.PinoyBusinessPOS.React`. Recorded direction is an independent Consumer application; that split is not implemented. Stage A2 recommends keeping one monorepo through Stage B. See [`PROJECT_STATE.md`](../../PROJECT_STATE.md) and [A2 design](../architecture/stage-a2-enterprise-architecture-and-migration-design.md).
 
 ## Root Git responsibility
 

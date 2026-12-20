@@ -138,6 +138,12 @@
 | R-132 | Proposed ports 2031–2035 mistaken for running product apps | High | Port registry distinguishes current vs proposed; do not start planned products without authorization | Open — introduced Stage A1 |
 | R-133 | Pre-existing `org-ehg-isolation` failures treated as resolved | High | Keep failures recorded until tests pass; Stage A1 did not claim resolution | Open — recorded Stage A1 |
 | R-134 | Dirty 2030 worktree diverges from committed `feat/exits-shadcn-ui` | High | Stage A1 inspected 2030 read-only and did not commit it; later work must re-verify dirty state | Open — introduced Stage A1 |
+| R-135 | Personal operational tables remain in Platform DB with FKs to `platform_users` | Critical | Stage A2 recommends a Consumer DB later; no extraction in A2 | Open — recorded Stage A2 |
+| R-136 | Cookie session shared across ports on the same host | Critical | Do not treat 2030/2031 ports as isolation; Stage B must use host/cookie decisions | Open — recorded Stage A2 |
+| R-137 | Live LV Platform schema ahead of `main` by 2030-only Personal migrations | High | B2 schema freeze before any persistence split | Open — recorded Stage A2 |
+| R-138 | Unresolved 370 solution test failures treated as Stage B complete | High | Triage or owner waiver before Stage B acceptance | Open — recorded Stage A2 |
+| R-139 | Stage B copies 2030 HEAD and drops uncommitted Personal reminder/cart/sidenav work | Critical | Owner-authorized 2030 checkpoint before extraction; never copy 5178 Personal over 2030 | Open — recorded Stage A2 |
+| R-140 | Buyer commerce extraction pulls POS sell-cart or seller order UI into Consumer | High | Split `customer-ordering` by role; Consumer keeps published buyer contracts only | Open — recorded Stage A2 |
 
 
 ## Phase 9 note (P9-WP06 closeout)

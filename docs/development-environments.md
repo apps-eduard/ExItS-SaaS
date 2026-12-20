@@ -145,7 +145,7 @@ Destructive DB wipe/reseed: only via explicit Reset flow (`Reset-LocalValidation
 | Validation / preview parity, Admin on 8095, Tailscale | `Start-LocalValidation.ps1` → **5177** + **8091/8092/8095** |
 | Outside-network preview hostnames | Opt-in Cloudflare tunnel overlay only (`deploy/docker/README.cloudflare-local-preview.md`) — Access required; not daily workflow; not Production |
 
-Sessions, cookies, and SignalR on **5178** / **2030** do not automatically apply to **5177** (separate origins).
+IndexedDB, localStorage, service workers, and SignalR origins on **5178** / **2030** do not automatically apply to **5177**. Session cookies are **not** isolated by port: host-only cookies for the same host are shared across ports. See [Stage A2 design](architecture/stage-a2-enterprise-architecture-and-migration-design.md).
 
 ---
 

@@ -65,6 +65,8 @@ Personal scope owns:
 
 Personal data is not automatically copied, merged, or synchronized with Organization data.
 
+**Current persistence (verified Stage A2, 2026-12-20):** Personal operational tables currently live in the Platform database (`platform.personal_*`) with foreign keys to `platform.platform_users`. That co-location is implemented fact. Stage A2 recommends a dedicated Consumer database later. No extraction was performed.
+
 ---
 
 ## 4. Organization data ownership

@@ -2,17 +2,18 @@
 
 [Project state](../../PROJECT_STATE.md) | [Architecture index](README.md) | [Roadmap](stage-a-to-e-migration-roadmap.md)
 
-**Status:** Stage A1 discovery record.
+**Status:** Stage A1 discovery record plus Stage A2 design pointers.
 **Does not authorize** application migration, port changes, or new product implementation.
 
-This document separates **current implementation**, **recorded Stage A1 direction**, **proposed architecture**, and **future product plans**.
+This document separates **current implementation**, **recorded Stage A1 direction**, **Stage A2 recommendations**, and **future product plans**. Detailed A2 design: [stage-a2-enterprise-architecture-and-migration-design.md](stage-a2-enterprise-architecture-and-migration-design.md).
 
 ## 1. Current implementation (verified 2026-12-20)
 
 ExItS is a multi-product portfolio repository. The operational browser stack today is:
 
 - Platform API and POS API on ASP.NET Core.
-- Separate PostgreSQL databases: `ExItS_Platform` and `ExItS_PinoyBusinessPOS`. No cross-database foreign keys.
+- Separate PostgreSQL databases: Platform and POS. Code defaults use `ExItS_Platform` and `ExItS_PinoyBusinessPOS`. Live Local Validation databases are `exits_platform` and `exits_pos`. No cross-database foreign keys.
+- Personal operational tables currently live in the Platform database. That is current implementation, not the Stage A2 target.
 - One combined React + TypeScript + Vite PWA, `ExItS.PinoyBusinessPOS.React`, that currently hosts Personal, Organization, and POS.
 - A separate React Platform Admin app.
 
@@ -39,6 +40,8 @@ Both 2030 and 5178 currently proxy to the same fast-local APIs **5288** / **5290
 This direction is recorded. It is not the current runtime split.
 
 ## 3. Proposed architecture (not implemented)
+
+Stage A2 recommendations, awaiting owner approval where marked in the [decision register](stage-a2-decision-register.md): independent Pinoy One on 2030; independent POS on 2031; Platform identity database; dedicated Consumer database; per-app cookie/host isolation.
 
 Stage B proposes separating Consumer from Business POS while preserving behavior, identity, and database ownership. Proposed local UI ports:
 
@@ -80,6 +83,8 @@ Do not describe BNPL, Loan, Pawn, or Service Pro as operational products.
 
 ## 6. Related documents
 
+- [Stage A2 design](stage-a2-enterprise-architecture-and-migration-design.md)
+- [Stage A2 decision register](stage-a2-decision-register.md)
 - [Consumer architecture](consumer-architecture.md)
 - [Business product architecture](business-product-architecture.md)
 - [Application ownership and dependencies](application-ownership-and-dependency-boundaries.md)

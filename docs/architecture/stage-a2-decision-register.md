@@ -1,0 +1,38 @@
+# Stage A2 decision register
+
+[Project state](../../PROJECT_STATE.md) | [A2 design](stage-a2-enterprise-architecture-and-migration-design.md) | [ADR index](../decisions/README.md)
+
+**Status:** Stage A2 design register. Not an implementation authorization.
+**Legend:** Implemented = current runtime. Recommended = Stage A2 proposal. Awaiting owner = must be approved before Stage B or persistence work.
+
+| ID | Topic | Class | Statement |
+|---|---|---|---|
+| A2-D01 | Consumer independence | Implemented direction / not runtime | ADR-025 records Pinoy One as an independent Consumer app. Current Personal still lives in the combined client. |
+| A2-D02 | 2030 protection | Implemented constraint | 2030 remains the current Personal implementation and proposed Consumer destination. 5178 must not overwrite it. |
+| A2-D03 | Platform Admin separation | Implemented | Platform Admin stays a separate React app and identity class. |
+| A2-D04 | Monorepo through Stage B | Recommended | Keep one monorepo. Split runtime packages before considering separate remotes. |
+| A2-D05 | Dedicated Consumer database | Recommended / awaiting owner | Move `personal_*` operational tables out of Platform. Use opaque identity IDs. No cross-database FKs. |
+| A2-D06 | Platform identity database | Recommended / awaiting owner | Platform keeps users, credentials, sessions, profiles, orgs, and entitlements. |
+| A2-D07 | Independent product databases | Implemented for POS; recommended for later products | POS already has `exits_pos`. BNPL has a logical database name only. Loan/Pawn/Service Pro have no operational DB. |
+| A2-D08 | Logical versus physical DB split | Recommended | Logical databases first, same server allowed. Physical server separation is a later capacity decision. |
+| A2-D09 | Test-data compatibility | Awaiting owner | Current users are test users. Clean initialization is acceptable. Permanent compatibility is not assumed. |
+| A2-D10 | Cookie isolation | Recommended / awaiting owner | Do not treat ports as session isolation. Use distinct hosts and/or cookie names per app. |
+| A2-D11 | Consumer API host | Awaiting owner | Keep Personal HTTP contracts on Platform API for the first UI split, or introduce a Consumer API before data extraction. |
+| A2-D12 | Identity classes | Implemented | Consumer/Owner, Organization staff, and Platform Admin stay distinct. Staff invites never attach Personal identities. |
+| A2-D13 | Utang ownership | Implemented contract | Personal Utang and Business Credit remain separate mutable stores (ADR-019). |
+| A2-D14 | Online ordering | Implemented | Customer orders stay POS-owned. Consumer may call published customer contracts only. |
+| A2-D15 | UI stack | Implemented constraint | Preserve React, TypeScript, Vite, and existing ExItS components. No new libraries. No Stage A2 redesign. |
+| A2-D16 | Business design foundation | Awaiting owner | Business may later become a shared design foundation. That is not approved as a runtime package. |
+| A2-D17 | Stage B numbering | Recommended | Keep Stages A–E. Expand Stage B into subphases B0–B8 only after owner authorization. |
+| A2-D18 | Shared Local Validation volumes | Implemented risk | 2030, 5178, and 5177 share LV database volumes. Schema drift between `main` and 2030 is a migration gate. |
+| A2-D19 | 8090 / 8095 | Implemented discrepancy | Compose/example default Admin host port is 8095. Local gitignored env and the running container use 8090. Do not change ports in A2. |
+| A2-D20 | Test failures | Implemented risk | 370 solution failures, two EHG isolation failures, and NU1903 remain unresolved. They are Stage B gates, not A2 code work. |
+| A2-D21 | Agent 2 Consumer inventory | Implemented analysis | 2030 HEAD `aef2d3b69`, dirty, Home V3 and 2030-only Personal routes remain the Consumer source of truth. |
+| A2-D22 | Public store landing owner | Awaiting owner | `/store/:publicOrganizationId` is buyer acquisition. Agent 2 recommends Consumer ownership with POS remaining catalog/order authority. |
+| A2-D23 | Staff invite accept origin | Awaiting owner | Creating `<local>@ORG######` should not remain a Consumer login path. First-split re-home needs owner confirmation. |
+| A2-D24 | Cross-app business handoff | Awaiting owner | Current `use-switch-to-business` is in-SPA. A documented Consumer ↔ POS origin handoff is required after the split. |
+| A2-D25 | 5178 Home-only reconciliation | Awaiting owner | Preserve 2030 Home V3. Decide later whether 5178 guide-home card or surface-style picker still need a Consumer equivalent. |
+
+Stage B remains unauthorized until the owner accepts the needed A2 decisions and explicitly starts Stage B.
+
+Agent 2 handoff validated: timestamp `2026-12-20T13:49:34+03:00`; inspected `main` `69e5a4cd7`; inspected 2030 `aef2d3b69`.

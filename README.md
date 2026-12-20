@@ -23,7 +23,7 @@ Platform and product databases are separate authorities. There are no cross-data
 | Area | Status |
 |---|---|
 | Development | Active |
-| Current delivery focus | Historical Phase 29 remains Open / Partial Closeout. Current architecture workstream: Stage A — see [`PROJECT_STATE.md`](PROJECT_STATE.md). |
+| Current delivery focus | Historical Phase 29 remains Open / Partial Closeout. Current architecture workstream: Stage A2 design — see [`PROJECT_STATE.md`](PROJECT_STATE.md). Stage B is not started. |
 | Current Personal | Port **2030** (`ExItS-Shadcn`) — protected. Not replaceable by 5178 legacy Personal. |
 | Local Validation (host apps) | Available |
 | Full Docker Local Validation | Available |

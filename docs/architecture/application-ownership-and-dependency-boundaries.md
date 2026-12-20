@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [Client experience boundaries](client-experience-boundaries.md)
 
-**Status:** Stage A1 verified current ownership, plus recorded future split. Current runtime is unchanged.
+**Status:** Stage A1 verified current ownership, Stage A2 recommended ownership, recorded future split. Current runtime is unchanged.
 
 ## Current applications
 
@@ -69,5 +69,7 @@ No Stage A1 source split was performed.
 - Preserve Platform / product database ownership.
 - Do not introduce cross-product foreign keys.
 - Do not point 2030 at 5178 Personal as a replacement.
-- Cookie and storage state do not automatically transfer across ports.
+- IndexedDB, localStorage, and service workers are origin-scoped and do not automatically transfer across ports.
+- Session cookies are host-scoped. Ports alone do not isolate `.ExItS.Platform.Auth`. `Path=/` and no `Domain` attribute were verified from source.
+- Personal operational tables currently persist in the Platform database with foreign keys to `platform_users`. Stage A2 recommends moving those tables to a Consumer database with opaque identity IDs.
 - 2030 source changes do not appear on 5177 until an authorized merge or publish.
