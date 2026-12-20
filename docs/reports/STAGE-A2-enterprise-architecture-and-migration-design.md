@@ -52,11 +52,25 @@ See decision register A2-D05 through A2-D25 and [risks](../risks-and-issues.md).
 
 ## Files / docs changed
 
-Recorded in `PROJECT_STATE.md` after commit.
+Root: `PROJECT_STATE.md`, `AGENTS.md`, `README.md`, `PRODUCT.md`, `FILE-MANIFEST.md`.
+Architecture: A2 design, decision register, roadmap, session handoff, enterprise/Consumer/Business/ownership/parity docs.
+Indexes, risks, data ownership, repository boundaries, environments, PRODUCT vision, Cursor README, decisions README.
+Cursor rules: `exits-task-report.mdc`, `exits-project-state.mdc`.
 
 ## Build / test / Git evidence
 
 Stage A2 is documentation and Cursor-rule work. Full `ExItS.slnx` tests were not re-run. A1 evidence remains: **370 failed**, 4846 passed, 5216 total. `org-ehg-isolation.test.ts` remains two pre-existing failures.
+
+| Check | Result |
+|---|---|
+| Documentation relative links in Stage A2 files | Pass |
+| `git diff --check` | Pass |
+| Pre-commit safety report | No staged secrets; unrelated untracked files preserved |
+| Application source / DB / ports | Unchanged |
+| 2030 HEAD | Unchanged `aef2d3b69` |
+
+| Cursor reporting rule | `fb34b27e9` |
+| Stage A2 documentation | `f02fa532f` |
 
 ## Exact next work package
 

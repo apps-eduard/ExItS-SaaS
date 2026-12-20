@@ -16,6 +16,7 @@ Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page
 - Cookie scope is host-based. Ports do not isolate `.ExItS.Platform.Auth`.
 - Agent 2 handoff validated and incorporated: `C:\Users\speed\Desktop\ExItS-A2-Handoff\consumer-analysis.md`, timestamp `2026-12-20T13:49:34+03:00`, 2030 HEAD `aef2d3b69`.
 - Do not checkpoint or clean the dirty 2030 worktree unless the owner authorizes it.
+- A2 documentation checkpoint: `f02fa532f`. Reporting rule: `fb34b27e9`.
 - Next recommended phase: owner review of A2, then Stage B only if authorized.
 
 ## Stage A1 handoff (2026-12-20)

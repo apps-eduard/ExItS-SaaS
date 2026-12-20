@@ -114,7 +114,8 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage A1 discovery and documentation | `f49213786` |
 | Stage A1 hash record | `69e5a4cd7` |
 | 2030 HEAD inspected | `aef2d3b69` (`feat/exits-shadcn-ui`) |
-| Stage A2 design | Recorded after commit in Git history |
+| Cursor reporting rule | `fb34b27e9` |
+| Stage A2 design | `f02fa532f` |
 
 ## Canonical documents
 
