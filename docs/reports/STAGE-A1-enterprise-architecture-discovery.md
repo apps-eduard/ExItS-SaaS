@@ -68,7 +68,10 @@ Failed assemblies: Platform unit 4/1443; POS unit 19/2383; Architecture 11/222; 
 
 Stage A1 did not change Platform/POS APIs, migrations, or those test projects. Failures are recorded as unresolved. They are not claimed as new Stage A1 regressions, and they are not claimed as previously signed-off green.
 
-Git hashes are recorded after commit/push in `PROJECT_STATE.md`.
+| Stage 1.2 preserved | `b5900568d` |
+| Stage 2A.1 checkpoint | `1143c06b1` |
+| Environment checkpoint | `1cab12e6c` |
+| Stage A1 documentation | `f49213786` |
 
 ## Exact next work package
 

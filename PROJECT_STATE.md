@@ -98,9 +98,10 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 
 | Checkpoint | Hash / note |
 |---|---|
-| Stage 1.2 visual architecture on `main` | `b5900568` |
-| Stage 2A.1 playground modernization | recorded on `main` during Stage A1 |
-| Canonical environment map | recorded on `main` during Stage A1 |
+| Stage 1.2 visual architecture on `main` | `b5900568d` |
+| Stage 2A.1 playground modernization | `1143c06b1` |
+| Canonical environment map and 5177 guard | `1cab12e6c` |
+| Stage A1 discovery and documentation | `f49213786` |
 | 2030 HEAD inspected | `aef2d3b69` (`feat/exits-shadcn-ui`) |
 
 ## Canonical documents
