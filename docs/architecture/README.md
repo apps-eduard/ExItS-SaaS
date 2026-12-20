@@ -13,7 +13,8 @@ Current client standard: React + TypeScript in the browser, and React PWA/Capaci
 | [Application ownership and dependencies](application-ownership-and-dependency-boundaries.md) | App, API, storage, and dependency boundaries |
 | [Consumer / legacy Personal parity](consumer-legacy-personal-feature-parity.md) | 2030 vs 5178 feature and dependency matrix |
 | [Stage A2 architecture design](stage-a2-enterprise-architecture-and-migration-design.md) | Detailed target architecture, current vs recommended, migration design |
-| [Stage A2 decision register](stage-a2-decision-register.md) | Implemented, recommended, and owner-pending A2 decisions |
+| [Stage A2 decision register](stage-a2-decision-register.md) | Implemented, recommended, and owner-pending A2 decisions, plus B0 overlay |
+| [Stage B0/B1 authorization and business baseline](stage-b0-b1-authorization-and-business-baseline.md) | B0 freeze, employment lifecycle, POS preservation matrix |
 | [Stage A–E migration roadmap](stage-a-to-e-migration-roadmap.md) | Architecture migration stages, Stage B subphases, acceptance, rollback |
 | [Domain and subdomain strategy](domain-and-subdomain-strategy.md) | Canonical `exitsapps.com` brand domain, marketing paths, and application subdomains |
 | [Client experience boundaries](client-experience-boundaries.md) | **Approved MVP** Mobile vs Web ownership (Platform Admin, Personal, Org Owner essentials, full Org Admin, POS ops) |

@@ -3,9 +3,9 @@
 Entry point for ChatGPT and Cursor. Read this file first, then only the documents required by the current task.
 
 **Last verified:** 2026-12-20
-**Current workstream:** Stage A — Architecture migration (separate from historical Phases 1–29)
-**Current phase:** Stage A2 — Detailed migration design
-**Next authorized phase:** Stage B only after explicit owner authorization. Do not start application migration from this file alone.
+**Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
+**Current phase:** Stage B0–B1 — Authorization freeze and business baseline
+**Next authorized phase:** B2 only after explicit owner authorization. Do not start schema/API freeze, application extraction, or later Stage B subphases from this file alone.
 
 ## Identity and objectives
 
@@ -17,7 +17,7 @@ ExItS is an independent multi-product SaaS portfolio. Platform owns identity, or
 - Consumer users may be customers of multiple products and may become business owners.
 - **Business** is a classification and a potential shared design foundation for independent business products.
 
-Distinguish current implementation, recorded direction, Stage A2 recommendations, and decisions awaiting owner approval. Planned products are not operational.
+Distinguish current implementation, recorded direction, B0 authorized architectural direction, Stage A2 recommendations, and decisions awaiting owner approval. Planned products are not operational.
 
 ## Current verified architecture
 
@@ -33,18 +33,20 @@ Port **2030** (`ExItS-Shadcn`, `feat/exits-shadcn-ui`) is the **current Personal
 
 Port **5178** (`ExItS-SaaS` `main`) is the existing POS and legacy Personal migration source / reference.
 
-Personal operational tables currently live in the Platform database. Stage A2 recommends a dedicated Consumer database later. That split is not implemented.
+Personal operational tables currently live in the Platform database. Stage A2 recommends a dedicated Consumer database later. B0 did not approve that split.
 
-Details: [A2 design](docs/architecture/stage-a2-enterprise-architecture-and-migration-design.md), [decision register](docs/architecture/stage-a2-decision-register.md), [enterprise architecture](docs/architecture/enterprise-architecture-and-portfolio.md), [Consumer](docs/architecture/consumer-architecture.md), [Business products](docs/architecture/business-product-architecture.md), [feature parity](docs/architecture/consumer-legacy-personal-feature-parity.md).
+Details: [B0/B1 baseline](docs/architecture/stage-b0-b1-authorization-and-business-baseline.md), [A2 design](docs/architecture/stage-a2-enterprise-architecture-and-migration-design.md), [decision register](docs/architecture/stage-a2-decision-register.md), [enterprise architecture](docs/architecture/enterprise-architecture-and-portfolio.md), [Consumer](docs/architecture/consumer-architecture.md), [Business products](docs/architecture/business-product-architecture.md), [feature parity](docs/architecture/consumer-legacy-personal-feature-parity.md).
 
 ## Authoritative repositories and branches
 
 | Path | Branch | Role |
 |---|---|---|
 | `C:\Users\speed\Desktop\ExItS-SaaS` | `main` | Canonical portfolio repo, 5178 reference, Local Validation |
-| `C:\Users\speed\Desktop\ExItS-Shadcn` | `feat/exits-shadcn-ui` | Protected 2030 worktree. Stage A2 did not commit or push it. |
+| `C:\Users\speed\Desktop\ExItS-Shadcn` | `feat/exits-shadcn-ui` | Protected 2030 worktree. B0/B1 Agent 1 did not commit or push it. |
 
 Remote: `https://github.com/apps-eduard/ExItS-SaaS.git`
+
+Recoverable pre-B0/B1 `main` source checkpoint: `61b241b1d`.
 
 ## Ports — current versus planned
 
@@ -59,7 +61,7 @@ Canonical registry: [docs/development-environments.md](docs/development-environm
 | **5288 / 5290** | Current | Fast-local Platform / POS APIs |
 | **8091 / 8092** | Current | Local Validation APIs |
 | **8095** | Documented default | Local Validation Admin in compose/scripts |
-| **8090** | Observed 2026-12-20 | Running Local Validation Admin container host mapping; not changed in Stage A2 |
+| **8090** | Observed 2026-12-20 | Running Local Validation Admin container host mapping; not changed in Stage B0/B1 |
 | **2031** | Proposed | Pinoy Business POS migration destination |
 | **2032** | Proposed | Pinoy Buy Now Pay Later |
 | **2033** | Proposed | Pinoy Loan Manager |
@@ -72,11 +74,11 @@ Cookie scope is not isolated by port. See the A2 design.
 
 ## Approved and pending decisions
 
-**Recorded / authorized:** Consumer independence (ADR-025); Personal Finance as a Consumer domain; 2030 protection; Stage A as a separate workstream; Stages A–E roadmap; Stage A2 design authorization; Stage 2A.2+ visual work paused.
+**Recorded / authorized:** Consumer independence (ADR-025); Personal Finance as a Consumer domain; 2030 protection; Stage A as a separate workstream; Stages A–E roadmap; Stage A2 design; Stage B0–B1 authorization only; B0 architectural direction of one monorepo with independent application packages; Pinoy One sourced from 2030; POS sourced from 5178 toward proposed 2031; Platform Admin independent; Consumer/Business visual independence; existing React/TypeScript/Vite stack; Personal Finance Consumer-owned; POS business credit and seller orders POS-owned; Stage 2A.2+ visual work paused.
 
-**Stage A2 recommendations awaiting owner approval:** dedicated Consumer database; Platform identity database without Personal operational tables; clean initialization versus test-data extraction; per-app cookie/host isolation; Consumer API host; monorepo retention through Stage B; Business design-foundation package.
+**Still pending — not approved by B0:** dedicated Consumer database; Platform identity database without Personal operational tables; clean initialization versus test-data extraction; per-app cookie/host isolation; Consumer API host; deployment separation; public `/store` ownership; cross-app Consumer ↔ POS handoff; staff invitation accept origin after the split; Business design-foundation package; multiple employers per product.
 
-**Still pending:** Stage B authorization; independent Consumer and POS apps; Business visual direction; future product implementation order.
+**Still pending after B1:** B2 and later Stage B subphases; independent Consumer and POS apps; Business visual direction; future product implementation order.
 
 ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product-separation.md). Historical ADRs remain in [docs/decisions/README.md](docs/decisions/README.md).
 
@@ -89,20 +91,22 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Development-stage APIs are not production-secure.
 - Stage 1 / 1.1 / 1.2 visual isolation remains authoritative on `main`.
 - Soft Glass, Hybrid Glass, and EHG are legacy references.
-- Do not start Stage B from Stage A2 documentation alone.
+- Current employment runtime remains single active staff employer per product. Multiple employers is a pending business decision.
+- Do not start B2 or later stages from B0/B1 documentation alone.
 
 ## Known issues
 
 - `org-ehg-isolation.test.ts` has **pre-existing failures** on `main` (`.org-ehg` in `globals.css`; EHG imports outside ui-standards). Not resolved.
-- 2030 worktree is dirty. Stage A2 validated Agent 2's read-only inventory and did not modify 2030.
+- 2030 worktree is dirty. Stage B0/B1 Agent 1 did not modify 2030.
 - Live Local Validation Platform schema has 102 applied migrations, including two Personal migrations present on 2030 and absent from `main`.
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
 - Portfolio is not Production-ready. Historical phase closeouts remain as previously recorded.
 - Local Validation Admin default remains documented as **8095**; the running container was observed on **8090**. Do not change ports without authorization.
-- Port **5177** is currently served by Docker `react-pos`. Stage A2 did not change runtime bindings.
-- Full `ExItS.slnx` Release tests on 2026-12-20 (Stage A1): **370 failed**, 4846 passed, 5216 total. Stage A2 did not re-run or fix them.
-- Agent 2 Consumer handoff was validated and incorporated: timestamp `2026-12-20T13:49:34+03:00`, 2030 HEAD `aef2d3b69`, `main` HEAD `69e5a4cd7`.
-- 2030 dirty tree includes uncommitted Personal reminder-sheet, cart, and sidenav work. Stage A2 did not checkpoint it.
+- Port **5177** is currently served by Docker `react-pos`. Stage B0/B1 did not change runtime bindings.
+- Full `ExItS.slnx` Release tests on 2026-12-20 (Stage A1): **370 failed**, 4846 passed, 5216 total. Stage B0/B1 did not re-run, fix, or waive them.
+- Historical P19 / user-creation-flow wording about multi-employer staff logins is reconciled in B0 docs. Current runtime still blocks inviting or accepting a person who is already staff of another organization.
+- Agent 2 B1 Consumer checkpoint was validated: timestamp `2026-12-20T14:10:02+03:00`, 2030 HEAD `aef2d3b69`, recovery checkpoint `c30bbe170`. Isolated recovery tests were reported 43/43 passed. Runtime was not re-walked.
+- 2030 dirty tree still includes uncommitted Personal reminder-sheet, cart, and sidenav work. The recoverable snapshot is external. Do not clean 2030 to match it.
 
 ## Latest checkpoints
 
@@ -117,9 +121,14 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Cursor reporting rule | `fb34b27e9` |
 | Stage A2 design | `f02fa532f` |
 | Stage A2 hash record | `f4eb9887b` |
+| Stage A2 hash-record follow-up / B0 inspected HEAD | `61b241b1d` |
+| 2030 B1 recovery checkpoint | `c30bbe170` (external recovery repo only) |
+| Stage B0/B1 documentation | Recorded after B0/B1 commits |
 
 ## Canonical documents
 
+- [Stage B0/B1 authorization and business baseline](docs/architecture/stage-b0-b1-authorization-and-business-baseline.md)
+- [Stage B0/B1 report](docs/reports/STAGE-B0-B1-architecture-authorization-and-business-baseline.md)
 - [Stage A2 architecture design](docs/architecture/stage-a2-enterprise-architecture-and-migration-design.md)
 - [Stage A2 decision register](docs/architecture/stage-a2-decision-register.md)
 - [Migration roadmap Stages A–E](docs/architecture/stage-a-to-e-migration-roadmap.md)

@@ -14,6 +14,7 @@ Read [`PROJECT_STATE.md`](../PROJECT_STATE.md) first. Then open only the documen
 - [Consumer and legacy Personal feature parity](architecture/consumer-legacy-personal-feature-parity.md)
 - [Stage A2 architecture design](architecture/stage-a2-enterprise-architecture-and-migration-design.md)
 - [Stage A2 decision register](architecture/stage-a2-decision-register.md)
+- [Stage B0/B1 authorization and business baseline](architecture/stage-b0-b1-authorization-and-business-baseline.md)
 - [Migration roadmap Stages A–E](architecture/stage-a-to-e-migration-roadmap.md)
 - [Portfolio vision](product/portfolio-vision.md)
 - [ExItS Product Foundation reference](Product-Foundation/exits-product-foundation-reference.md)
@@ -104,7 +105,8 @@ Read [`PROJECT_STATE.md`](../PROJECT_STATE.md) first. Then open only the documen
 - [All phases](phases/README.md) — authoritative historical phase roadmap (Phases 1–29)
 - [Stage A1 discovery report](reports/STAGE-A1-enterprise-architecture-discovery.md)
 - [Stage A2 design report](reports/STAGE-A2-enterprise-architecture-and-migration-design.md)
+- [Stage B0/B1 report](reports/STAGE-B0-B1-architecture-authorization-and-business-baseline.md)
 - [Completion / work-package reports](reports/README.md) — authoritative report index
-- [Phase 29 — Data Integrity & DB Hardening](phases/phase-29-data-integrity-query-performance-and-database-hardening.md) — historical delivery phase (Open / Partial Closeout). Current architecture workstream: Stage A.
+- [Phase 29 — Data Integrity & DB Hardening](phases/phase-29-data-integrity-query-performance-and-database-hardening.md) — historical delivery phase (Open / Partial Closeout). Current architecture workstream: Stage B0–B1.
 - [Risks and issues](risks-and-issues.md)
 - [Decisions](decisions/README.md)

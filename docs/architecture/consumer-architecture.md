@@ -2,8 +2,8 @@
 
 [Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [Feature parity](consumer-legacy-personal-feature-parity.md)
 
-**Status:** Recorded Stage A1 direction, current implementation facts, Stage A2 Consumer design, and validated Agent 2 2030 analysis.
-**Not implemented:** a standalone Consumer application. Detailed design: [stage-a2-enterprise-architecture-and-migration-design.md](stage-a2-enterprise-architecture-and-migration-design.md).
+**Status:** Recorded Stage A1 direction, current implementation facts, Stage A2 Consumer design, validated Agent 2 A2 2030 analysis, and Stage B0 Consumer source direction.
+**Not implemented:** a standalone Consumer application. B0 authorized Pinoy One sourced from protected 2030. Dedicated Consumer database, independent Consumer API, cookie isolation, and deployment separation remain pending. Detailed design: [stage-a2-enterprise-architecture-and-migration-design.md](stage-a2-enterprise-architecture-and-migration-design.md). B1 Consumer checkpoint validated: recovery `c30bbe170`, original 2030 HEAD `aef2d3b69`, dirty reminder/cart/sidenav source preserved externally.
 
 ## Current implementation
 

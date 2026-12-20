@@ -549,6 +549,8 @@ Owner/admin invites contact email
 
 The same contact email may correspond to multiple staff logins across employers. Personal/Owner identity (`maria@gmail.com`) remains separate. See [P19-organization-scoped-staff-identities](../reports/P19-organization-scoped-staff-identities.md) and [EXITS-ORG-STAFF-INVITE-01](../Mobile-React/Authoritative/EXITS-ORG-STAFF-INVITE-01.md).
 
+**Current runtime (Stage B0, 2026-12-20):** contact email remains non-unique and is not a login key. Current invite and accept guards still reject a person who is already active staff of another organization (`ExistingStaffInvitationGuard`). `UserProductAffiliationGuard` and migration `OneActiveProductAffiliationPerUser` enforce one active organization affiliation per user and product. Multiple employers is a pending business decision, not current runtime permission. Runtime was not changed in B0.
+
 Obsolete pre-production compatibility that attached org staff membership to an existing Personal identity was intentionally removed before production. New invites always create org-scoped staff logins. Owner Start-a-Business membership on a Personal identity remains the target Owner model.
 
 ### 9.2 Existing Identity Invited to Platform Staff

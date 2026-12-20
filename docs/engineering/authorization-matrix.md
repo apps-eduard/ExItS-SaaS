@@ -312,6 +312,8 @@ Required:
 
 The normal Organization UI uses human fields and email. Raw User ID linking is support-only, permission-gated, reason-required, and audited.
 
+**Current React Owner UX (recorded Stage B0):** the primary path is Personal EX-ID / Personal QR, Personal accept, and a separate org-scoped staff identity. Current invite/accept runtime still rejects a person who is already active staff of another organization. Multiple employers is a pending business decision.
+
 ---
 
 ## 10. Subscription and entitlement enforcement

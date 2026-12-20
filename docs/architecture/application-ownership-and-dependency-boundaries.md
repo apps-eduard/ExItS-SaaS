@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [Client experience boundaries](client-experience-boundaries.md)
 
-**Status:** Stage A1 verified current ownership, Stage A2 recommended ownership, recorded future split. Current runtime is unchanged.
+**Status:** Stage A1 verified current ownership, Stage A2 recommended ownership, Stage B0 authorized later-split direction. Current runtime is unchanged. Dedicated Consumer database, independent Consumer API, cookie isolation, and deployment separation remain pending.
 
 ## Current applications
 
@@ -62,7 +62,9 @@ Offline POS operations remain product-owned. A future Consumer split must not mo
 | Future products (2032–2035) | Their own API/DB plus Platform entitlements | Direct reads of POS or sibling product tables |
 | Platform Admin (5195) | Platform API | Product operational UI |
 
-No Stage A1 source split was performed.
+No Stage A1, A2, B0, or B1 source split was performed.
+
+POS business credit, seller orders, and POS offline outbox remain POS-owned. Personal Finance remains Consumer-owned.
 
 ## Cross-application rules
 

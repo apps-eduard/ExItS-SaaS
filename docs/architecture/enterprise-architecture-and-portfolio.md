@@ -2,10 +2,10 @@
 
 [Project state](../../PROJECT_STATE.md) | [Architecture index](README.md) | [Roadmap](stage-a-to-e-migration-roadmap.md)
 
-**Status:** Stage A1 discovery record plus Stage A2 design pointers.
-**Does not authorize** application migration, port changes, or new product implementation.
+**Status:** Stage A1 discovery record, Stage A2 design pointers, and Stage B0 authorization overlay.
+**Does not authorize** application migration, port changes, B2, or new product implementation.
 
-This document separates **current implementation**, **recorded Stage A1 direction**, **Stage A2 recommendations**, and **future product plans**. Detailed A2 design: [stage-a2-enterprise-architecture-and-migration-design.md](stage-a2-enterprise-architecture-and-migration-design.md).
+This document separates **current implementation**, **recorded Stage A1 direction**, **Stage A2 recommendations**, **B0 authorized direction**, and **future product plans**. Detailed A2 design: [stage-a2-enterprise-architecture-and-migration-design.md](stage-a2-enterprise-architecture-and-migration-design.md). B0/B1 baseline: [stage-b0-b1-authorization-and-business-baseline.md](stage-b0-b1-authorization-and-business-baseline.md).
 
 ## 1. Current implementation (verified 2026-12-20)
 
@@ -43,7 +43,7 @@ This direction is recorded. It is not the current runtime split.
 
 Stage A2 recommendations, awaiting owner approval where marked in the [decision register](stage-a2-decision-register.md): independent Pinoy One on 2030; independent POS on 2031; Platform identity database; dedicated Consumer database; per-app cookie/host isolation.
 
-Stage B proposes separating Consumer from Business POS while preserving behavior, identity, and database ownership. Proposed local UI ports:
+Stage B proposes separating Consumer from Business POS while preserving behavior, identity, and database ownership. B0 authorized the freeze and later-split direction. B1 records the POS baseline. B2 and later are not started. Proposed local UI ports:
 
 | Port | Proposed application |
 |---|---|
@@ -83,6 +83,7 @@ Do not describe BNPL, Loan, Pawn, or Service Pro as operational products.
 
 ## 6. Related documents
 
+- [Stage B0/B1 baseline](stage-b0-b1-authorization-and-business-baseline.md)
 - [Stage A2 design](stage-a2-enterprise-architecture-and-migration-design.md)
 - [Stage A2 decision register](stage-a2-decision-register.md)
 - [Consumer architecture](consumer-architecture.md)

@@ -6,7 +6,7 @@
 
 Create one commercial SaaS ecosystem where an organization can use one or more ExITS products under centrally managed identity, subscription, billing and entitlement controls.
 
-**Recorded Stage A1 direction:** Consumer / Pinoy One is an independent cross-product consumer application. Personal Finance remains a Consumer domain. Consumer users may be customers of multiple products and may become business owners. Business is a classification and a potential common design foundation for independent business products. Current runtime still hosts Personal inside the combined POS React client. Stage A2 designed the split; Stage B is not started. See [`PROJECT_STATE.md`](../../PROJECT_STATE.md).
+**Recorded Stage A1 direction:** Consumer / Pinoy One is an independent cross-product consumer application. Personal Finance remains a Consumer domain. Consumer users may be customers of multiple products and may become business owners. Business is a classification and a potential common design foundation for independent business products. Current runtime still hosts Personal inside the combined POS React client. Stage A2 designed the split. Stage B0–B1 authorized the freeze and baseline only; B2 is not started. See [`PROJECT_STATE.md`](../../PROJECT_STATE.md).
 
 ## Platform responsibilities
 

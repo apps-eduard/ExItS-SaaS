@@ -73,6 +73,8 @@ Offline operate grant remains bound to `UserId` + `OrganizationId` + device afte
 
 Platform unit coverage includes allocation collisions, multi-employer contact email, org-switch denial, invite token failures, personal login smoke, and invitation create-without-user. Maui guards cover `OrganizationContextLocked` switcher hiding. Physical device validation: **not performed**.
 
+**Current runtime note (Stage B0, 2026-12-20):** this closeout remains historical P19 evidence. Each staff identity is still scoped to one `HomeOrganizationId`. Current invite/accept runtime also blocks a person who is already active staff of another organization. Multiple employers is a pending business decision. Stage B0 did not change runtime. See [B0/B1 baseline](../architecture/stage-b0-b1-authorization-and-business-baseline.md).
+
 ## 10. Limitations / future OAuth
 
 External OAuth linking for synthetic staff logins is out of scope. Future providers must bind to the authenticated PlatformUser id, never to contact email alone.

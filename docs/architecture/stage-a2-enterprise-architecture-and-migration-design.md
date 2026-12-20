@@ -2,8 +2,8 @@
 
 [Project state](../../PROJECT_STATE.md) | [Decision register](stage-a2-decision-register.md) | [Roadmap](stage-a-to-e-migration-roadmap.md) | [A1 discovery](enterprise-architecture-and-portfolio.md)
 
-**Status:** Stage A2 detailed design. Owner authorized design only on 2026-12-20.
-**Does not authorize:** application extraction, database migration, data deletion, port changes, UI redesign, Stage B, or Stage 2A.2+.
+**Status:** Stage A2 detailed design. Owner authorized design only on 2026-12-20. The owner later authorized B0 and B1 only; this A2 page remains the design record.
+**Does not authorize:** application extraction, database migration, data deletion, port changes, UI redesign, B2 or later Stage B subphases, or Stage 2A.2+.
 **2030:** protected. This document does not replace current Personal.
 
 This page separates **implemented architecture**, **Stage A2 recommendations**, and **decisions awaiting owner approval**.

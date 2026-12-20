@@ -44,6 +44,10 @@ Owner assigns branch after acceptance via existing Manage Staff / membership bra
 - No offline queue  
 - Ownership Transfer remains separate  
 
+## Current runtime restriction (Stage B0)
+
+Current invite/accept guards reject a person who is already active staff of another organization. Multiple employers is a pending business decision. This note does not change runtime.
+
 ## Tests
 
 - Domain: Decline / AcceptForPersonalTarget  

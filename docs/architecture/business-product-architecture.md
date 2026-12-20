@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [Consumer architecture](consumer-architecture.md)
 
-**Status:** Current POS implementation plus recorded Business classification and Stage A2 Business design.
+**Status:** Current POS implementation plus recorded Business classification, Stage A2 Business design, and Stage B1 POS preservation baseline.
 **Not implemented:** independent Business POS on port 2031, or operational BNPL / Loan / Pawn / Service Pro apps.
 
 ## Current implementation
@@ -45,9 +45,9 @@ Ports 2032–2035 are proposed allocations, not running services.
 
 ## Proposed Stage B–D path
 
-1. Stage B: separate Pinoy One from Business POS without losing either feature set. Subphases B0–B8 are designed in the roadmap and are not started.
+1. Stage B: separate Pinoy One from Business POS without losing either feature set. B0–B1 authorization and baseline are recorded. B2–B8 are not started.
 2. Stage C: independent UI standards for Consumer and Business.
 3. Stage D: modernize Business POS on the separated app.
 4. Stage E: expand future products only when authorized.
 
-Roadmap: [stage-a-to-e-migration-roadmap.md](stage-a-to-e-migration-roadmap.md).
+Roadmap: [stage-a-to-e-migration-roadmap.md](stage-a-to-e-migration-roadmap.md). POS preservation matrix: [stage-b0-b1-authorization-and-business-baseline.md](stage-b0-b1-authorization-and-business-baseline.md).

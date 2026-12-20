@@ -142,8 +142,12 @@
 | R-136 | Cookie session shared across ports on the same host | Critical | Do not treat 2030/2031 ports as isolation; Stage B must use host/cookie decisions | Open — recorded Stage A2 |
 | R-137 | Live LV Platform schema ahead of `main` by 2030-only Personal migrations | High | B2 schema freeze before any persistence split | Open — recorded Stage A2 |
 | R-138 | Unresolved 370 solution test failures treated as Stage B complete | High | Triage or owner waiver before Stage B acceptance | Open — recorded Stage A2 |
-| R-139 | Stage B copies 2030 HEAD and drops uncommitted Personal reminder/cart/sidenav work | Critical | Owner-authorized 2030 checkpoint before extraction; never copy 5178 Personal over 2030 | Open — recorded Stage A2 |
+| R-139 | Stage B copies 2030 HEAD and drops uncommitted Personal reminder/cart/sidenav work | Critical | B1 external recovery checkpoint `c30bbe170` exists; original 2030 remains dirty; never copy 5178 Personal over 2030 | Open — mitigated for recoverability in Stage B1; original 2030 still dirty |
 | R-140 | Buyer commerce extraction pulls POS sell-cart or seller order UI into Consumer | High | Split `customer-ordering` by role; Consumer keeps published buyer contracts only | Open — recorded Stage A2 |
+| R-141 | B0/B1 documentation mistaken for B2 or later Stage B authorization | Critical | PROJECT_STATE and roadmap keep B2 unauthorized until a later owner start | Open — recorded Stage B0 |
+| R-142 | Historical multi-employer employment docs treated as current runtime permission | High | B0 reconciles docs; current guards remain single active staff employer | Open — recorded Stage B0 |
+| R-143 | Missing Agent 2 Consumer checkpoint treated as completed B1 Consumer baseline | High | Agent 2 handoff validated on 2026-12-20; runtime still not re-walked | Open — checkpoint validated; live runtime unverified |
+| R-144 | POS source inventory treated as live cashier or browser verification | High | B1 classifies unverified rows; do not claim browser-verified POS | Open — recorded Stage B1 |
 
 
 ## Phase 9 note (P9-WP06 closeout)

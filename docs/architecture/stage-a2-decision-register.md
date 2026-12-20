@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [A2 design](stage-a2-enterprise-architecture-and-migration-design.md) | [ADR index](../decisions/README.md)
 
-**Status:** Stage A2 design register. Not an implementation authorization.
+**Status:** Stage A2 design register, plus a B0 authorization overlay. A2 rows remain historical A2 classifications. B0 did not approve pending A2 implementation decisions.
 **Legend:** Implemented = current runtime. Recommended = Stage A2 proposal. Awaiting owner = must be approved before Stage B or persistence work.
 
 | ID | Topic | Class | Statement |
@@ -33,6 +33,28 @@
 | A2-D24 | Cross-app business handoff | Awaiting owner | Current `use-switch-to-business` is in-SPA. A documented Consumer ↔ POS origin handoff is required after the split. |
 | A2-D25 | 5178 Home-only reconciliation | Awaiting owner | Preserve 2030 Home V3. Decide later whether 5178 guide-home card or surface-style picker still need a Consumer equivalent. |
 
-Stage B remains unauthorized until the owner accepts the needed A2 decisions and explicitly starts Stage B.
+Stage A2 recorded Stage B as unauthorized. The owner later accepted A2 and authorized B0 and B1 only. B2 and later remain unauthorized.
 
-Agent 2 handoff validated: timestamp `2026-12-20T13:49:34+03:00`; inspected `main` `69e5a4cd7`; inspected 2030 `aef2d3b69`.
+Agent 2 A2 handoff validated: timestamp `2026-12-20T13:49:34+03:00`; inspected `main` `69e5a4cd7`; inspected 2030 `aef2d3b69`.
+
+## B0 authorization overlay (2026-12-20)
+
+Owner accepted Stage A2 as completed design work and authorized B0 and B1 only. Canonical baseline: [stage-b0-b1-authorization-and-business-baseline.md](stage-b0-b1-authorization-and-business-baseline.md).
+
+| ID | Topic | Class | Statement |
+|---|---|---|---|
+| B0-D01 | B0/B1 authorization | Authorized docs/baseline | B0 freeze and B1 business baseline only. No application extraction. |
+| B0-D02 | Monorepo with independent packages | Authorized direction | One monorepo; later independent application packages. Not a runtime split. |
+| B0-D03 | Consumer source | Authorized direction | Pinoy One sourced from protected 2030. |
+| B0-D04 | POS source / destination | Authorized direction | POS sourced from 5178; proposed destination 2031. |
+| B0-D05 | Platform Admin | Implemented / authorized | Platform Admin remains independent. |
+| B0-D06 | Visual independence | Authorized direction | Consumer and Business remain visually independent. |
+| B0-D07 | UI stack | Implemented constraint | Existing React / TypeScript / Vite stack. |
+| B0-D08 | Personal Finance | Authorized ownership | Remains Consumer-owned. |
+| B0-D09 | POS credit and seller orders | Authorized ownership | Remain POS-owned. |
+| B0-D10 | Dedicated Consumer DB / Consumer API / cookie isolation / deployment separation | Still pending | A2 recommendations. B0 did not approve them. |
+| B0-D11 | Employment lifecycle | Implemented runtime | EX-ID/QR invite; Personal accept; separate staff identity; `LinkedPersonalUserId`; workplace discovery; staff authentication; termination without Personal record loss. |
+| B0-D12 | Single employer per product | Implemented runtime | Current invite/accept and affiliation guards remain. |
+| B0-D13 | Multiple employers | Awaiting owner | Pending business decision. Historical multi-employer wording is not current runtime permission. |
+
+A2-D04 monorepo retention remains an A2 recommendation in the A2 table. B0-D02 records the later owner architectural direction without converting pending A2 persistence or session decisions into approvals.
