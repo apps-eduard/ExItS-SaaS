@@ -113,9 +113,14 @@ export type UiStandardNavLink = {
 
 /** Second-level (or nested) submenu inside a group (e.g. Glass components → Card glass). */
 export type UiStandardNavSubgroup = {
-  id: "select-components" | "glass-components" | "card-glass";
+  id:
+    | "select-components"
+    | "glass-components"
+    | "card-glass"
+    | "cards"
+    | "icons";
   label: string;
-  children: readonly (UiStandardNavItem | UiStandardNavSubgroup)[];
+  children: readonly UiStandardNavChild[];
 };
 
 export type UiStandardNavChild = UiStandardNavItem | UiStandardNavLink | UiStandardNavSubgroup;
@@ -127,7 +132,15 @@ export type UiStandardNavGroup = {
     | "glass-components"
     | "cards"
     | "icons"
-    | "org-enterprise-hybrid-glass";
+    | "org-enterprise-hybrid-glass"
+    | "foundations"
+    | "data-display"
+    | "navigation-components"
+    | "overlays-components"
+    | "feedback-components"
+    | "retail"
+    | "legacy-personal"
+    | "legacy-organization";
   label: string;
   children: readonly UiStandardNavChild[];
 };
@@ -147,9 +160,10 @@ export function isUiStandardNavSubgroup(child: UiStandardNavChild): child is UiS
 
 function navItemsOf(child: UiStandardNavChild): UiStandardNavItem[] {
   if (isUiStandardNavSubgroup(child)) {
-    return child.children.flatMap((nested) =>
-      isUiStandardNavSubgroup(nested) ? navItemsOf(nested) : [nested],
-    );
+    return child.children.flatMap((nested) => {
+      if (isUiStandardNavSubgroup(nested)) return navItemsOf(nested);
+      return "href" in nested ? [] : [nested];
+    });
   }
   return "href" in child ? [] : [child];
 }

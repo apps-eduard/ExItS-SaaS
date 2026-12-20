@@ -8,7 +8,6 @@ import {
 } from "react";
 import {
   ORG_EHG_PLAYGROUND_BG_DEFAULT,
-  ORG_EHG_PLAYGROUND_BG_DEFAULT_INTENSITY,
   type OrgEhgPlaygroundBgOption,
 } from "@/features/ui-standards/org-enterprise-hybrid-glass/orgEhgPlaygroundBackground";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -103,30 +102,28 @@ export function useUiStandardsShellAppearance(): UiStandardsShellAppearanceValue
   };
 }
 
-/** Page root: paints experimental Hybrid Glass backgrounds behind the whole UI Standards layout. */
+/** Page root: solid playground chrome. Glass backgrounds stay inside legacy galleries. */
 export function UiStandardsShellRoot({
   children,
   product,
+  experience,
 }: {
   children: ReactNode;
   product: string;
+  experience?: string;
 }) {
   const { background, theme } = useUiStandardsShellAppearance();
 
   return (
     <div
-      className="exits-page ui-standards-page ui-standards-shell-bg org-ehg-pg-bg flex min-h-0 min-w-0 flex-1 flex-col"
+      className="exits-page ui-standards-page ui-standards-page--v2 flex min-h-0 min-w-0 flex-1 flex-col"
       data-testid="ui-standards-page"
       data-exits-product={product}
       data-ui-standards-product={product}
+      data-ui-standards-experience={experience ?? "personal"}
       data-bg-option={background}
       data-org-ehg-theme={theme}
-      style={{
-        ["--org-ehg-bg-intensity" as string]: String(ORG_EHG_PLAYGROUND_BG_DEFAULT_INTENSITY),
-      }}
     >
-      <div className="org-ehg-bg-lab__base" aria-hidden />
-      <div className="org-ehg-bg-lab__decor" aria-hidden />
       <div className="ui-standards-shell-bg__content">{children}</div>
     </div>
   );

@@ -375,8 +375,8 @@ describe("UiStandardsPage", () => {
   });
 
   it("updates Button playground preview from selected props", async () => {
-    const user = userEvent.setup();
-    renderPage();
+    const user = userEvent.setup({ delay: null });
+    renderPage("/ui-standards?category=buttons");
     const playground = screen.getByTestId("ui-standard-card-button-playground");
     expect(within(playground).getByTestId("ui-standards-copy-command")).toHaveAttribute(
       "data-command",
@@ -1205,7 +1205,7 @@ describe("UiStandardsPage", () => {
 
   it("nests Button glass, Input glass, and Card glass kinds under Glass components", async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderPage("/ui-standards?experience=legacy");
     const group = screen.getByTestId("ui-standards-filter-glass-components");
     expect(group).toHaveTextContent("Glass components");
     expect(group).toHaveAttribute("aria-expanded", "true");
@@ -2190,7 +2190,7 @@ describe("UiStandardsPage", () => {
     const user = userEvent.setup();
     renderPage();
     const group = screen.getByTestId("ui-standards-filter-form-components");
-    expect(group).toHaveTextContent("Form Components");
+    expect(group).toHaveTextContent("Form Controls");
     expect(group).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByTestId("ui-standards-filter-inputs")).toHaveTextContent("Input");
     expect(screen.getByTestId("ui-standards-filter-radio")).toHaveTextContent("Radio");
@@ -2203,7 +2203,7 @@ describe("UiStandardsPage", () => {
     expect(screen.getByTestId("ui-standards-filter-tabs-select")).toHaveTextContent("Tabs select");
     expect(screen.queryByTestId("ui-standards-filter-selects")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ui-standards-filter-filter-select")).not.toBeInTheDocument();
-    const formGroup = screen.getByRole("group", { name: "Form Components" });
+    const formGroup = screen.getByRole("group", { name: "Form Controls" });
     const selectsGroup = screen.getByRole("group", { name: "Selects" });
     expect(formGroup).toContainElement(selectsGroup);
     expect(selectsGroup).toContainElement(screen.getByTestId("ui-standards-filter-dropdown"));
@@ -3145,13 +3145,14 @@ describe("UiStandardsPage Organization Hybrid Glass", () => {
     );
   });
 
-  it("paints shell Background on the entire UI Standards page from playground defaults", () => {
+  it("paints a solid playground shell instead of experimental glass backgrounds", () => {
     document.documentElement.setAttribute("data-theme", "light");
     renderPage("/ui-standards?product=organization");
 
     const page = screen.getByTestId("ui-standards-page");
-    expect(page).toHaveClass("ui-standards-shell-bg");
-    expect(page).toHaveAttribute("data-bg-option", "soft-ambient");
+    expect(page).toHaveClass("ui-standards-page--v2");
+    expect(page).not.toHaveClass("ui-standards-shell-bg");
+    expect(page).toHaveAttribute("data-ui-standards-experience", "legacy");
     expect(page).toHaveAttribute("data-org-ehg-theme", "light");
     expect(screen.queryByTestId("ui-standards-shell-appearance")).not.toBeInTheDocument();
   });
@@ -3184,5 +3185,51 @@ describe("ShellUiStandardsButton", () => {
     expect(link).toHaveAttribute("data-ui-standards-product", "organization");
     expect(link.getAttribute("href")).toContain("product=organization");
     expect(link.getAttribute("href")).toContain("org-ehg-dashboard");
+  });
+});
+
+describe("UiStandardsPage playground v2 shell", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    stubMatchMedia(true);
+    cleanup();
+  });
+
+  it("renders experience navigation, searchable sidebar, and workspace tabs", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderPage("/ui-standards?category=dialog");
+
+    expect(screen.getByTestId("ui-standards-dev-badge")).toHaveTextContent("DEV");
+    expect(screen.getByTestId("ui-standards-experience-foundation")).toHaveTextContent("Shared Foundation");
+    expect(screen.getByTestId("ui-standards-experience-personal")).toHaveAttribute("data-selected", "true");
+    expect(screen.getByTestId("ui-standards-experience-business")).toBeInTheDocument();
+    expect(screen.getByTestId("ui-standards-experience-legacy")).toBeInTheDocument();
+    expect(screen.getByTestId("ui-standards-sidenav-search")).toBeInTheDocument();
+    expect(screen.getByTestId("ui-standards-breadcrumbs")).toHaveTextContent("Personal");
+    expect(screen.getByTestId("ui-standards-tab-playground")).toBeInTheDocument();
+    expect(screen.getByTestId("ui-standards-workspace")).toHaveAttribute("data-comparison", "prepared");
+
+    await user.type(screen.getByLabelText("Search components"), "dialog");
+    expect(screen.getByTestId("ui-standards-filter-dialog")).toBeInTheDocument();
+    expect(screen.queryByTestId("ui-standards-filter-buttons")).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId("ui-standards-tab-usage"));
+    expect(screen.getByTestId("ui-standards-usage-panel")).toBeInTheDocument();
+    expect(screen.queryByTestId("ui-standards-live-section")).not.toBeInTheDocument();
+  });
+
+  it("opens Business and Legacy experiences from query parameters", () => {
+    renderPage("/ui-standards?experience=business");
+    expect(screen.getByTestId("ui-standards-page")).toHaveAttribute(
+      "data-ui-standards-experience",
+      "business",
+    );
+    expect(screen.getByTestId("ui-standards-main")).toHaveAttribute("data-exits-experience", "business");
+    expect(screen.getByTestId("ui-standards-filter-retail")).toBeInTheDocument();
+
+    cleanup();
+    renderPage("/ui-standards?experience=legacy");
+    expect(screen.getByTestId("ui-standards-filter-button-glass")).toBeInTheDocument();
+    expect(screen.getByTestId("ui-standards-button-glass-section")).toBeInTheDocument();
   });
 });
