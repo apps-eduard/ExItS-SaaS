@@ -77,6 +77,7 @@ Stage B0/B1 is documentation and baseline work. Full `ExItS.slnx` tests were not
 | Application source / DB / ports | Unchanged |
 | Agent 2 isolated tests | Reported 43/43 passed; not re-run by Agent 1 |
 | Stage B0/B1 documentation | `37541cbdf` |
+| Stage B0/B1 hash record | `eb0d1b8a8` |
 
 ## Exact next work package
 
