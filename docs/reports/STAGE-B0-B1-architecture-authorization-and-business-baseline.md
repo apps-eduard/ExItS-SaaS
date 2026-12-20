@@ -76,6 +76,7 @@ Stage B0/B1 is documentation and baseline work. Full `ExItS.slnx` tests were not
 | Original 2030 HEAD / index / dirty 13+3 files | Unchanged |
 | Application source / DB / ports | Unchanged |
 | Agent 2 isolated tests | Reported 43/43 passed; not re-run by Agent 1 |
+| Stage B0/B1 documentation | `37541cbdf` |
 
 ## Exact next work package
 

@@ -123,7 +123,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage A2 hash record | `f4eb9887b` |
 | Stage A2 hash-record follow-up / B0 inspected HEAD | `61b241b1d` |
 | 2030 B1 recovery checkpoint | `c30bbe170` (external recovery repo only) |
-| Stage B0/B1 documentation | Recorded after B0/B1 commits |
+| Stage B0/B1 documentation | `37541cbdf` |
 
 ## Canonical documents
 

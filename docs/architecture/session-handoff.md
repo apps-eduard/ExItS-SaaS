@@ -19,6 +19,7 @@ Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page
 - Pre-existing `org-ehg-isolation` failures and A1 **370** solution failures remain unresolved.
 - Live Local Validation Platform schema is ahead of `main` by two Personal migrations present on 2030.
 - Cookie scope is host-based. Ports do not isolate `.ExItS.Platform.Auth`.
+- B0/B1 documentation checkpoint: `37541cbdf`.
 - Next recommended phase: owner review of B0/B1, then B2 only if authorized.
 
 ## Stage A2 handoff (2026-12-20)
