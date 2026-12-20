@@ -15,6 +15,9 @@ Current client standard: React + TypeScript in the browser, and React PWA/Capaci
 | [Stage A2 architecture design](stage-a2-enterprise-architecture-and-migration-design.md) | Detailed target architecture, current vs recommended, migration design |
 | [Stage A2 decision register](stage-a2-decision-register.md) | Implemented, recommended, and owner-pending A2 decisions, plus B0 overlay |
 | [Stage B0/B1 authorization and business baseline](stage-b0-b1-authorization-and-business-baseline.md) | B0 freeze, employment lifecycle, POS preservation matrix |
+| [Stage B2 schema comparison](stage-b2-schema-comparison.md) | `main` vs 2030 vs LV migration IDs, Personal ownership matrix |
+| [Stage B2 API contract inventory](stage-b2-api-contract-inventory.md) | Frozen published Platform/POS contracts |
+| [Stage B2 remediation plan](stage-b2-remediation-plan.md) | Confirmed root causes, owner decisions, later corrective order |
 | [Stage A–E migration roadmap](stage-a-to-e-migration-roadmap.md) | Architecture migration stages, Stage B subphases, acceptance, rollback |
 | [Domain and subdomain strategy](domain-and-subdomain-strategy.md) | Canonical `exitsapps.com` brand domain, marketing paths, and application subdomains |
 | [Client experience boundaries](client-experience-boundaries.md) | **Approved MVP** Mobile vs Web ownership (Platform Admin, Personal, Org Owner essentials, full Org Admin, POS ops) |

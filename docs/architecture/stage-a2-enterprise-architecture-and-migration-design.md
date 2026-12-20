@@ -81,7 +81,7 @@ DbContexts on `main`:
 | `BnplDbContext` | `bnpl` | Logical `ExItS_PinoyBuyNowPayLater` | Connection string empty in default appsettings. Not operational |
 | Loan / Pawn | none | none | No DbContext |
 
-Source migrations on `main` (excluding Designer/Snapshot): Platform **100**, POS **147**, BNPL **3**.
+Source migrations on `main` at A2 (excluding Designer/Snapshot): Platform **100**, POS **147**, BNPL **3**. Stage B2 unique-ID recount: POS **148** on `main`, 2030, and LV. See [stage-b2-schema-comparison.md](stage-b2-schema-comparison.md).
 
 Live Local Validation on 2026-12-20:
 

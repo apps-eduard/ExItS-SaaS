@@ -4,8 +4,8 @@ Entry point for ChatGPT and Cursor. Read this file first, then only the document
 
 **Last verified:** 2026-12-20
 **Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
-**Current phase:** Stage B0–B1 — Authorization freeze and business baseline
-**Next authorized phase:** B2 only after explicit owner authorization. Do not start schema/API freeze, application extraction, or later Stage B subphases from this file alone.
+**Current phase:** Stage B2 — Database schema and API reconciliation (investigation complete; schema blockers remain)
+**Next authorized phase:** B3 only after owner review of B2, a schema-reconciliation decision, and A2-D10. Do not start application extraction, B3, or B7 from this file alone.
 
 ## Identity and objectives
 
@@ -35,7 +35,7 @@ Port **5178** (`ExItS-SaaS` `main`) is the existing POS and legacy Personal migr
 
 Personal operational tables currently live in the Platform database. Stage A2 recommends a dedicated Consumer database later. B0 did not approve that split.
 
-Details: [B0/B1 baseline](docs/architecture/stage-b0-b1-authorization-and-business-baseline.md), [A2 design](docs/architecture/stage-a2-enterprise-architecture-and-migration-design.md), [decision register](docs/architecture/stage-a2-decision-register.md), [enterprise architecture](docs/architecture/enterprise-architecture-and-portfolio.md), [Consumer](docs/architecture/consumer-architecture.md), [Business products](docs/architecture/business-product-architecture.md), [feature parity](docs/architecture/consumer-legacy-personal-feature-parity.md).
+Details: [B2 schema comparison](docs/architecture/stage-b2-schema-comparison.md), [B2 API inventory](docs/architecture/stage-b2-api-contract-inventory.md), [B2 remediation](docs/architecture/stage-b2-remediation-plan.md), [B0/B1 baseline](docs/architecture/stage-b0-b1-authorization-and-business-baseline.md), [A2 design](docs/architecture/stage-a2-enterprise-architecture-and-migration-design.md), [decision register](docs/architecture/stage-a2-decision-register.md), [enterprise architecture](docs/architecture/enterprise-architecture-and-portfolio.md), [Consumer](docs/architecture/consumer-architecture.md), [Business products](docs/architecture/business-product-architecture.md), [feature parity](docs/architecture/consumer-legacy-personal-feature-parity.md).
 
 ## Authoritative repositories and branches
 
@@ -74,11 +74,11 @@ Cookie scope is not isolated by port. See the A2 design.
 
 ## Approved and pending decisions
 
-**Recorded / authorized:** Consumer independence (ADR-025); Personal Finance as a Consumer domain; 2030 protection; Stage A as a separate workstream; Stages A–E roadmap; Stage A2 design; Stage B0–B1 authorization only; B0 architectural direction of one monorepo with independent application packages; Pinoy One sourced from 2030; POS sourced from 5178 toward proposed 2031; Platform Admin independent; Consumer/Business visual independence; existing React/TypeScript/Vite stack; Personal Finance Consumer-owned; POS business credit and seller orders POS-owned; Stage 2A.2+ visual work paused.
+**Recorded / authorized:** Consumer independence (ADR-025); Personal Finance as a Consumer domain; 2030 protection; Stage A as a separate workstream; Stages A–E roadmap; Stage A2 design; Stage B0–B1 authorization; Stage B2 investigation, contract freeze, and remediation planning; B0 architectural direction of one monorepo with independent application packages; Pinoy One sourced from 2030; POS sourced from 5178 toward proposed 2031; Platform Admin independent; Consumer/Business visual independence; existing React/TypeScript/Vite stack; Personal Finance Consumer-owned; POS business credit and seller orders POS-owned; Stage 2A.2+ visual work paused.
 
-**Still pending — not approved by B0:** dedicated Consumer database; Platform identity database without Personal operational tables; clean initialization versus test-data extraction; per-app cookie/host isolation; Consumer API host; deployment separation; public `/store` ownership; cross-app Consumer ↔ POS handoff; staff invitation accept origin after the split; Business design-foundation package; multiple employers per product.
+**Still pending — not approved by B0 or B2:** dedicated Consumer database; Platform identity database without Personal operational tables; clean initialization versus test-data extraction; per-app cookie/host isolation; Consumer API host; deployment separation; public `/store` ownership; cross-app Consumer ↔ POS handoff; staff invitation accept origin after the split; Business design-foundation package; multiple employers per product; how to reconcile `main` with 2030/LV Personal migrations.
 
-**Still pending after B1:** B2 and later Stage B subphases; independent Consumer and POS apps; Business visual direction; future product implementation order.
+**Still pending after B2:** B3 and later Stage B subphases; independent Consumer and POS apps; Business visual direction; future product implementation order.
 
 ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product-separation.md). Historical ADRs remain in [docs/decisions/README.md](docs/decisions/README.md).
 
@@ -92,18 +92,20 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Stage 1 / 1.1 / 1.2 visual isolation remains authoritative on `main`.
 - Soft Glass, Hybrid Glass, and EHG are legacy references.
 - Current employment runtime remains single active staff employer per product. Multiple employers is a pending business decision.
-- Do not start B2 or later stages from B0/B1 documentation alone.
+- Do not start B3 or later stages from B2 documentation alone.
+- Do not apply migrations to existing databases to close B2 schema drift.
 
 ## Known issues
 
 - `org-ehg-isolation.test.ts` has **pre-existing failures** on `main` (`.org-ehg` in `globals.css`; EHG imports outside ui-standards). Not resolved.
 - 2030 worktree is dirty. Stage B0/B1 Agent 1 did not modify 2030.
-- Live Local Validation Platform schema has 102 applied migrations, including two Personal migrations present on 2030 and absent from `main`.
+- Live Local Validation Platform schema has 102 applied migrations, including two Personal migrations present on 2030 and absent from `main`. B2 compared unique IDs: POS is aligned at 148 on `main`, 2030, and LV.
+- B2 POS INT reproduced **321** failures on disposable Testcontainers. Shared-collection rollback remains a confirmed cascade. Failures are not waived.
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
 - Portfolio is not Production-ready. Historical phase closeouts remain as previously recorded.
 - Local Validation Admin default remains documented as **8095**; the running container was observed on **8090**. Do not change ports without authorization.
 - Port **5177** is currently served by Docker `react-pos`. Stage B0/B1 did not change runtime bindings.
-- Full `ExItS.slnx` Release tests on 2026-12-20 (Stage A1): **370 failed**, 4846 passed, 5216 total. Stage B0/B1 did not re-run, fix, or waive them.
+- Full `ExItS.slnx` Release tests on 2026-12-20 (Stage A1): **370 failed**, 4846 passed, 5216 total. Stage B2 re-ran the recorded groups on isolated infrastructure and did not fix or waive them.
 - Historical P19 / user-creation-flow wording about multi-employer staff logins is reconciled in B0 docs. Current runtime still blocks inviting or accepting a person who is already staff of another organization.
 - Agent 2 B1 Consumer checkpoint was validated: timestamp `2026-12-20T14:10:02+03:00`, 2030 HEAD `aef2d3b69`, recovery checkpoint `c30bbe170`. Isolated recovery tests were reported 43/43 passed. Runtime was not re-walked.
 - 2030 dirty tree still includes uncommitted Personal reminder-sheet, cart, and sidenav work. The recoverable snapshot is external. Do not clean 2030 to match it.
@@ -125,9 +127,15 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | 2030 B1 recovery checkpoint | `c30bbe170` (external recovery repo only) |
 | Stage B0/B1 documentation | `37541cbdf` |
 | Stage B0/B1 hash record | `eb0d1b8a8` |
+| Stage B2 investigation HEAD inspected | `e3a89e43d` |
+| Stage B2 documentation | This commit on `origin/main`; hash is the current B2 docs commit |
 
 ## Canonical documents
 
+- [Stage B2 schema comparison](docs/architecture/stage-b2-schema-comparison.md)
+- [Stage B2 API contract inventory](docs/architecture/stage-b2-api-contract-inventory.md)
+- [Stage B2 remediation plan](docs/architecture/stage-b2-remediation-plan.md)
+- [Stage B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md)
 - [Stage B0/B1 authorization and business baseline](docs/architecture/stage-b0-b1-authorization-and-business-baseline.md)
 - [Stage B0/B1 report](docs/reports/STAGE-B0-B1-architecture-authorization-and-business-baseline.md)
 - [Stage A2 architecture design](docs/architecture/stage-a2-enterprise-architecture-and-migration-design.md)

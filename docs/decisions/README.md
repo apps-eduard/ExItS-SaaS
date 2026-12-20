@@ -30,6 +30,7 @@
 | ADR-024 | React-only client standard and legacy UI retirement | **Accepted** — [Open](ADR-024-react-only-client-standard-and-legacy-ui-retirement.md) |
 | ADR-025 | Consumer independence and Business product separation | **Recorded direction** — not implemented — [Open](ADR-025-consumer-independence-and-business-product-separation.md) |
 | A2 register | Stage A2 architecture recommendations | Design only — not implemented — [Open](../architecture/stage-a2-decision-register.md) |
-| B0 overlay | Stage B0 authorization freeze | Docs/baseline only — B2 not started — [Open](../architecture/stage-a2-decision-register.md) |
+| B0 overlay | Stage B0 authorization freeze | Docs/baseline only — [Open](../architecture/stage-a2-decision-register.md) |
+| B2 overlay | Stage B2 schema and API investigation | Baseline recorded; schema reconciliation blocked; B3 not started — [Open](../architecture/stage-a2-decision-register.md) |
 
 Cursor creates detailed ADR files only when the related phase validates the decision against the repository.

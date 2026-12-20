@@ -33,7 +33,7 @@
 | A2-D24 | Cross-app business handoff | Awaiting owner | Current `use-switch-to-business` is in-SPA. A documented Consumer ↔ POS origin handoff is required after the split. |
 | A2-D25 | 5178 Home-only reconciliation | Awaiting owner | Preserve 2030 Home V3. Decide later whether 5178 guide-home card or surface-style picker still need a Consumer equivalent. |
 
-Stage A2 recorded Stage B as unauthorized. The owner later accepted A2 and authorized B0 and B1 only. B2 and later remain unauthorized.
+Stage A2 recorded Stage B as unauthorized. The owner later accepted A2 and authorized B0 and B1, then authorized B2 investigation. B3 and later remain unauthorized.
 
 Agent 2 A2 handoff validated: timestamp `2026-12-20T13:49:34+03:00`; inspected `main` `69e5a4cd7`; inspected 2030 `aef2d3b69`.
 
@@ -58,3 +58,17 @@ Owner accepted Stage A2 as completed design work and authorized B0 and B1 only. 
 | B0-D13 | Multiple employers | Awaiting owner | Pending business decision. Historical multi-employer wording is not current runtime permission. |
 
 A2-D04 monorepo retention remains an A2 recommendation in the A2 table. B0-D02 records the later owner architectural direction without converting pending A2 persistence or session decisions into approvals.
+
+## B2 investigation overlay (2026-12-20)
+
+Owner authorized B2 investigation, reconciliation planning, contract baselining, and isolated verification only. Canonical: [stage-b2-schema-comparison.md](stage-b2-schema-comparison.md).
+
+| ID | Topic | Class | Statement |
+|---|---|---|---|
+| B2-D01 | B2 authorization | Authorized investigation | Schema/API baseline only. No migrate, extract, or source change. |
+| B2-D02 | Platform migration IDs | Confirmed drift | `main` 100; 2030 and LV 102. Two 2030 Personal migrations absent from `main`. |
+| B2-D03 | POS migration IDs | Confirmed aligned | 148 on `main`, 2030, and LV. A2 147 count superseded. |
+| B2-D04 | API freeze | Recorded baseline | Current published Platform/POS contracts preserved. No version bump in B2. |
+| B2-D05 | Schema reconciliation | Blocked / awaiting owner | Do not rebuild LV or port 2030 migrations without a later owner decision. |
+| B2-D06 | Consumer DB / cookies / API host | Still pending | A2-D05, A2-D09, A2-D10, A2-D11 unchanged. |
+| B2-D07 | Ready for B3 | No | Schema blockers and A2-D10 remain. |

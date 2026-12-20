@@ -62,7 +62,7 @@ Offline POS operations remain product-owned. A future Consumer split must not mo
 | Future products (2032–2035) | Their own API/DB plus Platform entitlements | Direct reads of POS or sibling product tables |
 | Platform Admin (5195) | Platform API | Product operational UI |
 
-No Stage A1, A2, B0, or B1 source split was performed.
+No Stage A1, A2, B0, B1, or B2 source split was performed. Published contracts: [stage-b2-api-contract-inventory.md](stage-b2-api-contract-inventory.md).
 
 POS business credit, seller orders, and POS offline outbox remain POS-owned. Personal Finance remains Consumer-owned.
 

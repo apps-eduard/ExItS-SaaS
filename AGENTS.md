@@ -6,7 +6,7 @@ Read [`PROJECT_STATE.md`](PROJECT_STATE.md) first. Then open only the canonical 
 
 Meaningful development work must update project status, decisions, verification evidence, and next steps.
 
-Port **2030** is the current Personal implementation and is protected. Never replace it with legacy Personal from **5178**. Stage A2 design is documented. Stage B0 and B1 are authorized documentation and baseline work only. Do not start B2 or any application migration unless the owner explicitly authorizes that phase. Final implementation, investigation, and verification reports follow `.cursor/rules/exits-task-report.mdc`.
+Port **2030** is the current Personal implementation and is protected. Never replace it with legacy Personal from **5178**. Stage A2 design is documented. Stage B0–B2 investigation and baseline work are recorded. Do not start B3, B7, or any application migration unless the owner explicitly authorizes that phase. Final implementation, investigation, and verification reports follow `.cursor/rules/exits-task-report.mdc`.
 
 ## Git workflow
 

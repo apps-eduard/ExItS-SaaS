@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [Roadmap](stage-a-to-e-migration-roadmap.md) | [A2 design](stage-a2-enterprise-architecture-and-migration-design.md) | [Decision register](stage-a2-decision-register.md)
 
-**Status:** B0 authorization recorded. B1 POS baseline recorded from `main` source. Agent 2 Consumer checkpoint validated. B2 and later remain unauthorized.
+**Status:** B0 authorization recorded. B1 POS baseline recorded from `main` source. Agent 2 Consumer checkpoint validated. B2 investigation was later authorized and recorded separately. B3 and later remain unauthorized.
 **Does not authorize:** application extraction, database changes, package installs, port changes, UI redesign, 2030 mutation, or production claims.
 **Recoverable `main` source checkpoint:** `61b241b1d` (Stage A2 hash-record checkpoint). B0/B1 documentation does not replace that source tree.
 

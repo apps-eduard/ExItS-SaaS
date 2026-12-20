@@ -232,12 +232,16 @@ docs/architecture/stage-a-to-e-migration-roadmap.md
 docs/architecture/stage-a2-enterprise-architecture-and-migration-design.md
 docs/architecture/stage-a2-decision-register.md
 docs/architecture/stage-b0-b1-authorization-and-business-baseline.md
+docs/architecture/stage-b2-schema-comparison.md
+docs/architecture/stage-b2-api-contract-inventory.md
+docs/architecture/stage-b2-remediation-plan.md
 docs/architecture/session-handoff.md
 docs/development-environments.md
 docs/decisions/ADR-025-consumer-independence-and-business-product-separation.md
 docs/reports/STAGE-A1-enterprise-architecture-discovery.md
 docs/reports/STAGE-A2-enterprise-architecture-and-migration-design.md
 docs/reports/STAGE-B0-B1-architecture-authorization-and-business-baseline.md
+docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md
 docs/specs/identity/public-user-id-and-qr.md
 docs/decisions/ADR-022-separated-antdesign-web-hosts-and-unified-auth.md
 docs/reports/P24-WP01-current-state-and-architecture-contract.md

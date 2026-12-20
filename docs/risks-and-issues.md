@@ -140,11 +140,14 @@
 | R-134 | Dirty 2030 worktree diverges from committed `feat/exits-shadcn-ui` | High | Stage A1 inspected 2030 read-only and did not commit it; later work must re-verify dirty state | Open — introduced Stage A1 |
 | R-135 | Personal operational tables remain in Platform DB with FKs to `platform_users` | Critical | Stage A2 recommends a Consumer DB later; no extraction in A2 | Open — recorded Stage A2 |
 | R-136 | Cookie session shared across ports on the same host | Critical | Do not treat 2030/2031 ports as isolation; Stage B must use host/cookie decisions | Open — recorded Stage A2 |
-| R-137 | Live LV Platform schema ahead of `main` by 2030-only Personal migrations | High | B2 schema freeze before any persistence split | Open — recorded Stage A2 |
-| R-138 | Unresolved 370 solution test failures treated as Stage B complete | High | Triage or owner waiver before Stage B acceptance | Open — recorded Stage A2 |
+| R-137 | Live LV Platform schema ahead of `main` by 2030-only Personal migrations | High | B2 compared IDs; owner decision required before any persistence split or LV rebuild | Open — confirmed Stage B2; reconciliation not executed |
+| R-138 | Unresolved 370 solution test failures treated as Stage B complete | High | Triage or owner waiver before Stage B acceptance | Open — B2 reproduced recorded groups; not waived |
 | R-139 | Stage B copies 2030 HEAD and drops uncommitted Personal reminder/cart/sidenav work | Critical | B1 external recovery checkpoint `c30bbe170` exists; original 2030 remains dirty; never copy 5178 Personal over 2030 | Open — mitigated for recoverability in Stage B1; original 2030 still dirty |
 | R-140 | Buyer commerce extraction pulls POS sell-cart or seller order UI into Consumer | High | Split `customer-ordering` by role; Consumer keeps published buyer contracts only | Open — recorded Stage A2 |
-| R-141 | B0/B1 documentation mistaken for B2 or later Stage B authorization | Critical | PROJECT_STATE and roadmap keep B2 unauthorized until a later owner start | Open — recorded Stage B0 |
+| R-141 | B0/B1 documentation mistaken for B2 or later Stage B authorization | Critical | PROJECT_STATE and roadmap keep later stages unauthorized until owner start | Open — B2 later authorized as investigation only |
+| R-145 | Shared POS INT collection rollback poisons later CreateProduct and payment-check migrations | High | Isolate rollback tests or restore schema after rollback in a later authorized WP | Open — confirmed Stage B2 |
+| R-146 | `main` Platform API started against LV history IDs absent from `main` source | High | Do not point `main` Local Validation migrate at unreconciliation LV without owner decision | Open — recorded Stage B2; runtime throw not proven |
+| R-147 | B2 documentation mistaken for B3 cookie work or B7 persistence split | Critical | PROJECT_STATE keeps B3/B7 unauthorized | Open — recorded Stage B2 |
 | R-142 | Historical multi-employer employment docs treated as current runtime permission | High | B0 reconciles docs; current guards remain single active staff employer | Open — recorded Stage B0 |
 | R-143 | Missing Agent 2 Consumer checkpoint treated as completed B1 Consumer baseline | High | Agent 2 handoff validated on 2026-12-20; runtime still not re-walked | Open — checkpoint validated; live runtime unverified |
 | R-144 | POS source inventory treated as live cashier or browser verification | High | B1 classifies unverified rows; do not claim browser-verified POS | Open — recorded Stage B1 |

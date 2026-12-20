@@ -2,7 +2,18 @@
 
 [Project state](../../PROJECT_STATE.md)
 
-Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and B0/B1 handoff facts that do not belong in every later status update.
+Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
+
+## Stage B2 handoff (2026-12-20)
+
+- Workstream: Stage B2 investigation, contract freeze, and isolated verification only.
+- Canonical: [schema comparison](stage-b2-schema-comparison.md), [API inventory](stage-b2-api-contract-inventory.md), [remediation](stage-b2-remediation-plan.md), [report](../reports/STAGE-B2-database-schema-and-api-reconciliation.md).
+- Platform migration IDs: `main` 100, 2030/LV 102. Missing from `main`: `20261130120000_AddPersonalUtangTransactionDate`, `20261130140000_AddPersonalContactSoftDelete`.
+- POS migration IDs: 148 on `main`, 2030, and LV. A2 POS 147 was a counting error.
+- No schema, record, 2030, port, or application change. Failures were not waived.
+- B2 POS INT 321/533 and Platform INT 14/420 reproduced on Testcontainers. Do not target 15533/15534.
+- Do not start B3 or B7. A2-D10 remains pending. Schema reconciliation remains blocked pending owner decision.
+- Protected: `ExItS-Shadcn` port 2030. Agent 1 did not commit or push it. Agent 2 visual verification is independent.
 
 ## Stage B0–B1 handoff (2026-12-20)
 
@@ -13,7 +24,7 @@ Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page
 - Recovery root: `C:\Users\speed\AppData\Local\ExItS\Recovery\2030-consumer-20261220-140354`. Original 2030 remains dirty and unchanged.
 - Protected: `ExItS-Shadcn` port 2030. Agent 1 did not commit or push it.
 - Recoverable `main` source checkpoint: `61b241b1d`.
-- Do not start B2, Consumer/POS split, port changes, database extraction, or UI migration.
+- B2 was later authorized and recorded. Do not start B3, Consumer/POS split, port changes, database extraction, or UI migration from B0/B1 notes.
 - Current employment runtime remains single active staff employer per product. Multiple employers is pending.
 - Pending A2 implementation decisions remain pending: dedicated Consumer DB, Consumer API, cookie isolation, deployment separation.
 - Pre-existing `org-ehg-isolation` failures and A1 **370** solution failures remain unresolved.
