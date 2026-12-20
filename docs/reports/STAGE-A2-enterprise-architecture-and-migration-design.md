@@ -71,6 +71,7 @@ Stage A2 is documentation and Cursor-rule work. Full `ExItS.slnx` tests were not
 
 | Cursor reporting rule | `fb34b27e9` |
 | Stage A2 documentation | `f02fa532f` |
+| Stage A2 hash record | `f4eb9887b` |
 
 ## Exact next work package
 

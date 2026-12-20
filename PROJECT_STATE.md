@@ -116,6 +116,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | 2030 HEAD inspected | `aef2d3b69` (`feat/exits-shadcn-ui`) |
 | Cursor reporting rule | `fb34b27e9` |
 | Stage A2 design | `f02fa532f` |
+| Stage A2 hash record | `f4eb9887b` |
 
 ## Canonical documents
 
