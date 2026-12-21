@@ -249,8 +249,13 @@ public sealed class PosPlatformCommercialSpineIntegrationTests(PosPlatformSpineF
     }
 
     [Fact]
-    public async Task Real_growth_pos_allows_operational_report_via_introspection_grants()
+    public async Task Real_pro_pos_allows_operational_report_and_growth_does_not()
     {
+        // Advanced reports moved from Growth to Pro / Pro+ (44faee77e).
+        var pro = await PlatformCommercialSpineSupport.StartMvpBusinessAsync(
+            _platformClient,
+            MvpPosPlanCodes.Pro,
+            "spine-propos");
         var growth = await PlatformCommercialSpineSupport.StartMvpBusinessAsync(
             _platformClient,
             MvpPosPlanCodes.Growth,
@@ -259,10 +264,15 @@ public sealed class PosPlatformCommercialSpineIntegrationTests(PosPlatformSpineF
             fixture.PosConnectionString,
             _platformFactory);
 
-        using var advanced = PlatformCommercialSpineSupport.PosBearerGet(
+        using var proReport = PlatformCommercialSpineSupport.PosBearerGet(
+            "/api/v1/pos/reports/sales-summary?fromDate=2026-07-01&toDate=2026-07-01",
+            pro.AccessToken);
+        (await posClient.Client.SendAsync(proReport)).EnsureSuccessStatusCode();
+
+        using var growthReport = PlatformCommercialSpineSupport.PosBearerGet(
             "/api/v1/pos/reports/sales-summary?fromDate=2026-07-01&toDate=2026-07-01",
             growth.AccessToken);
-        (await posClient.Client.SendAsync(advanced)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Forbidden, (await posClient.Client.SendAsync(growthReport)).StatusCode);
     }
 
     [Fact]
@@ -310,9 +320,9 @@ public sealed class PosPlatformCommercialSpineIntegrationTests(PosPlatformSpineF
     [Fact]
     public async Task Real_cross_org_advanced_report_entitlements_do_not_leak()
     {
-        var growth = await PlatformCommercialSpineSupport.StartMvpBusinessAsync(
+        var pro = await PlatformCommercialSpineSupport.StartMvpBusinessAsync(
             _platformClient,
-            MvpPosPlanCodes.Growth,
+            MvpPosPlanCodes.Pro,
             "spine-xgr");
         var starter = await PlatformCommercialSpineSupport.StartMvpBusinessAsync(
             _platformClient,
@@ -322,10 +332,10 @@ public sealed class PosPlatformCommercialSpineIntegrationTests(PosPlatformSpineF
             fixture.PosConnectionString,
             _platformFactory);
 
-        using var growthReport = PlatformCommercialSpineSupport.PosBearerGet(
+        using var proReport = PlatformCommercialSpineSupport.PosBearerGet(
             "/api/v1/pos/reports/sales-summary?fromDate=2026-07-01&toDate=2026-07-01",
-            growth.AccessToken);
-        (await posClient.Client.SendAsync(growthReport)).EnsureSuccessStatusCode();
+            pro.AccessToken);
+        (await posClient.Client.SendAsync(proReport)).EnsureSuccessStatusCode();
 
         PlatformTokenIntrospectionClient.ClearCacheForTests();
         await using var starterPosClient = PlatformCommercialSpineSupport.CreatePosClientScope(
@@ -438,8 +448,9 @@ public sealed class PosPlatformCommercialSpineIntegrationTests(PosPlatformSpineF
     }
 
     [Fact]
-    public async Task Real_starter_pos_allows_cash_and_gcash_but_denies_utang()
+    public async Task Real_starter_pos_allows_cash_gcash_and_approved_utang()
     {
+        // Starter includes customer credit since 44faee77e.
         var starter = await PlatformCommercialSpineSupport.StartMvpBusinessAsync(
             _platformClient,
             MvpPosPlanCodes.Starter,
@@ -471,14 +482,23 @@ public sealed class PosPlatformCommercialSpineIntegrationTests(PosPlatformSpineF
                 GCashReference: "GCASH-SPINE-1"));
         Assert.Equal(HttpStatusCode.Created, gcashSale.StatusCode);
 
+        var customer = await PosSpinePosApiHelpers.CreateCustomerAsync(
+            posClient.Client,
+            starter.AccessToken,
+            "Starter Utang Customer");
+        await PosCustomerCreditApprovalSupport.ApproveAsync(
+            posClient.Client,
+            (method, path) => PosSpinePosApiHelpers.PosBearer(method, path, starter.AccessToken),
+            customer.CustomerId);
+
         using var utangSale = await PosSpinePosApiHelpers.CheckoutAsync(
             posClient.Client,
             starter.AccessToken,
             new CheckoutSaleRequest(
                 [new CheckoutSaleLineRequest(product.ProductId, 1m)],
                 PosSaleOptions.UtangPaymentMethod,
-                CustomerId: Guid.NewGuid()));
-        Assert.Equal(HttpStatusCode.Forbidden, utangSale.StatusCode);
+                CustomerId: customer.CustomerId));
+        Assert.Equal(HttpStatusCode.Created, utangSale.StatusCode);
     }
 
     [Fact]
@@ -500,6 +520,10 @@ public sealed class PosPlatformCommercialSpineIntegrationTests(PosPlatformSpineF
             posClient.Client,
             growth.AccessToken,
             "Growth Utang Customer");
+        await PosCustomerCreditApprovalSupport.ApproveAsync(
+            posClient.Client,
+            (method, path) => PosSpinePosApiHelpers.PosBearer(method, path, growth.AccessToken),
+            customer.CustomerId);
 
         using var utangSale = await PosSpinePosApiHelpers.CheckoutAsync(
             posClient.Client,

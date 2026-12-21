@@ -231,6 +231,7 @@ public sealed class PosReportBranchScopeApiTests(PosPostgreSqlFixture fixture)
                 PosFeatureCodes.StoreCatalogManage,
                 PosFeatureCodes.StoreSalesView,
                 PosFeatureCodes.StoreSalesCreate,
+                PosFeatureCodes.StoreBasicPayments,
                 PosFeatureCodes.StoreDashboardView,
                 PosFeatureCodes.StoreReportsView,
                 PosFeatureCodes.StoreAdvancedReports,

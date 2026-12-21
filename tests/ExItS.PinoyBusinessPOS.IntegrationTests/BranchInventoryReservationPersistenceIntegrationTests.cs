@@ -502,7 +502,7 @@ public sealed class BranchInventoryReservationPersistenceIntegrationTests(PosPos
     {
         var order = CustomerOrder.CreateSubmitted(
             PosOrganizationId.From(org),
-            $"SO-{Random.Shared.Next(1, 999999):D6}",
+            CustomerOrderNumbers.Format(DateOnly.FromDateTime(Now.UtcDateTime), Random.Shared.Next(1, 999999)),
             CustomerOrderParty.Personal(Guid.Parse("44444444-4444-4444-4444-444444444444"), "Buyer"),
             CustomerOrderFulfillmentType.Pickup,
             branchId,
@@ -709,7 +709,7 @@ public sealed class BranchInventoryReservationPersistenceIntegrationTests(PosPos
         {
             Id = orderId,
             SellerOrganizationId = org,
-            OrderNumber = orderNumber ?? $"SO-{Random.Shared.Next(1, 999999):D6}",
+            OrderNumber = orderNumber ?? CustomerOrderNumbers.Format(DateOnly.FromDateTime(Now.UtcDateTime), Random.Shared.Next(1, 999999)),
             Status = nameof(CustomerOrderStatus.Accepted),
             FulfillmentStatus = "Pending",
             PaymentStatus = "Unpaid",

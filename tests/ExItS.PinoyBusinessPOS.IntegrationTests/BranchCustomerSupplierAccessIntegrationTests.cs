@@ -49,7 +49,7 @@ public sealed class BranchCustomerSupplierAccessIntegrationTests(PosPostgreSqlFi
     private const string CustomerMutateGrants =
         $"{PosFeatureCodes.CustomerCreditView},{PosFeatureCodes.CustomerCreditCreate}";
     private const string CheckoutGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.CustomerCreditCreate}";
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments},{PosFeatureCodes.CustomerCreditCreate}";
     private const string SupplierViewGrants = PosFeatureCodes.StoreSuppliersView;
     private const string SupplierManageGrants =
         $"{PosFeatureCodes.StoreSuppliersView},{PosFeatureCodes.StoreSuppliersManage}";
@@ -119,18 +119,24 @@ public sealed class BranchCustomerSupplierAccessIntegrationTests(PosPostgreSqlFi
     }
 
     [Fact]
-    public async Task CUSTOMER_SEC_04_owner_can_view_main_only_customer_from_remote_branch()
+    public async Task CUSTOMER_SEC_04_owner_views_main_only_customer_unscoped_but_not_from_remote_branch()
     {
         var (factory, client, org) = await CreateScenarioAsync();
         await using var _ = factory;
 
         var maria = await CreateCustomerAtBranchAsync(client, org, Main, "Maria Santos");
 
-        using var get = ScopedBranch(HttpMethod.Get, $"{Customers}/{maria.CustomerId:D}", org, OwnerActor, Remote, CustomerViewGrants);
-        using var response = await client.SendAsync(get);
-        response.EnsureSuccessStatusCode();
-        var customer = await response.Content.ReadFromJsonAsync<POSCustomerDto>(JsonOptions);
+        // Owner/Admin bypass the branch filter only without an acting branch; with one, grants win.
+        using var unscoped = ScopedOrganization(HttpMethod.Get, $"{Customers}/{maria.CustomerId:D}", org, OwnerActor, CustomerViewGrants);
+        using var unscopedResponse = await client.SendAsync(unscoped);
+        unscopedResponse.EnsureSuccessStatusCode();
+        var customer = await unscopedResponse.Content.ReadFromJsonAsync<POSCustomerDto>(JsonOptions);
         Assert.Equal("Maria Santos", customer!.DisplayName);
+
+        using var remote = ScopedBranch(HttpMethod.Get, $"{Customers}/{maria.CustomerId:D}", org, OwnerActor, Remote, CustomerViewGrants);
+        using var remoteResponse = await client.SendAsync(remote);
+        Assert.Equal(HttpStatusCode.NotFound, remoteResponse.StatusCode);
+        Assert.Equal(ApplicationErrorCodes.CustomerNotFound, await ReadErrorCodeAsync(remoteResponse));
     }
 
     [Fact]
@@ -252,16 +258,20 @@ public sealed class BranchCustomerSupplierAccessIntegrationTests(PosPostgreSqlFi
     }
 
     [Fact]
-    public async Task SUPPLIER_SEC_03_owner_can_view_main_only_supplier_from_remote_branch()
+    public async Task SUPPLIER_SEC_03_owner_views_main_only_supplier_unscoped_but_not_from_remote_branch()
     {
         var (factory, client, org) = await CreateScenarioAsync();
         await using var _ = factory;
 
         var alpha = await CreateSupplierAtBranchAsync(client, org, Main, "Alpha Wholesale");
 
-        using var get = ScopedBranch(HttpMethod.Get, $"{Suppliers}/{alpha.SupplierId:D}", org, OwnerActor, Remote, SupplierViewGrants);
-        using var response = await client.SendAsync(get);
-        response.EnsureSuccessStatusCode();
+        using var unscoped = ScopedOrganization(HttpMethod.Get, $"{Suppliers}/{alpha.SupplierId:D}", org, OwnerActor, SupplierViewGrants);
+        using var unscopedResponse = await client.SendAsync(unscoped);
+        unscopedResponse.EnsureSuccessStatusCode();
+
+        using var remote = ScopedBranch(HttpMethod.Get, $"{Suppliers}/{alpha.SupplierId:D}", org, OwnerActor, Remote, SupplierViewGrants);
+        using var remoteResponse = await client.SendAsync(remote);
+        Assert.Equal(HttpStatusCode.NotFound, remoteResponse.StatusCode);
     }
 
     [Fact]
@@ -315,20 +325,27 @@ public sealed class BranchCustomerSupplierAccessIntegrationTests(PosPostgreSqlFi
     }
 
     [Fact]
-    public async Task SUPPLIER_SEC_07_owner_lists_all_suppliers_from_any_branch()
+    public async Task SUPPLIER_SEC_07_owner_lists_all_suppliers_unscoped_and_only_granted_at_a_branch()
     {
         var (factory, client, org) = await CreateScenarioAsync();
         await using var _ = factory;
 
         var alpha = await CreateSupplierAtBranchAsync(client, org, Main, "Alpha Wholesale");
-        await CreateSupplierAtBranchAsync(client, org, MicaA, "Mica Vendor");
+        var mica = await CreateSupplierAtBranchAsync(client, org, MicaA, "Mica Vendor");
 
-        using var list = ScopedBranch(HttpMethod.Get, Suppliers, org, OwnerActor, Remote, SupplierViewGrants);
+        using var list = ScopedOrganization(HttpMethod.Get, Suppliers, org, OwnerActor, SupplierViewGrants);
         using var response = await client.SendAsync(list);
         response.EnsureSuccessStatusCode();
         var page = await response.Content.ReadFromJsonAsync<PagedResult<PosSupplierDto>>(JsonOptions);
         Assert.Contains(page!.Items, s => s.SupplierId == alpha.SupplierId);
-        Assert.True(page.Items.Count >= 2);
+        Assert.Contains(page.Items, s => s.SupplierId == mica.SupplierId);
+
+        using var remoteList = ScopedBranch(HttpMethod.Get, Suppliers, org, OwnerActor, Remote, SupplierViewGrants);
+        using var remoteResponse = await client.SendAsync(remoteList);
+        remoteResponse.EnsureSuccessStatusCode();
+        var remotePage = await remoteResponse.Content.ReadFromJsonAsync<PagedResult<PosSupplierDto>>(JsonOptions);
+        Assert.DoesNotContain(remotePage!.Items, s => s.SupplierId == alpha.SupplierId);
+        Assert.DoesNotContain(remotePage.Items, s => s.SupplierId == mica.SupplierId);
     }
 
     [Fact]
@@ -373,9 +390,13 @@ public sealed class BranchCustomerSupplierAccessIntegrationTests(PosPostgreSqlFi
         using var alphaHidden = await client.SendAsync(alphaAtMicaA);
         Assert.Equal(HttpStatusCode.NotFound, alphaHidden.StatusCode);
 
-        using var mariaOwner = ScopedBranch(HttpMethod.Get, $"{Customers}/{maria.CustomerId:D}", org, OwnerActor, MicaB, CustomerViewGrants);
+        using var mariaOwner = ScopedOrganization(HttpMethod.Get, $"{Customers}/{maria.CustomerId:D}", org, OwnerActor, CustomerViewGrants);
         using var mariaOwnerResponse = await client.SendAsync(mariaOwner);
         mariaOwnerResponse.EnsureSuccessStatusCode();
+
+        using var mariaOwnerAtMicaB = ScopedBranch(HttpMethod.Get, $"{Customers}/{maria.CustomerId:D}", org, OwnerActor, MicaB, CustomerViewGrants);
+        using var mariaOwnerAtMicaBResponse = await client.SendAsync(mariaOwnerAtMicaB);
+        Assert.Equal(HttpStatusCode.NotFound, mariaOwnerAtMicaBResponse.StatusCode);
 
         await using var db = CreateDbContext();
         Assert.True(await db.CustomerBranchAccess.AnyAsync(
@@ -461,8 +482,19 @@ public sealed class BranchCustomerSupplierAccessIntegrationTests(PosPostgreSqlFi
         Guid branchId,
         string grants)
     {
-        var request = PosIntegrationRequest.Scoped(method, path, org, actor);
+        var request = ScopedOrganization(method, path, org, actor, grants);
         request.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, branchId.ToString("D"));
+        return request;
+    }
+
+    private static HttpRequestMessage ScopedOrganization(
+        HttpMethod method,
+        string path,
+        Guid org,
+        Guid actor,
+        string grants)
+    {
+        var request = PosIntegrationRequest.Scoped(method, path, org, actor);
         request.Headers.TryAddWithoutValidation(PosCommercialHeaders.SubscriptionStatusHeaderName, PosSubscriptionStatuses.Active);
         request.Headers.TryAddWithoutValidation(PosCommercialHeaders.FeatureGrantsHeaderName, grants);
         return request;

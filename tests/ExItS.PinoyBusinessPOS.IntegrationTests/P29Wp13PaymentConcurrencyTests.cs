@@ -24,6 +24,7 @@ public sealed class P29Wp13PaymentConcurrencyTests(PosPostgreSqlFixture fixture)
     };
 
     private static readonly Guid Actor = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+    private static readonly Guid PrimaryBranch = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private const string Sales = "/api/v1/pos/sales";
     private const string Products = "/api/v1/pos/catalog/products";
     private const string Inventory = "/api/v1/pos/inventory";
@@ -399,6 +400,7 @@ public sealed class P29Wp13PaymentConcurrencyTests(PosPostgreSqlFixture fixture)
     {
         var product = await CreateProductAsync(client, org, name, "Piece", 25m);
         using var enable = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/enable", org);
+        enable.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, PrimaryBranch.ToString("D"));
         enable.Content = JsonContent.Create(
             openingStock > 0m
                 ? new EnableInventoryTrackingRequest(OpeningQuantity: openingStock, UnitCost: 1m)

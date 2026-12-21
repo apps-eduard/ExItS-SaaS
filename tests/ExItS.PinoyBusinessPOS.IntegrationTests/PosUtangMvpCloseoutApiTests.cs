@@ -14,6 +14,7 @@ using ExItS.PinoyBusinessPOS.Domain.Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
@@ -228,6 +229,7 @@ public sealed class PosUtangMvpCloseoutApiTests(PosPostgreSqlFixture fixture)
     private static async Task<CreditEntryDto> CreateCreditAsync(
         HttpClient client, Guid orgId, Guid customerId, decimal amount, string remarks)
     {
+        await PosCustomerCreditApprovalSupport.ApproveAsync(client, (method, path) => CreateScopedRequest(method, path, orgId), customerId);
         using var request = CreateScopedRequest(
             HttpMethod.Post,
             $"/api/v1/pos/customers/{customerId:D}/credit-entries",
@@ -279,6 +281,7 @@ public sealed class PosUtangMvpCloseoutApiTests(PosPostgreSqlFixture fixture)
             if (string.Equals(environmentName, "Production", StringComparison.OrdinalIgnoreCase))
             {
                 builder.UseSetting("AllowedHosts", "localhost;test");
+                PosProductionTestSecrets.UseIn(builder);
             }
 
             builder.ConfigureAppConfiguration((_, config) =>
@@ -291,6 +294,7 @@ public sealed class PosUtangMvpCloseoutApiTests(PosPostgreSqlFixture fixture)
                 if (string.Equals(environmentName, "Production", StringComparison.OrdinalIgnoreCase))
                 {
                     values["AllowedHosts"] = "localhost;test";
+                    PosProductionTestSecrets.AddTo(values);
                 }
 
                 config.AddInMemoryCollection(values);

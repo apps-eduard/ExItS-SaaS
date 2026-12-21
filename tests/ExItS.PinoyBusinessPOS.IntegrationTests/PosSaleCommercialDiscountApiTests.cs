@@ -11,6 +11,7 @@ using ExItS.PinoyBusinessPOS.Application.Customers;
 using ExItS.PinoyBusinessPOS.Application.Inventory;
 using ExItS.PinoyBusinessPOS.Application.Sales;
 using ExItS.PinoyBusinessPOS.Domain.Common;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +32,7 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
     };
 
     private static readonly Guid Actor = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+    private static readonly Guid PrimaryBranch = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     private const string Sales = "/api/v1/pos/sales";
     private const string Quote = "/api/v1/pos/sales/quote";
@@ -41,7 +43,7 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
 
     /// <summary>What a store manager or owner carries: sales plus the discount grant.</summary>
     private const string ManagerGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}," +
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}," +
         $"{PosFeatureCodes.StoreSalesApplyCommercialDiscount}";
 
     /// <summary>Manager discount grants plus linked-credit create for discounted Utang proofs.</summary>
@@ -50,7 +52,7 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
 
     /// <summary>What a cashier carries: sales without the discount grant.</summary>
     private const string CashierGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}";
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}";
 
     [Fact]
     public async Task Checkout_without_discounts_still_reports_gross_equal_to_net()
@@ -377,6 +379,7 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
             HttpMethod.Post,
             $"/api/v1/pos/inventory/{product.ProductId:D}/enable",
             org);
+        enable.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, PrimaryBranch.ToString("D"));
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 10m, UnitCost: 1m), options: JsonOptions);
         (await client.SendAsync(enable)).EnsureSuccessStatusCode();
 
@@ -388,7 +391,8 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
                 PosSaleOptions.CashPaymentMethod,
                 0m,
                 Discounts: [new CommercialDiscountIntentRequest("Sale", "Percentage", 100m, Reason)]),
-            grants: ManagerGrants);
+            grants: ManagerGrants,
+            branchId: PrimaryBranch);
 
         Assert.Equal(PosSaleOptions.CompletedStatus, sale.Status);
         Assert.Equal(3m, sale.GrossSubtotal);
@@ -402,6 +406,7 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
 
         // Fully discounted Cash still issues stock — Total=0 does not restore inventory.
         using var onHand = Scoped(HttpMethod.Get, $"/api/v1/pos/inventory/{product.ProductId:D}", org);
+        onHand.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, PrimaryBranch.ToString("D"));
         using var onHandResponse = await client.SendAsync(onHand);
         onHandResponse.EnsureSuccessStatusCode();
         var account = await onHandResponse.Content.ReadFromJsonAsync<PosInventoryAccountDto>(JsonOptions);
@@ -459,12 +464,14 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
         var org = Guid.NewGuid();
         var product = await CreateProductAsync(client, org, "Bigas", "Kilogram", 100m, "disc-utang-pos");
         var customer = await CreateCustomerAsync(client, org, "Rosa Discount Utang");
+        await PosCustomerCreditApprovalSupport.ApproveAsync(client, (method, path) => Scoped(method, path, org), customer.CustomerId);
         var creditEntryId = Guid.NewGuid();
 
         using var enable = Scoped(
             HttpMethod.Post,
             $"/api/v1/pos/inventory/{product.ProductId:D}/enable",
             org);
+        enable.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, PrimaryBranch.ToString("D"));
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 20m, UnitCost: 1m), options: JsonOptions);
         (await client.SendAsync(enable)).EnsureSuccessStatusCode();
 
@@ -477,7 +484,8 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
                 CustomerId: customer.CustomerId,
                 CreditEntryId: creditEntryId,
                 Discounts: [new CommercialDiscountIntentRequest("Sale", "FixedAmount", 200m, Reason)]),
-            grants: ManagerUtangDiscountGrants);
+            grants: ManagerUtangDiscountGrants,
+            branchId: PrimaryBranch);
 
         Assert.Equal(PosSaleOptions.CompletedStatus, sale.Status);
         Assert.Equal(1000m, sale.GrossSubtotal);
@@ -500,6 +508,7 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
         Assert.Equal(sale.SaleId, credit.SourceSaleId);
 
         using var onHand = Scoped(HttpMethod.Get, $"/api/v1/pos/inventory/{product.ProductId:D}", org);
+        onHand.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, PrimaryBranch.ToString("D"));
         using var onHandResponse = await client.SendAsync(onHand);
         onHandResponse.EnsureSuccessStatusCode();
         var account = await onHandResponse.Content.ReadFromJsonAsync<PosInventoryAccountDto>(JsonOptions);
@@ -557,6 +566,7 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
             HttpMethod.Post,
             $"/api/v1/pos/inventory/{product.ProductId:D}/enable",
             org);
+        enable.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, PrimaryBranch.ToString("D"));
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 5m, UnitCost: 1m), options: JsonOptions);
         (await client.SendAsync(enable)).EnsureSuccessStatusCode();
 
@@ -578,6 +588,7 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
         Assert.Empty(page!.Items);
 
         using var onHand = Scoped(HttpMethod.Get, $"/api/v1/pos/inventory/{product.ProductId:D}", org);
+        onHand.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, PrimaryBranch.ToString("D"));
         using var onHandResponse = await client.SendAsync(onHand);
         onHandResponse.EnsureSuccessStatusCode();
         var account = await onHandResponse.Content.ReadFromJsonAsync<PosInventoryAccountDto>(JsonOptions);
@@ -588,9 +599,10 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
         HttpClient client,
         Guid org,
         CheckoutSaleRequest body,
-        string? grants = null)
+        string? grants = null,
+        Guid? branchId = null)
     {
-        using var response = await PostAsync(client, org, body, grants);
+        using var response = await PostAsync(client, org, body, grants, branchId);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var sale = await response.Content.ReadFromJsonAsync<PosSaleDto>(JsonOptions);
         Assert.NotNull(sale);
@@ -601,10 +613,16 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
         HttpClient client,
         Guid org,
         CheckoutSaleRequest body,
-        string? grants = null)
+        string? grants = null,
+        Guid? branchId = null)
     {
         await PosShiftIntegrationSupport.EnsureOpenShiftAsync(client, org, Actor).ConfigureAwait(false);
         using var request = Scoped(Sales, org, grants);
+        if (branchId is Guid branch)
+        {
+            request.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, branch.ToString("D"));
+        }
+
         request.Content = JsonContent.Create(body, options: JsonOptions);
         return await client.SendAsync(request);
     }

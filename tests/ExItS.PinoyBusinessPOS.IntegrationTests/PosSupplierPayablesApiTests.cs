@@ -330,7 +330,7 @@ public sealed class PosSupplierPayablesApiTests(PosPostgreSqlFixture fixture)
             Payables,
             org,
             status: PosSubscriptionStatuses.Active,
-            grants: $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}");
+            grants: $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}");
         using var cashierDeniedResponse = await client.SendAsync(cashierDenied);
         Assert.Equal(HttpStatusCode.Forbidden, cashierDeniedResponse.StatusCode);
 
@@ -386,7 +386,8 @@ public sealed class PosSupplierPayablesApiTests(PosPostgreSqlFixture fixture)
             grnId,
             PaidNow: paidNow,
             DueDate: dueDate,
-            PaymentMethodAtReceipt: paymentMethodAtReceipt);
+            // Pay-on-delivery receipts must state the method matching the PO term (default Cash).
+            PaymentMethodAtReceipt: paymentMethodAtReceipt ?? "Cash");
         using var receive = Scoped(HttpMethod.Post, $"{PurchaseOrders}/{draft.PurchaseOrderId:D}/receive", org);
         receive.Content = JsonContent.Create(receiveBody, options: JsonOptions);
         var receiveJson = JsonSerializer.Serialize(receiveBody, JsonOptions);

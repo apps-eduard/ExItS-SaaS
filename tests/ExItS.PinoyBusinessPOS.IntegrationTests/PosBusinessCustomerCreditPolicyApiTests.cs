@@ -93,7 +93,7 @@ public sealed class PosBusinessCustomerCreditPolicyApiTests(PosPostgreSqlFixture
     }
 
     [Fact]
-    public async Task Get_credit_policy_cross_org_fails_closed()
+    public async Task Get_credit_policy_fails_closed_for_unrelated_org_and_allows_buyer_read()
     {
         var sellerOrg = Guid.NewGuid();
         var buyerOrg = Guid.NewGuid();
@@ -109,12 +109,13 @@ public sealed class PosBusinessCustomerCreditPolicyApiTests(PosPostgreSqlFixture
         using var forgedResponse = await client.SendAsync(forged);
         Assert.Equal(HttpStatusCode.NotFound, forgedResponse.StatusCode);
 
-        using var buyerAsSeller = Scoped(
+        // Read-only buyer access is intentional: the buyer sees the approved limit on the supplier page.
+        using var buyerRead = Scoped(
             HttpMethod.Get,
             $"/api/v1/pos/connected-suppliers/business-customers/{connectionId:D}/credit-policy",
             buyerOrg);
-        using var buyerResponse = await client.SendAsync(buyerAsSeller);
-        Assert.Equal(HttpStatusCode.NotFound, buyerResponse.StatusCode);
+        using var buyerResponse = await client.SendAsync(buyerRead);
+        Assert.Equal(HttpStatusCode.OK, buyerResponse.StatusCode);
     }
 
     [Fact]

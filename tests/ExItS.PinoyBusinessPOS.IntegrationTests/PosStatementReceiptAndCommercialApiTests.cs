@@ -14,6 +14,7 @@ using ExItS.PinoyBusinessPOS.Application.Statements;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
@@ -250,6 +251,7 @@ public sealed class PosStatementReceiptAndCommercialApiTests(PosPostgreSqlFixtur
     private static async Task<CreditEntryDto> CreateCreditAsync(
         HttpClient client, Guid orgId, Guid customerId, decimal amount, string remarks)
     {
+        await PosCustomerCreditApprovalSupport.ApproveAsync(client, (method, path) => CreateScopedRequest(method, path, orgId), customerId);
         using var request = CreateScopedRequest(
             HttpMethod.Post,
             $"/api/v1/pos/customers/{customerId:D}/credit-entries",

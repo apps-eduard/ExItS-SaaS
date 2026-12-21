@@ -13,6 +13,7 @@ using ExItS.PinoyBusinessPOS.Application.Inventory;
 using ExItS.PinoyBusinessPOS.Application.Offline;
 using ExItS.PinoyBusinessPOS.Application.Sales;
 using ExItS.PinoyBusinessPOS.Domain.Common;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -224,6 +225,10 @@ public sealed class PosInventoryApiTests(PosPostgreSqlFixture fixture)
         using var customerResponse = await client.SendAsync(customerRequest);
         customerResponse.EnsureSuccessStatusCode();
         var customer = await customerResponse.Content.ReadFromJsonAsync<POSCustomerDto>(JsonOptions);
+        await PosCustomerCreditApprovalSupport.ApproveAsync(
+            client,
+            (method, path) => Scoped(method, path, org),
+            customer!.CustomerId);
 
         using var enable = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/enable", org);
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 8m, UnitCost: 1m), options: JsonOptions);

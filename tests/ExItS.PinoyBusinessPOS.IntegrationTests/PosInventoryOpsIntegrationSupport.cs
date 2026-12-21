@@ -125,6 +125,11 @@ internal static class PosInventoryOpsIntegrationSupport
         Guid? actorId = null,
         Guid? branchId = null)
     {
+        if (expirationDate is not null)
+        {
+            await EnableBranchExpirationAsync(client, org, productId, actorId, branchId ?? BranchA);
+        }
+
         using var enable = Scoped(HttpMethod.Post, $"{Inventory}/{productId:D}/enable", org, actorId, branchId ?? BranchA);
         enable.Content = JsonContent.Create(
             openingQuantity > 0m
@@ -136,6 +141,28 @@ internal static class PosInventoryOpsIntegrationSupport
                 : new EnableInventoryTrackingRequest(OpeningQuantity: openingQuantity),
             options: JsonOptions);
         using var response = await client.SendAsync(enable);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// <summary>Expiration tracking is authoritative per branch; the catalog flag is legacy only.</summary>
+    public static async Task EnableBranchExpirationAsync(
+        HttpClient client,
+        Guid org,
+        Guid productId,
+        Guid? actorId = null,
+        Guid? branchId = null,
+        int warningDays = 7)
+    {
+        using var request = Scoped(
+            HttpMethod.Post,
+            $"{Inventory}/products/{productId:D}/expiration-tracking/enable",
+            org,
+            actorId,
+            branchId ?? BranchA);
+        request.Content = JsonContent.Create(
+            new EnableExpirationTrackingRequest(ExpirationWarningDays: warningDays),
+            options: JsonOptions);
+        using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 

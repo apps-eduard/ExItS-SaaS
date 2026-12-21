@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
@@ -81,7 +82,7 @@ public sealed class PosCustomerOrderUtangLedgerApiTests(PosPostgreSqlFixture fix
         Assert.Contains(openDebt.Items, i =>
             i.Type == "UtangCharge"
             && i.ChargeAmount == 800m
-            && i.ReferenceNumber.StartsWith("SO-", StringComparison.OrdinalIgnoreCase));
+            && i.ReferenceNumber.StartsWith("ORD-", StringComparison.OrdinalIgnoreCase));
 
         var recent = await GetPersonalRecentActivityAsync(client, org, PlatformBusinessCustomerId);
         Assert.Contains(recent.Items, i =>
@@ -208,11 +209,14 @@ public sealed class PosCustomerOrderUtangLedgerApiTests(PosPostgreSqlFixture fix
             "ManualGCash",
             PlatformBusinessCustomerId,
             Guid.NewGuid(),
-            "gcash-missing-ref",
+            "gcash-without-ref",
             null,
             null))
         {
-            Assert.Equal(HttpStatusCode.BadRequest, gcash.StatusCode);
+            // The GCash reference is required when payment is confirmed, not when the order is placed.
+            Assert.Equal(HttpStatusCode.Created, gcash.StatusCode);
+            var gcashOrder = (await gcash.Content.ReadFromJsonAsync<CustomerOrderDto>(JsonOptions))!;
+            Assert.Equal("ManualGCash", gcashOrder.PaymentMethod);
         }
 
         using (var utang = await PostPlaceAsync(
@@ -260,7 +264,7 @@ public sealed class PosCustomerOrderUtangLedgerApiTests(PosPostgreSqlFixture fix
             Assert.NotEqual(HttpStatusCode.Created, stock.StatusCode);
         }
 
-        Assert.Equal(1, await CountSellerOrdersAsync(client, org));
+        Assert.Equal(2, await CountSellerOrdersAsync(client, org));
     }
 
     [Fact]
@@ -288,6 +292,7 @@ public sealed class PosCustomerOrderUtangLedgerApiTests(PosPostgreSqlFixture fix
         var org = Guid.NewGuid();
 
         var customer = await CreateLinkedCustomerAsync(client, org, PlatformBusinessCustomerId, "Race Ana");
+        await ApproveCustomerCreditAsync(client, org, customer.CustomerId, 1000m);
         var product = await CreateProductAsync(client, org, "Noodles", "Pack", 100m, "co-race-noodles");
         await EnableInventoryAsync(client, org, product.ProductId, 10m);
 
@@ -377,6 +382,7 @@ public sealed class PosCustomerOrderUtangLedgerApiTests(PosPostgreSqlFixture fix
         decimal amount,
         string remarks)
     {
+        await PosCustomerCreditApprovalSupport.ApproveAsync(client, (method, path) => Scoped(method, path, orgId), customerId);
         using var request = Scoped(HttpMethod.Post, $"{Customers}/{customerId:D}/credit-entries", orgId);
         request.Content = JsonContent.Create(new CreateCreditEntryRequest(amount, remarks), options: JsonOptions);
         using var response = await client.SendAsync(request);
@@ -709,6 +715,8 @@ public sealed class PosCustomerOrderUtangLedgerApiTests(PosPostgreSqlFixture fix
                         personalUserId,
                         platformBusinessCustomerId,
                         linkedCustomerAppUserId));
+                services.RemoveAll<ICustomerOrderBranchDirectory>();
+                services.AddSingleton<ICustomerOrderBranchDirectory, ScheduledPickupBranchDirectory>();
             });
             builder.ConfigureAppConfiguration((_, config) =>
             {
@@ -719,6 +727,50 @@ public sealed class PosCustomerOrderUtangLedgerApiTests(PosPostgreSqlFixture fix
                 });
             });
         }
+    }
+
+    /// <summary>
+    /// Requested pickup times fail closed without published store hours, so this branch publishes all-day hours.
+    /// </summary>
+    private sealed class ScheduledPickupBranchDirectory : ICustomerOrderBranchDirectory
+    {
+        private static readonly CustomerOrderBranchSnapshot Branch = new(
+            TestBranchId,
+            "Test Branch",
+            CustomerOrderingEnabled: true,
+            PickupEnabled: true,
+            DeliveryEnabled: false,
+            CustomerOrderingOperational: true,
+            PickupOperational: true,
+            DeliveryOperational: false,
+            OnlineOrdersPaused: false,
+            StoreStatusMessage: "Open",
+            Latitude: 14.5995m,
+            Longitude: 120.9842m,
+            DeliveryPolicy: null,
+            IsPrimary: true,
+            PickupReady: true,
+            TimeZoneId: "Asia/Manila",
+            OperatingHours: Enum.GetValues<DayOfWeek>()
+                .Select(day => new CustomerOrderBranchHoursDaySnapshot(
+                    day.ToString(),
+                    IsClosed: false,
+                    IsOpen24Hours: true,
+                    OpenTime: null,
+                    CloseTime: null))
+                .ToList(),
+            StoreIsOpenNow: true);
+
+        public Task<CustomerOrderBranchSnapshot?> GetBranchAsync(
+            Guid sellerOrganizationId,
+            Guid branchId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(branchId == TestBranchId ? Branch : null);
+
+        public Task<IReadOnlyList<CustomerOrderBranchSnapshot>> ListBranchesAsync(
+            Guid sellerOrganizationId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<CustomerOrderBranchSnapshot>>([Branch]);
     }
 
     private sealed class TestLinkedCustomerPlatformAuthorization(

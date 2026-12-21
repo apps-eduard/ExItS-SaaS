@@ -168,6 +168,8 @@ public sealed class PosInventoryTransferApiTests(PosPostgreSqlFixture fixture)
             "tr-milk-lot",
             tracksExpiration: true);
         await EnableAsync(client, org, product.ProductId, 0m);
+        await EnableBranchExpirationAsync(client, org, product.ProductId, BranchA);
+        await EnableBranchExpirationAsync(client, org, product.ProductId, BranchB);
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var early = today.AddDays(30);
@@ -592,6 +594,20 @@ public sealed class PosInventoryTransferApiTests(PosPostgreSqlFixture fixture)
         var product = await response.Content.ReadFromJsonAsync<PosCatalogProductDto>(JsonOptions);
         Assert.NotNull(product);
         return product!;
+    }
+
+    private static async Task EnableBranchExpirationAsync(HttpClient client, Guid org, Guid productId, Guid branchId)
+    {
+        // Expiration tracking is authoritative per branch; the catalog flag is legacy only.
+        using var request = Scoped(
+            HttpMethod.Post,
+            $"{Inventory}/products/{productId:D}/expiration-tracking/enable",
+            org,
+            branchId);
+        request.Content = JsonContent.Create(
+            new EnableExpirationTrackingRequest(ExpirationWarningDays: 7),
+            options: JsonOptions);
+        (await client.SendAsync(request)).EnsureSuccessStatusCode();
     }
 
     private static async Task EnableAsync(HttpClient client, Guid org, Guid productId, decimal opening)

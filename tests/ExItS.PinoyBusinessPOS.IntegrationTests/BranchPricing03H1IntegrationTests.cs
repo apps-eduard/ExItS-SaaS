@@ -56,7 +56,7 @@ public sealed class BranchPricing03H1IntegrationTests(PosPostgreSqlFixture fixtu
     private const string DiscountReason = "Branch courtesy";
 
     private const string ManagerDiscountGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}," +
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}," +
         $"{PosFeatureCodes.StoreSalesApplyCommercialDiscount}";
 
     private const string OwnerGrants =
@@ -240,7 +240,7 @@ public sealed class BranchPricing03H1IntegrationTests(PosPostgreSqlFixture fixtu
 
         using var storefront = PosIntegrationRequest.Scoped(
             HttpMethod.Get,
-            $"{Storefront}/{org:D}/storefront?fulfillmentBranchId={MicaB:D}",
+            $"{Storefront}/{org:D}/storefront?fulfillmentBranchId={MicaB:D}&platformBusinessCustomerId={PlatformBusinessCustomerId:D}",
             org,
             PersonalUser);
         using var storefrontResponse = await client.SendAsync(storefront);

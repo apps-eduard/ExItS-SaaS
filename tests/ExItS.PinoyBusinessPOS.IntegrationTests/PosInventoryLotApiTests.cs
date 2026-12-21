@@ -40,6 +40,7 @@ public sealed class PosInventoryLotApiTests(PosPostgreSqlFixture fixture)
         using var enable = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/enable", org);
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 0m), options: JsonOptions);
         (await client.SendAsync(enable)).EnsureSuccessStatusCode();
+        await EnableBranchExpirationAsync(client, org, product.ProductId);
 
         using var missingExpiry = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/adjustments", org);
         missingExpiry.Content = JsonContent.Create(new AdjustInventoryRequest("In", 20m, "Receive"), options: JsonOptions);
@@ -93,9 +94,10 @@ public sealed class PosInventoryLotApiTests(PosPostgreSqlFixture fixture)
         var listed = await listResponse.Content.ReadFromJsonAsync<PagedResult<PosInventoryAccountDto>>(JsonOptions);
         var listRow = listed!.Items.Single(i => i.ProductId == product.ProductId);
         Assert.True(listRow.TracksExpiration);
-        Assert.Null(listRow.SellableQuantity);
-        Assert.Null(listRow.ExpiredQuantity);
-        Assert.Null(listRow.NearExpiryQuantity);
+        // List rows carry the same branch expiry sale projection as the detail view.
+        Assert.Equal(45m, listRow.SellableQuantity);
+        Assert.Equal(0m, listRow.ExpiredQuantity);
+        Assert.Equal(account.NearExpiryQuantity, listRow.NearExpiryQuantity);
     }
 
     [Fact]
@@ -109,6 +111,7 @@ public sealed class PosInventoryLotApiTests(PosPostgreSqlFixture fixture)
         using var enable = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/enable", org);
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 0m), options: JsonOptions);
         (await client.SendAsync(enable)).EnsureSuccessStatusCode();
+        await EnableBranchExpirationAsync(client, org, product.ProductId);
 
         var expiredDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-2));
         var validDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(20));
@@ -165,6 +168,7 @@ public sealed class PosInventoryLotApiTests(PosPostgreSqlFixture fixture)
         using var enable = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/enable", org);
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 0m), options: JsonOptions);
         (await client.SendAsync(enable)).EnsureSuccessStatusCode();
+        await EnableBranchExpirationAsync(client, org, product.ProductId);
 
         var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(14));
         await ReceiveAsync(client, org, product.ProductId, 8m, expiry, "LOT-R");
@@ -214,7 +218,7 @@ public sealed class PosInventoryLotApiTests(PosPostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task Near_expiry_count_uses_product_effective_warning_days()
+    public async Task Near_expiry_count_uses_branch_effective_warning_days()
     {
         await using var factory = new PosApiFactory(fixture.ConnectionString);
         var client = factory.CreateClient();
@@ -239,8 +243,9 @@ public sealed class PosInventoryLotApiTests(PosPostgreSqlFixture fixture)
         using var enable = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/enable", org);
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 0m), options: JsonOptions);
         (await client.SendAsync(enable)).EnsureSuccessStatusCode();
+        await EnableBranchExpirationAsync(client, org, product.ProductId, warningDays: 14);
 
-        // Day +10 is outside DefaultWarningDays (7) but inside product warning (14).
+        // Day +10 is outside DefaultWarningDays (7) but inside the branch warning (14).
         var nearForProduct = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10));
         await ReceiveAsync(client, org, product.ProductId, 3m, nearForProduct, "WARN-14");
 
@@ -267,6 +272,8 @@ public sealed class PosInventoryLotApiTests(PosPostgreSqlFixture fixture)
         using var enable = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/enable", org);
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 0m), options: JsonOptions);
         (await client.SendAsync(enable)).EnsureSuccessStatusCode();
+        await EnableBranchExpirationAsync(client, org, product.ProductId, branchA);
+        await EnableBranchExpirationAsync(client, org, product.ProductId, branchB);
 
         var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(20));
         await ReceiveAsync(client, org, product.ProductId, 5m, expiry, "LOT-A", branchA);
@@ -401,6 +408,7 @@ public sealed class PosInventoryLotApiTests(PosPostgreSqlFixture fixture)
         using var enable = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/enable", org);
         enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 0m), options: JsonOptions);
         (await client.SendAsync(enable)).EnsureSuccessStatusCode();
+        await EnableBranchExpirationAsync(client, org, product.ProductId);
 
         var earlier = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10));
         var later = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
@@ -419,6 +427,25 @@ public sealed class PosInventoryLotApiTests(PosPostgreSqlFixture fixture)
         var lateLot = lots.Items.Single(l => l.LotNumber == "LATE");
         Assert.Equal(5m, earlyLot.QuantityOnHand);
         Assert.Equal(20m, lateLot.QuantityOnHand);
+    }
+
+    private static async Task EnableBranchExpirationAsync(
+        HttpClient client,
+        Guid org,
+        Guid productId,
+        Guid? branchId = null,
+        int warningDays = 7)
+    {
+        // Expiration tracking is authoritative per branch; the catalog flag is legacy only.
+        using var request = Scoped(
+            HttpMethod.Post,
+            $"{Inventory}/products/{productId:D}/expiration-tracking/enable",
+            org,
+            branchId);
+        request.Content = JsonContent.Create(
+            new EnableExpirationTrackingRequest(ExpirationWarningDays: warningDays),
+            options: JsonOptions);
+        (await client.SendAsync(request)).EnsureSuccessStatusCode();
     }
 
     private static async Task ReceiveAsync(

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
@@ -144,8 +145,10 @@ public sealed class PosProductionHardeningApiTests(PosPostgreSqlFixture fixture)
     [Fact]
     public void Staging_local_validation_allows_http_platform_auth_base_url()
     {
+        // Local Validation host mode only accepts loopback on 15534 (never targeted by tests); the
+        // docker-profile host form is accepted and is not contacted during startup.
         using var factory = new HardeningFactory(
-            fixture.ConnectionString,
+            "Host=pos-db;Port=5432;Database=ExItS_PinoyBusinessPOS;Username=pos;Password=unused",
             "Staging",
             allowedHosts: "localhost",
             platformAuthBaseUrl: "http://localhost:8091",
@@ -180,6 +183,8 @@ public sealed class PosProductionHardeningApiTests(PosPostgreSqlFixture fixture)
                 ["Security:EnforceHttps"] = "false",
                 ["LocalValidation:Enabled"] = localValidationEnabled ? "true" : "false"
             };
+            PosProductionTestSecrets.AddTo(values);
+            PosProductionTestSecrets.UseIn(builder);
 
             if (hosts is not null)
             {

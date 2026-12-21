@@ -168,7 +168,10 @@ public sealed class PosPurchaseOrderApiTests(PosPostgreSqlFixture fixture)
         using var getAfterCancelResponse = await client.SendAsync(getAfterCancel);
         getAfterCancelResponse.EnsureSuccessStatusCode();
         var reloaded = await getAfterCancelResponse.Content.ReadFromJsonAsync<PosPurchaseOrderDto>(JsonOptions);
-        Assert.Equal(cancelled.CancelledAtUtc, reloaded!.CancelledAtUtc);
+        // timestamptz keeps microseconds; the cancel response carries the in-memory clock value.
+        Assert.Equal(
+            TruncateToMicroseconds(cancelled.CancelledAtUtc!.Value),
+            TruncateToMicroseconds(reloaded!.CancelledAtUtc!.Value));
         Assert.Equal(Actor, reloaded.CancelledByUserId);
     }
 
@@ -343,6 +346,9 @@ public sealed class PosPurchaseOrderApiTests(PosPostgreSqlFixture fixture)
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
         return problem.TryGetProperty("errorCode", out var code) ? code.GetString() : null;
     }
+
+    private static DateTimeOffset TruncateToMicroseconds(DateTimeOffset value) =>
+        new(value.Ticks - (value.Ticks % 10), value.Offset);
 
     private static HttpRequestMessage Scoped(HttpMethod method, string path, Guid organizationId, Guid? branchId = null)
     {

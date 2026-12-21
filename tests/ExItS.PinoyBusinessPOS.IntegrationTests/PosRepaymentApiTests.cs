@@ -13,6 +13,7 @@ using ExItS.PinoyBusinessPOS.Domain.Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
@@ -34,10 +35,14 @@ public sealed class PosRepaymentApiTests(PosPostgreSqlFixture fixture)
         createdCustomer.EnsureSuccessStatusCode();
         var customer = await createdCustomer.Content.ReadFromJsonAsync<POSCustomerDto>(JsonOptions);
         Assert.NotNull(customer);
+        await PosCustomerCreditApprovalSupport.ApproveAsync(
+            client,
+            (method, path) => CreateScopedRequest(method, path, OrgA),
+            customer!.CustomerId);
 
         using var creditReq = CreateScopedRequest(
             HttpMethod.Post,
-            $"/api/v1/pos/customers/{customer!.CustomerId:D}/credit-entries",
+            $"/api/v1/pos/customers/{customer.CustomerId:D}/credit-entries",
             OrgA);
         creditReq.Content = JsonContent.Create(new CreateCreditEntryRequest(100m, "Goods"));
         using var creditResponse = await client.SendAsync(creditReq);

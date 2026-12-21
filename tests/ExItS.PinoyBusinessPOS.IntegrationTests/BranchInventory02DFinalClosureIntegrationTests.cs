@@ -63,7 +63,7 @@ public sealed class BranchInventory02DFinalClosureIntegrationTests(PosPostgreSql
             openingQuantity: 12m,
             unitCost: 5m,
             branchId: Main,
-            expirationDate: new DateOnly(2026, 12, 1),
+            expirationDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(90)),
             lotNumber: "LOT-02D-A");
         await CheckoutAsync(client, org, Main, expiry.ProductId, 2m);
 

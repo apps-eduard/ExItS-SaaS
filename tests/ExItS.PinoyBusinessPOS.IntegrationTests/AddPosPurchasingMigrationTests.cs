@@ -120,7 +120,9 @@ public sealed class AddPosPurchasingMigrationTests : IAsyncLifetime
             """);
         Assert.Contains("ck_purchase_orders_status", constraints);
         Assert.Contains("ck_purchase_order_lines_unit_cost_nonnegative", constraints);
-        Assert.Contains("ck_goods_receipt_lines_received_qty_positive", constraints);
+        // 20260816094758_AddConnectedPoLifecycleAndReceivingDiscrepancies relaxes > 0 to >= 0 for discrepancy lines.
+        Assert.Contains("ck_goods_receipt_lines_received_qty_nonnegative", constraints);
+        Assert.DoesNotContain("ck_goods_receipt_lines_received_qty_positive", constraints);
         Assert.Contains("ck_goods_receipt_lines_unit_cost_non_negative", constraints);
         Assert.Contains("fk_goods_receipts_suppliers", constraints);
 

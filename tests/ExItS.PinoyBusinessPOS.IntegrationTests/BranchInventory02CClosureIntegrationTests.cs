@@ -618,7 +618,7 @@ public sealed class BranchInventory02CClosureIntegrationTests(PosPostgreSqlFixtu
     {
         var order = CustomerOrder.CreateSubmitted(
             PosOrganizationId.From(org),
-            $"SO-{Random.Shared.Next(1, 999999):D6}",
+            CustomerOrderNumbers.Format(DateOnly.FromDateTime(Now.UtcDateTime), Random.Shared.Next(1, 999999)),
             CustomerOrderParty.Personal(Guid.Parse("44444444-4444-4444-4444-444444444444"), "Buyer"),
             CustomerOrderFulfillmentType.Pickup,
             branchId,

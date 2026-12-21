@@ -105,6 +105,12 @@ internal static class PlatformCommercialSpineSupport
         var sessionToken = loginBody.GetProperty("sessionToken").GetString()!;
         var userId = loginBody.GetProperty("userId").GetGuid();
 
+        // Pro and Pro+ do not allow trials; they activate through a paid subscription checkout.
+        var subscribeWithPayment = planKey is MvpPosPlanCodes.Pro or MvpPosPlanCodes.ProPlus;
+        Guid? paidPaymentId = subscribeWithPayment
+            ? await PayForSubscriptionAsync(platformClient, sessionToken, planKey)
+            : null;
+
         using var start = Authed(
             HttpMethod.Post,
             "/api/v1/personal/start-business",
@@ -116,8 +122,9 @@ internal static class PlatformCommercialSpineSupport
                 productCode = ProductCode.PinoyBusinessPos,
                 planKey,
                 billingCycle = BillingCycle.Monthly,
-                startAsTrial = true,
-                payNow = false,
+                startAsTrial = !subscribeWithPayment,
+                payNow = subscribeWithPayment,
+                paidPaymentTransactionId = paidPaymentId,
                 activatePosEntitlement = true,
                 activateProductAccess = true,
                 assignPosOwnerRole = true,
@@ -150,6 +157,41 @@ internal static class PlatformCommercialSpineSupport
             password,
             effectiveSessionToken,
             accessToken);
+    }
+
+    private static async Task<Guid> PayForSubscriptionAsync(
+        HttpClient platformClient,
+        string sessionToken,
+        string planKey)
+    {
+        using var create = Authed(
+            HttpMethod.Post,
+            "/api/v1/personal/subscription-payments",
+            sessionToken,
+            new { planKey, billingCycle = "Monthly" });
+        var createResponse = await platformClient.SendAsync(create);
+        if (!createResponse.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException(
+                $"Subscription payment failed ({(int)createResponse.StatusCode}): {await createResponse.Content.ReadAsStringAsync()}");
+        }
+
+        var pending = await createResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var paymentId = pending.GetProperty("id").GetGuid();
+
+        using var process = Authed(
+            HttpMethod.Post,
+            $"/api/v1/personal/subscription-payments/{paymentId}/process",
+            sessionToken,
+            new { channel = "GCash" });
+        var processResponse = await platformClient.SendAsync(process);
+        if (!processResponse.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException(
+                $"Subscription payment processing failed ({(int)processResponse.StatusCode}): {await processResponse.Content.ReadAsStringAsync()}");
+        }
+
+        return paymentId;
     }
 
     internal static async Task<string> IssueProductAccessTokenAsync(

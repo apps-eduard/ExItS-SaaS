@@ -25,6 +25,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using static ExItS.PinoyBusinessPOS.IntegrationTests.PosInventoryOpsIntegrationSupport;
 using H1ProofBranchDirectoryOptions = ExItS.PinoyBusinessPOS.IntegrationTests.Support.H1ProofBranchDirectoryOptions;
+using PosCustomerCreditApprovalSupport = ExItS.PinoyBusinessPOS.IntegrationTests.Support.PosCustomerCreditApprovalSupport;
 using H1ProofOrganizationBranchDirectory = ExItS.PinoyBusinessPOS.IntegrationTests.Support.H1ProofOrganizationBranchDirectory;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
@@ -57,7 +58,7 @@ public sealed class PartyBranchAccess04H1IntegrationTests(PosPostgreSqlFixture f
     private const string CustomerRepayGrants =
         $"{PosFeatureCodes.CustomerCreditView},{PosFeatureCodes.CustomerCreditRepay}";
     private const string CheckoutGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.CustomerCreditCreate}";
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments},{PosFeatureCodes.CustomerCreditCreate}";
     private const string SupplierManageGrants =
         $"{PosFeatureCodes.StoreSuppliersView},{PosFeatureCodes.StoreSuppliersManage}";
     private const string PurchasingGrants =
@@ -433,6 +434,10 @@ public sealed class PartyBranchAccess04H1IntegrationTests(PosPostgreSqlFixture f
         Guid customerId,
         Guid productId)
     {
+        await PosCustomerCreditApprovalSupport.ApproveAsync(
+            client,
+            (method, path) => PosIntegrationRequest.Scoped(method, path, org, OwnerActor),
+            customerId);
         using var checkout = ScopedBranch(HttpMethod.Post, Sales, org, actor, branchId, CheckoutGrants);
         checkout.Content = JsonContent.Create(
             new CheckoutSaleRequest(

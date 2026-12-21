@@ -11,6 +11,7 @@ using ExItS.PinoyBusinessPOS.Application.Sales;
 using ExItS.PinoyBusinessPOS.Domain.Common;
 using ExItS.PinoyBusinessPOS.Domain.Sales;
 using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -41,18 +42,18 @@ public sealed class PosSalePriceOverrideApiTests(PosPostgreSqlFixture fixture)
     private const string Reason = "Negotiated walk-in price";
 
     private const string ManagerGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}," +
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}," +
         $"{PosFeatureCodes.StoreSalesOverridePrice}";
 
     private const string OwnerGrants =
         $"{ManagerGrants},{PosFeatureCodes.StoreSalesOverridePriceUnlimited}";
 
     private const string CashierGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}";
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}";
 
     private const string OrgAdminLikeGrants =
         $"{PosFeatureCodes.StoreCatalogView},{PosFeatureCodes.StoreCatalogManage}," +
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}";
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}";
 
     [Fact]
     public async Task Cashier_grants_deny_any_override()
@@ -266,6 +267,7 @@ public sealed class PosSalePriceOverrideApiTests(PosPostgreSqlFixture fixture)
         var org = Guid.NewGuid();
         var product = await CreateProductAsync(client, org, "Noodles", "Piece", 100m, "ovr-pay-1");
         var customer = await CreateCustomerAsync(client, org, "Ana Override");
+        await PosCustomerCreditApprovalSupport.ApproveAsync(client, (method, path) => Scoped(method, path, org), customer.CustomerId);
 
         var managerPlusDiscount =
             $"{ManagerGrants},{PosFeatureCodes.StoreSalesApplyCommercialDiscount}," +

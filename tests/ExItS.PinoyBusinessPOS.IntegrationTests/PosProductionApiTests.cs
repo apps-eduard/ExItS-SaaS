@@ -24,7 +24,7 @@ public sealed class PosProductionApiTests(PosPostgreSqlFixture fixture)
             "Flour",
             canBeUsedAsIngredient: true,
             usagePreset: "Ingredient");
-        await EnableTrackedAsync(client, org, flour.ProductId, openingQuantity: 50m, unitCost: 10m);
+        await AddIngredientOpeningStockAsync(client, org, flour.ProductId, 50m, 10m);
 
         var bread = await CreateProductAsync(
             client,
@@ -113,7 +113,7 @@ public sealed class PosProductionApiTests(PosPostgreSqlFixture fixture)
         var org = Guid.NewGuid();
 
         var known = await CreateProductAsync(client, org, "Sugar", canBeUsedAsIngredient: true, usagePreset: "Ingredient");
-        await EnableTrackedAsync(client, org, known.ProductId, openingQuantity: 5m, unitCost: 2m);
+        await AddIngredientOpeningStockAsync(client, org, known.ProductId, 5m, 2m);
 
         var unknown = await CreateProductAsync(client, org, "Yeast", canBeUsedAsIngredient: true, usagePreset: "Ingredient");
         await EnableTrackedAsync(client, org, unknown.ProductId, openingQuantity: 0m);
@@ -173,7 +173,7 @@ public sealed class PosProductionApiTests(PosPostgreSqlFixture fixture)
         var orgB = Guid.NewGuid();
 
         var flour = await CreateProductAsync(client, orgA, "OrgA Flour", canBeUsedAsIngredient: true, usagePreset: "Ingredient");
-        await EnableTrackedAsync(client, orgA, flour.ProductId, openingQuantity: 40m, unitCost: 3m);
+        await AddIngredientOpeningStockAsync(client, orgA, flour.ProductId, 40m, 3m);
         var bread = await CreateProductAsync(client, orgA, "OrgA Bread", isProduced: true, usagePreset: "MadeProduct");
         await EnableTrackedAsync(client, orgA, bread.ProductId, openingQuantity: 0m);
 
@@ -248,5 +248,19 @@ public sealed class PosProductionApiTests(PosPostgreSqlFixture fixture)
         Assert.Equal(
             1,
             (await MovementsAsync(client, orgA, bread.ProductId)).Count(m => m.MovementType == "ProductionOutput"));
+    }
+
+    // Ingredients are tracked on create, so enable no longer records opening stock for them.
+    private static async Task AddIngredientOpeningStockAsync(
+        HttpClient client,
+        Guid org,
+        Guid productId,
+        decimal quantity,
+        decimal unitCost)
+    {
+        using var request = Scoped(HttpMethod.Post, $"{Inventory}/{productId:D}/opening-stock", org);
+        request.Content = JsonContent.Create(new AddOpeningStockRequest(quantity, unitCost), options: JsonOptions);
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 }

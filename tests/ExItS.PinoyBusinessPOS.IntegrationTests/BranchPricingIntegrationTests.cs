@@ -54,7 +54,7 @@ public sealed class BranchPricingIntegrationTests(PosPostgreSqlFixture fixture)
     private const string OverrideReason = "Branch manager adjustment";
 
     private const string ManagerGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}," +
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}," +
         $"{PosFeatureCodes.StoreSalesOverridePrice}";
 
     private const string OwnerGrants =
@@ -281,12 +281,13 @@ public sealed class BranchPricingIntegrationTests(PosPostgreSqlFixture fixture)
         var (factory, client, org) = CreateCustomerOrderClient();
         await using var _ = factory;
 
+        await CreateLinkedCustomerAsync(client, org, PlatformBusinessCustomerId, "Storefront Buyer");
         var product = await CreateProductAsync(client, org, "PRICE12", 50m);
         await SetBranchOverrideAsync(client, org, product.ProductId, MicaB, 88m);
 
         using var request = PosIntegrationRequest.Scoped(
             HttpMethod.Get,
-            $"{Storefront}/{org:D}/storefront?fulfillmentBranchId={MicaB:D}",
+            $"{Storefront}/{org:D}/storefront?fulfillmentBranchId={MicaB:D}&platformBusinessCustomerId={PlatformBusinessCustomerId:D}",
             org,
             PersonalUser);
         using var response = await client.SendAsync(request);

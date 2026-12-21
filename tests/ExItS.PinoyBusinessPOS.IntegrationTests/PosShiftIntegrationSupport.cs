@@ -154,4 +154,22 @@ internal static class PosIntegrationRequest
             actorId.ToString("D"));
         return request;
     }
+
+    /// <summary>
+    /// Operational reports require the plan grant <c>store-advanced-reports</c>, which the
+    /// development default grant set intentionally omits (POS-COM-INT-02).
+    /// </summary>
+    public static HttpRequestMessage WithAdvancedReports(this HttpRequestMessage request)
+    {
+        request.Headers.TryAddWithoutValidation(
+            ExItS.PinoyBusinessPOS.Api.Common.PosCommercialHeaders.SubscriptionStatusHeaderName,
+            ExItS.PinoyBusinessPOS.Application.Commercial.PosSubscriptionStatuses.Active);
+        request.Headers.TryAddWithoutValidation(
+            ExItS.PinoyBusinessPOS.Api.Common.PosCommercialHeaders.FeatureGrantsHeaderName,
+            string.Join(
+                ',',
+                ExItS.PinoyBusinessPOS.Application.Commercial.UtangCapabilityPolicy.DefaultDevelopmentGrants
+                    .Append(ExItS.PinoyBusinessPOS.Application.Commercial.PosFeatureCodes.StoreAdvancedReports)));
+        return request;
+    }
 }

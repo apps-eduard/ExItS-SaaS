@@ -12,6 +12,7 @@ using ExItS.PinoyBusinessPOS.Application.Inventory;
 using ExItS.PinoyBusinessPOS.Application.Returns;
 using ExItS.PinoyBusinessPOS.Application.Sales;
 using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,7 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
     };
 
     private static readonly Guid Actor = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+    private static readonly Guid PrimaryBranch = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     private const string Returns = "/api/v1/pos/sale-returns";
     private const string Sales = "/api/v1/pos/sales";
@@ -41,11 +43,11 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
     private const string Customers = "/api/v1/pos/customers";
 
     private const string ManagerDiscountGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}," +
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}," +
         $"{PosFeatureCodes.StoreSalesApplyCommercialDiscount},{PosFeatureCodes.StoreReturnsManage}";
 
     private const string ManagerUtangGrants =
-        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate}," +
+        $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}," +
         $"{PosFeatureCodes.CustomerCreditView},{PosFeatureCodes.CustomerCreditCreate}," +
         $"{PosFeatureCodes.StoreSalesVoid}," +
         $"{PosFeatureCodes.StoreReturnsView},{PosFeatureCodes.StoreReturnsManage}";
@@ -223,6 +225,7 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
         var org = Guid.NewGuid();
         var product = await CreateExpiryProductAsync(setup, org, "Milk Conc");
         await EnableInventoryAsync(setup, org, product.ProductId, opening: 0m);
+        await EnableBranchExpirationAsync(setup, org, product.ProductId);
         var early = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10));
         var later = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(40));
         await ReceiveLotAsync(setup, org, product.ProductId, 6m, early, "LOT-E");
@@ -313,7 +316,7 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
         var responses = await Task.WhenAll(taskA, taskB);
         Assert.All(responses, r => Assert.True(r.IsSuccessStatusCode));
 
-        var account = await GetInventoryAsync(setup, org, product.ProductId);
+        var account = await GetInventoryAsync(setup, org, product.ProductId, branchId);
         Assert.Equal(20m, account.OnHandQuantity);
 
         await using var db = CreateDb();
@@ -340,6 +343,7 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
         var org = Guid.NewGuid();
         var product = await CreateProductAsync(setup, org, "Utang Conc", 10m);
         var customer = await CreateCustomerAsync(setup, org, "Conc Utang");
+        await PosCustomerCreditApprovalSupport.ApproveAsync(setup, (method, path) => Scoped(method, path, org), customer.CustomerId);
         var creditEntryId = Guid.NewGuid();
         var sale = await CheckoutCashAsync(
             setup,
@@ -674,7 +678,7 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
         Guid productId,
         decimal opening)
     {
-        using var request = Scoped(HttpMethod.Post, $"{Inventory}/{productId:D}/enable", org);
+        using var request = Scoped(HttpMethod.Post, $"{Inventory}/{productId:D}/enable", org, branchId: PrimaryBranch);
         request.Content = JsonContent.Create(
             opening > 0m
                 ? new EnableInventoryTrackingRequest(OpeningQuantity: opening, UnitCost: 1m)
@@ -682,6 +686,20 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
             options: JsonOptions);
         using var response = await client.SendAsync(request);
         response.EnsureSuccessStatusCode();
+    }
+
+    private static async Task EnableBranchExpirationAsync(HttpClient client, Guid org, Guid productId)
+    {
+        // Expiration tracking is authoritative per branch; the catalog flag is legacy only.
+        using var request = Scoped(
+            HttpMethod.Post,
+            $"{Inventory}/products/{productId:D}/expiration-tracking/enable",
+            org,
+            branchId: PrimaryBranch);
+        request.Content = JsonContent.Create(
+            new EnableExpirationTrackingRequest(ExpirationWarningDays: 7),
+            options: JsonOptions);
+        (await client.SendAsync(request)).EnsureSuccessStatusCode();
     }
 
     private static async Task ReceiveLotAsync(
@@ -693,7 +711,11 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
         string lotNumber,
         Guid? branchId = null)
     {
-        using var request = Scoped(HttpMethod.Post, $"{Inventory}/{productId:D}/adjustments", org, branchId: branchId);
+        using var request = Scoped(
+            HttpMethod.Post,
+            $"{Inventory}/{productId:D}/adjustments",
+            org,
+            branchId: branchId ?? PrimaryBranch);
         request.Content = JsonContent.Create(
             new AdjustInventoryRequest("In", qty, "Receive", ExpirationDate: expiry, LotNumber: lotNumber),
             options: JsonOptions);
@@ -719,7 +741,7 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
         Guid org,
         Guid productId)
     {
-        using var request = Scoped(HttpMethod.Get, $"{Inventory}/{productId:D}/lots", org);
+        using var request = Scoped(HttpMethod.Get, $"{Inventory}/{productId:D}/lots", org, branchId: PrimaryBranch);
         using var response = await client.SendAsync(request);
         response.EnsureSuccessStatusCode();
         var page = await response.Content.ReadFromJsonAsync<PagedResult<PosInventoryLotDto>>(JsonOptions);
@@ -729,9 +751,10 @@ public sealed class PosSaleReturnConcurrencyTests(PosPostgreSqlFixture fixture)
     private static async Task<PosInventoryAccountDto> GetInventoryAsync(
         HttpClient client,
         Guid org,
-        Guid productId)
+        Guid productId,
+        Guid? branchId = null)
     {
-        using var request = Scoped(HttpMethod.Get, $"{Inventory}/{productId:D}", org);
+        using var request = Scoped(HttpMethod.Get, $"{Inventory}/{productId:D}", org, branchId: branchId ?? PrimaryBranch);
         using var response = await client.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<PosInventoryAccountDto>(JsonOptions))!;

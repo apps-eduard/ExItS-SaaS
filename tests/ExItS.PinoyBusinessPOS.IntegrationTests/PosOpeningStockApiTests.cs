@@ -101,6 +101,16 @@ public sealed class PosOpeningStockApiTests(PosPostgreSqlFixture fixture)
         var org = Guid.NewGuid();
         var product = await CreateProductAsync(client, org, "Expiring Soap", tracksExpiration: true);
 
+        // Expiration tracking is authoritative per branch; the catalog flag is legacy only.
+        using var enableExpiry = Scoped(
+            HttpMethod.Post,
+            $"{Inventory}/products/{product.ProductId:D}/expiration-tracking/enable",
+            org);
+        enableExpiry.Content = JsonContent.Create(
+            new EnableExpirationTrackingRequest(ExpirationWarningDays: 7),
+            options: JsonOptions);
+        (await client.SendAsync(enableExpiry)).EnsureSuccessStatusCode();
+
         using var missingExpiry = Scoped(HttpMethod.Post, $"{Inventory}/{product.ProductId:D}/enable", org);
         missingExpiry.Content = JsonContent.Create(
             new EnableInventoryTrackingRequest(OpeningQuantity: 24m, UnitCost: 18m),

@@ -98,7 +98,7 @@ public sealed class PosPermissionApiTests(PosPostgreSqlFixture fixture)
             HttpMethod.Get,
             "/api/v1/pos/reports/overview",
             org,
-            OwnerActor);
+            OwnerActor).WithAdvancedReports();
         using var ownerOverviewResponse = await client.SendAsync(ownerOverview);
         Assert.Equal(HttpStatusCode.OK, ownerOverviewResponse.StatusCode);
 
@@ -106,7 +106,7 @@ public sealed class PosPermissionApiTests(PosPostgreSqlFixture fixture)
             HttpMethod.Get,
             "/api/v1/pos/reports/overview",
             org,
-            CashierActor);
+            CashierActor).WithAdvancedReports();
         using var cashierOverviewResponse = await client.SendAsync(cashierOverview);
         Assert.Equal(HttpStatusCode.Forbidden, cashierOverviewResponse.StatusCode);
 
@@ -114,7 +114,7 @@ public sealed class PosPermissionApiTests(PosPostgreSqlFixture fixture)
             HttpMethod.Get,
             "/api/v1/pos/reports/shifts-summary",
             org,
-            CashierActor);
+            CashierActor).WithAdvancedReports();
         using var cashierShiftsResponse = await client.SendAsync(cashierShifts);
         Assert.Equal(HttpStatusCode.OK, cashierShiftsResponse.StatusCode);
     }

@@ -13,6 +13,7 @@ using ExItS.PinoyBusinessPOS.Domain.Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
@@ -169,6 +170,7 @@ public sealed class PosDueDateApiTests(PosPostgreSqlFixture fixture)
         decimal amount,
         string remarks)
     {
+        await PosCustomerCreditApprovalSupport.ApproveAsync(client, (method, path) => CreateScopedRequest(method, path, organizationId), customerId);
         using var request = CreateScopedRequest(
             HttpMethod.Post,
             $"/api/v1/pos/customers/{customerId:D}/credit-entries",

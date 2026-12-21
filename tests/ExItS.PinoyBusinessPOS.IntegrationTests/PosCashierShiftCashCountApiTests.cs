@@ -38,19 +38,20 @@ public sealed class PosCashierShiftCashCountApiTests(PosPostgreSqlFixture fixtur
     private static readonly Guid Cashier = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
     [Fact]
-    public async Task New_organization_defaults_to_optional_cash_count()
+    public async Task New_organization_defaults_to_required_cash_count()
     {
         await using var factory = new PosApiFactory(fixture.ConnectionString);
         var client = factory.CreateClient();
         var org = Guid.NewGuid();
 
+        // 1c8052218 / 20260905051051_RequireOperationalSetupCashCountModes: Required is the default.
         using var get = Scoped(HttpMethod.Get, Setup, org);
         using var response = await client.SendAsync(get);
         response.EnsureSuccessStatusCode();
         var setup = await response.Content.ReadFromJsonAsync<PosOperationalSetupDto>(JsonOptions);
-        Assert.Equal(nameof(CashCountMode.Optional), setup!.CashCountMode);
-        Assert.Equal(nameof(CashCountMode.Optional), setup.OpeningCashCountMode);
-        Assert.Equal(nameof(CashCountMode.Optional), setup.ClosingCashCountMode);
+        Assert.Equal(nameof(CashCountMode.Required), setup!.CashCountMode);
+        Assert.Equal(nameof(CashCountMode.Required), setup.OpeningCashCountMode);
+        Assert.Equal(nameof(CashCountMode.Required), setup.ClosingCashCountMode);
 
         await CompleteSetupAsync(client, org, CashCountMode.Required);
         using var getCompleted = Scoped(HttpMethod.Get, Setup, org);
@@ -233,7 +234,7 @@ public sealed class PosCashierShiftCashCountApiTests(PosPostgreSqlFixture fixtur
         closeSkip.Content = JsonContent.Create(new CloseCashierShiftRequest(ClosingCashAmount: null), options: JsonOptions);
         (await client.SendAsync(closeSkip)).EnsureSuccessStatusCode();
 
-        using var report = Scoped(HttpMethod.Get, ShiftSummary, org);
+        using var report = Scoped(HttpMethod.Get, ShiftSummary, org).WithAdvancedReports();
         using var reportResponse = await client.SendAsync(report);
         reportResponse.EnsureSuccessStatusCode();
         var summary = await reportResponse.Content.ReadFromJsonAsync<PosShiftSummaryReportDto>(JsonOptions);
