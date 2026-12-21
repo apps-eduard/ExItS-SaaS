@@ -76,13 +76,37 @@ try {
         '(^|/)\.vs(/|$)',
         '(^|/)\.idea(/|$)',
         '\.dump(\.enc)?$',
+        '\.pgdump$',
+        '\.backup$',
+        '\.sql\.gz$',
+        '(^|/)ops/backup/local(/|$)',
+        '(^|/)App_Data(/|$)',
+        '(^|/)(uploads?|profile-photos|personal-profile-photos|product-images|platform-product-images)(/|$)',
+        '\.trx$',
+        '\.(db|sqlite|sqlite3|mdf|ldf)$',
         'credentials\.json$',
         'client_secret',
+        'secrets\.json$',
+        '(^|/)id_(rsa|ed25519|ecdsa)$',
         'appsettings\..*\.local\.json$'
+    )
+
+    $allowedTemplatePatterns = @(
+        '\.example(\.[^/]+)?$'
     )
 
     $risky = @()
     foreach ($path in $stagedRaw) {
+        $isTemplate = $false
+        foreach ($allowed in $allowedTemplatePatterns) {
+            if ($path -match $allowed) {
+                $isTemplate = $true
+                break
+            }
+        }
+        if ($isTemplate) {
+            continue
+        }
         foreach ($pattern in $secretOrGeneratedPatterns) {
             if ($path -match $pattern) {
                 $risky += $path

@@ -28,9 +28,14 @@
 **/.vscode/
 *.DotSettings.user
 
-# Local/dev product-image object store (WebP variants; never commit binaries)
+# Runtime App_Data stores (product images, personal profile photos, other uploads; never commit)
+**/App_Data/
 **/App_Data/product-images/
 **/App_Data/platform-product-images/
+**/App_Data/personal-profile-photos/
+
+# Test result artifacts
+*.trx
 
 # Local databases and certificates
 *.db
@@ -47,6 +52,9 @@
 # Database backup artifacts (never commit dumps or encrypted production backups)
 *.dump
 *.dump.enc
+*.pgdump
+*.backup
+*.sql.gz
 **/ops/backup/local/
 **/ops/backup/*.manifest.json
 

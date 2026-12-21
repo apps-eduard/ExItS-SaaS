@@ -58,6 +58,42 @@ public sealed class RepositorySafetyTests
         Assert.DoesNotContain(csprojs, name => name is not null && name.Contains(ForbiddenToken, StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public void Root_git_does_not_track_runtime_uploads_database_dumps_or_local_databases()
+    {
+        var root = FindRepositoryRoot();
+        var tracked = RunGit(root, "ls-files")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        string[] forbiddenSegments = ["/App_Data/", "/personal-profile-photos/", "/product-images/", "/platform-product-images/", "/ops/backup/local/"];
+        string[] forbiddenSuffixes = [".dump", ".dump.enc", ".pgdump", ".backup", ".sql.gz", ".db", ".sqlite", ".sqlite3", ".mdf", ".ldf", ".pfx", ".p12", ".trx"];
+
+        var offenders = tracked
+            .Where(path =>
+            {
+                var normalized = "/" + path.Replace('\\', '/');
+                return forbiddenSegments.Any(s => normalized.Contains(s, StringComparison.OrdinalIgnoreCase))
+                    || forbiddenSuffixes.Any(s => normalized.EndsWith(s, StringComparison.OrdinalIgnoreCase));
+            })
+            .ToArray();
+
+        Assert.True(offenders.Length == 0,
+            "Runtime uploads, database dumps, local databases and certificates must not be tracked: " + string.Join(", ", offenders));
+    }
+
+    [Theory]
+    [InlineData("src/Platform/ExItS.Platform.Api/App_Data/personal-profile-photos/sample.png")]
+    [InlineData("src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Api/App_Data/product-images/sample.webp")]
+    [InlineData("src/Platform/ExItS.Platform.Api/App_Data/other-runtime/sample.bin")]
+    [InlineData("ops/backup/local/platform.dump")]
+    [InlineData("tests/sample-results.trx")]
+    public void Runtime_upload_and_dump_paths_are_git_ignored(string relativePath)
+    {
+        var root = FindRepositoryRoot();
+        var ignored = RunGit(root, "check-ignore", "--no-index", relativePath);
+        Assert.False(string.IsNullOrWhiteSpace(ignored), $"{relativePath} must be ignored by .gitignore.");
+    }
+
     private static string FindRepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
