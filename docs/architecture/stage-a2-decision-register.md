@@ -56,6 +56,8 @@ Owner accepted Stage A2 as completed design work and authorized B0 and B1 only. 
 | B0-D11 | Employment lifecycle | Implemented runtime | EX-ID/QR invite; Personal accept; separate staff identity; `LinkedPersonalUserId`; workplace discovery; staff authentication; termination without Personal record loss. |
 | B0-D12 | Single employer per product | Implemented runtime | Current invite/accept and affiliation guards remain. |
 | B0-D13 | Multiple employers | Awaiting owner | Pending business decision. Historical multi-employer wording is not current runtime permission. |
+| B2-D01 | Platform Personal migration reconciliation | Implemented (R1, 2026-12-21) | Ported `20261130120000_AddPersonalUtangTransactionDate` and `20261130140000_AddPersonalContactSoftDelete` from 2030 into `main` (102 unique IDs). |
+| B2-D02 | Soft-delete contact email uniqueness | Awaiting owner | `ux_personal_contacts_owner_active_email` preserved (`status = 'Active'`); Agent 2 B2.1 handoff also flagged `is_deleted` review. |
 
 A2-D04 monorepo retention remains an A2 recommendation in the A2 table. B0-D02 records the later owner architectural direction without converting pending A2 persistence or session decisions into approvals.
 

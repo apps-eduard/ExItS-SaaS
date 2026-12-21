@@ -4,6 +4,18 @@
 
 Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
 
+## Stage B2 R1–R6 handoff (2026-12-21)
+
+- Workstream: Stage B2 corrective implementation R1–R6 on `main` (from checkpoint `9550cf195`).
+- R1: Ported `20261130120000_AddPersonalUtangTransactionDate` and `20261130140000_AddPersonalContactSoftDelete` from read-only 2030 (`aef2d3b69`). Platform now has **102** unique migration IDs matching 2030/LV; POS retains **148**. Verified on disposable PostgreSQL (`PersonalMigrationReconciliationTests` 4/4, `PersonalUtangDomainTests` 27/27). Existing `ux_personal_contacts_owner_active_email` preserved; soft-delete uniqueness policy remains an owner decision.
+- R2: Fixed `SyncMb2PartyAccessAndSetupProgress.Down` (`pk_supplier_branch_access` / `pk_customer_branch_access` multi-`grant_source` collapse) and isolated POS migration rollback tests from shared `PosPostgreSqlFixture`. Verified `SyncMb2PartyAccessDownMigrationTests` and `AddPosSaleReturnsMigrationTests`.
+- R3: Converted H2/H3 historical migration seeds (`HistoricalPosProductSeed`) to schema-compatible SQL inserts; H2/H3 migration tests pass.
+- R4: Fixed missing `products.scope` and commercial discount reconciliation columns in BackupRestore and P29 WP11/WP13 seeds; `ExItS.BackupRestore.Tests` **14/14 passed**.
+- R5: Updated verified outdated assertions (cookie policy, linked-customer DTO, cash-count default, POS security guard config, ManualGCash initial status/reference, MVP plan count, PayMongo webhook guard, Growth/Starter entitlements). Preserved single-employer-per-product runtime and left policy/product conflicts documented.
+- R6: Release build `ExItS.slnx` succeeded (0 errors, 20 pre-existing package warnings). Observed regression: 85 failed / 4746 passed / 4831 executed (plus 4/4 R1 and 10/10 R2/R3/R4 targeted runs; `--blame-hang-timeout` truncated remaining integration tests in the sequential runs). Zero `CreateProduct` 500, `pk_supplier_branch_access`, `23514`, `42703`, or `products.scope` failures.
+- Agent 2 B2.1 database governance handoff reviewed at `C:\Users\speed\Desktop\ExItS-B2-Handoff\database-governance.md` (read-only; proposed standards/rules external and not installed).
+- Protected 2030 untouched; Local Validation databases (`15533`/`15534`) untouched. Do not start B3 or B7 without owner authorization and A2-D10.
+
 ## Stage B2 handoff (2026-12-20)
 
 - Workstream: Stage B2 investigation, contract freeze, and isolated verification only.

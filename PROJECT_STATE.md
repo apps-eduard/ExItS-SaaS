@@ -2,10 +2,10 @@
 
 Entry point for ChatGPT and Cursor. Read this file first, then only the documents required by the current task.
 
-**Last verified:** 2026-12-20
+**Last verified:** 2026-12-21
 **Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
-**Current phase:** Stage B2 — Database schema and API reconciliation (investigation complete; schema blockers remain)
-**Next authorized phase:** B3 only after owner review of B2, a schema-reconciliation decision, and A2-D10. Do not start application extraction, B3, or B7 from this file alone.
+**Current phase:** Stage B2 — Corrective implementation R1–R6 complete (Platform 102 / POS 148 aligned; BackupRestore 14/14; shared POS rollback cascade eliminated; residual non-schema failures documented)
+**Next authorized phase:** B3 only after owner review of B2 R1–R6 results, soft-delete uniqueness / remaining conflicts, and A2-D10. Do not start application extraction, B3, or B7 from this file alone.
 
 ## Identity and objectives
 
@@ -128,7 +128,8 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B0/B1 documentation | `37541cbdf` |
 | Stage B0/B1 hash record | `eb0d1b8a8` |
 | Stage B2 investigation HEAD inspected | `e3a89e43d` |
-| Stage B2 documentation | This commit on `origin/main`; hash is the current B2 docs commit |
+| Stage B2 documentation | `9550cf195` |
+| Stage B2 corrective implementation (R1–R6) | Current R1–R6 commits on `origin/main` |
 
 ## Canonical documents
 

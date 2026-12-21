@@ -11,12 +11,12 @@ Confirmed findings are runtime- or source-verified in B2. Hypotheses are labeled
 
 | Order | Work | Why first | Parallel? |
 |---|---|---|---|
-| R1 | Owner decision: how to reconcile `main` vs 2030/LV Personal migrations | Shared LV volumes; `main` model drift | No — gate for any persistence work |
-| R2 | Isolate POS migration rollback tests from the shared `PosPostgreSql` collection, or restore schema after rollback | Confirmed cascade: sale-return rollback fails on `pk_supplier_branch_access`, then later CreateProduct HTTP 500s | After R1 decision; isolated test infra only |
-| R3 | Align historical-schema tests with current EF inserts (`return_policy_returns_allowed`) | H2/H3 tests migrate before `20260921101931_AddConnectedPoReturnPolicy` then insert current product model | Parallel with R4–R6 after R2 |
-| R4 | Update BackupRestore POS seed to include required `scope` | Reproduced `23502` on disposable postgres:16 | Parallel |
-| R5 | Reconcile outdated assertions with current contracts | MVP plan count 4; webhook source guards; linked-customer DTO key; Utang notes payloads; GCash/cash-count/source guards | Parallel; do not change employment rules |
-| R6 | Re-run customer-order payment-check failures after R2/R3 | A1 23514 `ck_customer_orders_payment_confirmation` | After R2 |
+| R1 | Port 2030 Personal migrations (`20261130120000`, `20261130140000`) into `main` | **Completed (2026-12-21)** — Platform 102 unique IDs; disposable PostgreSQL 4/4 passed |
+| R2 | Isolate POS migration rollback tests and fix `pk_supplier_branch_access` Down | **Completed (2026-12-21)** — `SyncMb2PartyAccessAndSetupProgress.Down` collapses multi-`grant_source`; rollback tests isolated |
+| R3 | Align H2/H3 historical-schema tests with schema-compatible SQL seeds | **Completed (2026-12-21)** — `HistoricalPosProductSeed` covers product/sale/order; H2/H3 pass |
+| R4 | Update BackupRestore and P29 POS seeds for `products.scope` and discount reconciliation | **Completed (2026-12-21)** — `ExItS.BackupRestore.Tests` 14/14 passed |
+| R5 | Reconcile verified outdated assertions with current runtime contracts | **Completed (2026-12-21)** — verified assertions updated; single-employer and product conflicts preserved/documented |
+| R6 | Complete isolated solution regression after R1–R5 | **Completed (2026-12-21)** — 85 observed failures across executed R6 suites (down from 370/5216); zero cascade failures |
 | R7 | NU1903 SSH.NET via Testcontainers 4.6.0 | Advisory only; no upgrade in B2 | Separate authorized dependency WP |
 | R8 | EHG isolation failures | Pre-existing; not a schema issue | Separate UI isolation WP |
 | R9 | Cookie isolation design | A2-D10 | B3 only after owner decision |
