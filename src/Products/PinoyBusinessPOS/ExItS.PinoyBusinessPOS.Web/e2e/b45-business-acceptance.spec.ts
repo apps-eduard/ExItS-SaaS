@@ -165,12 +165,16 @@ async function ownerPosGet(path: string): Promise<unknown> {
 
 type SellerOrderSummary = { orderId?: string; id?: string; status: string; fulfillmentType: string; paymentMethod: string };
 
+/** A Pinoy One pickup order the seller has not finished yet (Submitted, or Accepted and still Preparing). */
 async function submittedPickupOrder(): Promise<SellerOrderSummary | undefined> {
-  const page = (await ownerPosGet(
-    `/api/v1/pos/organizations/${ORG_ID}/customer-orders?status=Submitted&page=1&pageSize=50`,
-  )) as { items?: SellerOrderSummary[] };
+  const page = (await ownerPosGet(`/api/v1/pos/organizations/${ORG_ID}/customer-orders?page=1&pageSize=50`)) as {
+    items?: (SellerOrderSummary & { fulfillmentStatus?: string })[];
+  };
   return (page.items ?? []).find(
-    (o) => o.status === "Submitted" && o.fulfillmentType === "Pickup" && ["Cash", "ManualGCash"].includes(o.paymentMethod),
+    (o) =>
+      (o.status === "Submitted" || (o.status === "Accepted" && o.fulfillmentStatus === "Preparing")) &&
+      o.fulfillmentType === "Pickup" &&
+      ["Cash", "ManualGCash"].includes(o.paymentMethod),
   );
 }
 
@@ -491,8 +495,10 @@ test.describe.serial("B4+B5 cross-application (real Pinoy One)", () => {
       await button.click();
       await expect(button).toBeHidden({ timeout: 30000 });
     };
-    await step("accept");
-    await step("startpreparing");
+    if (await page.getByTestId("seller-action-accept").isVisible()) await step("accept");
+    // Acceptance moves fulfilment straight to Preparing; Start preparing only shows for Pending.
+    const startPreparing = page.getByTestId("seller-action-startpreparing");
+    if (await startPreparing.isVisible()) await step("startpreparing");
     await step("markready");
     await expect(page.getByTestId("collect-needs-payment")).toBeVisible();
     await expect(page.getByTestId("seller-action-markcollected")).toHaveCount(0);
