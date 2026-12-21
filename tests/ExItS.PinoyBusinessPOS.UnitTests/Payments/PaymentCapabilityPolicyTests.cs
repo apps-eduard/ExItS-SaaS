@@ -80,6 +80,33 @@ public sealed class PaymentCapabilityPolicyTests
         Assert.False(PaymentCapabilityPolicy.IsCheckoutMethodAllowedByEntitlement(
             SalePaymentMethod.GCash, PosSubscriptionStatuses.Active, ProPlusGrants));
     }
+
+    [Theory]
+    [InlineData(SalePaymentMethod.Card, true)]
+    [InlineData(SalePaymentMethod.GCash, true)]
+    [InlineData(SalePaymentMethod.ManualGCash, false)]
+    [InlineData(SalePaymentMethod.Cash, false)]
+    [InlineData(SalePaymentMethod.Utang, false)]
+    [InlineData(SalePaymentMethod.BankTransfer, false)]
+    public void Online_checkout_methods_are_card_and_online_gcash_only(SalePaymentMethod method, bool online)
+    {
+        Assert.Equal(online, PaymentCapabilityPolicy.IsOnlineCheckoutMethod(method));
+    }
+
+    [Fact]
+    public void Live_online_checkout_still_requires_online_payments_entitlement()
+    {
+        Assert.True(PaymentCapabilityPolicy.IsCheckoutMethodAllowedByEntitlement(
+            SalePaymentMethod.GCash, PosSubscriptionStatuses.Active, ProPlusGrants, onlineCheckoutAvailable: true));
+        Assert.True(PaymentCapabilityPolicy.IsCheckoutMethodAllowedByEntitlement(
+            SalePaymentMethod.Card, PosSubscriptionStatuses.Active, ProPlusGrants, onlineCheckoutAvailable: true));
+        Assert.False(PaymentCapabilityPolicy.IsCheckoutMethodAllowedByEntitlement(
+            SalePaymentMethod.GCash, PosSubscriptionStatuses.Active, ProGrants, onlineCheckoutAvailable: true));
+        Assert.False(PaymentCapabilityPolicy.IsCheckoutMethodAllowedByEntitlement(
+            SalePaymentMethod.Card, PosSubscriptionStatuses.Active, StarterGrants, onlineCheckoutAvailable: true));
+        Assert.True(PaymentCapabilityPolicy.IsCheckoutMethodAllowedByEntitlement(
+            SalePaymentMethod.ManualGCash, PosSubscriptionStatuses.Active, StarterGrants, onlineCheckoutAvailable: true));
+    }
 }
 
 public sealed class PaymentMethodCatalogTests

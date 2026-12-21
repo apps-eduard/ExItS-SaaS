@@ -27,6 +27,7 @@ using static ExItS.PinoyBusinessPOS.IntegrationTests.PosInventoryOpsIntegrationS
 using H1ProofBranchDirectoryOptions = ExItS.PinoyBusinessPOS.IntegrationTests.Support.H1ProofBranchDirectoryOptions;
 using H1ProofCustomerOrderBranchDirectory = ExItS.PinoyBusinessPOS.IntegrationTests.Support.H1ProofCustomerOrderBranchDirectory;
 using H1ProofOrganizationBranchDirectory = ExItS.PinoyBusinessPOS.IntegrationTests.Support.H1ProofOrganizationBranchDirectory;
+using OnlineCheckoutAvailableFixture = ExItS.PinoyBusinessPOS.IntegrationTests.Support.OnlineCheckoutAvailableFixture;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
@@ -594,6 +595,7 @@ public sealed class BranchInventory02CH1ProofIntegrationTests(PosPostgreSqlFixtu
                         linkedCustomerAppUserId));
                 services.RemoveAll<ICustomerOrderBranchDirectory>();
                 services.AddSingleton<ICustomerOrderBranchDirectory, H1ProofCustomerOrderBranchDirectory>();
+                OnlineCheckoutAvailableFixture.UseIn(services);
             });
             builder.ConfigureAppConfiguration((_, config) =>
             {
@@ -862,6 +864,14 @@ public sealed class BranchInventory02CH1ProofIntegrationTests(PosPostgreSqlFixtu
         decimal qty)
     {
         using var checkout = Scoped(HttpMethod.Post, Sales, org, OwnerActor, branchId);
+        // Online checkout needs a live gateway (test fixture) and an organization entitled to online payments.
+        checkout.Headers.TryAddWithoutValidation(
+            PosCommercialHeaders.SubscriptionStatusHeaderName,
+            PosSubscriptionStatuses.Active);
+        checkout.Headers.TryAddWithoutValidation(
+            PosCommercialHeaders.FeatureGrantsHeaderName,
+            $"{PosFeatureCodes.StoreSalesView},{PosFeatureCodes.StoreSalesCreate},{PosFeatureCodes.StoreBasicPayments}," +
+            $"{PosFeatureCodes.StorePaymentManagement},{PosFeatureCodes.StoreOnlinePayments}");
         checkout.Content = JsonContent.Create(
             new CheckoutSaleRequest(
                 [new CheckoutSaleLineRequest(productId, qty)],

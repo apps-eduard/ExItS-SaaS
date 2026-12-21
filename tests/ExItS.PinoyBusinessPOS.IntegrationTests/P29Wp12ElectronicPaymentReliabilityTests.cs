@@ -10,6 +10,8 @@ using ExItS.PinoyBusinessPOS.Application.Sales;
 using ExItS.PinoyBusinessPOS.Domain.Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using OnlineCheckoutAvailableFixture = ExItS.PinoyBusinessPOS.IntegrationTests.Support.OnlineCheckoutAvailableFixture;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -546,6 +548,7 @@ public sealed class P29Wp12ElectronicPaymentReliabilityTests(PosPostgreSqlFixtur
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:PosDatabase", connectionString);
+            builder.ConfigureTestServices(OnlineCheckoutAvailableFixture.UseIn);
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>

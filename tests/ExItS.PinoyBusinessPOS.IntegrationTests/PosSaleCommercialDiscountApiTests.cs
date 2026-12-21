@@ -14,6 +14,7 @@ using ExItS.PinoyBusinessPOS.Domain.Common;
 using ExItS.PinoyBusinessPOS.IntegrationTests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
@@ -557,7 +558,8 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
     [InlineData(PosSaleOptions.GCashPaymentMethod)]
     public async Task Full_discount_future_electronic_methods_reject_before_stuck_state(string paymentMethod)
     {
-        await using var factory = new PosApiFactory(fixture.ConnectionString);
+        // A live gateway fixture reaches the domain guard; the real host rejects these methods earlier as Coming Soon.
+        await using var factory = new PosApiFactory(fixture.ConnectionString, onlineCheckout: true);
         var client = factory.CreateClient();
         var org = Guid.NewGuid();
         var product = await CreateProductAsync(client, org, "Gadget", "Piece", 500m, $"disc-elec-{paymentMethod}");
@@ -593,6 +595,49 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
         onHandResponse.EnsureSuccessStatusCode();
         var account = await onHandResponse.Content.ReadFromJsonAsync<PosInventoryAccountDto>(JsonOptions);
         Assert.Equal(5m, account!.OnHandQuantity);
+    }
+
+    [Theory]
+    [InlineData(PosSaleOptions.CardPaymentMethod, false)]
+    [InlineData(PosSaleOptions.CardPaymentMethod, true)]
+    [InlineData(PosSaleOptions.GCashPaymentMethod, false)]
+    [InlineData(PosSaleOptions.GCashPaymentMethod, true)]
+    public async Task Online_methods_are_coming_soon_with_or_without_branch(string paymentMethod, bool withBranch)
+    {
+        await using var factory = new PosApiFactory(fixture.ConnectionString);
+        var client = factory.CreateClient();
+        var org = Guid.NewGuid();
+        var product = await CreateProductAsync(client, org, "Online Gadget", "Piece", 500m, $"online-{paymentMethod}-{withBranch}");
+
+        using var enable = Scoped(
+            HttpMethod.Post,
+            $"/api/v1/pos/inventory/{product.ProductId:D}/enable",
+            org);
+        enable.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, PrimaryBranch.ToString("D"));
+        enable.Content = JsonContent.Create(new EnableInventoryTrackingRequest(OpeningQuantity: 5m, UnitCost: 1m), options: JsonOptions);
+        (await client.SendAsync(enable)).EnsureSuccessStatusCode();
+
+        using var rejected = await PostAsync(
+            client,
+            org,
+            new CheckoutSaleRequest([new CheckoutSaleLineRequest(product.ProductId, 1m)], paymentMethod),
+            branchId: withBranch ? PrimaryBranch : null);
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        Assert.Equal(DomainErrorCodes.PaymentMethodNotEntitled, await ReadErrorCodeAsync(rejected));
+
+        using var list = Scoped(HttpMethod.Get, $"{Sales}?page=1&pageSize=20", org);
+        using var listResponse = await client.SendAsync(list);
+        listResponse.EnsureSuccessStatusCode();
+        var page = await listResponse.Content.ReadFromJsonAsync<PagedResult<PosSaleDto>>(JsonOptions);
+        Assert.Empty(page!.Items);
+
+        using var onHand = Scoped(HttpMethod.Get, $"/api/v1/pos/inventory/{product.ProductId:D}", org);
+        onHand.Headers.TryAddWithoutValidation(PosOrganizationHeaders.BranchHeaderName, PrimaryBranch.ToString("D"));
+        using var onHandResponse = await client.SendAsync(onHand);
+        onHandResponse.EnsureSuccessStatusCode();
+        var account = await onHandResponse.Content.ReadFromJsonAsync<PosInventoryAccountDto>(JsonOptions);
+        Assert.Equal(5m, account!.OnHandQuantity);
+        Assert.Equal(0m, account.ReservedQuantity);
     }
 
     private static async Task<PosSaleDto> CheckoutAsync(
@@ -702,12 +747,18 @@ public sealed class PosSaleCommercialDiscountApiTests(PosPostgreSqlFixture fixtu
         return request;
     }
 
-    private sealed class PosApiFactory(string connectionString) : WebApplicationFactory<Program>
+    private sealed class PosApiFactory(string connectionString, bool onlineCheckout = false)
+        : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:PosDatabase", connectionString);
+            if (onlineCheckout)
+            {
+                builder.ConfigureTestServices(OnlineCheckoutAvailableFixture.UseIn);
+            }
+
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>

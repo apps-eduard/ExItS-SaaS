@@ -9,6 +9,8 @@ using ExItS.PinoyBusinessPOS.Application.Payments;
 using ExItS.PinoyBusinessPOS.Application.Sales;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using OnlineCheckoutAvailableFixture = ExItS.PinoyBusinessPOS.IntegrationTests.Support.OnlineCheckoutAvailableFixture;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 
@@ -530,6 +532,7 @@ public sealed class P29Wp13PaymentConcurrencyTests(PosPostgreSqlFixture fixture)
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:PosDatabase", connectionString);
+            builder.ConfigureTestServices(OnlineCheckoutAvailableFixture.UseIn);
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>

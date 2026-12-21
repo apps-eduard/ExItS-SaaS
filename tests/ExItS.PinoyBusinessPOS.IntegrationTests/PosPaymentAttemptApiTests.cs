@@ -10,6 +10,8 @@ using ExItS.PinoyBusinessPOS.Application.Sales;
 using ExItS.PinoyBusinessPOS.Domain.Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using OnlineCheckoutAvailableFixture = ExItS.PinoyBusinessPOS.IntegrationTests.Support.OnlineCheckoutAvailableFixture;
 using Microsoft.Extensions.Configuration;
 
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
@@ -543,6 +545,7 @@ public sealed class PosPaymentAttemptApiTests(PosPostgreSqlFixture fixture)
         {
             builder.UseEnvironment(environmentName);
             builder.UseSetting("ConnectionStrings:PosDatabase", connectionString);
+            builder.ConfigureTestServices(OnlineCheckoutAvailableFixture.UseIn);
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 var values = new Dictionary<string, string?>
