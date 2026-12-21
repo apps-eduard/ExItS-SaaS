@@ -269,6 +269,8 @@ public static class PlatformAuditActions
     public const string PersonalContactUnlinked = "platform.personal.contact.unlinked";
     public const string PersonalContactBlocked = "platform.personal.contact.blocked";
     public const string PersonalContactUnblocked = "platform.personal.contact.unblocked";
+    public const string PersonalContactSoftDeleted = "platform.personal.contact.soft_deleted";
+    public const string PersonalContactRestored = "platform.personal.contact.restored";
     public const string PersonalConnectionRequestCreated = "platform.personal.connection_request.created";
     public const string PersonalConnectionRequestAccepted = "platform.personal.connection_request.accepted";
     public const string PersonalConnectionRequestDeclined = "platform.personal.connection_request.declined";

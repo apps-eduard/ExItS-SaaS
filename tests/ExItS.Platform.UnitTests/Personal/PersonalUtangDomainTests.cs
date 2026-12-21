@@ -492,6 +492,40 @@ public sealed class PersonalUtangDomainTests
     }
 
     [Fact]
+    public void Loan_records_optional_transaction_date()
+    {
+        var (relationship, owner, _) = CreatePrivateRelationship();
+        var transactionDate = new DateOnly(2026, 11, 30);
+        var loan = relationship.RecordEntry(
+            owner,
+            PersonalUtangEntryType.Loan,
+            800m,
+            800m,
+            UtcNow(),
+            expectedVersion: null,
+            notes: "School fees",
+            dueDateUtc: null,
+            transactionDate: transactionDate);
+
+        Assert.Equal(transactionDate, relationship.TransactionDate);
+        Assert.Equal(transactionDate, loan.TransactionDate);
+    }
+
+    [Fact]
+    public void Soft_delete_archives_local_contact_and_restore_reactivates()
+    {
+        var owner = PlatformUserId.New();
+        var contact = PersonalContact.Create(owner, "Local", null, "local@example.test", UtcNow());
+        contact.SoftDelete(owner, UtcNow());
+        Assert.True(contact.IsDeleted);
+        Assert.Equal(PersonalContactStatus.Archived, contact.Status);
+
+        contact.Restore(UtcNow());
+        Assert.False(contact.IsDeleted);
+        Assert.Equal(PersonalContactStatus.Active, contact.Status);
+    }
+
+    [Fact]
     public void Cancel_on_confirmed_entry_is_rejected()
     {
         var (relationship, creditor, debtor) = CreateSharedRelationship();

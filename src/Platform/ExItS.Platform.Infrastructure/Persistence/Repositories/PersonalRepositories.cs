@@ -424,8 +424,20 @@ internal sealed class PersonalContactRepository(PlatformDbContext db) : IPersona
         CancellationToken cancellationToken = default)
     {
         var records = await db.PersonalContacts.AsNoTracking()
-            .Where(x => x.OwnerUserIdentityId == ownerUserIdentityId.Value)
+            .Where(x => x.OwnerUserIdentityId == ownerUserIdentityId.Value && !x.IsDeleted)
             .OrderBy(x => x.DisplayName)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return records.Select(ToDomain).ToList();
+    }
+
+    public async Task<IReadOnlyList<PersonalContact>> ListDeletedByOwnerAsync(
+        PlatformUserId ownerUserIdentityId,
+        CancellationToken cancellationToken = default)
+    {
+        var records = await db.PersonalContacts.AsNoTracking()
+            .Where(x => x.OwnerUserIdentityId == ownerUserIdentityId.Value && x.IsDeleted)
+            .OrderByDescending(x => x.DeletedAtUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         return records.Select(ToDomain).ToList();
@@ -520,6 +532,9 @@ internal sealed class PersonalContactRepository(PlatformDbContext db) : IPersona
         record.ConnectedAtUtc = contact.ConnectedAtUtc;
         record.BlockedAtUtc = contact.BlockedAtUtc;
         record.Status = contact.Status.ToString();
+        record.IsDeleted = contact.IsDeleted;
+        record.DeletedAtUtc = contact.DeletedAtUtc;
+        record.DeletedByUserId = contact.DeletedByUserId?.Value;
         record.UpdatedAtUtc = contact.UpdatedAtUtc;
     }
 
@@ -537,7 +552,10 @@ internal sealed class PersonalContactRepository(PlatformDbContext db) : IPersona
             record.BlockedAtUtc,
             Enum.Parse<PersonalContactStatus>(record.Status, ignoreCase: true),
             record.CreatedAtUtc,
-            record.UpdatedAtUtc);
+            record.UpdatedAtUtc,
+            record.IsDeleted,
+            record.DeletedAtUtc,
+            record.DeletedByUserId is Guid deletedBy ? PlatformUserId.From(deletedBy) : null);
 
     private static PersonalContactRecord ToRecord(PersonalContact contact) =>
         new()
@@ -553,6 +571,9 @@ internal sealed class PersonalContactRepository(PlatformDbContext db) : IPersona
             ConnectedAtUtc = contact.ConnectedAtUtc,
             BlockedAtUtc = contact.BlockedAtUtc,
             Status = contact.Status.ToString(),
+            IsDeleted = contact.IsDeleted,
+            DeletedAtUtc = contact.DeletedAtUtc,
+            DeletedByUserId = contact.DeletedByUserId?.Value,
             CreatedAtUtc = contact.CreatedAtUtc,
             UpdatedAtUtc = contact.UpdatedAtUtc
         };
@@ -762,6 +783,7 @@ internal sealed class PersonalDebtRelationshipRepository(PlatformDbContext db) :
         record.DebtorContactId = relationship.DebtorContactId?.Value;
         record.CurrentBalance = relationship.CurrentBalance;
         record.DueDateUtc = relationship.DueDateUtc;
+        record.TransactionDate = relationship.TransactionDate;
         record.Status = relationship.Status.ToString();
         record.DestinationOrganizationId = relationship.DestinationOrganizationId;
         record.DestinationCreditCustomerId = relationship.DestinationCreditCustomerId;
@@ -787,7 +809,8 @@ internal sealed class PersonalDebtRelationshipRepository(PlatformDbContext db) :
             record.AggregateVersion,
             record.DestinationOrganizationId,
             record.DestinationCreditCustomerId,
-            record.MigrationBatchId);
+            record.MigrationBatchId,
+            record.TransactionDate);
 
     private static PersonalDebtRelationshipRecord ToRecord(PersonalDebtRelationship relationship) =>
         new()
@@ -801,6 +824,7 @@ internal sealed class PersonalDebtRelationshipRepository(PlatformDbContext db) :
             CurrencyCode = relationship.CurrencyCode,
             CurrentBalance = relationship.CurrentBalance,
             DueDateUtc = relationship.DueDateUtc,
+            TransactionDate = relationship.TransactionDate,
             Status = relationship.Status.ToString(),
             DestinationOrganizationId = relationship.DestinationOrganizationId,
             DestinationCreditCustomerId = relationship.DestinationCreditCustomerId,
@@ -975,6 +999,7 @@ internal sealed class PersonalUtangEntryRepository(PlatformDbContext db) : IPers
             PlatformUserId.From(record.CreatedByUserIdentityId),
             record.CreatedAtUtc,
             Enum.Parse<PersonalUtangEntryStatus>(record.Status, ignoreCase: true),
+            record.TransactionDate,
             record.ResolvedByUserIdentityId is Guid resolvedBy
                 ? PlatformUserId.From(resolvedBy)
                 : null,
@@ -999,6 +1024,7 @@ internal sealed class PersonalUtangEntryRepository(PlatformDbContext db) : IPers
             BalanceAfter = entry.BalanceAfter,
             Notes = entry.Notes,
             DueDateUtc = entry.DueDateUtc,
+            TransactionDate = entry.TransactionDate,
             CreatedByUserIdentityId = entry.CreatedByUserIdentityId.Value,
             CreatedAtUtc = entry.CreatedAtUtc,
             Status = entry.Status.ToString(),

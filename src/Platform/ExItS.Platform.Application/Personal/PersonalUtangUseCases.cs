@@ -22,7 +22,9 @@ public sealed record PersonalContactDto(
     DateTimeOffset? ConnectedAtUtc,
     DateTimeOffset? BlockedAtUtc,
     string Status,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    bool IsDeleted = false,
+    DateTimeOffset? DeletedAtUtc = null);
 
 public sealed record CreatePersonalContactRequest(
     string DisplayName,
@@ -53,6 +55,7 @@ public sealed record PersonalDebtRelationshipSummaryDto(
     bool IsPrivate,
     Guid LedgerOwnerUserIdentityId,
     bool IsLedgerOwner,
+    DateOnly? TransactionDate = null,
     /// <summary>
     /// Set on create when share outcome is notable:
     /// Private | Shared | PrivateNotReceiving (legacy: SharedPending | SharedAutoSynced).
@@ -68,6 +71,7 @@ public sealed record CreatePersonalDebtRelationshipRequest(
     DateTimeOffset? DueDateUtc,
     decimal? InitialLoanAmount,
     string? InitialLoanNotes,
+    DateOnly? TransactionDate = null,
     /// <summary>Optional client-stable identity for offline replay / ambiguous-outcome reconciliation.</summary>
     Guid? RelationshipId = null,
     /// <summary>Optional client-stable id for the initial loan entry when <see cref="InitialLoanAmount"/> is set.</summary>
@@ -85,6 +89,7 @@ public sealed record RecordPersonalUtangEntryRequest(
     int? ExpectedVersion,
     string? Notes,
     DateTimeOffset? DueDateUtc,
+    DateOnly? TransactionDate = null,
     /// <summary>Optional client-stable identity for offline replay / ambiguous-outcome reconciliation.</summary>
     Guid? EntryId = null);
 
@@ -124,7 +129,8 @@ public sealed record PersonalUtangEntryDto(
     decimal? SettlementBalanceSnapshot,
     bool IsSettlement,
     string ConfirmationSource = "None",
-    bool WasAutoSynced = false);
+    bool WasAutoSynced = false,
+    DateOnly? TransactionDate = null);
 
 public sealed record PersonalUtangBalanceDto(
     Guid RelationshipId,
@@ -511,7 +517,9 @@ public sealed class CreatePersonalContact
             contact.ConnectedAtUtc,
             contact.BlockedAtUtc,
             contact.Status.ToString(),
-            contact.CreatedAtUtc);
+            contact.CreatedAtUtc,
+            contact.IsDeleted,
+            contact.DeletedAtUtc);
 }
 
 public sealed class ListPersonalContacts
@@ -543,7 +551,7 @@ public sealed class GetPersonalContact
         var contact = await _contacts
             .GetByIdAsync(PersonalContactId.From(contactId), cancellationToken)
             .ConfigureAwait(false);
-        if (contact is null || contact.OwnerUserIdentityId != ownerUserIdentityId)
+        if (contact is null || contact.OwnerUserIdentityId != ownerUserIdentityId || contact.IsDeleted)
         {
             return ApplicationResult<PersonalContactDto>.Failure(
                 ApplicationErrorCodes.PersonalContactNotFound,
@@ -899,7 +907,8 @@ public sealed class CreatePersonalDebtRelationship
             request.DueDateUtc,
             request.RelationshipId is Guid rid && rid != Guid.Empty
                 ? PersonalDebtRelationshipId.From(rid)
-                : null);
+                : null,
+            request.TransactionDate);
 
         PersonalUtangEntry? initialEntry = null;
         if (request.InitialLoanAmount is > 0)
@@ -916,6 +925,7 @@ public sealed class CreatePersonalDebtRelationship
                 expectedVersion: null,
                 request.InitialLoanNotes,
                 request.DueDateUtc,
+                request.TransactionDate,
                 request.InitialLoanEntryId is Guid eid && eid != Guid.Empty
                     ? PersonalUtangEntryId.From(eid)
                     : null);
@@ -1031,6 +1041,7 @@ public sealed class CreatePersonalDebtRelationship
             IsPrivate: !isShared,
             LedgerOwnerUserIdentityId: relationship.LedgerOwnerUserIdentityId.Value,
             IsLedgerOwner: relationship.IsLedgerOwner(viewerUserIdentityId),
+            TransactionDate: relationship.TransactionDate,
             ShareOutcome: shareOutcome);
     }
 
@@ -1463,6 +1474,7 @@ public sealed class RecordPersonalUtangEntry
                             request.ExpectedVersion,
                             request.Notes,
                             request.DueDateUtc,
+                            request.TransactionDate,
                             clientId);
 
                         await _relationships.UpdateAsync(relationship, ct).ConfigureAwait(false);
@@ -1538,6 +1550,7 @@ public sealed class RecordPersonalUtangEntry
                 request.ExpectedVersion,
                 request.Notes,
                 request.DueDateUtc,
+                request.TransactionDate,
                 clientId);
 
             await _relationships.UpdateAsync(relationship, cancellationToken).ConfigureAwait(false);
@@ -1646,6 +1659,7 @@ public sealed class RecordPersonalUtangEntry
             SettlementBalanceSnapshot: entry.SettlementBalanceSnapshot,
             IsSettlement: entry.IsSettlement,
             ConfirmationSource: entry.ConfirmationSource.ToString(),
-            WasAutoSynced: entry.WasAutoSynced);
+            WasAutoSynced: entry.WasAutoSynced,
+            TransactionDate: entry.TransactionDate);
     }
 }

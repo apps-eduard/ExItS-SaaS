@@ -68,6 +68,10 @@ public interface IPersonalContactRepository
         PlatformUserId ownerUserIdentityId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<PersonalContact>> ListDeletedByOwnerAsync(
+        PlatformUserId ownerUserIdentityId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Active contact for this owner with the given already-normalized email, or null.
     /// </summary>

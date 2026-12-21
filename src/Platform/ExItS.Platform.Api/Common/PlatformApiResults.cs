@@ -176,6 +176,7 @@ internal static class PlatformApiResults
             or ApplicationErrorCodes.PersonalConnectionBlocked
             or ApplicationErrorCodes.OwnershipTransferConflict
             or ApplicationErrorCodes.PersonalContactEmailConflict
+            or ApplicationErrorCodes.PersonalContactDeleteBlocked
             or ApplicationErrorCodes.PersonalContactIdentityConflict
             or ApplicationErrorCodes.PersonalContactLinkConflict
             or ApplicationErrorCodes.PersonalUtangPendingLimitReached

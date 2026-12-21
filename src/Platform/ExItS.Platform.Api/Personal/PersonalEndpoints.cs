@@ -1341,6 +1341,65 @@ internal static class PersonalEndpoints
             return PlatformApiResults.FromResult(result, Results.Ok);
         });
 
+        utang.MapGet("/contacts/deleted", async (
+            HttpContext http,
+            ListDeletedPersonalContacts listDeleted,
+            CancellationToken ct) =>
+        {
+            if (!TryGetPersonalContext(http, out var userId, out _, out _, out _, out var unauthorized))
+            {
+                return unauthorized!;
+            }
+
+            var list = await listDeleted.ExecuteAsync(PlatformUserId.From(userId), ct).ConfigureAwait(false);
+            return Results.Ok(list);
+        });
+
+        utang.MapGet("/contacts/{contactId:guid}/delete-eligibility", async (
+            HttpContext http,
+            Guid contactId,
+            SoftDeletePersonalContact softDelete,
+            CancellationToken ct) =>
+        {
+            if (!TryGetPersonalContext(http, out var userId, out _, out _, out _, out var unauthorized))
+            {
+                return unauthorized!;
+            }
+
+            var result = await softDelete.AssessAsync(PlatformUserId.From(userId), contactId, ct).ConfigureAwait(false);
+            return PlatformApiResults.FromResult(result, Results.Ok);
+        });
+
+        utang.MapPost("/contacts/{contactId:guid}/soft-delete", async (
+            HttpContext http,
+            Guid contactId,
+            SoftDeletePersonalContact softDelete,
+            CancellationToken ct) =>
+        {
+            if (!TryGetPersonalContext(http, out var userId, out _, out _, out _, out var unauthorized))
+            {
+                return unauthorized!;
+            }
+
+            var result = await softDelete.ExecuteAsync(PlatformUserId.From(userId), contactId, ct).ConfigureAwait(false);
+            return PlatformApiResults.FromResult(result, Results.Ok);
+        });
+
+        utang.MapPost("/contacts/{contactId:guid}/restore", async (
+            HttpContext http,
+            Guid contactId,
+            RestorePersonalContact restore,
+            CancellationToken ct) =>
+        {
+            if (!TryGetPersonalContext(http, out var userId, out _, out _, out _, out var unauthorized))
+            {
+                return unauthorized!;
+            }
+
+            var result = await restore.ExecuteAsync(PlatformUserId.From(userId), contactId, ct).ConfigureAwait(false);
+            return PlatformApiResults.FromResult(result, Results.Ok);
+        });
+
         utang.MapGet("/contacts", async (
             HttpContext http,
             ListPersonalContacts listContacts,

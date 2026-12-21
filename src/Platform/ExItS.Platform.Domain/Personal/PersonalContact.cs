@@ -16,6 +16,9 @@ public sealed class PersonalContact
     public DateTimeOffset? ConnectedAtUtc { get; private set; }
     public DateTimeOffset? BlockedAtUtc { get; private set; }
     public PersonalContactStatus Status { get; private set; }
+    public bool IsDeleted { get; private set; }
+    public DateTimeOffset? DeletedAtUtc { get; private set; }
+    public PlatformUserId? DeletedByUserId { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
 
@@ -37,7 +40,10 @@ public sealed class PersonalContact
         DateTimeOffset? blockedAtUtc,
         PersonalContactStatus status,
         DateTimeOffset createdAtUtc,
-        DateTimeOffset updatedAtUtc)
+        DateTimeOffset updatedAtUtc,
+        bool isDeleted = false,
+        DateTimeOffset? deletedAtUtc = null,
+        PlatformUserId? deletedByUserId = null)
     {
         Id = id;
         OwnerUserIdentityId = ownerUserIdentityId;
@@ -50,6 +56,9 @@ public sealed class PersonalContact
         ConnectedAtUtc = connectedAtUtc;
         BlockedAtUtc = blockedAtUtc;
         Status = status;
+        IsDeleted = isDeleted;
+        DeletedAtUtc = deletedAtUtc;
+        DeletedByUserId = deletedByUserId;
         CreatedAtUtc = createdAtUtc;
         UpdatedAtUtc = updatedAtUtc;
     }
@@ -97,7 +106,10 @@ public sealed class PersonalContact
         DateTimeOffset? blockedAtUtc,
         PersonalContactStatus status,
         DateTimeOffset createdAtUtc,
-        DateTimeOffset updatedAtUtc) =>
+        DateTimeOffset updatedAtUtc,
+        bool isDeleted = false,
+        DateTimeOffset? deletedAtUtc = null,
+        PlatformUserId? deletedByUserId = null) =>
         new(
             id,
             ownerUserIdentityId,
@@ -111,7 +123,10 @@ public sealed class PersonalContact
             blockedAtUtc,
             status,
             createdAtUtc,
-            updatedAtUtc);
+            updatedAtUtc,
+            isDeleted,
+            deletedAtUtc,
+            deletedByUserId);
 
     public bool IsOwnedBy(PlatformUserId userIdentityId) =>
         OwnerUserIdentityId == userIdentityId;
@@ -247,6 +262,45 @@ public sealed class PersonalContact
         }
 
         Status = PersonalContactStatus.Archived;
+        UpdatedAtUtc = utcNow;
+    }
+
+    /// <summary>Soft-delete a local contact. Financial history is not removed.</summary>
+    public void SoftDelete(PlatformUserId deletedByUserId, DateTimeOffset utcNow)
+    {
+        EnsureUtc(utcNow);
+        ArgumentNullException.ThrowIfNull(deletedByUserId);
+        if (IsDeleted)
+        {
+            return;
+        }
+
+        if (IsLinked)
+        {
+            throw new DomainException(
+                DomainErrorCodes.PersonalContactLinkInvalid,
+                "Connected contacts cannot be removed from People this way.");
+        }
+
+        IsDeleted = true;
+        DeletedAtUtc = utcNow;
+        DeletedByUserId = deletedByUserId;
+        Status = PersonalContactStatus.Archived;
+        UpdatedAtUtc = utcNow;
+    }
+
+    public void Restore(DateTimeOffset utcNow)
+    {
+        EnsureUtc(utcNow);
+        if (!IsDeleted)
+        {
+            return;
+        }
+
+        IsDeleted = false;
+        DeletedAtUtc = null;
+        DeletedByUserId = null;
+        Status = PersonalContactStatus.Active;
         UpdatedAtUtc = utcNow;
     }
 

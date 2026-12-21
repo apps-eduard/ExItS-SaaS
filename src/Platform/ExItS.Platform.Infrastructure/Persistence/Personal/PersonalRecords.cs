@@ -61,6 +61,9 @@ internal sealed class PersonalContactRecord
     public DateTimeOffset? ConnectedAtUtc { get; set; }
     public DateTimeOffset? BlockedAtUtc { get; set; }
     public string Status { get; set; } = string.Empty;
+    public bool IsDeleted { get; set; }
+    public DateTimeOffset? DeletedAtUtc { get; set; }
+    public Guid? DeletedByUserId { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
     public uint Xmin { get; set; }
@@ -93,6 +96,7 @@ internal sealed class PersonalDebtRelationshipRecord
     public string CurrencyCode { get; set; } = "PHP";
     public decimal CurrentBalance { get; set; }
     public DateTimeOffset? DueDateUtc { get; set; }
+    public DateOnly? TransactionDate { get; set; }
     public string Status { get; set; } = string.Empty;
     public Guid? DestinationOrganizationId { get; set; }
     public Guid? DestinationCreditCustomerId { get; set; }
@@ -151,6 +155,7 @@ internal sealed class PersonalUtangEntryRecord
     public decimal BalanceAfter { get; set; }
     public string? Notes { get; set; }
     public DateTimeOffset? DueDateUtc { get; set; }
+    public DateOnly? TransactionDate { get; set; }
     public Guid CreatedByUserIdentityId { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public string Status { get; set; } = string.Empty;
