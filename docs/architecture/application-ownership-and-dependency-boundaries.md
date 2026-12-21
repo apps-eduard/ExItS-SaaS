@@ -17,6 +17,21 @@
 
 Vite proxies keep browser calls on relative `/platform-api` and `/pos-api`. Fast-local 2030/5178 target host APIs 5288/5290. Local Validation 5177 targets 8091/8092 unless overridden.
 
+## Source structure standard
+
+The active top level of `src/` is exactly four folders. `ExItS.ArchitectureTests` (`SourceTreeStructureArchitectureTests`) fails on any other tracked top-level folder.
+
+| Folder | Owns | Current content |
+|---|---|---|
+| `src/Platform/` | Identity, organizations, plans, subscriptions, entitlements, Platform Admin | Platform Domain, Application, Infrastructure, API; `ExItS.Platform.Admin.Web` |
+| `src/Consumer/` | The independent Pinoy One ecosystem | `PinoyOne/ExItS.PinoyOne.Web` |
+| `src/Products/` | Independent Business products, each with its own API and database | `PinoyBusinessPOS` (API, layers, combined React client, Business Web), `PinoyBuyNowPayLater`, `PinoyLoanManager`, `PinoyPawnManager`, `PinoyServicePro` |
+| `src/Shared/` | Approved technical contracts and genuinely reusable infrastructure only | `ExItS.BackupRestore`, `ExItS.Deployment` |
+
+`Shared` must not hold product features, UI applications or product data. Consumer and Products do not import each other; they meet through Platform and product API contracts.
+
+The obsolete ExItS Premium playground (`src/ExItS.Premium/ExItS.Premium.Web`, package `exits-premium-web`, dev port 5180) was a standalone Personal design playground with no API calls and no dependants. It was retired on `integration/b4-b5` (2026-12-21) and remains recoverable from Git history at `1fd074ebd`. The same guard blocks its recreation. This does not affect Premium Balanced (the active Personal card style), Pinoy One's Design Studio, Business UI Standards or subscription tiers.
+
 ## Current shared versus independent folders
 
 Shared across 2030 and 5178 today:

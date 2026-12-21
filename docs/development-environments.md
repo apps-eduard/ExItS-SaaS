@@ -226,6 +226,7 @@ Current verified ports above remain in force. Proposed ports below are **plannin
 | **5195** | Current | Fast-local Platform Admin |
 | **5178** | Current | Existing POS and legacy Personal migration source |
 | **5177** | Current | Local Validation / preview combined React client |
+| 5180 | Retired | Former ExItS Premium design playground (`src/ExItS.Premium`), removed on `integration/b4-b5`. No assignment |
 
 Do not start planned product UIs on 2032–2035 merely because a port is reserved. Do not change 2030 or 5178 without explicit authorization.
 

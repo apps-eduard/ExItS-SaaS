@@ -37,6 +37,7 @@ src/Consumer/PinoyOne/ExItS.PinoyOne.Web/ (Stage B4, integrated on `integration/
 src/Shared/ExItS.DesignSystem/ — removed with Organization Web Blazor; no retained runtime consumer
 src/Shared/ExItS.BackupRestore/ (PostgreSQL logical backup/restore helpers: manifests, SHA-256, retention, AES-GCM protect, restore validation)
 src/Shared/ExItS.Deployment/ (pilot/deployment config validation, backup gates, readiness, rollback advisor, Commercial MVP closeout board — P9-WP05/P9-WP06; phase marker `P10-WP08-phase-10-closeout`)
+src/ExItS.Premium/ — retired obsolete Premium design playground (`exits-premium-web`, port 5180; no dependants); recoverable from Git history at `1fd074ebd`. `src/` holds only Platform, Consumer, Products and Shared (`tests/ExItS.ArchitectureTests/SourceTreeStructureArchitectureTests.cs`)
 tools/ExItS.BackupRestore.Cli/ (non-interactive backup/verify/restore/encrypt/retention CLI)
 tools/ExItS.Deployment.Cli/ (validate-config / backup-gate / readiness / smoke-catalog CLI)
 tools/Start-IsolatedApplicationStack.ps1 (B4+B5 disposable isolated-host stack: PostgreSQL 25571, Mailpit 25572/25573, Platform 6488, POS 6490, Business Web 2031; refuses protected ports)

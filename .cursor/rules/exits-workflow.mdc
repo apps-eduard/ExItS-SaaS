@@ -13,6 +13,7 @@ Read [`PROJECT_STATE.md`](../../PROJECT_STATE.md) first, then only the documents
 
 - ExItS is an independent multi-product portfolio repository. Do not recreate, clone, import, or nest an external product source tree into this workspace without explicit authorization.
 - Preserve ownership boundaries: product operational data belongs in the product database; no cross-product database access or foreign keys; POS must not contain PHI; future products require separate authorization.
+- `src/` has exactly four top-level folders: `Platform/` (identity, organizations, subscriptions, entitlements, Platform Admin), `Consumer/` (Pinoy One), `Products/` (independent Business products) and `Shared/` (approved technical contracts and reusable infrastructure only; no product features or UI apps). `SourceTreeStructureArchitectureTests` enforces it. The retired ExItS Premium playground (`src/ExItS.Premium`, port 5180) must not be recreated.
 - Do not implement future work packages or adjacent product capability without explicit authorization.
 - Do not implement PinoyBusinessPOS unless explicitly authorized.
 

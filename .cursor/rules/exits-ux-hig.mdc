@@ -1,6 +1,6 @@
 ---
-description: ExItS UI usability for PinoyBusinessPOS React and ExItS Premium Web — keep each frontend's identity; apply Apple HIG for layout, dark mode, touch, motion, and accessibility
-globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/**/*.{tsx,ts,css,scss},src/Products/PinoyBusinessPOS/Docs/UI/**,src/ExItS.Premium/ExItS.Premium.Web/**/*.{tsx,ts,css,scss}
+description: ExItS UI usability for the PinoyBusinessPOS frontends — keep each frontend's identity; apply Apple HIG for layout, dark mode, touch, motion, and accessibility
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/**/*.{tsx,ts,css,scss},src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/**/*.{tsx,ts,css,scss},src/Products/PinoyBusinessPOS/Docs/UI/**
 alwaysApply: false
 ---
 
@@ -12,8 +12,10 @@ Apply when adding or changing user-facing UI. Do not restyle existing screens to
 
 1. ExItS design system owns visual identity. Locked rules win: component priority, button height, modal actions, tables, inputs, selects, tooltips, warn color, English-only, Personal / Organization / Admin separation. Soft Glass, Hybrid Glass, and EHG are legacy references only.
 2. Apple HIG ([Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/), [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), [Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode)) guides usability, accessibility, and interaction quality.
-   - PinoyBusinessPOS: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` and `Docs/UI`.
-   - ExItS Premium (port 5180): `src/ExItS.Premium/ExItS.Premium.Web`. Use Premium tokens and components there. Do not restyle Premium with POS Business or Personal recipes.
+   - PinoyBusinessPOS: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` (combined client) and `Docs/UI`.
+   - Pinoy Business POS Web: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`. Its Business-scoped rule (`pos-web-business-ui.mdc`) wins where it is more specific.
+   - Pinoy One (`src/Consumer/PinoyOne/ExItS.PinoyOne.Web`) follows its own package rules.
+   - The former ExItS Premium playground (`src/ExItS.Premium`, port 5180) is retired. Do not recreate it.
 3. Do not change business logic, APIs, or validation behavior to satisfy layout.
 
 ## Keep ExItS identity
@@ -31,7 +33,7 @@ Apply when adding or changing user-facing UI. Do not restyle existing screens to
 - Type stays on the existing scale. Body text remains readable; do not shrink below the current caption size to fit more content.
 - Spacing uses existing tokens. Align to the current grid; do not invent a second scale.
 - Navigation stays where the product already puts it. Back, close, and dismiss behave the same on every surface that shares the pattern.
-- Press, hover, focus, and success/error states are visible. Motion is short and explains a change. Honor `prefers-reduced-motion`. On POS also honor `data-motion="reduced"`. On Premium, `useReducedMotion` follows that OS setting.
+- Press, hover, focus, and success/error states are visible. Motion is short and explains a change. Honor `prefers-reduced-motion`. On POS also honor `data-motion="reduced"`.
 - Text and controls meet contrast in light and dark. Focus is visible. Keyboard reaches every action. Name controls for screen readers (`aria-label` on icon-only actions).
 - Respect safe-area insets, dynamic viewport height, and the on-screen keyboard. Long content scrolls inside the available region; headers and primary actions stay reachable.
 - Show field errors next to the field. Do not clear user input on a failed submit.

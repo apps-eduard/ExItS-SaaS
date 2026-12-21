@@ -4,6 +4,14 @@
 
 Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
 
+## ExItS Premium retirement and source structure handoff (2026-12-21)
+
+- Branch `integration/b4-b5` from `1fd074ebd`, owner-authorized. Not merged to `main`.
+- Removed the obsolete Premium design playground `src/ExItS.Premium/ExItS.Premium.Web` (`exits-premium-web`, port 5180). It had no dependants; recover it from Git history at `1fd074ebd` if ever needed.
+- `src/` is now exactly `Platform/`, `Consumer/`, `Products/`, `Shared/` ([ownership and boundaries](application-ownership-and-dependency-boundaries.md#source-structure-standard)); `SourceTreeStructureArchitectureTests` enforces it and blocks the playground's recreation.
+- Kept: Premium Balanced Personal styling, Pinoy One Design Studio, Business UI Standards, design tokens, subscription tiers, the combined client.
+- Next: owner review and an authorized merge of `integration/b4-b5` into `main`.
+
 ## Stage B4+B5 integration handoff (2026-12-21)
 
 - Base `main` `52aaea41f`. Branch `integration/b4-b5` in worktree `C:\Users\speed\Desktop\ExItS-B45-Integration`; pushed to `origin/integration/b4-b5` only, not merged. Report: [B4+B5 integration](../reports/STAGE-B4-B5-integration.md). Runbook: [b4-b5-integration](../runbooks/b4-b5-integration.md).
