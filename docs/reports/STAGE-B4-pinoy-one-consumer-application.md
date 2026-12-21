@@ -54,7 +54,10 @@ All commands run in the worktree package after a clean `npm ci`.
 | Playwright mocked (`npm run test:e2e`) | 16 passed, 1 skipped (live suite, opt-in) |
 | Playwright visual | 40 of 40 captures, sizes match B1 |
 | Playwright live (B3) | 1 passed |
-| `dotnet` solution | not changed; architecture tests run (see Git evidence) |
+| `dotnet build ExItS.slnx -c Release` | 0 errors, 112 existing warnings (no .NET code changed) |
+| .NET architecture tests | 230 passed, 0 failed, 0 skipped (includes repository safety guards) |
+| .NET unit and guard projects (Platform, POS, POS API client, BNPL, Loan, Pawn, Deployment, Local Validation supervisor, Backup/Restore) | 4,088 passed, 0 failed, 0 skipped |
+| .NET PostgreSQL integration suites | not re-run; no .NET, schema or API change in B4 |
 
 ### Baseline vitest failures (identical at checkpoint `c30bbe170`)
 
@@ -189,8 +192,15 @@ Entry JS gzip 451.10 → 344.93 kB, entry CSS 1.96 → 0.93 MB, initial assets 4
 
 ## Git
 
-Branch `feat/b4-pinoy-one-web`, pushed to `origin/feat/b4-pinoy-one-web` only. Commit hashes are
-recorded below.
+Branch `feat/b4-pinoy-one-web` from `origin/main` `52aaea41f`, pushed to
+`origin/feat/b4-pinoy-one-web` only. Not merged to `main`.
+
+| Commit | Content |
+| --- | --- |
+| `708ea0956` | `feat(consumer): add Pinoy One web application` |
+| `63e47dba0` | `test(consumer): add Pinoy One Playwright suites` |
+| `b5099dfbd` | `docs(b4): record Pinoy One Consumer application` |
+| this commit | `docs(b4): record B4 commit hashes` |
 
 ## Next work package
 
