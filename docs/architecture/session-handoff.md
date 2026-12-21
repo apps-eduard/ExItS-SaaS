@@ -4,6 +4,15 @@
 
 Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
 
+## Stage B4+B5 integration handoff (2026-12-21)
+
+- Base `main` `52aaea41f`. Branch `integration/b4-b5` in worktree `C:\Users\speed\Desktop\ExItS-B45-Integration`; pushed to `origin/integration/b4-b5` only, not merged. Report: [B4+B5 integration](../reports/STAGE-B4-B5-integration.md). Runbook: [b4-b5-integration](../runbooks/b4-b5-integration.md).
+- Merged `feat/b5-pos-web` `f467dead1` (`572336ab4`), `feat/b4-pinoy-one-web` `c4e5aab1b` (`272868f97`) and Agent 2's `fix/b4-consumer-integration` `4f3e146bd` (`e0ac7f0a5`).
+- Business correction: `?login=` staff prefill (`e4f4b599e`). Tooling and acceptance: `ec3dc06c1`, `a1171c456`, `9706eb193`, `4b30d5056`, `770e9e8d1`. Docs: `3627a8b83`, `49531ab89`, `537808e4d`.
+- Real cross-application acceptance on a disposable stack (PostgreSQL 25571, Platform 6488, POS 6490, Business 2031, Pinoy One 2130): Business 7/7, cross-app 3/3, Pinoy One live 6/6. Stack torn down afterwards; 2030, 5178 and Local Validation untouched.
+- Inherited failures only: Business Vitest 69, Pinoy One Vitest 19, Business mocked `auth-session` happy path.
+- Open: R-173, R-174, R-177; cutover R-153/R-155/R-170. Next: owner review and an authorized merge into `main`. Do not start B6 or B7.
+
 ## Stage B5 Pinoy Business POS application handoff (2026-12-21)
 
 - Base `main` `52aaea41f`. Branch `feat/b5-pos-web` in worktree `C:\Users\speed\Desktop\ExItS-B5-POS`; pushed to `origin/feat/b5-pos-web` only, not merged. Agent 2 owns the B4 Consumer package in parallel.

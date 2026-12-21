@@ -111,7 +111,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Deferred B2 policy items (runtime unchanged) are listed in the [B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#payment-closure-2026-12-21).
 - B3 isolation is opt-in by host configuration. No current launcher or Local Validation stack configures `ExItSApplicationHosts`, so current clients keep the combined legacy session (R-155). External OAuth still uses one callback origin (R-153).
 - B5 (2026-12-21, `feat/b5-pos-web`): independent Business POS package; authenticated E2E 5/5 against disposable services; unit and mocked Playwright failures match the combined-client baseline. Isolated Business sessions need `ExItSApplicationHosts` on **both** the Platform and POS APIs (R-170). See [B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md).
-- B4+B5 integration (2026-12-21, `integration/b4-b5`): real-browser acceptance with no mocked application. Business Web unit failures (69 in 26 files) are identical at the B5 head and are inherited. Open items: set-primary not persisted (R-173, inherited Platform defect), device authorization does not forward isolated-host cookies (R-174, cutover), Local Validation login queues instead of returning 429 (R-177, dev only). See [integration report](docs/reports/STAGE-B4-B5-integration.md).
+- B4+B5 integration (2026-12-21, `integration/b4-b5`): real-browser acceptance with no mocked application. Business 7/7, cross-application 3/3 and Pinoy One live 6/6 passed with both real apps. Business Web unit failures (69 in 26 files) are identical at the B5 head and are inherited, as are the Pinoy One Vitest failures (19, B4 baseline) and the mocked Business `auth-session` happy path. ArchitectureTests 230/230; B3 isolation suites 21/21. Open items: set-primary not persisted (R-173, inherited Platform defect), device authorization does not forward isolated-host cookies (R-174, cutover), Local Validation login queues instead of returning 429 (R-177, dev only). See [integration report](docs/reports/STAGE-B4-B5-integration.md).
 - A runtime profile upload remains in git history at `183201772` (untracked in `d9df2ee7c`; history not rewritten).
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
 - Portfolio is not Production-ready. Historical phase closeouts remain as previously recorded.
@@ -150,6 +150,9 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B3 documentation | `25c15390d` |
 | Stage B5 Business POS Web (branch `feat/b5-pos-web`, not merged) | `60e475333`, `3120f7692`, `2c52b8c71`, `f4aaab090` ([B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md)) |
 | Stage B5 documentation | `a78fdeab2` |
+| Stage B4+B5 integration merges (branch `integration/b4-b5`, not merged to `main`) | B5 `572336ab4`, B4 `272868f97`, Consumer corrections `e0ac7f0a5` |
+| Stage B4+B5 Business correction, tooling and acceptance | `e4f4b599e`, `ec3dc06c1`, `a1171c456`, `9706eb193`, `4b30d5056`, `770e9e8d1` ([integration report](docs/reports/STAGE-B4-B5-integration.md)) |
+| Stage B4+B5 documentation | `3627a8b83`, `49531ab89`, `537808e4d` |
 
 ## Canonical documents
 
