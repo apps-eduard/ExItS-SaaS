@@ -136,6 +136,7 @@ internal static class PlatformSecurityPipeline
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = static async (context, cancellationToken) =>
             {
+                ApplyRetryAfter(context.HttpContext.Response, context.Lease);
                 context.HttpContext.Response.ContentType = "application/problem+json";
                 await context.HttpContext.Response.WriteAsJsonAsync(
                     new
@@ -162,21 +163,14 @@ internal static class PlatformSecurityPipeline
                     });
             });
 
-            var localValidationEnabled = builder.Configuration.GetValue<bool>("LocalValidation:Enabled")
-                && !builder.Environment.IsProduction();
+            var localValidationEnabled = UsesLocalValidationRateLimits(builder.Configuration, builder.Environment);
 
             options.AddPolicy(AuthLoginRateLimitPolicy, httpContext =>
             {
                 var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
                 return RateLimitPartition.GetFixedWindowLimiter(
                     (localValidationEnabled ? "login-local-validation:" : "login:") + ip,
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        AutoReplenishment = true,
-                        PermitLimit = localValidationEnabled ? 200 : 20,
-                        Window = TimeSpan.FromMinutes(15),
-                        QueueLimit = localValidationEnabled ? 20 : 0
-                    });
+                    _ => LoginRateLimiterOptions(localValidationEnabled));
             });
 
             options.AddPolicy(AuthPasswordResetRateLimitPolicy, httpContext =>
@@ -257,6 +251,31 @@ internal static class PlatformSecurityPipeline
         {
             options.Limits.MaxRequestBodySize = 1_048_576;
         });
+    }
+
+    internal static bool UsesLocalValidationRateLimits(IConfiguration configuration, IHostEnvironment environment) =>
+        configuration.GetValue<bool>("LocalValidation:Enabled") && !environment.IsProduction();
+
+    /// <summary>
+    /// Sign-in budget per IP and 15-minute window: Production 20, Local Validation 200. Neither queues:
+    /// a queued sign-in waits for the next window and looks like an unreachable service, so an
+    /// exhausted budget is rejected at once with 429 and Retry-After.
+    /// </summary>
+    internal static FixedWindowRateLimiterOptions LoginRateLimiterOptions(bool localValidationEnabled) => new()
+    {
+        AutoReplenishment = true,
+        PermitLimit = localValidationEnabled ? 200 : 20,
+        Window = TimeSpan.FromMinutes(15),
+        QueueLimit = 0
+    };
+
+    internal static void ApplyRetryAfter(HttpResponse response, RateLimitLease lease)
+    {
+        if (lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter) && retryAfter > TimeSpan.Zero)
+        {
+            response.Headers.RetryAfter = ((long)Math.Ceiling(retryAfter.TotalSeconds))
+                .ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
     }
 
     public static void UsePlatformSecurity(this WebApplication app)
