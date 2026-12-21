@@ -652,13 +652,12 @@ public sealed class LayerDependencyTests
         Assert.DoesNotContain("MapGet(\"/mapping", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("MapGet(\"/import", program, StringComparison.OrdinalIgnoreCase);
 
-        // Program.cs may legitimately mention "payment" (manual SaaS payment activation is in
-        // scope for this phase) but must not pull in gateway/webhook/QR/card/invoice concerns.
+        // Program.cs may legitimately mention "payment" and PayMongo webhook endpoints,
+        // but must not pull in gcash/QR/card/invoice/gateway concerns.
         Assert.DoesNotContain("gcash", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("invoice", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("hangfire", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("gcashclient", program, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("webhook", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("qrcode", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("gateway", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("card", program, StringComparison.OrdinalIgnoreCase);

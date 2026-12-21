@@ -131,10 +131,9 @@ public sealed class CatalogApiTests(PostgreSqlFixture fixture) : IAsyncLifetime
         Assert.DoesNotContain("payment", catalog, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("gcash", catalog, StringComparison.OrdinalIgnoreCase);
 
-        // Program.cs legitimately wires up manual SaaS payment activation (P3-WP03) but must stay
-        // free of gateway/webhook/QR/card concerns.
+        // Program.cs legitimately wires up manual SaaS payment activation (P3-WP03) and PayMongo webhook
+        // endpoints, while staying free of gcash/gateway concerns.
         Assert.DoesNotContain("gcash", program, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("webhook", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("gateway", program, StringComparison.OrdinalIgnoreCase);
 
         // P15-WP05: subscription list supports unfiltered server-side paging (ViewPortfolio).

@@ -203,7 +203,7 @@ public sealed class LocalValidationPackagingArchitectureTests
         Assert.Contains("!environment.IsProduction()", policy, StringComparison.Ordinal);
         Assert.Contains("CookieSecurePolicy.Always", policy, StringComparison.Ordinal);
         Assert.Contains("HttpOnly = true", auth, StringComparison.Ordinal);
-        Assert.Contains("PlatformAuthCookiePolicy.SessionCookieSecure", auth, StringComparison.Ordinal);
+        Assert.Contains("PlatformSessionCookiePolicy.IsSecure", auth, StringComparison.Ordinal);
         Assert.Contains("PlatformAuthCookiePolicy.SecurePolicy", antiforgery, StringComparison.Ordinal);
         Assert.Contains("HttpOnly = true", antiforgery, StringComparison.Ordinal);
         var browserAntiforgeryPath = Path.Combine(

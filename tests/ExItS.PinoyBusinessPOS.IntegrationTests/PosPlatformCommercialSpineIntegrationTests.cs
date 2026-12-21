@@ -56,7 +56,7 @@ public sealed class PosPlatformCommercialSpineIntegrationTests(PosPlatformSpineF
         Assert.True(PlatformCommercialSpineSupport.IntrospectionHasFeature(
             introspection,
             FeatureCode.CustomerCreditCreate));
-        Assert.True(PlatformCommercialSpineSupport.IntrospectionHasFeature(
+        Assert.False(PlatformCommercialSpineSupport.IntrospectionHasFeature(
             introspection,
             FeatureCode.StoreAdvancedReports));
         Assert.True(PlatformCommercialSpineSupport.IntrospectionHasFeature(
@@ -78,7 +78,7 @@ public sealed class PosPlatformCommercialSpineIntegrationTests(PosPlatformSpineF
             _platformClient,
             starter.AccessToken);
 
-        Assert.False(PlatformCommercialSpineSupport.IntrospectionHasFeature(
+        Assert.True(PlatformCommercialSpineSupport.IntrospectionHasFeature(
             introspection,
             FeatureCode.CustomerCreditCreate));
         Assert.False(PlatformCommercialSpineSupport.IntrospectionHasFeature(

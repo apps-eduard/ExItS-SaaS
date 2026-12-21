@@ -16,6 +16,7 @@ public sealed class PosProductionSecurityGuardTests
             new Dictionary<string, string?>(StringComparer.Ordinal)
             {
                 ["LocalValidation:Enabled"] = "true",
+                ["ConnectionStrings:PosDatabase"] = "Host=127.0.0.1;Port=15534;Database=exits_pos;Username=pos;Password=test",
             });
 
         var exception = Record.Exception(() => PosProductionSecurityGuard.ValidateOrThrow(builder));

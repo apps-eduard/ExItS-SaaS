@@ -100,7 +100,7 @@ public sealed class MvpPlanAndSubscriptionDisplayIntegrationTests(PostgreSqlFixt
             .Where(p => MvpPosPlanCodes.All.Contains(p.PlanKey, StringComparer.Ordinal))
             .ToList();
 
-        Assert.Equal(3, mvpPlans.Count);
+        Assert.Equal(MvpPosPlanCodes.All.Count, mvpPlans.Count);
         Assert.Equal(MvpPosPlanCodes.All.OrderBy(x => x), mvpPlans.Select(p => p.PlanKey).OrderBy(x => x));
         Assert.All(mvpPlans, p => Assert.Equal(PlanStatus.Active, p.Status));
 

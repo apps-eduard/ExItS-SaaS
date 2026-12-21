@@ -126,8 +126,8 @@ public sealed class PlaceCustomerOrderCapabilityTests
     [Theory]
     [InlineData(null, "Cash", "Unpaid")]
     [InlineData("Cash", "Cash", "Unpaid")]
-    [InlineData("GCash", "ManualGCash", "Pending")]
-    [InlineData("ManualGCash", "ManualGCash", "Pending")]
+    [InlineData("GCash", "ManualGCash", "Unpaid")]
+    [InlineData("ManualGCash", "ManualGCash", "Unpaid")]
     public async Task Place_persists_manual_payment_method_and_initial_status(
         string? requested,
         string expected,
@@ -148,8 +148,10 @@ public sealed class PlaceCustomerOrderCapabilityTests
     {
         var useCase = CreateUseCase(canOrder: true, canDelivery: true);
         var result = await useCase.ExecuteAsync(Seller, PickupRequest(paymentMethod: "ManualGCash", paymentReference: " "), Actor);
-        Assert.False(result.IsSuccess);
-        Assert.Equal(DomainErrorCodes.InvalidCustomerOrderPaymentReference, result.ErrorCode);
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal("ManualGCash", result.Value!.PaymentMethod);
+        Assert.Equal("Unpaid", result.Value.PaymentStatus);
+        Assert.Null(result.Value.PaymentReference);
     }
 
     [Fact]

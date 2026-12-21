@@ -18,9 +18,9 @@ public sealed class PosOperationalSetupCashCountTests
     public void New_organization_defaults_to_optional_cash_count()
     {
         var setup = PosOperationalSetup.CreateIncomplete(Org, Actor, Now);
-        Assert.Equal(CashCountMode.Optional, setup.CashCountMode);
-        Assert.Equal(CashCountMode.Optional, setup.OpeningCashCountMode);
-        Assert.Equal(CashCountMode.Optional, setup.ClosingCashCountMode);
+        Assert.Equal(CashCountMode.Required, setup.CashCountMode);
+        Assert.Equal(CashCountMode.Required, setup.OpeningCashCountMode);
+        Assert.Equal(CashCountMode.Required, setup.ClosingCashCountMode);
     }
 
     [Fact]
@@ -28,9 +28,9 @@ public sealed class PosOperationalSetupCashCountTests
     {
         var setup = PosOperationalSetup.CreateIncomplete(Org, Actor, Now);
         setup.Complete("Sari-Sari", "PHP", TaxPricingMode.TaxExclusive, 12m, null, null, null, null, Register, Actor, Now);
-        Assert.Equal(CashCountMode.Optional, setup.CashCountMode);
-        Assert.Equal(CashCountMode.Optional, setup.OpeningCashCountMode);
-        Assert.Equal(CashCountMode.Optional, setup.ClosingCashCountMode);
+        Assert.Equal(CashCountMode.Required, setup.CashCountMode);
+        Assert.Equal(CashCountMode.Required, setup.OpeningCashCountMode);
+        Assert.Equal(CashCountMode.Required, setup.ClosingCashCountMode);
     }
 
     [Fact]

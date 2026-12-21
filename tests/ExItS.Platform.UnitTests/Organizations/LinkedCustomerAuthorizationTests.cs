@@ -25,6 +25,7 @@ public sealed class LinkedCustomerAuthorizationTests
         Assert.Equal(
             new[]
             {
+                nameof(result.Value.AllowDeliveryBeyondNormalDistance),
                 nameof(result.Value.LinkedCustomerAppUserId),
                 nameof(result.Value.OrganizationId),
                 nameof(result.Value.PersonalUserId),

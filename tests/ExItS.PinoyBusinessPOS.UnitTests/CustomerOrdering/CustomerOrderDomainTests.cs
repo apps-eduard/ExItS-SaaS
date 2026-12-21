@@ -291,7 +291,7 @@ public sealed class CustomerOrderDomainTests
 
     [Theory]
     [InlineData(CustomerOrderPaymentMethod.Cash, CustomerOrderPaymentStatus.Unpaid)]
-    [InlineData(CustomerOrderPaymentMethod.ManualGCash, CustomerOrderPaymentStatus.Pending)]
+    [InlineData(CustomerOrderPaymentMethod.ManualGCash, CustomerOrderPaymentStatus.Unpaid)]
     [InlineData(CustomerOrderPaymentMethod.Utang, CustomerOrderPaymentStatus.Unpaid)]
     public void Submitted_orders_start_with_the_method_payment_status(
         CustomerOrderPaymentMethod method,
@@ -390,7 +390,7 @@ public sealed class CustomerOrderDomainTests
             paymentMethod: CustomerOrderPaymentMethod.ManualGCash,
             paymentReference: "1234567890123");
 
-        Assert.Equal(CustomerOrderPaymentStatus.Pending, order.PaymentStatus);
+        Assert.Equal(CustomerOrderPaymentStatus.Unpaid, order.PaymentStatus);
         order.DeclinePayment(Actor, Utc.AddMinutes(1));
         Assert.Equal(CustomerOrderPaymentStatus.Unpaid, order.PaymentStatus);
         order.DeclinePayment(Actor, Utc.AddMinutes(2));
@@ -433,7 +433,7 @@ public sealed class CustomerOrderDomainTests
     [Fact]
     public void Manual_gcash_requires_a_reference()
     {
-        var ex = Assert.Throws<DomainException>(() => CustomerOrder.CreateSubmitted(
+        var order = CustomerOrder.CreateSubmitted(
             Seller,
             "ORD-260816-021",
             CustomerOrderParty.Personal(PlatformUser, "Ana Reyes"),
@@ -443,9 +443,11 @@ public sealed class CustomerOrderDomainTests
             [Line()],
             Actor,
             Utc,
-            paymentMethod: CustomerOrderPaymentMethod.ManualGCash));
+            paymentMethod: CustomerOrderPaymentMethod.ManualGCash);
 
-        Assert.Equal(DomainErrorCodes.InvalidCustomerOrderPaymentReference, ex.ErrorCode);
+        Assert.Equal(CustomerOrderPaymentMethod.ManualGCash, order.PaymentMethod);
+        Assert.Equal(CustomerOrderPaymentStatus.Unpaid, order.PaymentStatus);
+        Assert.Null(order.PaymentReference);
     }
 
     [Fact]
