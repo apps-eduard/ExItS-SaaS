@@ -1,0 +1,2131 @@
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  Building2,
+  ClipboardList,
+  Inbox,
+  LayoutDashboard,
+  MoreHorizontal,
+  PackageCheck,
+  Receipt,
+  Truck,
+  UserRound,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { getActionIcon } from "@/components/exits/action-semantics";
+import { ConfirmActionDialog } from "@/components/exits/ConfirmActionDialog";
+import { EmptyState } from "@/components/exits/EmptyState";
+import { ErrorState } from "@/components/exits/ErrorState";
+import { ExitsModal } from "@/components/exits/ExitsModal";
+import { ExitsSelect } from "@/components/exits/ExitsSelect";
+import {
+  cycleExitsTableSort,
+  ExitsTable,
+  ExitsTableBody,
+  ExitsTableCell,
+  ExitsTableContainer,
+  ExitsTableHead,
+  ExitsTableHeader,
+  ExitsTableOutputActions,
+  ExitsTablePagination,
+  ExitsTableRow,
+  ExitsTableToolbar,
+  type ExitsTableSortDirection,
+} from "@/components/exits/ExitsTable";
+import { SearchField } from "@/components/exits/SearchField";
+import { ExitsDataRecordCard } from "@/components/exits/ExitsDataRecordCard";
+import { ExitsResponsiveDataView } from "@/components/exits/ExitsResponsiveDataView";
+import { ExitsUpload, type ExitsUploadItem } from "@/components/exits/ExitsUpload";
+import { useResponsiveDataLayout } from "@/components/exits/useResponsiveDataLayout";
+import { ExitsTabs } from "@/components/exits/ExitsTabs";
+import { FormDrawer } from "@/components/exits/FormDrawer";
+import { LoadingState } from "@/components/exits/LoadingState";
+import { ModuleSubnav } from "@/components/exits/ModuleSubnav";
+import { StatusChip } from "@/components/exits/StatusChip";
+import { TableActionButton } from "@/components/exits/TableActionButton";
+import { useExitsToast } from "@/components/exits/ToastProvider";
+import { UnderlineTabBar } from "@/components/exits/UnderlineTabBar";
+import {
+  UiStandardsCardBookmarkSample,
+  UiStandardsCardCapsuleSample,
+  UiStandardsCardClipSample,
+  UiStandardsCardFooterCaptionSample,
+  UiStandardsCardIdeaSample,
+  UiStandardsCardInfodataSample,
+  UiStandardsCardNotchSample,
+  UiStandardsCardPennantSample,
+  UiStandardsCardIndexSample,
+  UiStandardsCardArrowSample,
+  UiStandardsCardPinSample,
+  UiStandardsCardProcessSample,
+  UiStandardsCardStepSample,
+  UiStandardsCardPageHeaderSample,
+  UiStandardsCardPlayground,
+  UiStandardsCardQuickActionSample,
+  UiStandardsCardRibbonPendantSample,
+  UiStandardsCardRibbonSample,
+  UiStandardsCardSettingsSample,
+  UiStandardsCardStampSample,
+  UiStandardsCardStripeSample,
+  UiStandardsCardTicketSample,
+} from "@/features/ui-standards/UiStandardsCardPlayground";
+import { UiStandardsShadowPlayground } from "@/features/ui-standards/UiStandardsShadowPlayground";
+import { UiStandardsTablePlayground } from "@/features/ui-standards/UiStandardsTablePlayground";
+import { UiStandardsSidenavTypography } from "@/features/ui-standards/UiStandardsSidenavTypography";
+import { UiStandardsIconPlayground } from "@/features/ui-standards/UiStandardsIconPlayground";
+import { Button, buttonIconMotion } from "@/components/ui/button";
+import {
+  Card,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { QuantityStepper } from "@/components/exits/MoneyQuantity";
+import { EXITS_CANCEL_BUTTON_CLASS } from "@/components/exits/exits-cancel-button";
+import type { PosSaleDto } from "@/api/pos/pos-sales-client";
+import { CustomerPurchaseSummaryDocument } from "@/features/documents/SaleBusinessDocument";
+import { DEFAULT_DOCUMENT_SETTINGS } from "@/features/documents/document-settings";
+import { UiStandardsButtonGallery } from "@/features/ui-standards/UiStandardsButtonGallery";
+import {
+  UiStandardsButtonDropdownGallery,
+  UiStandardsButtonGroupGallery,
+} from "@/features/ui-standards/UiStandardsButtonFamilyGalleries";
+import { UiStandardsRadioGallery } from "@/features/ui-standards/UiStandardsRadioGallery";
+import { UiStandardsCheckboxGallery } from "@/features/ui-standards/UiStandardsCheckboxGallery";
+import { UiStandardsToggleGallery } from "@/features/ui-standards/UiStandardsToggleGallery";
+import { UiStandardsDropdownGallery } from "@/features/ui-standards/UiStandardsDropdownGallery";
+import { UiStandardsSliderGallery } from "@/features/ui-standards/UiStandardsSliderGallery";
+import { UiStandardsRangeGallery } from "@/features/ui-standards/UiStandardsRangeGallery";
+import {
+  UiStandardsDateGallery,
+  UiStandardsSoftGlassRollSamples,
+} from "@/features/ui-standards/UiStandardsDateGallery";
+import {
+  UiStandardsSoftGlassRollTimeSamples,
+  UiStandardsTimeGallery,
+} from "@/features/ui-standards/UiStandardsTimeGallery";
+import { UiStandardsBreadcrumbGallery } from "@/features/ui-standards/UiStandardsBreadcrumbGallery";
+import { UiStandardsInputGallery, UiStandardsInputTypes } from "@/features/ui-standards/UiStandardsInputGallery";
+import { UiStandardsMessageGallery } from "@/features/ui-standards/UiStandardsMessageGallery";
+import {
+  UiStandardsDialogGallery,
+  UiStandardsDialogPlayground,
+} from "@/features/ui-standards/UiStandardsDialogPlayground";
+import { UiStandardsQdialogGallery } from "@/features/ui-standards/UiStandardsQdialogGallery";
+import { UiStandardsQtabsGallery } from "@/features/ui-standards/UiStandardsQtabsGallery";
+import { useI18n } from "@/i18n/I18nProvider";
+import {
+  UiStandardsButtonPlayground,
+  UiStandardsInputPlayground,
+  UiStandardsSoftGlassPrimaryFields,
+  UiStandardsRadioPlayground,
+  UiStandardsCheckboxPlayground,
+  UiStandardsTogglePlayground,
+  UiStandardsDropdownPlayground,
+  UiStandardsSliderPlayground,
+  UiStandardsRangePlayground,
+  UiStandardsDatePlayground,
+  UiStandardsTimePlayground,
+  UiStandardsStatusPlayground,
+} from "@/features/ui-standards/UiStandardsPlaygrounds";
+import {
+  UI_STANDARDS_DATA_PREVIEW_DEFAULT,
+  UI_STANDARDS_DATA_PREVIEW_WIDTHS,
+  UiStandardsResponsiveDataDeviceFrame,
+  type UiStandardsDataPreviewDevice,
+} from "@/features/ui-standards/UiStandardsResponsiveDataDeviceFrame";
+import type { UiStandardLiveCardId } from "@/features/ui-standards/ui-standard-catalog";
+
+const DEMO_INVOICE_IDENTITY = {
+  businessName: "Paul Coffee",
+  address: "Iloilo City",
+  phone: "0917 000 0000",
+  email: "hello@paulcoffee.demo",
+  branchName: "Main branch",
+};
+
+const DEMO_INVOICE_VISIBILITY = {
+  showLogo: false,
+  showBusinessName: true,
+  showBusinessAddress: true,
+  showBusinessPhone: true,
+  showBusinessEmail: true,
+  showWebsite: false,
+  showBranchName: true,
+  showBranchAddress: false,
+};
+
+const DEMO_INVOICE_SALE = {
+  saleId: "11111111-1111-4111-8111-111111111111",
+  organizationId: "22222222-2222-4222-8222-222222222222",
+  saleNumber: "S-20260915-000042",
+  status: "Completed",
+  paymentMethod: "Cash",
+  subtotal: 250,
+  total: 230,
+  taxAmount: 0,
+  discountTotal: 20,
+  recordedAtUtc: "2026-09-15T10:00:00Z",
+  recordedBy: "33333333-3333-4333-8333-333333333333",
+  lines: [
+    {
+      saleLineId: "44444444-4444-4444-8444-444444444444",
+      productId: "55555555-5555-4555-8555-555555555555",
+      lineNumber: 1,
+      name: "Espresso",
+      sku: "ESP",
+      unitOfMeasure: "pc",
+      sellingMode: "Unit",
+      unitPrice: 50,
+      quantity: 2,
+      lineTotal: 100,
+      lineDiscountAmount: 0,
+    },
+    {
+      saleLineId: "66666666-6666-4666-8666-666666666666",
+      productId: "77777777-7777-4777-8777-777777777777",
+      lineNumber: 2,
+      name: "Croissant",
+      sku: "CRO",
+      unitOfMeasure: "pc",
+      sellingMode: "Unit",
+      unitPrice: 75,
+      quantity: 2,
+      lineTotal: 150,
+      lineDiscountAmount: 20,
+    },
+  ],
+  customerDisplayName: "Ada Reyes",
+} as PosSaleDto;
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="m-0 text-[length:var(--exits-text-xs)] font-medium uppercase tracking-wide text-muted">
+      {children}
+    </p>
+  );
+}
+
+export type UiStandardLiveSamplesProps = {
+  /** When omitted, all live cards render. */
+  visibleCardIds?: ReadonlySet<UiStandardLiveCardId>;
+};
+
+/**
+ * TASK-66A live production-component samples — ONE CARD per category.
+ * Demo-only: no backend calls.
+ */
+export function UiStandardLiveSamples({ visibleCardIds }: UiStandardLiveSamplesProps) {
+  const { t } = useI18n();
+  const toast = useExitsToast();
+  const [confirmVariant, setConfirmVariant] = useState<"default" | "warning" | "danger" | null>(
+    null,
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [contentTab, setContentTab] = useState("overview");
+  const [kindTab, setKindTab] = useState("personal");
+  const [filterSegment, setFilterSegment] = useState("all");
+  const [purchasingDest, setPurchasingDest] = useState("incoming");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
+  const [amount, setAmount] = useState("1,250.00");
+  const [stepperQty, setStepperQty] = useState(2);
+  const [stepperEditQty, setStepperEditQty] = useState(3);
+  const [selectedRow, setSelectedRow] = useState("1");
+  const [dataTablePage, setDataTablePage] = useState(1);
+  const [dataTablePageSize, setDataTablePageSize] = useState(10);
+  const [dataTableSearch, setDataTableSearch] = useState("");
+  const [dataCategoryFilter, setDataCategoryFilter] = useState("all");
+  const [dataSortKey, setDataSortKey] = useState<"customer" | "type" | "category" | "balance" | "status" | null>(
+    null,
+  );
+  const [dataSortDirection, setDataSortDirection] = useState<ExitsTableSortDirection>(null);
+  const [dataPreviewDevice, setDataPreviewDevice] = useState<UiStandardsDataPreviewDevice>(
+    UI_STANDARDS_DATA_PREVIEW_DEFAULT,
+  );
+  const [coverImage, setCoverImage] = useState<ExitsUploadItem | null>(null);
+  const [galleryImages, setGalleryImages] = useState<Array<ExitsUploadItem | null>>([
+    null,
+    null,
+    null,
+  ]);
+  const [buttonUploadFiles, setButtonUploadFiles] = useState<ExitsUploadItem[]>([]);
+
+  const show = (id: UiStandardLiveCardId) => !visibleCardIds || visibleCardIds.has(id);
+
+  function revokePreview(item: ExitsUploadItem | null | undefined) {
+    if (item?.previewUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+  }
+
+  function toUploadItem(file: File): ExitsUploadItem {
+    return {
+      id: `${file.name}-${file.size}-${file.lastModified}`,
+      name: file.name,
+      previewUrl: URL.createObjectURL(file),
+    };
+  }
+
+  const CreateIcon = getActionIcon("create");
+  const EditIcon = getActionIcon("edit");
+  const DeactivateIcon = getActionIcon("deactivate");
+  const DeleteIcon = getActionIcon("delete");
+  const RetryIcon = getActionIcon("retry");
+
+  const tableRows = useMemo(() => {
+    const categories = ["Retail", "Wholesale", "VIP", "Walk-in"] as const;
+    const names = [
+      ["Juan Dela Cruz", "Personal", "₱1,250.00", "Active", "success"],
+      ["Paul Coffee", "Business", "₱8,500.00", "Pending", "warning"],
+      ["Ana Santos", "Personal", "₱0.00", "Active", "success"],
+      ["Maria Reyes", "Business", "₱2,100.00", "Active", "success"],
+      ["Carlo Mendoza", "Personal", "₱450.00", "Pending", "warning"],
+      ["Liza Gomez", "Business", "₱12,000.00", "Active", "success"],
+      ["Rico Navarro", "Personal", "₱75.00", "Active", "success"],
+      ["Grace Lim", "Business", "₱3,300.00", "Pending", "warning"],
+      ["Benito Cruz", "Personal", "₱980.00", "Active", "success"],
+      ["Sofia Tan", "Business", "₱5,600.00", "Active", "success"],
+      ["Diego Ramos", "Personal", "₱120.00", "Pending", "warning"],
+      ["Elena Vargas", "Business", "₱9,400.00", "Active", "success"],
+      ["Miguel Torres", "Personal", "₱0.00", "Active", "success"],
+      ["Patricia Ong", "Business", "₱1,780.00", "Pending", "warning"],
+      ["Andre Villanueva", "Personal", "₱640.00", "Active", "success"],
+      ["Joan Castillo", "Business", "₱4,250.00", "Active", "success"],
+      ["Kevin Sy", "Personal", "₱210.00", "Pending", "warning"],
+      ["Nina Domingo", "Business", "₱7,900.00", "Active", "success"],
+      ["Oscar Padilla", "Personal", "₱55.00", "Active", "success"],
+      ["Paula Chua", "Business", "₱15,200.00", "Pending", "warning"],
+    ] as const;
+    return names.map(([customer, type, balance, status, statusTone], index) => ({
+      id: String(index + 1),
+      customer,
+      type,
+      category: categories[index % categories.length]!,
+      balance,
+      status,
+      statusTone: statusTone as "success" | "warning",
+    }));
+  }, []);
+
+  const filteredSortedTableRows = useMemo(() => {
+    const q = dataTableSearch.trim().toLowerCase();
+    let rows = tableRows.filter((row) => {
+      if (dataCategoryFilter !== "all" && row.category !== dataCategoryFilter) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return (
+        row.customer.toLowerCase().includes(q) ||
+        row.type.toLowerCase().includes(q) ||
+        row.category.toLowerCase().includes(q) ||
+        row.status.toLowerCase().includes(q)
+      );
+    });
+    if (dataSortKey && dataSortDirection) {
+      const dir = dataSortDirection === "asc" ? 1 : -1;
+      rows = [...rows].sort((a, b) => {
+        switch (dataSortKey) {
+          case "customer":
+            return a.customer.localeCompare(b.customer) * dir;
+          case "type":
+            return a.type.localeCompare(b.type) * dir;
+          case "category":
+            return a.category.localeCompare(b.category) * dir;
+          case "balance":
+            return a.balance.localeCompare(b.balance) * dir;
+          case "status":
+            return a.status.localeCompare(b.status) * dir;
+          default:
+            return 0;
+        }
+      });
+    }
+    return rows;
+  }, [tableRows, dataTableSearch, dataCategoryFilter, dataSortKey, dataSortDirection]);
+
+  const dataTablePageCount = Math.max(
+    1,
+    Math.ceil(filteredSortedTableRows.length / dataTablePageSize) || 1,
+  );
+  const safeDataTablePage = Math.min(dataTablePage, dataTablePageCount);
+  const pagedTableRows = useMemo(() => {
+    const start = (safeDataTablePage - 1) * dataTablePageSize;
+    return filteredSortedTableRows.slice(start, start + dataTablePageSize);
+  }, [filteredSortedTableRows, safeDataTablePage, dataTablePageSize]);
+
+  function toggleDataSort(key: "customer" | "type" | "category" | "balance" | "status") {
+    const next = cycleExitsTableSort(dataSortKey, dataSortDirection, key);
+    setDataSortKey(next.key as typeof key | null);
+    setDataSortDirection(next.direction);
+    setDataTablePage(1);
+  }
+
+  const { layout: dataLayout } = useResponsiveDataLayout({
+    tableMinWidthPx: 1024,
+    layoutWidthPx: UI_STANDARDS_DATA_PREVIEW_WIDTHS[dataPreviewDevice],
+  });
+
+  if (visibleCardIds && visibleCardIds.size === 0) {
+    return null;
+  }
+
+  return (
+    <>
+      <div className="grid min-w-0 gap-3 lg:grid-cols-2" data-testid="ui-standard-cards">
+        {show("buttons") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-button-playground"
+          >
+            <CardTitle>Button playground</CardTitle>
+            <UiStandardsButtonPlayground />
+          </Card>
+        ) : null}
+
+        {show("buttons") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-buttons"
+          >
+            <CardTitle>{t("uiStandards.buttonPilotTitle")}</CardTitle>
+            <p
+              className="m-0 text-[length:var(--exits-text-sm)] font-medium text-foreground"
+              data-testid="ui-standard-button-pilot-badge"
+            >
+              {t("uiStandards.buttonPilotBadge")}
+            </p>
+            <UiStandardsButtonGallery />
+          </Card>
+        ) : null}
+
+        {show("buttonGroup") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-button-group">
+            <CardTitle>{t("uiStandards.buttonGroupTitle")}</CardTitle>
+            <UiStandardsButtonGroupGallery />
+          </Card>
+        ) : null}
+
+        {show("buttonDropdown") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-button-dropdown">
+            <CardTitle>{t("uiStandards.buttonDropdownTitle")}</CardTitle>
+            <UiStandardsButtonDropdownGallery />
+          </Card>
+        ) : null}
+
+        {show("inputs") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-input-playground"
+          >
+            <CardTitle>{t("uiStandards.inputPlaygroundTitle")}</CardTitle>
+            <UiStandardsInputPlayground />
+          </Card>
+        ) : null}
+
+        {show("inputs") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 overflow-visible p-3 lg:col-span-2"
+            data-testid="ui-standard-card-input-soft-glass"
+          >
+            <CardTitle>{t("uiStandards.inputSoftGlassPrimaryTitle")}</CardTitle>
+            <UiStandardsSoftGlassPrimaryFields />
+          </Card>
+        ) : null}
+
+        {show("inputs") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-inputs"
+          >
+            <CardTitle>{t("uiStandards.inputPilotTitle")}</CardTitle>
+            <p
+              className="m-0 text-[length:var(--exits-text-sm)] font-medium text-foreground"
+              data-testid="ui-standard-input-pilot-badge"
+            >
+              {t("uiStandards.inputPilotBadge")}
+            </p>
+            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="ui-standard-input-pilot-lede">
+              {t("uiStandards.inputPilotLede")}
+            </p>
+            <UiStandardsInputGallery />
+          </Card>
+        ) : null}
+
+        {show("inputs") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-input-types"
+          >
+            <CardTitle>{t("uiStandards.inputTypesTitle")}</CardTitle>
+            <UiStandardsInputTypes />
+          </Card>
+        ) : null}
+
+        {show("breadcrumbs") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-breadcrumbs"
+          >
+            <CardTitle>{t("uiStandards.breadcrumbTitle")}</CardTitle>
+            <UiStandardsBreadcrumbGallery />
+          </Card>
+        ) : null}
+
+        {show("radio") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-radio-playground"
+          >
+            <CardTitle>{t("uiStandards.radioPlaygroundTitle")}</CardTitle>
+            <UiStandardsRadioPlayground />
+          </Card>
+        ) : null}
+
+        {show("radio") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-radio">
+            <CardTitle>{t("uiStandards.radioSamplesTitle")}</CardTitle>
+            <UiStandardsRadioGallery />
+          </Card>
+        ) : null}
+
+        {show("checkbox") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-checkbox-playground"
+          >
+            <CardTitle>{t("uiStandards.checkboxPlaygroundTitle")}</CardTitle>
+            <UiStandardsCheckboxPlayground />
+          </Card>
+        ) : null}
+
+        {show("checkbox") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-checkbox">
+            <CardTitle>{t("uiStandards.checkboxSamplesTitle")}</CardTitle>
+            <UiStandardsCheckboxGallery />
+          </Card>
+        ) : null}
+
+        {show("toggle") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-toggle-playground"
+          >
+            <CardTitle>{t("uiStandards.togglePlaygroundTitle")}</CardTitle>
+            <UiStandardsTogglePlayground />
+          </Card>
+        ) : null}
+
+        {show("toggle") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-toggle">
+            <CardTitle>{t("uiStandards.toggleSamplesTitle")}</CardTitle>
+            <p
+              className="m-0 text-[length:var(--exits-text-sm)] font-medium text-foreground"
+              data-testid="ui-standard-toggle-pilot-badge"
+            >
+              {t("uiStandards.togglePilotBadge")}
+            </p>
+            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="ui-standard-toggle-pilot-lede">
+              {t("uiStandards.togglePilotLede")}
+            </p>
+            <UiStandardsToggleGallery />
+          </Card>
+        ) : null}
+
+        {show("dropdown") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-dropdown-playground"
+          >
+            <CardTitle>{t("uiStandards.dropdownPlaygroundTitle")}</CardTitle>
+            <UiStandardsDropdownPlayground />
+          </Card>
+        ) : null}
+
+        {show("dropdown") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-dropdown">
+            <CardTitle>{t("uiStandards.dropdownSamplesTitle")}</CardTitle>
+            <p className="m-0 text-[length:var(--exits-text-sm)] font-medium text-foreground" data-testid="ui-standard-dropdown-pilot-badge">
+              {t("uiStandards.dropdownPilotBadge")}
+            </p>
+            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="ui-standard-dropdown-pilot-lede">
+              {t("uiStandards.dropdownPilotLede")}
+            </p>
+            <UiStandardsDropdownGallery />
+          </Card>
+        ) : null}
+
+        {show("tabsSelect") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-tabs-select">
+            <CardTitle>{t("uiStandards.tabsSelectTitle")}</CardTitle>
+            <UiStandardsQtabsGallery />
+          </Card>
+        ) : null}
+
+        {show("slider") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-slider-playground"
+          >
+            <CardTitle>{t("uiStandards.sliderPlaygroundTitle")}</CardTitle>
+            <UiStandardsSliderPlayground />
+          </Card>
+        ) : null}
+
+        {show("slider") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-slider">
+            <CardTitle>{t("uiStandards.sliderSamplesTitle")}</CardTitle>
+            <p className="m-0 text-[length:var(--exits-text-sm)] font-medium text-foreground" data-testid="ui-standard-slider-pilot-badge">
+              {t("uiStandards.sliderPilotBadge")}
+            </p>
+            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="ui-standard-slider-pilot-lede">
+              {t("uiStandards.sliderPilotLede")}
+            </p>
+            <UiStandardsSliderGallery />
+          </Card>
+        ) : null}
+
+        {show("range") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-range-playground"
+          >
+            <CardTitle>{t("uiStandards.rangePlaygroundTitle")}</CardTitle>
+            <UiStandardsRangePlayground />
+          </Card>
+        ) : null}
+
+        {show("range") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-range">
+            <CardTitle>{t("uiStandards.rangeSamplesTitle")}</CardTitle>
+            <p className="m-0 text-[length:var(--exits-text-sm)] font-medium text-foreground" data-testid="ui-standard-range-pilot-badge">
+              {t("uiStandards.rangePilotBadge")}
+            </p>
+            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="ui-standard-range-pilot-lede">
+              {t("uiStandards.rangePilotLede")}
+            </p>
+            <UiStandardsRangeGallery />
+          </Card>
+        ) : null}
+
+        {show("date") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-date-playground"
+          >
+            <CardTitle>{t("uiStandards.datePlaygroundTitle")}</CardTitle>
+            <UiStandardsDatePlayground />
+          </Card>
+        ) : null}
+
+        {show("date") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-date-soft-glass-roll"
+          >
+            <CardTitle>{t("uiStandards.dateSoftGlassRollTitle")}</CardTitle>
+            <UiStandardsSoftGlassRollSamples />
+          </Card>
+        ) : null}
+
+        {show("date") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-date">
+            <CardTitle>{t("uiStandards.dateSamplesTitle")}</CardTitle>
+            <p className="m-0 text-[length:var(--exits-text-sm)] font-medium text-foreground" data-testid="ui-standard-date-pilot-badge">
+              {t("uiStandards.datePilotBadge")}
+            </p>
+            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="ui-standard-date-pilot-lede">
+              {t("uiStandards.datePilotLede")}
+            </p>
+            <UiStandardsDateGallery />
+          </Card>
+        ) : null}
+
+        {show("time") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-time-playground"
+          >
+            <CardTitle>{t("uiStandards.timePlaygroundTitle")}</CardTitle>
+            <UiStandardsTimePlayground />
+          </Card>
+        ) : null}
+
+        {show("time") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-time-soft-glass-roll"
+          >
+            <CardTitle>{t("uiStandards.timeSoftGlassRollTitle")}</CardTitle>
+            <UiStandardsSoftGlassRollTimeSamples />
+          </Card>
+        ) : null}
+
+        {show("time") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-time">
+            <CardTitle>{t("uiStandards.timeSamplesTitle")}</CardTitle>
+            <UiStandardsTimeGallery />
+          </Card>
+        ) : null}
+
+        {show("messages") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-messages"
+          >
+            <CardTitle>{t("uiStandards.messagePilotTitle")}</CardTitle>
+            <p
+              className="m-0 text-[length:var(--exits-text-sm)] font-medium text-foreground"
+              data-testid="ui-standard-message-pilot-badge"
+            >
+              {t("uiStandards.messagePilotBadge")}
+            </p>
+            <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="ui-standard-message-pilot-lede">
+              {t("uiStandards.messagePilotLede")}
+            </p>
+            <UiStandardsMessageGallery />
+          </Card>
+        ) : null}
+
+        {show("confirm") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3" data-testid="ui-standard-card-confirm">
+            <CardTitle>Confirm Dialog</CardTitle>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                data-testid="ui-standard-confirm-default"
+                onClick={() => setConfirmVariant("default")}
+              >
+                Confirm
+              </Button>
+              <Button
+                type="button"
+                variant="warning"
+                data-testid="ui-standard-confirm-deactivate"
+                onClick={() => setConfirmVariant("warning")}
+              >
+                {DeactivateIcon ? <DeactivateIcon className="size-4" aria-hidden /> : null}
+                Deactivate
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                data-testid="ui-standard-confirm-delete"
+                onClick={() => setConfirmVariant("danger")}
+              >
+                {DeleteIcon ? <DeleteIcon className="size-4" aria-hidden /> : null}
+                Delete
+              </Button>
+            </div>
+          </Card>
+        ) : null}
+
+        {show("drawer") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3" data-testid="ui-standard-card-drawer">
+            <CardTitle>Form Drawer</CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="ui-standard-open-drawer"
+              onClick={() => setDrawerOpen(true)}
+            >
+              {EditIcon ? <EditIcon className="size-4" aria-hidden /> : null}
+              Open edit drawer
+            </Button>
+          </Card>
+        ) : null}
+
+        {show("modal") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3" data-testid="ui-standard-card-modal">
+            <CardTitle>Modal</CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="ui-standard-open-modal"
+              onClick={() => {
+                setAmount("1,250.00");
+                setPaymentMethod("Cash");
+                setModalOpen(true);
+              }}
+            >
+              Open modal
+            </Button>
+          </Card>
+        ) : null}
+
+        {show("dialogPlayground") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-dialog-playground"
+          >
+            <CardTitle>{t("uiStandards.dialogPlaygroundTitle")}</CardTitle>
+            <UiStandardsDialogPlayground />
+          </Card>
+        ) : null}
+
+        {show("dialog") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-dialog">
+            <CardTitle>{t("uiStandards.dialogSamplesTitle")}</CardTitle>
+            <UiStandardsQdialogGallery />
+            <UiStandardsDialogGallery />
+          </Card>
+        ) : null}
+
+        {show("status") ? (
+          <>
+            <Card className="flex min-w-0 flex-col gap-3 p-3" data-testid="ui-standard-card-status">
+              <CardTitle>Status & Chips</CardTitle>
+              <UiStandardsStatusPlayground />
+              <div className="flex flex-col gap-2 border-t border-border pt-3">
+                <SectionLabel>Tone — color variation</SectionLabel>
+                <div className="flex flex-col gap-2.5" data-testid="ui-standard-status-tone-colors">
+                  {(
+                    [
+                      ["Soft", "soft"],
+                      ["Emphasis", "emphasis"],
+                    ] as const
+                  ).map(([label, appearance]) => (
+                    <div
+                      key={appearance}
+                      className="flex min-w-0 flex-col gap-1.5"
+                      data-testid={`ui-standard-status-tone-${appearance}`}
+                    >
+                      <span className="text-[length:var(--exits-text-xs)] text-muted">{label}</span>
+                      <div className="flex flex-wrap gap-2">
+                        {(
+                          [
+                            ["primary", "Primary"],
+                            ["secondary", "Secondary"],
+                            ["success", "Success"],
+                            ["info", "Info"],
+                            ["warning", "Warn"],
+                            ["help", "Help"],
+                            ["danger", "Danger"],
+                            ["contrast", "Contrast"],
+                            ["neutral", "Neutral"],
+                          ] as const
+                        ).map(([tone, text]) => (
+                          <StatusChip
+                            key={`${appearance}-${tone}`}
+                            tone={tone}
+                            appearance={appearance}
+                            data-testid={`ui-standard-status-tone-${appearance}-${tone}`}
+                          >
+                            {text}
+                          </StatusChip>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <SectionLabel>Square — color variation (emphasis)</SectionLabel>
+                <div className="flex flex-wrap gap-2" data-testid="ui-standard-status-square-colors">
+                  {(
+                    [
+                      ["primary", "Primary"],
+                      ["secondary", "Secondary"],
+                      ["success", "Success"],
+                      ["info", "Info"],
+                      ["warning", "Warn"],
+                      ["help", "Help"],
+                      ["danger", "Danger"],
+                      ["contrast", "Contrast"],
+                      ["neutral", "Neutral"],
+                    ] as const
+                  ).map(([tone, text]) => (
+                    <StatusChip
+                      key={`square-${tone}`}
+                      tone={tone}
+                      appearance="emphasis"
+                      shape="square"
+                      data-testid={`ui-standard-status-square-${tone}`}
+                    >
+                      {text}
+                    </StatusChip>
+                  ))}
+                </div>
+                <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+                  Tone = semantic color (Diamond severity row + Neutral). Soft is the quiet product
+                  default; Emphasis is bold tone-colored ink. Square + Emphasis is the compact
+                  metadata / ownership tag pattern.
+                </p>
+              </div>
+            </Card>
+            <Card
+              className="flex min-w-0 flex-col gap-3 p-3"
+              data-testid="ui-standard-card-status-treatments"
+            >
+              <CardTitle>Appearance & Shape</CardTitle>
+              <div className="flex flex-col gap-2">
+                <SectionLabel>Appearance</SectionLabel>
+                <div className="flex flex-col gap-2.5">
+                  {(
+                    [
+                      ["Soft", "soft"],
+                      ["Emphasis", "emphasis"],
+                      ["Outline", "outline"],
+                      ["Solid", "solid"],
+                    ] as const
+                  ).map(([label, appearance]) => (
+                    <div
+                      key={appearance}
+                      className="flex min-w-0 flex-col gap-1.5"
+                      data-testid={`ui-standard-status-appearance-${appearance}`}
+                    >
+                      <span className="text-[length:var(--exits-text-xs)] text-muted">{label}</span>
+                      <div className="flex flex-wrap gap-2">
+                        <StatusChip appearance={appearance} tone="primary">
+                          Primary
+                        </StatusChip>
+                        <StatusChip appearance={appearance} tone="secondary">
+                          Secondary
+                        </StatusChip>
+                        <StatusChip appearance={appearance} tone="success">
+                          Success
+                        </StatusChip>
+                        <StatusChip appearance={appearance} tone="info">
+                          Info
+                        </StatusChip>
+                        <StatusChip appearance={appearance} tone="warning">
+                          Warn
+                        </StatusChip>
+                        <StatusChip appearance={appearance} tone="help">
+                          Help
+                        </StatusChip>
+                        <StatusChip appearance={appearance} tone="danger">
+                          Danger
+                        </StatusChip>
+                        <StatusChip appearance={appearance} tone="contrast">
+                          Contrast
+                        </StatusChip>
+                        <StatusChip appearance={appearance} tone="neutral">
+                          Neutral
+                        </StatusChip>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+                  Soft = quiet tint + soft border. Emphasis = bold tone-colored ink on a pale wash
+                  (Diamond Tag soft). Outline = border only. Solid = filled + contrast ink.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 border-t border-border pt-3">
+                <SectionLabel>Shape</SectionLabel>
+                <div
+                  className="grid min-w-0 grid-cols-[auto_repeat(4,minmax(0,auto))] items-center justify-items-start gap-x-3 gap-y-2"
+                  data-testid="ui-standard-status-shape-grid"
+                >
+                  <span aria-hidden className="min-w-[4.5rem]" />
+                  <span className="text-[length:var(--exits-text-xs)] text-muted">Soft</span>
+                  <span className="text-[length:var(--exits-text-xs)] text-muted">Emphasis</span>
+                  <span className="text-[length:var(--exits-text-xs)] text-muted">Outline</span>
+                  <span className="text-[length:var(--exits-text-xs)] text-muted">Solid</span>
+                  {(
+                    [
+                      ["Auto", "auto"],
+                      ["Standard", "standard"],
+                      ["Soft (radius)", "soft"],
+                      ["Pill", "pill"],
+                      ["Square", "square"],
+                    ] as const
+                  ).map(([label, shape]) => (
+                    <div key={shape} className="contents">
+                      <span className="text-[length:var(--exits-text-xs)] text-muted">{label}</span>
+                      {(
+                        [
+                          ["soft", "soft"],
+                          ["emphasis", "emphasis"],
+                          ["outline", "outline"],
+                          ["solid", "solid"],
+                        ] as const
+                      ).map(([appearanceLabel, appearance]) => (
+                        <StatusChip
+                          key={`${shape}-${appearance}`}
+                          className="w-fit justify-self-start"
+                          tone="success"
+                          appearance={appearance}
+                          shape={shape}
+                          data-testid={`ui-standard-status-shape-${shape}-${appearance}`}
+                          aria-label={`${label} ${appearanceLabel}`}
+                        >
+                          Active
+                        </StatusChip>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+                  Auto follows the global Control Shape preference. Explicit shapes remain fixed.
+                  Pill is the StatusChip default capsule. Square is compact metadata (TagChip
+                  default). Columns show Soft / Emphasis / Outline / Solid on the same geometry.
+                </p>
+              </div>
+            </Card>
+          </>
+        ) : null}
+
+        {show("quantityStepper") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3"
+            data-testid="ui-standard-card-quantity-stepper"
+          >
+            <CardTitle>QuantityStepper</CardTitle>
+            <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+              Standard / default is <code className="text-foreground">variant=&quot;outline&quot;</code> —
+              surface capsule with primary border; radius follows Preferences → Control Shape.{" "}
+              <code className="text-foreground">auto</code> is the solid primary capsule;{" "}
+              <code className="text-foreground">field</code> keeps a white/surface center. Explicit{" "}
+              <code className="text-foreground">standard</code> /{" "}
+              <code className="text-foreground">soft</code> /{" "}
+              <code className="text-foreground">pill</code> lock solid-capsule geometry.
+            </p>
+
+            <div className="flex flex-col gap-2" data-testid="ui-standard-quantity-stepper">
+              <SectionLabel>Standard — Outline</SectionLabel>
+              <div
+                className="flex flex-wrap items-center gap-3"
+                data-testid="ui-standard-quantity-stepper-outline"
+              >
+                <QuantityStepper
+                  compact
+                  variant="outline"
+                  value={stepperQty}
+                  onChange={setStepperQty}
+                  min={1}
+                  step={1}
+                  precision={0}
+                  decreaseLabel="Decrease outline quantity"
+                  increaseLabel="Increase outline quantity"
+                  ariaLabel="Outline quantity (standard)"
+                  valueTestId="ui-standard-qty-outline"
+                />
+                <QuantityStepper
+                  compact
+                  variant="outline"
+                  editOnClick
+                  value={stepperEditQty}
+                  onChange={setStepperEditQty}
+                  min={1}
+                  step={1}
+                  precision={0}
+                  decreaseLabel="Decrease outline middle-edit quantity"
+                  increaseLabel="Increase outline middle-edit quantity"
+                  valueClickLabel="Edit quantity"
+                  ariaLabel="Outline middle-edit quantity"
+                  valueTestId="ui-standard-qty-outline-edit"
+                />
+                <QuantityStepper
+                  compact
+                  variant="outline"
+                  value="1.5kg"
+                  decreaseLabel="Decrease weight display"
+                  increaseLabel="Increase weight display"
+                  valueClickLabel="Edit weight"
+                  onDecrement={() => undefined}
+                  onIncrement={() => undefined}
+                  onValueClick={() => undefined}
+                  ariaLabel="Outline weight display"
+                  valueTestId="ui-standard-qty-outline-kg"
+                />
+                <QuantityStepper
+                  compact
+                  variant="outline"
+                  value={1}
+                  onChange={() => undefined}
+                  min={1}
+                  step={1}
+                  precision={0}
+                  disabled
+                  decreaseLabel="Decrease disabled outline quantity"
+                  increaseLabel="Increase disabled outline quantity"
+                  ariaLabel="Disabled outline quantity"
+                  valueTestId="ui-standard-qty-outline-disabled"
+                />
+              </div>
+
+              <SectionLabel>Filled — Auto (solid primary)</SectionLabel>
+              <div className="flex flex-wrap items-center gap-3">
+                <QuantityStepper
+                  compact
+                  variant="auto"
+                  value={stepperQty}
+                  onChange={setStepperQty}
+                  min={1}
+                  step={1}
+                  precision={0}
+                  decreaseLabel="Decrease auto quantity"
+                  increaseLabel="Increase auto quantity"
+                  ariaLabel="Auto quantity (filled)"
+                  valueTestId="ui-standard-qty-auto"
+                />
+                <QuantityStepper
+                  compact
+                  variant="auto"
+                  editOnClick
+                  value={stepperEditQty}
+                  onChange={setStepperEditQty}
+                  min={1}
+                  step={1}
+                  precision={0}
+                  decreaseLabel="Decrease auto middle-edit quantity"
+                  increaseLabel="Increase auto middle-edit quantity"
+                  valueClickLabel="Edit quantity"
+                  ariaLabel="Auto middle-edit quantity"
+                  valueTestId="ui-standard-qty-auto-edit"
+                />
+              </div>
+
+              <SectionLabel>Field — white center (input look)</SectionLabel>
+              <div className="flex flex-wrap items-center gap-3" data-testid="ui-standard-quantity-stepper-field">
+                <QuantityStepper
+                  compact
+                  variant="field"
+                  value={stepperQty}
+                  onChange={setStepperQty}
+                  min={1}
+                  step={1}
+                  precision={0}
+                  decreaseLabel="Decrease field quantity"
+                  increaseLabel="Increase field quantity"
+                  ariaLabel="Field quantity (white center)"
+                  valueTestId="ui-standard-qty-field"
+                />
+                <QuantityStepper
+                  compact
+                  variant="field"
+                  editOnClick
+                  value={stepperEditQty}
+                  onChange={setStepperEditQty}
+                  min={1}
+                  step={1}
+                  precision={0}
+                  decreaseLabel="Decrease field middle-edit quantity"
+                  increaseLabel="Increase field middle-edit quantity"
+                  valueClickLabel="Edit quantity"
+                  ariaLabel="Field middle-edit quantity"
+                  valueTestId="ui-standard-qty-field-edit"
+                />
+              </div>
+
+              <SectionLabel>Capsule shapes — Standard / Soft / Pill</SectionLabel>
+              <div
+                className="flex flex-wrap items-center gap-3"
+                data-testid="ui-standard-quantity-stepper-shapes"
+              >
+                {(
+                  [
+                    ["standard", "ui-standard-qty-standard"],
+                    ["soft", "ui-standard-qty-soft"],
+                    ["pill", "ui-standard-qty-pill"],
+                  ] as const
+                ).map(([variant, testId]) => (
+                  <div key={variant} className="flex flex-col gap-1">
+                    <span className="text-[length:var(--exits-text-xs)] capitalize text-muted">
+                      {variant}
+                    </span>
+                    <QuantityStepper
+                      compact
+                      variant={variant}
+                      value={stepperQty}
+                      onChange={setStepperQty}
+                      min={1}
+                      step={1}
+                      precision={0}
+                      decreaseLabel={`Decrease ${variant} quantity`}
+                      increaseLabel={`Increase ${variant} quantity`}
+                      ariaLabel={`${variant} quantity`}
+                      valueTestId={testId}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <p
+                className="m-0 text-[length:var(--exits-text-xs)] text-muted"
+                data-testid="ui-standard-qty-playground"
+              >
+                Playground — qty: {stepperQty} · middle-edit: {stepperEditQty}
+              </p>
+            </div>
+          </Card>
+        ) : null}
+
+        {show("upload") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-upload"
+          >
+            <CardTitle>Upload</CardTitle>
+            <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+              Canonical <code className="text-foreground">ExitsUpload</code> — dropzone for cover,
+              tiles for gallery slots, button for compact toolbars. Local preview only (no upload
+              API).
+            </p>
+
+            <div className="flex flex-col gap-2">
+              <SectionLabel>Dropzone — cover</SectionLabel>
+              <ExitsUpload
+                variant="dropzone"
+                value={coverImage}
+                testId="ui-standard-upload-cover"
+                onSelectFiles={(files) => {
+                  const next = toUploadItem(files[0]!);
+                  revokePreview(coverImage);
+                  setCoverImage(next);
+                }}
+                onClear={() => {
+                  revokePreview(coverImage);
+                  setCoverImage(null);
+                }}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <SectionLabel>Tiles — gallery slots</SectionLabel>
+              <div className="exits-upload-gallery" data-testid="ui-standard-upload-gallery">
+                {galleryImages.map((item, index) => (
+                  <ExitsUpload
+                    key={`gallery-${index}`}
+                    variant="tile"
+                    value={item}
+                    testId={`ui-standard-upload-tile-${index}`}
+                    onSelectFiles={(files) => {
+                      const next = toUploadItem(files[0]!);
+                      setGalleryImages((current) => {
+                        revokePreview(current[index]);
+                        const copy = [...current];
+                        copy[index] = next;
+                        return copy;
+                      });
+                    }}
+                    onClear={() => {
+                      setGalleryImages((current) => {
+                        revokePreview(current[index]);
+                        const copy = [...current];
+                        copy[index] = null;
+                        return copy;
+                      });
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <SectionLabel>Button — compact (multi + delete)</SectionLabel>
+              <ExitsUpload
+                variant="button"
+                multiple
+                uploadLabel="Upload files"
+                values={buttonUploadFiles}
+                testId="ui-standard-upload-button"
+                onSelectFiles={(files) => {
+                  const next = files.map(toUploadItem);
+                  setButtonUploadFiles((current) => [...current, ...next]);
+                }}
+                onRemove={(id) => {
+                  setButtonUploadFiles((current) => {
+                    const removed = current.find((item) => item.id === id);
+                    revokePreview(removed);
+                    return current.filter((item) => item.id !== id);
+                  });
+                }}
+              />
+            </div>
+          </Card>
+        ) : null}
+
+        {show("nav") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-nav"
+          >
+            <CardTitle>Navigation & Selection</CardTitle>
+            <div className="flex flex-col gap-2">
+              <SectionLabel>Underline / Soft / Pill tabs</SectionLabel>
+              <ExitsTabs
+                variant="underline"
+                ariaLabel="Demo underline tabs"
+                value={kindTab}
+                onValueChange={setKindTab}
+                testId="ui-standard-tabs-underline"
+                items={[
+                  { key: "personal", label: "Personal" },
+                  { key: "business", label: "Business" },
+                ]}
+              />
+              <ExitsTabs
+                variant="soft"
+                ariaLabel="Demo kind soft tabs"
+                value={kindTab}
+                onValueChange={setKindTab}
+                testId="ui-standard-tabs-soft"
+                items={[
+                  { key: "personal", label: "Personal" },
+                  { key: "business", label: "Business" },
+                ]}
+              />
+              <ExitsTabs
+                variant="pill"
+                ariaLabel="Demo kind pill tabs"
+                value={kindTab}
+                onValueChange={setKindTab}
+                testId="ui-standard-tabs-pill"
+                items={[
+                  { key: "personal", label: "Personal" },
+                  { key: "business", label: "Business" },
+                ]}
+              />
+              <SectionLabel>With icon</SectionLabel>
+              <ExitsTabs
+                variant="underline"
+                ariaLabel="Demo underline tabs with icons"
+                value={kindTab}
+                onValueChange={setKindTab}
+                testId="ui-standard-tabs-underline-icons"
+                items={[
+                  { key: "personal", label: "Personal", icon: UserRound },
+                  { key: "business", label: "Business", icon: Building2 },
+                ]}
+              />
+              <ExitsTabs
+                variant="soft"
+                ariaLabel="Demo soft tabs with icons"
+                value={kindTab}
+                onValueChange={setKindTab}
+                testId="ui-standard-tabs-soft-icons"
+                items={[
+                  { key: "personal", label: "Personal", icon: UserRound },
+                  { key: "business", label: "Business", icon: Building2 },
+                ]}
+              />
+              <ExitsTabs
+                variant="pill"
+                ariaLabel="Demo pill tabs with icons"
+                value={kindTab}
+                onValueChange={setKindTab}
+                testId="ui-standard-tabs-pill-icons"
+                items={[
+                  { key: "personal", label: "Personal", icon: UserRound },
+                  { key: "business", label: "Business", icon: Building2 },
+                ]}
+              />
+              <SectionLabel>With count</SectionLabel>
+              <ExitsTabs
+                variant="underline"
+                ariaLabel="Demo underline tabs with counts"
+                value={kindTab}
+                onValueChange={setKindTab}
+                testId="ui-standard-tabs-underline-counts"
+                items={[
+                  {
+                    key: "personal",
+                    label: "Personal",
+                    icon: UserRound,
+                    count: 8,
+                    countTone: kindTab === "personal" ? "primary" : "neutral",
+                  },
+                  {
+                    key: "business",
+                    label: "Business",
+                    icon: Building2,
+                    count: 24,
+                    countTone: kindTab === "business" ? "primary" : "neutral",
+                  },
+                ]}
+              />
+              <ExitsTabs
+                variant="soft"
+                ariaLabel="Demo soft tabs with counts"
+                value={kindTab}
+                onValueChange={setKindTab}
+                testId="ui-standard-tabs-soft-counts"
+                items={[
+                  {
+                    key: "personal",
+                    label: "Personal",
+                    icon: UserRound,
+                    count: 8,
+                    countTone: kindTab === "personal" ? "primary" : "neutral",
+                  },
+                  {
+                    key: "business",
+                    label: "Business",
+                    icon: Building2,
+                    count: 24,
+                    countTone: kindTab === "business" ? "primary" : "neutral",
+                  },
+                ]}
+              />
+              <ExitsTabs
+                variant="pill"
+                ariaLabel="Demo pill tabs with counts"
+                value={kindTab}
+                onValueChange={setKindTab}
+                testId="ui-standard-tabs-pill-counts"
+                items={[
+                  {
+                    key: "personal",
+                    label: "Personal",
+                    icon: UserRound,
+                    count: 8,
+                    countTone: kindTab === "personal" ? "primary" : "neutral",
+                  },
+                  {
+                    key: "business",
+                    label: "Business",
+                    icon: Building2,
+                    count: 24,
+                    countTone: kindTab === "business" ? "primary" : "neutral",
+                  },
+                ]}
+              />
+            </div>
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              <SectionLabel>Segmented — filter / exclusive selection</SectionLabel>
+              <ExitsTabs
+                variant="segmented"
+                ariaLabel="Demo status filter"
+                value={filterSegment}
+                onValueChange={setFilterSegment}
+                items={[
+                  { key: "all", label: "All", count: 42 },
+                  { key: "active", label: "Active", count: 31 },
+                  { key: "inactive", label: "Inactive", count: 11 },
+                ]}
+              />
+              <SectionLabel>Filter chip tabs — page sections (ExitsChipBar)</SectionLabel>
+              <UnderlineTabBar
+                ariaLabel="Demo content tabs"
+                activeKey={contentTab}
+                onChange={setContentTab}
+                testId="ui-standard-tabs-filter-chips"
+                items={[
+                  { key: "overview", label: "Overview", icon: LayoutDashboard },
+                  { key: "transactions", label: "Transactions", icon: Receipt, count: 12 },
+                  { key: "payments", label: "Payments", icon: Wallet, count: 3 },
+                ]}
+              />
+            </div>
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              <SectionLabel>Underline — module destinations</SectionLabel>
+              <ModuleSubnav
+                variant="underline"
+                ariaLabel="Purchasing destinations underline"
+                testId="ui-standard-subnav-underline"
+                value={purchasingDest}
+                onValueChange={setPurchasingDest}
+                items={[
+                  { key: "po", label: "Purchase orders", to: "/demo/po" },
+                  { key: "incoming", label: "Incoming orders", to: "/demo/incoming" },
+                  { key: "receive", label: "Ready to receive", to: "/demo/receive" },
+                  { key: "direct", label: "Direct purchases", to: "/demo/direct" },
+                  { key: "suppliers", label: "Suppliers", to: "/demo/suppliers" },
+                ]}
+              />
+              <SectionLabel>Underline — with icon + count</SectionLabel>
+              <ModuleSubnav
+                variant="underline"
+                scrollable
+                ariaLabel="Purchasing destinations underline with icons"
+                testId="ui-standard-subnav-underline-icons"
+                value={purchasingDest}
+                onValueChange={setPurchasingDest}
+                items={[
+                  {
+                    key: "po",
+                    label: "Purchase orders",
+                    to: "/demo/po",
+                    icon: ClipboardList,
+                    count: 0,
+                  },
+                  {
+                    key: "incoming",
+                    label: "Incoming orders",
+                    to: "/demo/incoming",
+                    icon: Inbox,
+                    count: 2,
+                  },
+                  {
+                    key: "receive",
+                    label: "Ready to receive",
+                    to: "/demo/receive",
+                    icon: Truck,
+                    count: 0,
+                  },
+                  {
+                    key: "direct",
+                    label: "Direct purchases",
+                    to: "/demo/direct",
+                    icon: PackageCheck,
+                    count: 0,
+                  },
+                  {
+                    key: "suppliers",
+                    label: "Suppliers",
+                    to: "/demo/suppliers",
+                    icon: Users,
+                    count: 0,
+                  },
+                ]}
+              />
+              <SectionLabel>Pill bar — module destinations</SectionLabel>
+              <ModuleSubnav
+                variant="pillBar"
+                activeTreatment="solid"
+                ariaLabel="Purchasing destinations pill bar"
+                testId="ui-standard-subnav-pillbar-text"
+                value={purchasingDest}
+                onValueChange={setPurchasingDest}
+                items={[
+                  { key: "po", label: "Purchase orders", to: "/demo/po" },
+                  { key: "incoming", label: "Incoming orders", to: "/demo/incoming" },
+                  { key: "receive", label: "Ready to receive", to: "/demo/receive" },
+                  { key: "direct", label: "Direct purchases", to: "/demo/direct" },
+                  { key: "suppliers", label: "Suppliers", to: "/demo/suppliers" },
+                ]}
+              />
+              <SectionLabel>Pill bar — with icon + count</SectionLabel>
+              <ModuleSubnav
+                variant="pillBar"
+                activeTreatment="solid"
+                scrollable
+                ariaLabel="Purchasing destinations pill bar with icons"
+                testId="ui-standard-subnav-pillbar-icons"
+                value={purchasingDest}
+                onValueChange={setPurchasingDest}
+                items={[
+                  {
+                    key: "po",
+                    label: "Purchase orders",
+                    to: "/demo/po",
+                    icon: ClipboardList,
+                    count: 0,
+                  },
+                  {
+                    key: "incoming",
+                    label: "Incoming orders",
+                    to: "/demo/incoming",
+                    icon: Inbox,
+                    count: 2,
+                  },
+                  {
+                    key: "receive",
+                    label: "Ready to receive",
+                    to: "/demo/receive",
+                    icon: Truck,
+                    count: 0,
+                  },
+                  {
+                    key: "direct",
+                    label: "Direct purchases",
+                    to: "/demo/direct",
+                    icon: PackageCheck,
+                    count: 0,
+                  },
+                  {
+                    key: "suppliers",
+                    label: "Suppliers",
+                    to: "/demo/suppliers",
+                    icon: Users,
+                    count: 0,
+                  },
+                ]}
+              />
+            </div>
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              <SectionLabel>Vertical — with icon + count</SectionLabel>
+              <ModuleSubnav
+                variant="vertical"
+                ariaLabel="Purchasing destinations vertical"
+                testId="ui-standard-subnav-vertical"
+                value={purchasingDest}
+                onValueChange={setPurchasingDest}
+                items={[
+                  {
+                    key: "po",
+                    label: "Purchase orders",
+                    to: "/demo/po",
+                    icon: ClipboardList,
+                    count: 0,
+                  },
+                  {
+                    key: "incoming",
+                    label: "Incoming orders",
+                    to: "/demo/incoming",
+                    icon: Inbox,
+                    count: 2,
+                  },
+                  {
+                    key: "receive",
+                    label: "Ready to receive",
+                    to: "/demo/receive",
+                    icon: Truck,
+                    count: 0,
+                  },
+                  {
+                    key: "direct",
+                    label: "Direct purchases",
+                    to: "/demo/direct",
+                    icon: PackageCheck,
+                    count: 0,
+                  },
+                  {
+                    key: "suppliers",
+                    label: "Suppliers",
+                    to: "/demo/suppliers",
+                    icon: Users,
+                    count: 0,
+                  },
+                ]}
+              />
+            </div>
+          </Card>
+        ) : null}
+
+        {show("table") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-table"
+          >
+            <CardTitle>Responsive Data View</CardTitle>
+            <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+              Locked default: search, sort, export, page size, category filter, sticky header, and
+              pagination.
+            </p>
+            <UiStandardsResponsiveDataDeviceFrame
+              device={dataPreviewDevice}
+              onDeviceChange={setDataPreviewDevice}
+              layout={dataLayout}
+            >
+              <ExitsResponsiveDataView
+                layout={dataLayout}
+                testId="ui-standard-responsive-data"
+                toolbar={
+                  <ExitsTableToolbar
+                    search={
+                      <SearchField
+                        label="Search customers"
+                        value={dataTableSearch}
+                        onChange={(e) => {
+                          setDataTableSearch(e.target.value);
+                          setDataTablePage(1);
+                        }}
+                        onClear={() => {
+                          setDataTableSearch("");
+                          setDataTablePage(1);
+                        }}
+                        placeholder="Search customers..."
+                        testId="ui-standard-responsive-data-search"
+                      />
+                    }
+                    filter={
+                      <ExitsSelect
+                        value={dataCategoryFilter}
+                        options={[
+                          { value: "all", label: "All categories" },
+                          { value: "Retail", label: "Retail" },
+                          { value: "Wholesale", label: "Wholesale" },
+                          { value: "VIP", label: "VIP" },
+                          { value: "Walk-in", label: "Walk-in" },
+                        ]}
+                        onChange={(next) => {
+                          setDataCategoryFilter(next);
+                          setDataTablePage(1);
+                        }}
+                        menuLabel="Category"
+                        testId="ui-standard-responsive-data-category-filter"
+                        aria-label="Category filter"
+                      />
+                    }
+                    output={
+                      <ExitsTableOutputActions
+                        csvLabel="Export CSV"
+                        xlsxLabel="Export Excel"
+                        pdfLabel="Export PDF"
+                        printLabel="Print"
+                        menuLabel="Export / print"
+                        onCsv={() => undefined}
+                        onXlsx={() => undefined}
+                        onPdf={() => undefined}
+                        onPrint={() => undefined}
+                      />
+                    }
+                  />
+                }
+                table={
+                  <ExitsTableContainer>
+                    <ExitsTable stickyHeader>
+                      <ExitsTableHeader>
+                        <ExitsTableRow>
+                          <ExitsTableHead
+                            sortable
+                            sortDirection={dataSortKey === "customer" ? dataSortDirection : null}
+                            onSort={() => toggleDataSort("customer")}
+                            data-testid="ui-standard-rdv-head-customer"
+                          >
+                            Customer
+                          </ExitsTableHead>
+                          <ExitsTableHead
+                            sortable
+                            sortDirection={dataSortKey === "type" ? dataSortDirection : null}
+                            onSort={() => toggleDataSort("type")}
+                            data-testid="ui-standard-rdv-head-type"
+                          >
+                            Type
+                          </ExitsTableHead>
+                          <ExitsTableHead
+                            sortable
+                            sortDirection={dataSortKey === "category" ? dataSortDirection : null}
+                            onSort={() => toggleDataSort("category")}
+                            data-testid="ui-standard-rdv-head-category"
+                          >
+                            Category
+                          </ExitsTableHead>
+                          <ExitsTableHead
+                            cellAlign="money"
+                            sortable
+                            sortDirection={dataSortKey === "balance" ? dataSortDirection : null}
+                            onSort={() => toggleDataSort("balance")}
+                            data-testid="ui-standard-rdv-head-balance"
+                          >
+                            Balance
+                          </ExitsTableHead>
+                          <ExitsTableHead
+                            sortable
+                            sortDirection={dataSortKey === "status" ? dataSortDirection : null}
+                            onSort={() => toggleDataSort("status")}
+                            data-testid="ui-standard-rdv-head-status"
+                          >
+                            Status
+                          </ExitsTableHead>
+                          <ExitsTableHead cellAlign="actions" className="w-28">
+                            Actions
+                          </ExitsTableHead>
+                        </ExitsTableRow>
+                      </ExitsTableHeader>
+                      <ExitsTableBody>
+                        {pagedTableRows.map((row) => (
+                          <ExitsTableRow
+                            key={row.id}
+                            data-selected={selectedRow === row.id || undefined}
+                            className={
+                              selectedRow === row.id
+                                ? "bg-[var(--exits-surface-muted)]"
+                                : undefined
+                            }
+                            onClick={() => setSelectedRow(row.id)}
+                          >
+                            <ExitsTableCell>{row.customer}</ExitsTableCell>
+                            <ExitsTableCell>{row.type}</ExitsTableCell>
+                            <ExitsTableCell>{row.category}</ExitsTableCell>
+                            <ExitsTableCell cellAlign="money" className="tabular-nums">
+                              {row.balance}
+                            </ExitsTableCell>
+                            <ExitsTableCell>
+                              <StatusChip tone={row.statusTone}>{row.status}</StatusChip>
+                            </ExitsTableCell>
+                            <ExitsTableCell cellAlign="actions">
+                              <div
+                                className="inline-flex gap-1"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <TableActionButton
+                                  action="edit"
+                                  label={`Edit ${row.customer}`}
+                                  testId={`ui-standard-row-edit-${row.id}`}
+                                />
+                                <TableActionButton
+                                  action="close"
+                                  label={`More for ${row.customer}`}
+                                  variant="ghost"
+                                  icon={<MoreHorizontal className="size-4" aria-hidden />}
+                                  testId={`ui-standard-row-more-${row.id}`}
+                                />
+                              </div>
+                            </ExitsTableCell>
+                          </ExitsTableRow>
+                        ))}
+                      </ExitsTableBody>
+                    </ExitsTable>
+                  </ExitsTableContainer>
+                }
+                list={
+                  <ul
+                    className="exits-data-record-list"
+                    data-testid="ui-standard-responsive-data-records"
+                  >
+                    {pagedTableRows.map((row) => (
+                      <ExitsDataRecordCard
+                        as="li"
+                        key={row.id}
+                        selected={selectedRow === row.id}
+                        onClick={() => setSelectedRow(row.id)}
+                        title={row.customer}
+                        subtitle={`${row.type} · ${row.category}`}
+                        status={<StatusChip tone={row.statusTone}>{row.status}</StatusChip>}
+                        fields={[
+                          {
+                            label: "Balance",
+                            value: row.balance,
+                            emphasize: true,
+                          },
+                          {
+                            label: "Category",
+                            value: row.category,
+                          },
+                        ]}
+                        primaryAction={
+                          <TableActionButton
+                            action="edit"
+                            label={`Edit ${row.customer}`}
+                            testId={`ui-standard-list-edit-${row.id}`}
+                          />
+                        }
+                        moreActions={
+                          <TableActionButton
+                            action="close"
+                            label={`More for ${row.customer}`}
+                            variant="ghost"
+                            icon={<MoreHorizontal className="size-4" aria-hidden />}
+                            testId={`ui-standard-list-more-${row.id}`}
+                          />
+                        }
+                        data-testid={`ui-standard-data-record-${row.id}`}
+                      />
+                    ))}
+                  </ul>
+                }
+                pagination={
+                  <ExitsTablePagination
+                    page={safeDataTablePage}
+                    pageSize={dataTablePageSize}
+                    total={filteredSortedTableRows.length}
+                    pageSizeOptions={[10, 25, 50]}
+                    showPageSize
+                    onPageChange={setDataTablePage}
+                    onPageSizeChange={(size) => {
+                      setDataTablePageSize(size);
+                      setDataTablePage(1);
+                    }}
+                    rowsPerPageLabel="Rows per page"
+                    previousLabel="Previous"
+                    nextLabel="Next"
+                    rangeLabel="{from}–{to} of {total}"
+                    data-testid="ui-standard-responsive-data-pagination"
+                  />
+                }
+              />
+            </UiStandardsResponsiveDataDeviceFrame>
+            <div className="flex flex-col gap-1 text-[length:var(--exits-text-xs)] text-muted">
+              <SectionLabel>Rules</SectionLabel>
+              <ul className="m-0 list-disc space-y-0.5 ps-4">
+                <li>
+                  Locked default includes search, sort, export, page size, and category filter.
+                </li>
+                <li>Sticky header + pagination (range + Previous / Next) stay on by default.</li>
+                <li>Multi-select: TABLE only by default (not shown in this sample).</li>
+              </ul>
+            </div>
+          </Card>
+        ) : null}
+
+        {show("card") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-card-playground"
+          >
+            <CardTitle>{t("uiStandards.cardPlaygroundTitle")}</CardTitle>
+            <UiStandardsCardPlayground />
+          </Card>
+        ) : null}
+
+        {show("card") ? (
+          <Card className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2" data-testid="ui-standard-card-cards">
+            <CardTitle>{t("uiStandards.cardSamplesTitle")}</CardTitle>
+            <UiStandardsCardPennantSample />
+            <UiStandardsCardCapsuleSample />
+            <UiStandardsCardPageHeaderSample />
+            <UiStandardsCardQuickActionSample />
+            <UiStandardsCardInfodataSample />
+            <UiStandardsCardIdeaSample />
+            <UiStandardsCardSettingsSample />
+            <UiStandardsCardPinSample />
+            <UiStandardsCardIndexSample />
+            <UiStandardsCardStepSample />
+            <UiStandardsCardProcessSample />
+            <UiStandardsCardArrowSample />
+            <div className="ui-standards-qcard-samples" data-testid="ui-standard-card-samples-grid">
+              <UiStandardsCardRibbonSample />
+              <UiStandardsCardRibbonPendantSample />
+              <UiStandardsCardTicketSample />
+              <UiStandardsCardBookmarkSample />
+              <UiStandardsCardStampSample />
+              <UiStandardsCardStripeSample />
+              <UiStandardsCardNotchSample />
+              <UiStandardsCardClipSample />
+              <UiStandardsCardFooterCaptionSample />
+            </div>
+          </Card>
+        ) : null}
+
+        {show("shadow") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-shadow-playground"
+          >
+            <CardTitle>{t("uiStandards.shadowPlaygroundTitle")}</CardTitle>
+            <UiStandardsShadowPlayground />
+          </Card>
+        ) : null}
+
+        {show("tablePlayground") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-table-playground"
+          >
+            <CardTitle>{t("uiStandards.tablePlaygroundTitle")}</CardTitle>
+            <UiStandardsTablePlayground />
+          </Card>
+        ) : null}
+
+        {show("typographyPlayground") ? (
+          <Card
+            className="flex w-1/2 min-w-0 flex-col gap-3 justify-self-center p-3 lg:col-span-2"
+            data-testid="ui-standard-card-typography-playground"
+          >
+            <CardTitle>Typography</CardTitle>
+            <UiStandardsSidenavTypography />
+          </Card>
+        ) : null}
+
+        {show("iconPlayground") ? (
+          <Card
+            className="flex w-full min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-icon-playground"
+          >
+            <CardTitle>Icon</CardTitle>
+            <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+              Lucide inside rounded chrome — soft primary wash (Org EHG card chip), soft fill (QA icon-soft), outline, or
+              bare. Toggle size, shape, and mark.
+            </p>
+            <UiStandardsIconPlayground />
+          </Card>
+        ) : null}
+
+        {show("cardReceipt") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-receipt"
+          >
+            <CardTitle>{t("uiStandards.cardReceiptTitle")}</CardTitle>
+            <p className="m-0 text-[length:var(--exits-text-xs)] text-muted">
+              Same production BusinessDocument used for sale receipts (not a BIR invoice).
+            </p>
+            <div
+              className="min-h-0 w-full rounded-[var(--exits-radius-md)] border border-border bg-[var(--exits-surface-muted)]/20 p-2"
+              data-testid="ui-standard-card-invoice-sample"
+            >
+              <CustomerPurchaseSummaryDocument
+                sale={DEMO_INVOICE_SALE}
+                settings={DEFAULT_DOCUMENT_SETTINGS}
+                identity={DEMO_INVOICE_IDENTITY}
+                headerVisibility={DEMO_INVOICE_VISIBILITY}
+                paymentLabel="Cash"
+                cashierLabel="Cashier One"
+                audience="Seller"
+                preview
+              />
+            </div>
+          </Card>
+        ) : null}
+
+
+        {show("states") ? (
+          <Card
+            className="flex min-w-0 flex-col gap-3 p-3 lg:col-span-2"
+            data-testid="ui-standard-card-states"
+          >
+            <CardTitle>States</CardTitle>
+            <div className="grid min-w-0 gap-3 md:grid-cols-3">
+              <div className="flex min-w-0 flex-col gap-2">
+                <SectionLabel>Empty</SectionLabel>
+                <EmptyState
+                  title="No customers yet"
+                  detail="Add your first customer to begin."
+                  size="compact"
+                  action={
+                    <Button type="button" variant="default">
+                      {CreateIcon ? (
+                        <CreateIcon className={`size-4 ${buttonIconMotion.add}`} aria-hidden />
+                      ) : null}
+                      Create customer
+                    </Button>
+                  }
+                />
+              </div>
+              <div className="flex min-w-0 flex-col gap-2">
+                <SectionLabel>Loading</SectionLabel>
+                <LoadingState label="Loading…" />
+              </div>
+              <div className="flex min-w-0 flex-col gap-2">
+                <SectionLabel>Error</SectionLabel>
+                <ErrorState title="Unable to load customers." detail="Something went wrong." />
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-testid="ui-standard-retry"
+                  onClick={() => toast.info("Retry", "Demo retry — no backend request.")}
+                >
+                  {RetryIcon ? (
+                    <RetryIcon className={`size-4 ${buttonIconMotion.refresh}`} aria-hidden />
+                  ) : null}
+                  Retry
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ) : null}
+      </div>
+
+      <ConfirmActionDialog
+        open={confirmVariant === "default"}
+        variant="default"
+        title="Confirm action?"
+        description="Continue with this action?"
+        confirmLabel="Continue"
+        onCancel={() => setConfirmVariant(null)}
+        onConfirm={() => {
+          toast.success("Confirmed", "Demo only — no data changed.");
+          setConfirmVariant(null);
+        }}
+        testId="ui-standard-confirm-dialog-default"
+      />
+      <ConfirmActionDialog
+        open={confirmVariant === "warning"}
+        variant="warning"
+        title="Deactivate customer?"
+        description={
+          "This customer will no longer be available for new transactions.\nExisting transaction history will remain available."
+        }
+        confirmLabel="Deactivate"
+        onCancel={() => setConfirmVariant(null)}
+        onConfirm={() => {
+          toast.warning("Deactivated", "Demo only — no customer changed.");
+          setConfirmVariant(null);
+        }}
+        testId="ui-standard-confirm-dialog-warning"
+      />
+      <ConfirmActionDialog
+        open={confirmVariant === "danger"}
+        variant="danger"
+        title="Delete draft quotation?"
+        description={"This draft will be permanently deleted.\nThis action cannot be undone."}
+        confirmLabel="Delete"
+        onCancel={() => setConfirmVariant(null)}
+        onConfirm={() => {
+          toast.error("Deleted", "Demo only — no quotation deleted.");
+          setConfirmVariant(null);
+        }}
+        testId="ui-standard-confirm-dialog-danger"
+      />
+
+      <FormDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        title="Edit customer"
+        saveLabel="Save"
+        cancelLabel="Cancel"
+        onSave={() => {
+          toast.success("Changes saved", "Your changes were saved successfully.");
+          setDrawerOpen(false);
+        }}
+        testId="ui-standard-form-drawer"
+      >
+        <div className="flex flex-col gap-3">
+          <Input label="Customer name" name="drawer-name" defaultValue="Juan Dela Cruz" />
+          <Input label="Phone" name="drawer-phone" defaultValue="09171234567" />
+          <Input label="Address" name="drawer-address" defaultValue="Iloilo City" />
+          <label className="flex flex-col gap-1.5 text-[length:var(--exits-text-sm)]">
+            <span className="exits-type-label">Notes</span>
+            <textarea
+              className="exits-input min-h-20 rounded-[var(--exits-field-radius)] border border-border bg-surface px-[var(--exits-control-padding-x)] py-2"
+              defaultValue="Preferred morning delivery"
+              name="drawer-notes"
+            />
+          </label>
+        </div>
+      </FormDrawer>
+
+      <ExitsModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        title="Record payment"
+        description="Juan Dela Cruz"
+        testId="ui-standard-modal"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className={EXITS_CANCEL_BUTTON_CLASS}
+              onClick={() => setModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              data-testid="ui-standard-modal-record"
+              onClick={() => {
+                toast.success("Payment recorded", "Demo only — no payment API called.");
+                setModalOpen(false);
+              }}
+            >
+              Record payment
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-3">
+          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">
+            Outstanding balance:{" "}
+            <span className="font-medium text-foreground tabular-nums">₱1,250.00</span>
+          </p>
+          <label className="flex flex-col gap-1 text-[length:var(--exits-text-sm)]">
+            Amount
+            <div className="exits-currency-field">
+              <span className="exits-currency-field__prefix" aria-hidden>
+                ₱
+              </span>
+              <input
+                type="text"
+                inputMode="decimal"
+                className="exits-currency-field__input"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                data-testid="ui-standard-modal-amount"
+              />
+            </div>
+          </label>
+          <label className="flex flex-col gap-1 text-[length:var(--exits-text-sm)]">
+            Payment method
+            <ExitsSelect
+              value={paymentMethod}
+              options={[
+                { value: "Cash", label: "Cash" },
+                { value: "ManualGCash", label: "Manual GCash" },
+                { value: "Check", label: "Check" },
+              ]}
+              onChange={setPaymentMethod}
+              menuLabel="Payment method"
+              testId="ui-standard-modal-method"
+            />
+          </label>
+        </div>
+      </ExitsModal>
+    </>
+  );
+}
