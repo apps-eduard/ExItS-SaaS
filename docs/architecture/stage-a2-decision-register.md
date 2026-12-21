@@ -16,7 +16,7 @@
 | A2-D07 | Independent product databases | Implemented for POS; recommended for later products | POS already has `exits_pos`. BNPL has a logical database name only. Loan/Pawn/Service Pro have no operational DB. |
 | A2-D08 | Logical versus physical DB split | Recommended | Logical databases first, same server allowed. Physical server separation is a later capacity decision. |
 | A2-D09 | Test-data compatibility | Awaiting owner | Current users are test users. Clean initialization is acceptable. Permanent compatibility is not assumed. |
-| A2-D10 | Cookie isolation | Recommended / awaiting owner | Do not treat ports as session isolation. Use distinct hosts and/or cookie names per app. |
+| A2-D10 | Cookie isolation | Approved and implemented (Stage B3, 2026-12-21) | Ports are not session isolation. Distinct hosts, host-only application-specific cookies and server-side session/application binding. See [B3 design](stage-b3-session-and-authentication-isolation.md). |
 | A2-D11 | Consumer API host | Awaiting owner | Keep Personal HTTP contracts on Platform API for the first UI split, or introduce a Consumer API before data extraction. |
 | A2-D12 | Identity classes | Implemented | Consumer/Owner, Organization staff, and Platform Admin stay distinct. Staff invites never attach Personal identities. |
 | A2-D13 | Utang ownership | Implemented contract | Personal Utang and Business Credit remain separate mutable stores (ADR-019). |
@@ -52,7 +52,7 @@ Owner accepted Stage A2 as completed design work and authorized B0 and B1 only. 
 | B0-D07 | UI stack | Implemented constraint | Existing React / TypeScript / Vite stack. |
 | B0-D08 | Personal Finance | Authorized ownership | Remains Consumer-owned. |
 | B0-D09 | POS credit and seller orders | Authorized ownership | Remain POS-owned. |
-| B0-D10 | Dedicated Consumer DB / Consumer API / cookie isolation / deployment separation | Still pending | A2 recommendations. B0 did not approve them. |
+| B0-D10 | Dedicated Consumer DB / Consumer API / cookie isolation / deployment separation | Still pending, except cookie isolation | A2 recommendations. B0 did not approve them. Cookie isolation was later approved and implemented in B3 (A2-D10). |
 | B0-D11 | Employment lifecycle | Implemented runtime | EX-ID/QR invite; Personal accept; separate staff identity; `LinkedPersonalUserId`; workplace discovery; staff authentication; termination without Personal record loss. |
 | B0-D12 | Single employer per product | Implemented runtime | Current invite/accept and affiliation guards remain. |
 | B0-D13 | Multiple employers | Awaiting owner | Pending business decision. Historical multi-employer wording is not current runtime permission. |
@@ -73,4 +73,17 @@ Owner authorized B2 investigation, reconciliation planning, contract baselining,
 | B2-D04 | API freeze | Recorded baseline | Current published Platform/POS contracts preserved. No version bump in B2. |
 | B2-D05 | Schema reconciliation | Blocked / awaiting owner | Do not rebuild LV or port 2030 migrations without a later owner decision. |
 | B2-D06 | Consumer DB / cookies / API host | Still pending | A2-D05, A2-D09, A2-D10, A2-D11 unchanged. |
-| B2-D07 | Ready for B3 | No | Schema blockers and A2-D10 remain. |
+| B2-D07 | Ready for B3 | Superseded (2026-12-21) | Schema blockers closed in B2 R1–R6; R-148 closed by the payment closure below; owner approved A2-D10 and authorized B3. |
+
+## B2 payment closure and B3 overlay (2026-12-21)
+
+| ID | Topic | Class | Statement |
+|---|---|---|---|
+| B2-D08 | Online GCash and Card | Owner decision / implemented | Remain Coming Soon. Checkout rejects them with or without a branch unless an online provider reports availability; production registers none. Manual GCash stays supported. Closes R-148. |
+| B2-D09 | Single employer per product; contact archive/restore | Owner decision / preserved | Runtime unchanged. |
+| B2-D10 | R-149, R-150, suspended staff invite, PO cancel precision, Pro `DefaultTrialDays`, Testing directory hours, multiple employers | Deferred | Recorded only; runtime unchanged. |
+| B3-D01 | Application session binding | Implemented | Tokens carry a hashed `consumer.` / `business.` / `admin.` prefix; claim `exits_application` drives platform-permission and organization-context authority. |
+| B3-D02 | Hosts and cookies | Implemented | `ExItSApplicationHosts` maps exact hosts; host-only `.ExItS.{App}.Session` / `__Host-ExItS.{App}.Session` and matching antiforgery cookies; foreign and legacy cookies dropped on isolated hosts. |
+| B3-D03 | Combined-client compatibility | Implemented boundary | Unconfigured hosts stay `legacy` with `.ExItS.Platform.Auth`; legacy hosts never store isolated tokens in the legacy cookie. |
+| B3-D04 | External OAuth callback origin | Deferred | Single public callback origin remains; per-application callbacks are required before isolated-host social sign-in. |
+| B3-D05 | Database governance handoff | Integrated (test/rule/docs only) | Agent 2 patches 01, 03 and docs 04 integrated; runtime patch 02 not applied. |

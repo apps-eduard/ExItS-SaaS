@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Status | Investigation, contract freeze, remediation, R1–R6 corrective implementation, and final regression closure recorded. 5230 / 5231 tests pass; one test awaits an owner payment-policy decision. B3 not started. |
+| Status | Closed. Investigation, contract freeze, remediation, R1–R6, final regression closure and the payment closure (R-148) recorded. B3 was later authorized and implemented ([B3 report](STAGE-B3-session-and-authentication-isolation.md)). |
 | Date | 2026-12-20 (investigation); 2026-12-21 (R1–R6 and final closure) |
 | Workstream | Stage B — B2 investigation, planning, and isolated verification only |
 | Authorization | Owner accepted B0/B1 and authorized B2 investigation, reconciliation planning, contract baselining, and isolated verification |
 | Inspected `main` | `e3a89e43d` |
 | Protected 2030 | HEAD `aef2d3b69`, dirty, read-only |
-| Next phase | B3 only after owner review, schema-blocker decision, and A2-D10. Do not start B3 or B7 from this report. |
+| Next phase | Superseded: owner approved A2-D10 and B3 is complete. Do not start B4, B5 or B7 from this report. |
 
 ## Delivered
 
@@ -134,6 +134,28 @@ Migration IDs: Platform **102**, POS **148**. Historical-schema and rollback tes
 
 A runtime profile upload remains in history at commit `183201772`. It was untracked in `d9df2ee7c`. History was not rewritten.
 
+## Payment closure (2026-12-21)
+
+Owner decisions:
+
+| Question | Decision | Runtime |
+|---|---|---|
+| 1. Online GCash / Card | Remain Coming Soon; enforce the same restriction with or without a branch | Changed (below) |
+| Manual GCash | Remains supported | Unchanged |
+| 2, 3, 4, 5, 6, 7 | Deferred and recorded (R-149, R-150 and the listed items) | Unchanged |
+| 8. Contact archive / restore | Preserve current behavior | Unchanged |
+| 9. Multiple employers | Preserve single employer per product | Unchanged |
+
+Implementation:
+
+- `CheckoutSale` rejects Card and online GCash with `pos.payment_method.not_entitled` before the branch gate unless an `IOnlineCheckoutAvailability` implementation reports the method available. The POS host registers none, so branchless checkout no longer bypasses the restriction.
+- `PaymentCapabilityPolicy.IsOnlineCheckoutMethod` identifies Online / Coming Soon catalog methods; Manual GCash is not one.
+- P29 WP12/WP13, payment-attempt and `BranchInventory02CH1` electronic-reservation proofs opt in through the test-only `OnlineCheckoutAvailableFixture`. Reservation, release, consumption, concurrency and inventory-audit assertions are unchanged. No production bypass, skipped test or enabled unfinished payment method.
+- Architecture guard `PosOnlineCheckoutComingSoonArchitectureTests` fails if production code registers an online checkout provider.
+- Commits: `a7d469bb4` fix(pos), `e99fc7184` test(pos). R-148 closed; `MICA_FULL_API_E2E` passes.
+
+Regression evidence is recorded with B3 in the [B3 report](STAGE-B3-session-and-authentication-isolation.md).
+
 ## Ready for B3
 
-No. B2 regression is closed at 5230 / 5231 with full coverage. B3 still requires owner decisions on **A2-D10** (cookie isolation), the online-payment entitlement question above, and acceptance of the recorded policy questions.
+Historical answer at final closure: No (A2-D10 and the payment question were open). Superseded on 2026-12-21: the owner approved A2-D10, the payment closure resolved R-148, and B3 was implemented.

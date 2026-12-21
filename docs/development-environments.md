@@ -230,6 +230,21 @@ Do not start planned product UIs on 2032–2035 merely because a port is reserve
 
 ---
 
+## 10. Isolated application hosts (Stage B3, opt-in)
+
+Ports do not isolate sessions. Application isolation needs distinct **host names** (A2-D10, [B3 design](architecture/stage-b3-session-and-authentication-isolation.md)).
+
+| Setting | Where | Value |
+|---|---|---|
+| `ExItSApplicationHosts:Consumer:0` / `Business:0` / `Admin:0` | Platform API and POS API configuration (env `ExItSApplicationHosts__Consumer__0`, …) | Exact host names, no port or wildcard |
+| `EXITS_ISOLATED_APP_HOSTS` | POS React and Admin Web Vite process | Comma-separated `*.localhost` names matching the API list |
+
+- Leave both unset for **2030**, **5178**, **5177**, **5195** and Local Validation. Every host then stays legacy and keeps `.ExItS.Platform.Auth`. No current launcher sets them.
+- `*.localhost` resolves to loopback in Chromium-based browsers, so `consumer.<name>.localhost:<port>`, `business.<name>.localhost:<port>` and `admin.<name>.localhost:<port>` give three cookie jars on one machine.
+- B3 browser verification used temporary spare ports (UI **6230**, Platform API **6288**) and a disposable PostgreSQL container on **25541**, all stopped afterwards. These are not reserved ports.
+
+---
+
 ## Verification snapshot (documentation pass)
 
 | Check | Result |

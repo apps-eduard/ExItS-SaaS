@@ -18,6 +18,8 @@ Read [`PROJECT_STATE.md`](../PROJECT_STATE.md) first. Then open only the documen
 - [Stage B2 schema comparison](architecture/stage-b2-schema-comparison.md)
 - [Stage B2 API contract inventory](architecture/stage-b2-api-contract-inventory.md)
 - [Stage B2 remediation plan](architecture/stage-b2-remediation-plan.md)
+- [Stage B3 session and authentication isolation](architecture/stage-b3-session-and-authentication-isolation.md)
+- [Database architecture standard](architecture/DATABASE_ARCHITECTURE_STANDARD.md)
 - [Migration roadmap Stages A–E](architecture/stage-a-to-e-migration-roadmap.md)
 - [Portfolio vision](product/portfolio-vision.md)
 - [ExItS Product Foundation reference](Product-Foundation/exits-product-foundation-reference.md)

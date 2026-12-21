@@ -181,7 +181,8 @@ The dashboard links to the latest accepted report.
 | [STAGE-A1-enterprise-architecture-discovery.md](STAGE-A1-enterprise-architecture-discovery.md) | Stage A1 Enterprise Architecture Discovery | Complete pending Git sync evidence in the report |
 | [STAGE-A2-enterprise-architecture-and-migration-design.md](STAGE-A2-enterprise-architecture-and-migration-design.md) | Stage A2 Enterprise Architecture and Migration Design | Design documented |
 | [STAGE-B0-B1-architecture-authorization-and-business-baseline.md](STAGE-B0-B1-architecture-authorization-and-business-baseline.md) | Stage B0–B1 Authorization and Business Baseline | B0/B1 documentation |
-| [STAGE-B2-database-schema-and-api-reconciliation.md](STAGE-B2-database-schema-and-api-reconciliation.md) | Stage B2 Database Schema and API Reconciliation | Investigation recorded; schema blockers remain; B3 not started |
+| [STAGE-B2-database-schema-and-api-reconciliation.md](STAGE-B2-database-schema-and-api-reconciliation.md) | Stage B2 Database Schema and API Reconciliation | Closed, including payment closure (R-148) |
+| [STAGE-B3-session-and-authentication-isolation.md](STAGE-B3-session-and-authentication-isolation.md) | Stage B3 Session and Authentication Isolation (A2-D10) | Complete; B4/B5 await owner authorization |
 
 Related engineering: [product-images-and-storefront-availability.md](../engineering/product-images-and-storefront-availability.md) — shared Platform template image + org merchant override + Personal storefront available stock. No CDN/object storage deployed.
 

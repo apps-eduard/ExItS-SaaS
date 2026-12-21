@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [A2 design](stage-a2-enterprise-architecture-and-migration-design.md)
 
-**Status:** Stage A2 designed this roadmap. Owner authorized B0, B1, and B2 investigation. B3 and later stages remain **not authorized**. B2 recorded schema blockers; it did not reconcile live databases.
+**Status:** Stage A2 designed this roadmap. B0–B2 are complete, including the B2 corrective and payment closure. B3 (A2-D10 session isolation) is implemented on `main` (2026-12-21). B4 and later stages remain **not authorized**. Live databases were not reconciled or migrated.
 **Historical phases 1–29** remain the delivery numbering for Platform/POS work. Stage A–E is a separate architecture-migration workstream.
 
 Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later visual work are **paused**.
@@ -30,7 +30,7 @@ Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later 
 
 ## Stage B — Consumer consolidation and POS separation
 
-**Depends on:** accepted Stage A2 design, explicit Stage B authorization, 2030 protection. B0, B1, and B2 investigation are authorized. B3–B8 are not.
+**Depends on:** accepted Stage A2 design, explicit Stage B authorization, 2030 protection. B0–B3 were authorized and are complete. B4–B8 are not authorized.
 
 **Scope:** make Pinoy One an independent app from the current 2030 Personal implementation; separate Business POS from that app; keep Platform Admin separate.
 
@@ -49,7 +49,7 @@ Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later 
 
 **Rollback:** keep 2030 and 5178 runnable until acceptance.
 
-### Stage B subphases (B0–B2 recorded; B3–B8 not started)
+### Stage B subphases (B0–B3 complete; B4–B8 not started)
 
 Agent 1 owns `main` / 5178 POS reference, Platform/POS APIs, and canonical docs.
 Agent 2 owns protected 2030 Consumer analysis and, after authorization, 2030 Consumer extraction.
@@ -58,8 +58,8 @@ Agent 2 owns protected 2030 Consumer analysis and, after authorization, 2030 Con
 |---|---|---|---|---|---|
 | B0 Authorization freeze | Owner + Agent 1 | Docs only | A2 accepted; B0 authorized | Written start order; 2030 still protected; no source split | Revert docs if start is withdrawn |
 | B1 Baseline lock | Agent 2 on 2030; Agent 1 on 5178 | Agent 2: 2030 read/inventory. Agent 1: `main` POS/docs | B0; owner-authorized non-destructive 2030 checkpoint | Agent 2 Consumer checkpoint `c30bbe170` validated; Agent 1 POS matrix recorded; dirty 2030 preserved externally | Inventories only; no overwrite |
-| B2 Schema and API freeze | Agent 1 | Platform/POS API contracts; migration lists | B1 complete; B2 separately authorized | Investigation recorded 2026-12-20: IDs compared; API list frozen; schema reconciliation **blocked** (`main` Platform 100 vs 2030/LV 102) | Stop before migrate/rebuild; owner decision required |
-| B3 Session and cookie design implementation | Agent 1 | Auth cookie policy, Vite proxy cookie rewrite, session gates | B2 owner review; owner decision A2-D10 | Consumer, POS, and Admin sessions do not authorize each other; ports are not the isolation mechanism | Restore previous cookie names/hosts |
+| B2 Schema and API freeze | Agent 1 | Platform/POS API contracts; migration lists | B1 complete; B2 separately authorized | Complete 2026-12-21: `main` Platform 102 / POS 148 migration IDs aligned with 2030/LV; corrective fixes R1–R6; online GCash/Card Coming Soon closure (R-148) | Revert B2 corrective commits only; live databases untouched |
+| B3 Session and cookie design implementation | Agent 1 | Auth cookie policy, Vite proxy cookie rewrite, session gates | B2 owner review; owner decision A2-D10 | **Complete 2026-12-21.** Consumer, POS, and Admin sessions do not authorize each other on configured hosts; ports are not the isolation mechanism. See [B3 design](stage-b3-session-and-authentication-isolation.md) | Remove `ExItSApplicationHosts` / `EXITS_ISOLATED_APP_HOSTS` to return every host to legacy cookies, or revert B3 commits |
 | B4 Consumer UI extraction | Agent 2 | Future Pinoy One package from 2030 Personal | B1–B3 | 2030 Personal features run in Consumer app on 2030; Organization/POS routes no longer required for Consumer | Keep combined 2030 runnable |
 | B5 POS UI separation | Agent 1 | POS/Organization package toward proposed 2031 | B4 or parallel after B3 if owner allows | 5178 POS workflows run without Consumer screens; staff login intact | Keep 5178 combined client until acceptance |
 | B6 PWA / IndexedDB / offline isolation | Agent 2 Consumer stores; Agent 1 POS stores | Offline DB names, manifests, service workers | B4–B5 | Consumer stores cannot open POS outbox DBs and the reverse | Restore combined offline schema |
@@ -71,10 +71,10 @@ Agent 2 owns protected 2030 Consumer analysis and, after authorization, 2030 Con
 **Stage B migration gates:**
 
 - 2030 remains the Consumer source of truth
-- Cookie isolation proven on chosen hosts
+- Cookie isolation proven on chosen hosts (B3 proved it on isolated `*.localhost` development hosts; production hosts are configured at cutover)
 - No cross-product FKs
 - EHG isolation failures are not claimed resolved unless tests pass
-- Unresolved 370 solution failures are triaged or explicitly waived by the owner before calling Stage B complete
+- Solution failures are triaged or explicitly waived by the owner before calling Stage B complete (A1 recorded 370; reduced to the B3 regression result in the [B3 report](../reports/STAGE-B3-session-and-authentication-isolation.md))
 
 ## Stage C — Independent UI standards and design systems
 
@@ -111,3 +111,4 @@ Agent 2 owns protected 2030 Consumer analysis and, after authorization, 2030 Con
 - Do not start Stage B from Stage A2 documentation alone.
 - Do not start B2 or later from B0/B1 documentation alone.
 - Do not start B3 or later from B2 documentation alone.
+- Do not start B4, B5, B6 or B7 from B3 documentation alone.

@@ -4,6 +4,17 @@
 
 Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
 
+## Stage B3 session isolation and B2 payment closure handoff (2026-12-21)
+
+- Base `main` `7352d950f`. Owner authorized the B2 payment closure, B3 (A2-D10) and governance integration.
+- B2 payment closure: online GCash and Card stay Coming Soon with or without a branch; Manual GCash unchanged; P29 and 02C-H1 proofs use a test-only availability fixture (`a7d469bb4`, `e99fc7184`). R-148 closed.
+- B3: application-bound sessions (`consumer.` / `business.` / `admin.` token prefix, claim `exits_application`), `ExItSApplicationHosts` exact-host registry, host-only application cookies, foreign-cookie dropping, application-scoped antiforgery, profile-bound login, target-bound handoff, Business-only organization grants, Admin-only platform permissions (`7267e3e82`, `c4f1c6831`, `2322bf5cc`, `d63608f5b`). Design: [B3](stage-b3-session-and-authentication-isolation.md).
+- Compatibility: unconfigured hosts stay legacy; 2030, 5178, 5177, 5195 and Local Validation set no isolation configuration.
+- Real-browser verification on temporary `consumer|business|admin.exits-b3.localhost` hosts (Vite 6230 → API 6288 → disposable PostgreSQL 25541), synthetic identities, all torn down.
+- Agent 2 governance: patches 01 and 03 plus docs 04 integrated (`2a3627b39`, `e2eb0ac84`, `948aae8e5`); runtime patch 02 not applied.
+- Regression: **5313 passed / 0 failed / 0 skipped / 0 unexecuted** of 5313 discovered (12 projects; Platform integration 449, POS integration 546). Release build 0 errors / 102 warnings, none from changed files. An earlier attempt that inherited temporary-server environment variables was discarded and rerun in a clean environment.
+- Next: B4 / B5 only with owner authorization. Do not start B6 or B7. Configure production hosts and per-application OAuth callbacks (R-153, R-155) at cutover.
+
 ## Stage B2 final corrective closure handoff (2026-12-21)
 
 - Base `main` `d9df2ee7c` (P1 git hygiene: runtime profile upload untracked; residual history at `183201772`).

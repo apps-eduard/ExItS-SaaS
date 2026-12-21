@@ -1,0 +1,18 @@
+---
+description: Stage B3 / A2-D10 application session isolation for Consumer, Business and Platform Admin. Use when changing authentication, sessions, cookies, antiforgery, web handoff, access tokens, organization context, Vite proxies or host configuration.
+globs: src/Platform/ExItS.Platform.Api/Authentication/**,src/Platform/ExItS.Platform.Api/Identity/**,src/Platform/ExItS.Platform.Application/Identity/**,src/Platform/ExItS.Platform.Application/Authorization/**,src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Api/Common/**,**/vite.config.ts,**/vite.*proxy*.ts,**/vite.application-host.ts
+alwaysApply: false
+---
+
+# Application session isolation (LOCKED)
+
+Design: `docs/architecture/stage-b3-session-and-authentication-isolation.md`.
+
+- Applications: `consumer` (Pinoy One), `business` (Pinoy Business POS), `admin` (Platform Admin), `legacy` (combined clients on unconfigured hosts).
+- Authority comes from the session's server-side application binding (hashed token prefix, claim `exits_application`). Never from ports, frontend route guards, cookie names or caller-supplied headers.
+- Platform permissions: `admin` or `legacy` sessions only. Organization context and organization access-token grants: `business` or `legacy` only. Buyer token exchange without an organization stays available to `consumer`.
+- Mint every new session for the request's application (`CreateSessionToken(application)`). Never return a token for another application to the caller; revoke it instead.
+- Isolated hosts: host-only `.ExItS.{App}.Session` / `.Antiforgery` (`__Host-` when Secure). Never set a cookie `Domain`. Never write the legacy cookie on an isolated host or an isolated token into the legacy cookie.
+- Hosts come only from `ExItSApplicationHosts` (exact names) and, for Vite, `EXITS_ISOLATED_APP_HOSTS` (`*.localhost` only). Leave both unset for 2030, 5178, 5177 and Local Validation unless the owner authorizes a cutover.
+- Keep production HTTPS, `HttpOnly`, `SameSite` and antiforgery protections. Do not add auth libraries.
+- Tests: `ApplicationSessionIsolationTests`, `PlatformApplicationIsolationTests`, `PlatformApplicationSessionCookieBoundaryTests`, `vite.application-host.test.ts`. Do not weaken them.

@@ -4,8 +4,8 @@ Entry point for ChatGPT and Cursor. Read this file first, then only the document
 
 **Last verified:** 2026-12-21
 **Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
-**Current phase:** Stage B2 — Final corrective closure complete (Platform 102 / POS 148; BackupRestore 14/14; full regression 5230 passed / 1 failed / 0 skipped / 0 unexecuted of 5231)
-**Next authorized phase:** B3 only after owner review of the B2 final closure, the online-payment entitlement decision, the recorded policy questions, and A2-D10. Do not start application extraction, B3, or B7 from this file alone.
+**Current phase:** Stage B3 — Session and authentication isolation complete (A2-D10). B2 closed, including the payment closure (R-148). Platform 102 / POS 148 migrations. Full regression 5313 passed / 0 failed / 0 skipped / 0 unexecuted of 5313.
+**Next authorized phase:** None. B4 (Consumer UI extraction) and B5 (POS UI separation) are ready for owner authorization. Do not start B4, B5, B6, B7, application extraction, or database separation from this file alone.
 
 ## Identity and objectives
 
@@ -70,15 +70,17 @@ Canonical registry: [docs/development-environments.md](docs/development-environm
 
 2031–2035 were not treated as running apps. Do not change ports without authorization.
 
-Cookie scope is not isolated by port. See the A2 design.
+Cookie scope is not isolated by port. Stage B3 isolates Consumer, Business and Platform Admin sessions by **host** and server-side session binding when `ExItSApplicationHosts` is configured; unconfigured hosts (2030, 5178, 5177, 5195, Local Validation) keep the legacy `.ExItS.Platform.Auth` cookie. See [B3 design](docs/architecture/stage-b3-session-and-authentication-isolation.md).
 
 ## Approved and pending decisions
 
 **Recorded / authorized:** Consumer independence (ADR-025); Personal Finance as a Consumer domain; 2030 protection; Stage A as a separate workstream; Stages A–E roadmap; Stage A2 design; Stage B0–B1 authorization; Stage B2 investigation, contract freeze, and remediation planning; B0 architectural direction of one monorepo with independent application packages; Pinoy One sourced from 2030; POS sourced from 5178 toward proposed 2031; Platform Admin independent; Consumer/Business visual independence; existing React/TypeScript/Vite stack; Personal Finance Consumer-owned; POS business credit and seller orders POS-owned; Stage 2A.2+ visual work paused.
 
-**Still pending — not approved by B0 or B2:** dedicated Consumer database; Platform identity database without Personal operational tables; clean initialization versus test-data extraction; per-app cookie/host isolation; Consumer API host; deployment separation; public `/store` ownership; cross-app Consumer ↔ POS handoff; staff invitation accept origin after the split; Business design-foundation package; multiple employers per product; how to reconcile `main` with 2030/LV Personal migrations.
+**Approved and implemented in B2/B3 (2026-12-21):** A2-D10 per-application host and cookie isolation with server-side session binding; online GCash and Card remain Coming Soon at checkout with or without a branch; Manual GCash supported; single employer per product and contact archive/restore preserved; `main` Personal migrations reconciled with 2030/LV (102).
 
-**Still pending after B2:** B3 and later Stage B subphases; independent Consumer and POS apps; Business visual direction; future product implementation order.
+**Still pending:** dedicated Consumer database; Platform identity database without Personal operational tables; clean initialization versus test-data extraction; Consumer API host; deployment separation and production host names; per-application external OAuth callback origins (R-153); public `/store` ownership; staff invitation accept origin after the split; Business design-foundation package; multiple employers per product; deferred B2 policy items (R-149, R-150, suspended staff invite, PO cancel precision, Pro `DefaultTrialDays`, Testing directory hours).
+
+**Still pending after B3:** B4 and later Stage B subphases; independent Consumer and POS apps; Business visual direction; future product implementation order.
 
 ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product-separation.md). Historical ADRs remain in [docs/decisions/README.md](docs/decisions/README.md).
 
@@ -92,22 +94,24 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Stage 1 / 1.1 / 1.2 visual isolation remains authoritative on `main`.
 - Soft Glass, Hybrid Glass, and EHG are legacy references.
 - Current employment runtime remains single active staff employer per product. Multiple employers is a pending business decision.
-- Do not start B3 or later stages from B2 documentation alone.
-- Do not apply migrations to existing databases to close B2 schema drift.
+- Do not start B4 or later stages from B3 documentation alone.
+- Do not apply migrations to existing databases to close schema drift.
+- Authentication, session, cookie and proxy changes follow [application session isolation](.cursor/rules/exits-application-session-isolation.mdc). Schema changes follow the `exits-database-*` rules and the [database architecture standard](docs/architecture/DATABASE_ARCHITECTURE_STANDARD.md).
 
 ## Known issues
 
 - `org-ehg-isolation.test.ts` has **pre-existing failures** on `main` (`.org-ehg` in `globals.css`; EHG imports outside ui-standards). Not resolved.
 - 2030 worktree is dirty. Stage B0/B1 Agent 1 did not modify 2030.
-- Live Local Validation Platform schema has 102 applied migrations, including two Personal migrations present on 2030 and absent from `main`. B2 compared unique IDs: POS is aligned at 148 on `main`, 2030, and LV.
-- B2 final closure (2026-12-21): full isolated regression **5230 passed / 1 failed / 0 skipped / 0 unexecuted** of 5231 discovered. The remaining failure is `BranchInventory02CH1ProofIntegrationTests.MICA_FULL_API_E2E_…` (`pos.payment_method.not_entitled`: online GCash blocked at branch checkout while Coming Soon). Owner payment-policy decision required; the test is not weakened.
-- B2 policy questions awaiting the owner are listed in the [B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#policy-questions-for-the-owner).
+- Migration IDs are aligned: Platform **102** and POS **148** on `main`, 2030 and LV (the two 2030 Personal migrations were ported to `main` in B2 R1). LV databases were not migrated or reset.
+- B3 regression (2026-12-21): full batched regression **5313 passed / 0 failed / 0 skipped / 0 unexecuted** of 5313 discovered across 12 test projects (Platform integration 449 and POS integration 546 on Testcontainers `postgres:18`). Release build: 0 errors, 102 warnings (existing analyzer warnings and the SSH.NET NU1903 advisory; none from files changed in B2/B3). B2 final closure's single failure (`MICA_FULL_API_E2E`, R-148) was resolved by the payment closure.
+- Deferred B2 policy items (runtime unchanged) are listed in the [B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#payment-closure-2026-12-21).
+- B3 isolation is opt-in by host configuration. No current launcher or Local Validation stack configures `ExItSApplicationHosts`, so current clients keep the combined legacy session (R-155). External OAuth still uses one callback origin (R-153).
 - A runtime profile upload remains in git history at `183201772` (untracked in `d9df2ee7c`; history not rewritten).
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
 - Portfolio is not Production-ready. Historical phase closeouts remain as previously recorded.
 - Local Validation Admin default remains documented as **8095**; the running container was observed on **8090**. Do not change ports without authorization.
 - Port **5177** is currently served by Docker `react-pos`. Stage B0/B1 did not change runtime bindings.
-- Full `ExItS.slnx` Release tests on 2026-12-20 (Stage A1): **370 failed**, 4846 passed, 5216 total. Superseded by the B2 final closure above.
+- Full `ExItS.slnx` Release tests on 2026-12-20 (Stage A1): **370 failed**, 4846 passed, 5216 total. Superseded by the B2 final closure and the B3 regression above.
 - Historical P19 / user-creation-flow wording about multi-employer staff logins is reconciled in B0 docs. Current runtime still blocks inviting or accepting a person who is already staff of another organization.
 - Agent 2 B1 Consumer checkpoint was validated: timestamp `2026-12-20T14:10:02+03:00`, 2030 HEAD `aef2d3b69`, recovery checkpoint `c30bbe170`. Isolated recovery tests were reported 43/43 passed. Runtime was not re-walked.
 - 2030 dirty tree still includes uncommitted Personal reminder-sheet, cart, and sidenav work. The recoverable snapshot is external. Do not clean 2030 to match it.
@@ -134,9 +138,16 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B2 corrective implementation (R1–R6) | `2313637da`, `057d2d8ed` |
 | Stage B2 git privacy cleanup (P1) | `d9df2ee7c` |
 | Stage B2 final corrective closure | `b958173e1`, `2b334b648`, `d2bd3d046`, `b4117bad4`, `cf9373e62` ([B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#final-corrective-closure-2026-12-21)) |
+| Stage B2 payment closure (R-148) | `a7d469bb4`, `e99fc7184` |
+| Stage B3 session isolation (A2-D10) | `7267e3e82`, `c4f1c6831`, `2322bf5cc`, `d63608f5b` ([B3 report](docs/reports/STAGE-B3-session-and-authentication-isolation.md)) |
+| Stage B2.1 database governance (Agent 2 patches 01, 03, docs 04) | `2a3627b39`, `e2eb0ac84`, `948aae8e5` |
+| Stage B3 documentation | pending hash record |
 
 ## Canonical documents
 
+- [Stage B3 session and authentication isolation](docs/architecture/stage-b3-session-and-authentication-isolation.md)
+- [Stage B3 report](docs/reports/STAGE-B3-session-and-authentication-isolation.md)
+- [Database architecture standard](docs/architecture/DATABASE_ARCHITECTURE_STANDARD.md)
 - [Stage B2 schema comparison](docs/architecture/stage-b2-schema-comparison.md)
 - [Stage B2 API contract inventory](docs/architecture/stage-b2-api-contract-inventory.md)
 - [Stage B2 remediation plan](docs/architecture/stage-b2-remediation-plan.md)

@@ -10,10 +10,10 @@ Authoritative **current status** dashboard. Work-package evidence lives in [repo
 |---|---|
 | Portfolio | ExItS SaaS |
 | Active products | ExItS Platform, PinoyBusinessPOS, Personal Web |
-| Current architecture workstream | **Stage B** — B2 investigation recorded; schema blockers remain; B3 not started ([roadmap](architecture/stage-a-to-e-migration-roadmap.md), [PROJECT_STATE](../PROJECT_STATE.md)) |
+| Current architecture workstream | **Stage B** — B2 closed; B3 session and authentication isolation complete; B4/B5 await owner authorization ([roadmap](architecture/stage-a-to-e-migration-roadmap.md), [PROJECT_STATE](../PROJECT_STATE.md)) |
 | Historical delivery phase | **Phase 29** — Open / Partial Closeout ([phase](phases/phase-29-data-integrity-query-performance-and-database-hardening.md)) |
 | Latest historical evidence | **P29-WP14** PostgreSQL backup/restore recovery validation — Code Complete / Validation Evidence Recorded ([report](reports/P29-WP14-postgresql-backup-restore-and-recovery-validation.md)) |
-| Latest architecture evidence | **Stage B2** schema and API reconciliation ([report](reports/STAGE-B2-database-schema-and-api-reconciliation.md)) |
+| Latest architecture evidence | **Stage B3** session and authentication isolation ([report](reports/STAGE-B3-session-and-authentication-isolation.md)); B2 payment closure ([report](reports/STAGE-B2-database-schema-and-api-reconciliation.md#payment-closure-2026-12-21)) |
 | Development backup/restore | **Proven** (clean restore drill) |
 | Production Backup/Restore Proven | **No** |
 | Production Payment Ready | **No** |
@@ -21,7 +21,7 @@ Authoritative **current status** dashboard. Work-package evidence lives in [repo
 | Browser Verified | **No** |
 | Production Ready | **No** |
 | Open blockers (summary) | TLS-PROD; MAUI-HTTPS; auth email vendor; MFA deferred; owner/physical validation pending on several open phases |
-| Last updated | 2026-12-20 |
+| Last updated | 2026-12-21 |
 
 Also open (prior statuses unchanged): Phases **14**, **19–28**.
 
