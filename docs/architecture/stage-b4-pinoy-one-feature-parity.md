@@ -62,8 +62,28 @@ Verification legend:
 | Organization session on Consumer routes | E2E mocked (`account-class-denied` with Business sign-in link) |
 | Business and DEV-only paths (`/sell`, `/org/essentials`, `/role/cashier`, `/ui-standards`) | E2E mocked (`not-found-page`) |
 
+## Live verification (B4+B5 integration stack)
+
+`e2e/pinoy-one-live-acceptance.spec.ts` ran against the isolated B4+B5 stack (Platform, POS and Pinoy
+Business from integration commit `e4f4b599e`). All 12 tests passed on 2026-12-21:
+
+- Account, To-do, Utang and People persist across reload. The Consumer cookie is HttpOnly and no
+  Business cookie exists on the Consumer host.
+- A buyer added by ExItS ID in Pinoy Business accepts the link, shops, checks out with cash and sees the
+  order reach a completed status after the owner fulfils it in Pinoy Business.
+- The Switch to business button (real POS affiliation) lands in the Business workspace with a separate
+  Business session. Pinoy One preferences do not leak into Business. The Business account menu returns
+  to Pinoy One.
+- A workplace invitation accepted in Pinoy One creates a generated `@ORG` staff login. Workplace
+  sign-in shows that login with no password field and opens Pinoy Business `/sign-in?login=`. The staff
+  password is entered on Pinoy Business only.
+- Consumer and Business sign-out are independent. Another account cannot read a buyer's Utang ledger.
+- Home, To-do, Utang and People keep working when POS requests fail.
+- Home, To-do, Utang and Orders have no horizontal overflow at 390, 768 and 1440 px in light and dark.
+
 ## Not genuinely verified
 
-- Organization denial, shopping and POS buyer endpoints were verified with mocks only.
-- The Switch to business button with a real affiliation needs an active POS plan. The live test calls
-  the same handoff API directly; the button wiring is covered by the mocked suite.
+- Organization-session denial on the Consumer host is verified with mocks; the server rule is covered
+  by the B3 Platform tests.
+- Delivery, online payment and store credit were not exercised: the test store has pickup only and no
+  online payment entitlement.

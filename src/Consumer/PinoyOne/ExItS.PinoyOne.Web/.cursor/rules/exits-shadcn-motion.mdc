@@ -1,5 +1,5 @@
 ---
-description: Motion and Animate UI guidance for ExItS-Shadcn
+description: Motion and Animate UI guidance for Pinoy One Web
 globs:
   - src/lib/motion/**
   - src/components/shadcn/**

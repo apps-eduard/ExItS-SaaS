@@ -196,7 +196,7 @@ export function PersonalInvitationsPage() {
           />
         </div>
         {invite.status === "Pending" && kind === "received" ? (
-          <ExitsCleanListRowTrailing className="grid w-full min-w-[14rem] grid-cols-2 gap-2">
+          <ExitsCleanListRowTrailing className="exits-clean-list__trailing--pair">
             <Button
               type="button"
               variant="solid"
@@ -228,7 +228,7 @@ export function PersonalInvitationsPage() {
           </ExitsCleanListRowTrailing>
         ) : null}
         {invite.status === "Pending" && kind === "sent" ? (
-          <ExitsCleanListRowTrailing className="grid w-full min-w-[14rem] grid-cols-2 gap-2">
+          <ExitsCleanListRowTrailing className="exits-clean-list__trailing--pair">
             <Button
               type="button"
               variant="solid"

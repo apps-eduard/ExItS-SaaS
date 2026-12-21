@@ -2,7 +2,7 @@
 
 # ExItS 2030 — Animate UI first · component audit
 
-Authoritative A–E map for shared interactive components (ExItS-Shadcn, port 2030).
+Authoritative A–E map for shared interactive components in Pinoy One Web. Originally recorded on the ExItS-Shadcn port 2030 implementation; that history is kept, but new work happens in this application.
 
 Installed (resolved): `@animate-ui/react@2.4.6`, `radix-ui@1.8.1`, `motion@14.14.0`.
 

@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { installPersonalFixtures, MEMBERSHIP_ID, ORG_ID } from "./support/consumer-fixtures";
+import {
+  INVITE_ID,
+  installPersonalFixtures,
+  MEMBERSHIP_ID,
+  ORG_ID,
+} from "./support/consumer-fixtures";
 import {
   HANDOFF_TICKET,
   mockPlatformSession,
@@ -102,6 +107,28 @@ test.describe("Pinoy One session and product boundaries (mocked Platform API)", 
     await page.getByTestId("workplace-sign-in-submit").click();
 
     await page.waitForURL(`${BUSINESS_ORIGIN}/sign-in?login=paul%40ORG000111`, { timeout: 20_000 });
+  });
+
+  test("pending workplace invitation actions stay inside the content area", async ({ page }) => {
+    await mockPlatformSession(page, "Personal");
+    await installPersonalFixtures(page);
+    await signInAsPersonal(page);
+
+    await page.goto("/personal/workplaces");
+    const main = await page.locator("main").boundingBox();
+    const start = page.getByTestId(`personal-workplaces-start-accept-${INVITE_ID}`);
+    const decline = page.getByTestId(`personal-workplaces-decline-${INVITE_ID}`);
+    await expect(start).toBeVisible({ timeout: 20_000 });
+    for (const action of [start, decline]) {
+      const box = await action.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(main!.x);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(main!.x + main!.width);
+    }
+
+    await start.click();
+    await expect(page.getByTestId(`personal-workplaces-password-${INVITE_ID}`)).toBeVisible();
+    const accept = await page.getByTestId(`personal-workplaces-accept-${INVITE_ID}`).boundingBox();
+    expect(accept!.x).toBeGreaterThanOrEqual(main!.x);
   });
 
   test("staff login typed on Pinoy One points to Pinoy Business", async ({ page }) => {

@@ -662,7 +662,7 @@ export function PersonalWorkplacesPage() {
                         />
                       </div>
                       {accepting ? (
-                        <ExitsCleanListRowTrailing className="flex w-full flex-col gap-2">
+                        <ExitsCleanListRowTrailing className="workplaces-pending-accept">
                           <Label htmlFor={`personal-workplaces-password-${invitation.id}`}>
                             {t("staffInvite.personalPasswordLabel")}
                           </Label>
@@ -675,7 +675,7 @@ export function PersonalWorkplacesPage() {
                             placeholder={t("staffInvite.personalPasswordLabel")}
                             data-testid={`personal-workplaces-password-${invitation.id}`}
                           />
-                          <div className="grid w-full grid-cols-2 gap-2">
+                          <div className="workplaces-pending-accept__pair">
                             <Button
                               type="button"
                               variant="solid"
@@ -709,7 +709,7 @@ export function PersonalWorkplacesPage() {
                           </div>
                         </ExitsCleanListRowTrailing>
                       ) : (
-                        <ExitsCleanListRowTrailing className="grid w-full grid-cols-2 gap-2">
+                        <ExitsCleanListRowTrailing className="exits-clean-list__trailing--pair">
                           <Button
                             type="button"
                             variant="solid"

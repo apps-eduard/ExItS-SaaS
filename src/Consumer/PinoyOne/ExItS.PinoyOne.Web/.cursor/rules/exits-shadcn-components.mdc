@@ -1,5 +1,5 @@
 ---
-description: shadcn component usage in the ExItS-Shadcn worktree
+description: shadcn component usage in the Pinoy One Web application
 globs:
   - src/components/shadcn/**
   - src/design-studio/**

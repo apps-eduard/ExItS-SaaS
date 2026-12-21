@@ -83,9 +83,48 @@ npx playwright test e2e/pinoy-one-live.spec.ts
 
 7. Stop the API and Vite, and remove the disposable container.
 
-Authentication endpoints are rate limited per 15 minutes (login 20, register and password reset 10).
-The sign-in page provider probes count toward that limit. Restart the disposable API between
-repeated runs.
+Authentication endpoints are rate limited per IP per 15 minutes: login 20, registration and
+activation 5, password reset 10. The sign-in page provider probes count toward the login limit.
+Restart the disposable API between repeated runs, or space runs out.
+
+### Live B4+B5 acceptance (opt-in, disposable stack only)
+
+`e2e/pinoy-one-live-acceptance.spec.ts` runs real cross-application flows against the shared
+disposable stack published in the B45 handoff (`STACK_READY.md`). It never starts a backend.
+
+| Scenario | What it proves |
+| --- | --- |
+| A/B | Fresh registration (debug token or disposable Mailpit), form sign-in, Consumer-only HttpOnly cookie, To-do created in the form, Utang 500 + 250 = 750, People and preferences after reload |
+| D | Owner Switch to business, Business workspace on 2031, Open Pinoy One back to `/personal/*`; preferences stay per application |
+| C | Business adds the buyer by ExItS ID, buyer accepts the link, store → shop → cart → checkout → order, seller fulfils on Business, buyer sees the final status |
+| E | Workplace invitation accepted in Pinoy One, generated `<name>@ORG######` login, Business `/sign-in?login=` prefill, staff password entered on Business only; another account cannot read the buyer's ledger |
+| F | Consumer sign-out leaves Business signed in, and the reverse |
+| G | `/pos-api` refused in that browser only: Home, To-do, Utang, People and Orders still render |
+| Layout | Mobile 390, tablet 768, desktop 1440, light and dark, no sideways scroll, screenshots in `test-results` |
+
+Start only Pinoy One on 2130 with the proxy targets from `STACK_READY.md`, then:
+
+```powershell
+$env:PINOY_ONE_LIVE = "1"
+$env:PLAYWRIGHT_BASE_URL = "http://one.exits.localhost:2130"
+$env:PINOY_ONE_LIVE_BUSINESS_ORIGIN = "http://pos.exits.localhost:2031"
+$env:PINOY_ONE_LIVE_MAILPIT_API = "<disposable Mailpit HTTP URL>"
+$env:PINOY_ONE_LIVE_SELLER_ORG_ID = "<seller organization id>"
+$env:PINOY_ONE_LIVE_SELLER_PUBLIC_ID = "<ORG###### of the seller>"
+$env:PINOY_ONE_LIVE_SELLER_BRANCH_ID = "<orderable branch id>"
+$env:PINOY_ONE_LIVE_SELLER_OWNER_LOGIN = "<seller owner Personal email>"
+$env:PINOY_ONE_LIVE_SHARED_PASSWORD_FILE = "<git-ignored file with the synthetic password>"
+$env:PINOY_ONE_LIVE_PRODUCT_NAME = "<orderable product name>"
+$env:PINOY_ONE_LIVE_INVITATION_ID = "<pending workplace invitation id>"   # optional
+$env:PINOY_ONE_LIVE_INVITEE_LOGIN = "<that invitee's Personal email>"     # optional
+npx playwright test e2e/pinoy-one-live-acceptance.spec.ts --workers=1
+```
+
+Passwords are read from the named local file and never printed. Each run registers one account
+(two without a seeded invitation) and signs in about five times, so space runs to stay within the
+per-IP limits shared with other testers. Accepting a seeded invitation consumes it; without one, the
+owner invites a fresh account instead. The owner's ExItS ID lookups share a budget of 30 per 15
+minutes per user and IP.
 
 ## Stop
 

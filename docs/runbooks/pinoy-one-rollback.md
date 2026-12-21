@@ -6,8 +6,10 @@ removal of the new package and its documents.
 
 ## Before merge
 
-The work lives only on `feat/b4-pinoy-one-web`. To abandon it, do not merge the branch. Nothing on
-`main` depends on it.
+The work lives only on `feat/b4-pinoy-one-web` and the B4+B5 corrections branch
+`fix/b4-consumer-integration`. To abandon it, do not merge either branch. Nothing on `main` depends
+on them. To keep B4 but drop only the corrections, merge `feat/b4-pinoy-one-web` without the fix
+branch; the corrections touch only the Pinoy One package and its documents.
 
 ## After merge, before any deployment
 

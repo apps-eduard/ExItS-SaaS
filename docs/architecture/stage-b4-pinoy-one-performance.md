@@ -41,6 +41,24 @@ measured and reported, not gated.
 | Entry CSS gzip (proposed) | 50 kB | 106.06 KiB | over |
 | PWA precache (proposed) | 3072 kB | 4666.34 KiB (guard count) | over |
 
+### B4+B5 integration corrections
+
+Measured again on `fix/b4-consumer-integration` after a clean install. The corrections add the
+session-establish restriction, the shared buyer token grant and the clean-list action pair class.
+
+| Metric | B4 | Corrections | Change |
+| --- | --- | --- | --- |
+| Entry JS gzip | 336.84 KiB | 337.50 KiB | +0.66 KiB |
+| Entry JS | 1,278,820 B | 1,281,258 B | +2,438 B |
+| Entry CSS | 932,960 B | 933,098 B | +138 B |
+| Dist total | 8,231,096 B | 8,234,068 B | +2,972 B |
+| Entry CSS gzip | 106.06 KiB | 106.10 KiB | +0.04 KiB |
+| Initial HTML assets | 2562.35 KiB | 2564.88 KiB | +2.53 KiB |
+| PWA precache (guard count) | 4666.34 KiB | 4669.24 KiB | +2.90 KiB |
+| Precache entries | 229 | 229 | none |
+
+The interim gate still passes. The proposed budgets remain over, as in B4.
+
 ## Remaining opportunities (backlog, not done in B4)
 
 - The English catalog (`en.ts`, about 560 kB of the entry) still contains Business copy. Splitting it

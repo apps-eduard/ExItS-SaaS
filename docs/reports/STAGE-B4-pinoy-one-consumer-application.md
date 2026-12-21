@@ -202,6 +202,32 @@ Branch `feat/b4-pinoy-one-web` from `origin/main` `52aaea41f`, pushed to
 | `b5099dfbd` | `docs(b4): record Pinoy One Consumer application` |
 | this commit | `docs(b4): record B4 commit hashes` |
 
+## B4+B5 integration corrections
+
+Branch `fix/b4-consumer-integration` from `c4e5aab1b`, pushed to
+`origin/fix/b4-consumer-integration` only. Not merged to `main`.
+
+- `/session/establish` accepts only a `personal` handoff for a `Personal` account and opens only
+  `/personal/...` paths. Any other session is signed out with an error.
+- The POS buyer token grant is shared by concurrent callers and discarded after a session change.
+  Before, one shop visit requested up to four grants against the per-IP sign-in limit.
+- Pending action pairs on Workplaces, Connection requests and Utang invitations rendered the first
+  button off-screen under the sidebar. They now use `exits-clean-list__trailing--pair`.
+- Consumer Cursor rules and the 2030 audit note no longer describe Business or DEV-only surfaces as
+  part of Pinoy One.
+- Live acceptance: 12 of 12 passed against the isolated B4+B5 stack (see the
+  [parity document](../architecture/stage-b4-pinoy-one-feature-parity.md)).
+- Vitest 1502 passed and 19 failed (the same baseline list). Mocked Playwright 17 passed and 13
+  skipped (live only). Typecheck, build, both guards and PWA validation pass.
+
+| Commit | Content |
+| --- | --- |
+| `07db3f39c` | `fix(pinoy-one): accept only a personal handoff on session establish` |
+| `33a0c8baf` | `fix(pinoy-one): share one POS buyer token grant` |
+| `76b01502d` | `fix(pinoy-one): keep pending action pairs inside the content area` |
+| `2227dcdc3` | `test(pinoy-one): add live B4+B5 acceptance suite` |
+| this commit | `docs(pinoy-one): record B4+B5 integration corrections` |
+
 ## Next work package
 
 Integration of B4 with B5 Pinoy Business: implement the Business `/session/establish` and
