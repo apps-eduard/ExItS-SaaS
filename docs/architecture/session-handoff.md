@@ -10,6 +10,7 @@ Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page
 - Removed the obsolete Premium design playground `src/ExItS.Premium/ExItS.Premium.Web` (`exits-premium-web`, port 5180). It had no dependants; recover it from Git history at `1fd074ebd` if ever needed.
 - `src/` is now exactly `Platform/`, `Consumer/`, `Products/`, `Shared/` ([ownership and boundaries](application-ownership-and-dependency-boundaries.md#source-structure-standard)); `SourceTreeStructureArchitectureTests` enforces it and blocks the playground's recreation.
 - Kept: Premium Balanced Personal styling, Pinoy One Design Studio, Business UI Standards, design tokens, subscription tiers, the combined client.
+- Commit: `1cc9c3dc7` (`chore(architecture): retire obsolete ExItS Premium playground`).
 - Next: owner review and an authorized merge of `integration/b4-b5` into `main`.
 
 ## Stage B4+B5 integration handoff (2026-12-21)
