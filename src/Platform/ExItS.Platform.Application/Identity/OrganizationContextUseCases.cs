@@ -158,6 +158,14 @@ public sealed class SetSessionOrganizationContext
                 "Session is invalid.");
         }
 
+        if (organizationId is not null
+            && !PlatformApplicationCodes.AllowsOrganizationContext(PlatformApplicationCodes.FromSessionToken(opaqueToken)))
+        {
+            return ApplicationResult<OrganizationContextResultDto>.Failure(
+                ApplicationErrorCodes.OrganizationContextNotEligible,
+                "Organization context is available only to Business application sessions.");
+        }
+
         var session = await _sessions
             .GetByTokenHashAsync(_tokens.HashToken(opaqueToken), cancellationToken)
             .ConfigureAwait(false);

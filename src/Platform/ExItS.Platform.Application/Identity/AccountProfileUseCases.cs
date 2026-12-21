@@ -170,6 +170,7 @@ public sealed class SelectAccountProfileSession
     private readonly IPlatformUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly PlatformSessionOptions _sessionOptions;
+    private readonly IPlatformRequestApplication? _requestApplication;
 
     public SelectAccountProfileSession(
         IPlatformUserRepository users,
@@ -183,8 +184,10 @@ public sealed class SelectAccountProfileSession
         IAuditWriter auditWriter,
         IPlatformUnitOfWork unitOfWork,
         IClock clock,
-        IOptions<PlatformSessionOptions> sessionOptions)
+        IOptions<PlatformSessionOptions> sessionOptions,
+        IPlatformRequestApplication? requestApplication = null)
     {
+        _requestApplication = requestApplication;
         _users = users;
         _credentials = credentials;
         _profiles = profiles;
@@ -205,8 +208,11 @@ public sealed class SelectAccountProfileSession
         Guid accountProfileId,
         string? ipAddress,
         string? userAgent,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? application = null,
+        bool revokeCurrent = true)
     {
+        application ??= _requestApplication?.Session;
         var utcNow = _clock.UtcNow;
         var user = await _users.GetByIdAsync(userId, cancellationToken).ConfigureAwait(false);
         if (user is null || user.Status is not AccountStatus.Active)
@@ -223,6 +229,13 @@ public sealed class SelectAccountProfileSession
             return ApplicationResult<PlatformLoginResultDto>.Failure(
                 ApplicationErrorCodes.AccountProfileNotAvailable,
                 "Account profile is not available for this identity.");
+        }
+
+        if (!PlatformApplicationCodes.AllowsAccountClass(application, profile.AccountClass))
+        {
+            return ApplicationResult<PlatformLoginResultDto>.Failure(
+                ApplicationErrorCodes.AccountProfileNotAvailable,
+                "Account profile is not available in this application.");
         }
 
         // Personal ↔ Organization switching must revive a deactivated Organization profile
@@ -242,13 +255,13 @@ public sealed class SelectAccountProfileSession
         }
 
         var current = await _sessions.GetByIdAsync(currentSessionId, cancellationToken).ConfigureAwait(false);
-        if (current is not null && current.IsActive(utcNow))
+        if (revokeCurrent && current is not null && current.IsActive(utcNow))
         {
             current.Revoke(utcNow);
             await _sessions.UpdateAsync(current, cancellationToken).ConfigureAwait(false);
         }
 
-        var opaqueToken = _tokens.CreateOpaqueToken();
+        var opaqueToken = _tokens.CreateSessionToken(application);
         var tokenHash = _tokens.HashToken(opaqueToken);
         var idle = TimeSpan.FromMinutes(Math.Max(1, _sessionOptions.IdleTimeoutMinutes));
         var absolute = TimeSpan.FromHours(Math.Max(1, _sessionOptions.AbsoluteLifetimeHours));

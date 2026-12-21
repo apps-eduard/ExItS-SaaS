@@ -724,7 +724,9 @@ internal static class AuthEndpoints
             IConfiguration configuration,
             CancellationToken ct) =>
         {
-            var result = await useCase.ExecuteAsync(body.Ticket, ct).ConfigureAwait(false);
+            var result = await useCase
+                .ExecuteAsync(body.Ticket, ct, PlatformApplicationHostRegistry.Current(http))
+                .ConfigureAwait(false);
             if (result.IsSuccess && result.Value is not null && !string.IsNullOrWhiteSpace(result.Value.SessionToken))
             {
                 var session = await sessions
@@ -826,7 +828,10 @@ internal static class AuthEndpoints
         return Guid.TryParse(raw, out userId) && userId != Guid.Empty;
     }
 
-    internal static string? ExtractSessionToken(HttpContext http, PlatformSessionOptions options)
+    internal static string? ExtractSessionToken(HttpContext http, PlatformSessionOptions options) =>
+        PlatformApplicationSessionGate.Accept(http, ExtractPresentedSessionToken(http, options));
+
+    private static string? ExtractPresentedSessionToken(HttpContext http, PlatformSessionOptions options)
     {
         if (http.Items.TryGetValue(PlatformSessionClaimTypes.RequestTokenItemKey, out var cached)
             && cached is string cachedToken
@@ -868,6 +873,11 @@ internal static class AuthEndpoints
         IHostEnvironment env,
         IConfiguration configuration)
     {
+        if (!PlatformApplicationSessionGate.MayStoreInCookie(http, sessionToken))
+        {
+            return;
+        }
+
         var secure = PlatformSessionCookiePolicy.IsSecure(env, configuration, http.Request.IsHttps);
         http.Response.Cookies.Append(
             options.CookieName,

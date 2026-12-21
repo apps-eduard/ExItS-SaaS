@@ -64,7 +64,8 @@ public sealed record WebHandoffTicketRecord(
     string AccountClass,
     Guid? OrganizationId,
     string ReturnPath,
-    DateTimeOffset ExpiresAtUtc);
+    DateTimeOffset ExpiresAtUtc,
+    string TargetApplication = PlatformApplicationCodes.Legacy);
 
 public interface IWebHandoffTicketStore
 {
@@ -334,7 +335,14 @@ public sealed class CreateWebHandoffTicket
             _ => AccountClass.Platform
         };
 
-        if (session.AccountClass != requiredClass)
+        // Isolated applications never share a session: the target receives a new session bound to it,
+        // and the source session stays signed in. Legacy combined clients keep the shared-session handoff.
+        var isolatedSource = PlatformApplicationCodes.IsIsolated(PlatformApplicationCodes.FromSessionToken(opaqueToken));
+        var targetApplication = isolatedSource
+            ? PlatformApplicationCodes.ForWebHandoffTarget(app)
+            : PlatformApplicationCodes.Legacy;
+
+        if (isolatedSource || session.AccountClass != requiredClass)
         {
             var profiles = await _profiles.ListByUserAsync(session.UserId, cancellationToken).ConfigureAwait(false);
             var profile = profiles.FirstOrDefault(p => p.IsActive && p.AccountClass == requiredClass);
@@ -362,7 +370,9 @@ public sealed class CreateWebHandoffTicket
                 profile.Id.Value,
                 ipAddress,
                 userAgent,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                application: targetApplication,
+                revokeCurrent: !isolatedSource).ConfigureAwait(false);
             if (!switched.IsSuccess || switched.Value is null)
             {
                 return ApplicationResult<WebHandoffCreatedDto>.Failure(
@@ -429,7 +439,8 @@ public sealed class CreateWebHandoffTicket
                 accountClass,
                 selectedOrg,
                 path,
-                expires),
+                expires,
+                targetApplication),
             TicketLifetime,
             cancellationToken).ConfigureAwait(false);
 
@@ -442,16 +453,23 @@ public sealed class RedeemWebHandoffTicket
 {
     private readonly IWebHandoffTicketStore _tickets;
     private readonly IClock _clock;
+    private readonly LogoutPlatformSession? _revokeSession;
 
-    public RedeemWebHandoffTicket(IWebHandoffTicketStore tickets, IClock clock)
+    public RedeemWebHandoffTicket(
+        IWebHandoffTicketStore tickets,
+        IClock clock,
+        LogoutPlatformSession? revokeSession = null)
     {
         _tickets = tickets;
         _clock = clock;
+        _revokeSession = revokeSession;
     }
 
+    /// <param name="requestApplication">Application serving the redeeming host; the ticket is bound to its target application.</param>
     public async Task<ApplicationResult<WebHandoffRedeemedDto>> ExecuteAsync(
         string? ticket,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? requestApplication = null)
     {
         if (string.IsNullOrWhiteSpace(ticket) || ticket.Length > 128)
         {
@@ -467,6 +485,21 @@ public sealed class RedeemWebHandoffTicket
             return ApplicationResult<WebHandoffRedeemedDto>.Failure(
                 ApplicationErrorCodes.WebHandoffReplay,
                 "Handoff ticket was already used or was not found.");
+        }
+
+        if (!string.Equals(
+                record.TargetApplication,
+                requestApplication ?? PlatformApplicationCodes.Legacy,
+                StringComparison.Ordinal))
+        {
+            if (PlatformApplicationCodes.IsIsolated(record.TargetApplication) && _revokeSession is not null)
+            {
+                await _revokeSession.ExecuteAsync(record.SessionToken, cancellationToken).ConfigureAwait(false);
+            }
+
+            return ApplicationResult<WebHandoffRedeemedDto>.Failure(
+                ApplicationErrorCodes.WebHandoffUnauthorized,
+                "Handoff ticket belongs to another application.");
         }
 
         if (record.ExpiresAtUtc <= _clock.UtcNow)

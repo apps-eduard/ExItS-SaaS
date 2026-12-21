@@ -3,6 +3,10 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import {
+  preserveIsolatedApplicationHost,
+  resolveIsolatedAppHosts,
+} from "./vite.application-host";
 import { exitsRuntimeConfigPlugin } from "./vite.runtime-config-plugin";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +33,7 @@ function resolveAllowedHosts(): string[] {
     "localhost",
     "10.0.2.2",
     ...(publicHost ? [publicHost] : []),
+    ...resolveIsolatedAppHosts(),
   ];
 }
 
@@ -77,14 +82,19 @@ export default defineConfig({
         secure: false,
         // Preserve cookies/credentials through the proxy for session auth.
         configure: (proxy) => {
+          proxy.on("proxyReq", preserveIsolatedApplicationHost(resolveIsolatedAppHosts()));
           proxy.on("proxyRes", (proxyRes) => {
             const cookies = proxyRes.headers["set-cookie"];
             if (!cookies) {
               return;
             }
             // Local Validation is HTTP — strip Secure so cookies work on localhost and Tailscale HTTP.
+            // `__Host-` cookies are rejected without Secure; the API also accepts the `.ExItS.*` name.
             proxyRes.headers["set-cookie"] = cookies.map((cookie) =>
-              cookie.replace(/;\s*Secure/gi, "").replace(/;\s*SameSite=None/gi, "; SameSite=Lax"),
+              cookie
+                .replace(/;\s*Secure/gi, "")
+                .replace(/;\s*SameSite=None/gi, "; SameSite=Lax")
+                .replace(/^__Host-ExItS\./, ".ExItS."),
             );
           });
         },

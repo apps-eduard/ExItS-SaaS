@@ -38,6 +38,8 @@ public sealed class CompleteExternalLogin
     private readonly PlatformSessionOptions _sessionOptions;
     private readonly IPlatformMfaReadinessService _mfa;
     private readonly IPersonalUserProfileRepository? _personalProfiles;
+    private readonly IPlatformRequestApplication? _requestApplication;
+    private readonly IAccountProfileRepository? _profiles;
 
     public CompleteExternalLogin(
         IPlatformUserRepository users,
@@ -54,8 +56,12 @@ public sealed class CompleteExternalLogin
         IClock clock,
         IOptions<PlatformSessionOptions> sessionOptions,
         IPlatformMfaReadinessService mfa,
-        IPersonalUserProfileRepository? personalProfiles = null)
+        IPersonalUserProfileRepository? personalProfiles = null,
+        IPlatformRequestApplication? requestApplication = null,
+        IAccountProfileRepository? profiles = null)
     {
+        _requestApplication = requestApplication;
+        _profiles = profiles;
         _users = users;
         _credentials = credentials;
         _externalLogins = externalLogins;
@@ -210,11 +216,22 @@ public sealed class CompleteExternalLogin
             await _credentials.UpdateAsync(credential, cancellationToken).ConfigureAwait(false);
         }
 
-        var profile = await _ensureProfiles
+        var defaultProfile = await _ensureProfiles
             .ExecuteAsync(user.Id, preferredClass: null, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
+        var application = _requestApplication?.Current;
+        var profile = await PlatformApplicationProfileSelector
+            .SelectAsync(application, defaultProfile, _profiles, cancellationToken)
+            .ConfigureAwait(false);
+        if (profile is null)
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return ApplicationResult<PlatformLoginResultDto>.Failure(
+                ApplicationErrorCodes.AccountProfileNotAvailable,
+                "This account cannot sign in to this application.");
+        }
 
-        var opaqueToken = _tokens.CreateOpaqueToken();
+        var opaqueToken = _tokens.CreateSessionToken(application);
         var tokenHash = _tokens.HashToken(opaqueToken);
         var idle = TimeSpan.FromMinutes(Math.Max(1, _sessionOptions.IdleTimeoutMinutes));
         var absolute = TimeSpan.FromHours(Math.Max(1, _sessionOptions.AbsoluteLifetimeHours));

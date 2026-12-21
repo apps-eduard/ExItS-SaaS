@@ -31,6 +31,8 @@ public sealed class LoginPlatformUser
     private readonly PlatformSessionOptions _sessionOptions;
     private readonly IPlatformMfaReadinessService _mfa;
     private readonly LocalValidationOptions _localValidation;
+    private readonly IPlatformRequestApplication? _requestApplication;
+    private readonly IAccountProfileRepository? _profiles;
 
     public LoginPlatformUser(
         IPlatformUserRepository users,
@@ -48,8 +50,12 @@ public sealed class LoginPlatformUser
         IOptions<PlatformLockoutOptions> lockout,
         IOptions<PlatformSessionOptions> sessionOptions,
         IPlatformMfaReadinessService mfa,
-        IOptions<LocalValidationOptions> localValidation)
+        IOptions<LocalValidationOptions> localValidation,
+        IPlatformRequestApplication? requestApplication = null,
+        IAccountProfileRepository? profiles = null)
     {
+        _requestApplication = requestApplication;
+        _profiles = profiles;
         _users = users;
         _credentials = credentials;
         _sessions = sessions;
@@ -194,11 +200,27 @@ public sealed class LoginPlatformUser
         credential.RegisterSuccessfulAccess(utcNow);
         await _credentials.UpdateAsync(credential, cancellationToken).ConfigureAwait(false);
 
-        var profile = await _ensureProfiles
+        var defaultProfile = await _ensureProfiles
             .ExecuteAsync(user.Id, preferredClass: null, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
+        var application = _requestApplication?.Current;
+        var profile = await PlatformApplicationProfileSelector
+            .SelectAsync(application, defaultProfile, _profiles, cancellationToken)
+            .ConfigureAwait(false);
+        if (profile is null)
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await WriteLoginFailedAsync(
+                user.Id,
+                cancellationToken,
+                ApplicationErrorCodes.AccountProfileNotAvailable,
+                $"Account has no profile for the '{application}' application.").ConfigureAwait(false);
+            return ApplicationResult<PlatformLoginResultDto>.Failure(
+                ApplicationErrorCodes.AccountProfileNotAvailable,
+                "This account cannot sign in to this application.");
+        }
 
-        var opaqueToken = _tokens.CreateOpaqueToken();
+        var opaqueToken = _tokens.CreateSessionToken(application);
         var tokenHash = _tokens.HashToken(opaqueToken);
         var idle = TimeSpan.FromMinutes(Math.Max(1, _sessionOptions.IdleTimeoutMinutes));
         var absolute = TimeSpan.FromHours(Math.Max(1, _sessionOptions.AbsoluteLifetimeHours));

@@ -152,6 +152,7 @@ public sealed class StartBusinessForPersonalUser
     private readonly IPlatformUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly UserProductAffiliationGuard _affiliations;
+    private readonly IPlatformRequestApplication? _requestApplication;
 
     public StartBusinessForPersonalUser(
         CreatePlatformOrganization createOrganization,
@@ -187,8 +188,10 @@ public sealed class StartBusinessForPersonalUser
         IAuditWriter auditWriter,
         IPlatformUnitOfWork unitOfWork,
         IClock clock,
-        UserProductAffiliationGuard affiliations)
+        UserProductAffiliationGuard affiliations,
+        IPlatformRequestApplication? requestApplication = null)
     {
+        _requestApplication = requestApplication;
         _createOrganization = createOrganization;
         _addMembership = addMembership;
         _ensureProfiles = ensureProfiles;
@@ -453,8 +456,8 @@ public sealed class StartBusinessForPersonalUser
             return ApplicationResult<StartBusinessResultDto>.Failure(ex.ErrorCode, ex.Message);
         }
 
-        var sessionResult = await _selectProfile
-            .ExecuteAsync(userId, currentSessionId, orgProfile.Id.Value, ipAddress, userAgent, cancellationToken)
+        var sessionResult = await SwitchToOrganizationSessionAsync(
+                userId, currentSessionId, orgProfile, ipAddress, userAgent, cancellationToken)
             .ConfigureAwait(false);
         if (!sessionResult.IsSuccess || sessionResult.Value is null)
         {
@@ -714,6 +717,31 @@ public sealed class StartBusinessForPersonalUser
             RequiresCheckout: requiresCheckout));
     }
 
+    /// <summary>
+    /// The Organization session belongs to the Business application. Sessions of applications that cannot hold
+    /// Organization context (Consumer, Admin) stay signed in; the new Business session is issued separately.
+    /// </summary>
+    private Task<ApplicationResult<PlatformLoginResultDto>> SwitchToOrganizationSessionAsync(
+        PlatformUserId userId,
+        PlatformAuthSessionId currentSessionId,
+        AccountProfile orgProfile,
+        string? ipAddress,
+        string? userAgent,
+        CancellationToken cancellationToken)
+    {
+        var current = _requestApplication?.Session ?? PlatformApplicationCodes.Legacy;
+        var sameApplication = PlatformApplicationCodes.AllowsAccountClass(current, AccountClass.Organization);
+        return _selectProfile.ExecuteAsync(
+            userId,
+            currentSessionId,
+            orgProfile.Id.Value,
+            ipAddress,
+            userAgent,
+            cancellationToken,
+            application: sameApplication ? current : PlatformApplicationCodes.Business,
+            revokeCurrent: sameApplication);
+    }
+
     private async Task<ApplicationResult<StartBusinessResultDto>> ResumeExistingStartBusinessAsync(
         PlatformUserId userId,
         PlatformAuthSessionId currentSessionId,
@@ -738,8 +766,8 @@ public sealed class StartBusinessForPersonalUser
             return ApplicationResult<StartBusinessResultDto>.Failure(ex.ErrorCode, ex.Message);
         }
 
-        var sessionResult = await _selectProfile
-            .ExecuteAsync(userId, currentSessionId, orgProfile.Id.Value, ipAddress, userAgent, cancellationToken)
+        var sessionResult = await SwitchToOrganizationSessionAsync(
+                userId, currentSessionId, orgProfile, ipAddress, userAgent, cancellationToken)
             .ConfigureAwait(false);
         if (!sessionResult.IsSuccess || sessionResult.Value is null)
         {

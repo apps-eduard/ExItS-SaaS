@@ -1,3 +1,4 @@
+using ExItS.Platform.Application.Identity;
 using ExItS.Platform.Domain.Audit;
 using ExItS.Platform.Domain.Identity;
 using ExItS.Platform.Domain.Organizations;
@@ -15,7 +16,13 @@ public sealed record PlatformActorContext(
     PlatformUserId? PlatformUserId,
     string? CorrelationId,
     PlatformOrganizationId? OrganizationId = null,
-    AccountClass? AccountClass = null);
+    AccountClass? AccountClass = null,
+    string? Application = null)
+{
+    /// <summary>Platform staff roles apply only to Platform Admin (or legacy combined) sessions.</summary>
+    public bool CanExercisePlatformPermissions =>
+        PlatformApplicationCodes.AllowsPlatformStaffAuthority(Application);
+}
 
 /// <summary>Resolves the actor associated with the current operation (for audit and authorization).</summary>
 public interface IPlatformActorAccessor

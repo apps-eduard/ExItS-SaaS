@@ -36,7 +36,7 @@ public sealed class PlatformSessionAuthenticationHandler : AuthenticationHandler
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        var token = ExtractToken(Request);
+        var token = PlatformApplicationSessionGate.Accept(Context, ExtractToken(Request));
         if (string.IsNullOrWhiteSpace(token))
         {
             return AuthenticateResult.NoResult();
@@ -53,7 +53,8 @@ public sealed class PlatformSessionAuthenticationHandler : AuthenticationHandler
         {
             new(ClaimTypes.NameIdentifier, info.UserId.ToString("D")),
             new(ClaimTypes.Name, info.Username),
-            new(PlatformSessionDefaults.SessionIdClaimType, info.SessionId.ToString("D"))
+            new(PlatformSessionDefaults.SessionIdClaimType, info.SessionId.ToString("D")),
+            new(PlatformSessionClaimTypes.Application, PlatformApplicationCodes.FromSessionToken(token))
         };
         if (info.AccountProfileId is Guid accountProfileId)
         {

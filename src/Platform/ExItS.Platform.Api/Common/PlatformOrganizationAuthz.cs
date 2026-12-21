@@ -257,7 +257,7 @@ internal sealed class PlatformOrganizationAuthz(
 
         if (actor.PlatformUserId is not null)
         {
-            return await authorizationService
+            return actor.CanExercisePlatformPermissions && await authorizationService
                 .HasPermissionAsync(actor.PlatformUserId, permission, orgId, cancellationToken)
                 .ConfigureAwait(false);
         }

@@ -43,6 +43,10 @@ public interface IPlatformSessionTokenService
 {
     string CreateOpaqueToken();
 
+    /// <summary>Browser session token bound to <paramref name="application"/> (see <see cref="PlatformApplicationCodes"/>).</summary>
+    string CreateSessionToken(string? application) =>
+        PlatformApplicationCodes.FormatSessionToken(application, CreateOpaqueToken());
+
     string HashToken(string opaqueToken);
 }
 
@@ -55,6 +59,7 @@ public static class PlatformSessionClaimTypes
     public const string AccountProfileId = "exits_account_profile_id";
     public const string AccountClass = "exits_account_class";
     public const string AllowedScope = "exits_allowed_scope";
+    public const string Application = "exits_application";
     public const string RequestTokenItemKey = "PlatformSession:token";
 }
 

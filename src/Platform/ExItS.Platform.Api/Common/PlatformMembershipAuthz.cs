@@ -207,7 +207,7 @@ internal sealed class PlatformMembershipAuthz(
         var hasPlatform = false;
         if (actor.PlatformUserId is not null)
         {
-            hasPlatform = await authorizationService
+            hasPlatform = actor.CanExercisePlatformPermissions && await authorizationService
                 .HasPermissionAsync(
                     actor.PlatformUserId,
                     PlatformPermission.ManageMemberships,

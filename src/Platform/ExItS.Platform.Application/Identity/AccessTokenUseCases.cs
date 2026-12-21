@@ -128,6 +128,14 @@ public sealed class IssuePlatformAccessToken
         }
 
         var orgId = organizationId ?? session.SelectedOrganizationId?.Value;
+        if (orgId is not null
+            && !PlatformApplicationCodes.AllowsOrganizationContext(PlatformApplicationCodes.FromSessionToken(opaqueSessionToken)))
+        {
+            return ApplicationResult<PlatformAccessTokenIssueDto>.Failure(
+                ApplicationErrorCodes.OrganizationContextNotEligible,
+                "Organization access tokens are issued only to Business application sessions.");
+        }
+
         return await IssueForUserAsync(user, credential.SecurityStamp, orgId, productCode, cancellationToken)
             .ConfigureAwait(false);
     }

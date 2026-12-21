@@ -57,7 +57,8 @@ internal sealed class DevelopmentPlatformActorAccessor(
                     PlatformUserId.From(userId),
                     correlationId,
                     organizationId,
-                    accountClass);
+                    accountClass,
+                    user.FindFirstValue(PlatformSessionClaimTypes.Application) ?? PlatformApplicationCodes.Legacy);
             }
         }
 

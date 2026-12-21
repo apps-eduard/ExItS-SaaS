@@ -130,7 +130,9 @@ public sealed class PlatformAuthorizationService : IPlatformAuthorizationService
             return Task.FromResult<IReadOnlySet<string>>(new HashSet<string>(PlatformPermission.All, StringComparer.Ordinal));
         }
 
-        if (actor.ActorType != AuditActorType.PlatformUser || actor.PlatformUserId is null)
+        if (actor.ActorType != AuditActorType.PlatformUser
+            || actor.PlatformUserId is null
+            || !actor.CanExercisePlatformPermissions)
         {
             return Task.FromResult<IReadOnlySet<string>>(new HashSet<string>(StringComparer.Ordinal));
         }

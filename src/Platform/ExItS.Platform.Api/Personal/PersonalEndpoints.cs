@@ -872,6 +872,7 @@ internal static class PersonalEndpoints
             HttpContext http,
             StartBusinessRequest body,
             StartBusinessForPersonalUser startBusiness,
+            LogoutPlatformSession revokeSession,
             IOptions<PlatformSessionOptions> sessionOptions,
             IHostEnvironment env,
             IConfiguration configuration,
@@ -901,6 +902,24 @@ internal static class PersonalEndpoints
 
             // Start a Business revokes the Personal session and issues an Organization session.
             // Browser clients must receive the rotated cookie here — same as account-profiles/select.
+            var callerApplication = http.User.FindFirstValue(PlatformSessionClaimTypes.Application)
+                ?? PlatformApplicationCodes.Legacy;
+            if (result.IsSuccess
+                && result.Value is not null
+                && !string.IsNullOrWhiteSpace(result.Value.SessionToken)
+                && PlatformApplicationCodes.FromSessionToken(result.Value.SessionToken) != callerApplication)
+            {
+                // The Organization session belongs to the Business application; never hand it to another
+                // application's client. The caller's own session stays active and continues via web handoff.
+                await revokeSession.ExecuteAsync(result.Value.SessionToken, ct).ConfigureAwait(false);
+                result = ApplicationResult<StartBusinessResultDto>.Success(result.Value with
+                {
+                    SessionToken = string.Empty,
+                    SessionId = Guid.Empty,
+                    ExpiresAtUtc = null
+                });
+            }
+
             if (result.IsSuccess && result.Value is not null && !string.IsNullOrWhiteSpace(result.Value.SessionToken))
             {
                 var expiresAt = result.Value.ExpiresAtUtc

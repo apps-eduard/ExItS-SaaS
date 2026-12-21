@@ -517,6 +517,7 @@ internal static class MembershipEndpoints
         {
             var actor = authz.CurrentActor;
             var canManageUsers = actor.PlatformUserId is not null
+                && actor.CanExercisePlatformPermissions
                 && await authorization
                     .HasPermissionAsync(actor.PlatformUserId, PlatformPermission.ManagePlatformUsers, null, ct)
                     .ConfigureAwait(false);
