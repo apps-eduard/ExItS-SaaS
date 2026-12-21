@@ -10,6 +10,7 @@ import { I18nProvider } from "@/i18n/I18nProvider";
 import { SessionProvider } from "@/session/SessionProvider";
 import { ToastProvider } from "@/components/exits/ToastProvider";
 import { probeExternalAuthProvider } from "@/api/platform/platform-auth-client";
+import { persistRememberedUsername } from "@/features/auth/remember-me";
 
 vi.mock("@/api/platform/platform-auth-client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/platform/platform-auth-client")>();
@@ -82,6 +83,21 @@ describe("SignInPage LOGIN-UX-01", () => {
     expect(screen.getByTestId("auth-error")).toHaveTextContent(
       "Google sign-in did not finish. Try again.",
     );
+  });
+
+  it("prefills a generated staff login from ?login= without signing in", async () => {
+    renderSignInPage(`/sign-in?login=${encodeURIComponent("paul@ORG000111")}`);
+    expect(screen.getByLabelText("Email or staff login")).toHaveValue("paul@ORG000111");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+    await waitFor(() => expect(screen.getByText(/^Staff login detected\./)).toBeInTheDocument());
+    expect(signInMock).not.toHaveBeenCalled();
+  });
+
+  it("ignores a ?login= value that is not a generated staff login", () => {
+    persistRememberedUsername("owner@example.com", true);
+    renderSignInPage(`/sign-in?login=${encodeURIComponent("victim@example.com")}`);
+    expect(screen.getByLabelText("Email or staff login")).toHaveValue("owner@example.com");
+    expect(signInMock).not.toHaveBeenCalled();
   });
 
   it("defaults to Sign In tab with active indicator", () => {

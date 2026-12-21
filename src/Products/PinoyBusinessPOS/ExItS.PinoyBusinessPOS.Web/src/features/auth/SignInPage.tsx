@@ -28,6 +28,7 @@ import { evaluateOfflinePinLoginOffer } from "@/offline/offline-pin-login-offer"
 import { mapColdStartDenialToMessageKey } from "@/offline/offline-operating-grant";
 import { prefetchPlatformAntiforgeryToken } from "@/api/platform/platform-http";
 import { looksLikeOrgScopedStaffLogin } from "@/session/account-class";
+import { readStaffLoginParam } from "@/features/auth/staff-login-param";
 import { useSession } from "@/session/SessionProvider";
 import type { AuthLoginFailureDiagnostic } from "@/diagnostics/auth-login-failure";
 import {
@@ -101,7 +102,8 @@ export function SignInPage() {
   const continueTarget = resolveBusinessContinuePath(searchParams.get("continue"));
   const [usernameOrEmail, setUsernameOrEmail] = useState(() => {
     const hint = (location.state as { staffLoginHint?: string } | null)?.staffLoginHint?.trim();
-    return hint && hint.length > 0 ? hint : readRememberedUsername();
+    if (hint && hint.length > 0) return hint;
+    return readStaffLoginParam(searchParams) ?? readRememberedUsername();
   });
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
