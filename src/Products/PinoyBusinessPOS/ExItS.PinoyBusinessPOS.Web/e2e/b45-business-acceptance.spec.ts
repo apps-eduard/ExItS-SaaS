@@ -1,0 +1,500 @@
+/**
+ * Stage B4+B5 — Business acceptance against real Platform/POS APIs and, for cross-application cases, the real
+ * Pinoy One dev server. Nothing is route-mocked.
+ *
+ * Runs only against the disposable stack from `tools/Start-IsolatedApplicationStack.ps1` with fixtures created
+ * through owner and Personal APIs. Required environment:
+ *   POS_WEB_E2E_BASE_URL   http://pos.exits.localhost:2031
+ *   B45_PLATFORM_API       http://127.0.0.1:6488   (direct, for host-isolation probes and stock reads)
+ *   B45_POS_API            http://127.0.0.1:6490
+ *   B45_PASSWORD           synthetic shared password of seeded accounts
+ *   B45_OWNER              Consumer owner who started the business (e.g. sofia.ramos)
+ *   B45_CASHIER_LOGIN      generated staff login (local@ORG######)
+ *   B45_CASHIER_PASSWORD   staff password chosen when the invitation was accepted
+ *   B45_ORG_ID / B45_BRANCH_ID / B45_PRODUCT_ID
+ * Optional (cross-application, real Pinoy One only):
+ *   B45_PINOY_ONE_ORIGIN   http://one.exits.localhost:2130
+ * Never point it at Local Validation (5177 / 8091) or a shared database.
+ */
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import http from "node:http";
+import { clientNavigate, completeOfflinePinSetupIfNeeded, expectSellEntryVisible } from "./mock-bound-session";
+import { seedInstallationId } from "./mock-sell-ready";
+
+const env = (name: string) => process.env[name]?.trim() ?? "";
+const BASE = env("POS_WEB_E2E_BASE_URL");
+const PLATFORM_API = env("B45_PLATFORM_API");
+const POS_API = env("B45_POS_API");
+const PASSWORD = env("B45_PASSWORD");
+const OWNER = env("B45_OWNER");
+const CASHIER_LOGIN = env("B45_CASHIER_LOGIN");
+const CASHIER_PASSWORD = env("B45_CASHIER_PASSWORD");
+const ORG_ID = env("B45_ORG_ID");
+const BRANCH_ID = env("B45_BRANCH_ID");
+const PRODUCT_ID = env("B45_PRODUCT_ID");
+/** Public ExItS ID resolved (never submitted) on the ownership-transfer page. */
+const LINKED_PUBLIC_ID = env("B45_TRANSFER_LOOKUP_ID");
+const PINOY_ONE_ORIGIN = env("B45_PINOY_ONE_ORIGIN");
+
+const BUSINESS_HOST = "pos.exits.localhost";
+const CONSUMER_HOST = "one.exits.localhost";
+const BUSINESS_SESSION_COOKIE = ".ExItS.Business.Session";
+const CONSUMER_SESSION_COOKIE = ".ExItS.Consumer.Session";
+
+const configured =
+  [BASE, PLATFORM_API, POS_API, PASSWORD, OWNER, CASHIER_LOGIN, CASHIER_PASSWORD, ORG_ID, BRANCH_ID, PRODUCT_ID, LINKED_PUBLIC_ID].every(
+    (v) => v.length > 0,
+  ) &&
+  !/:(5177|5178|2030)\b/.test(BASE) &&
+  !/:(8091|5288)\b/.test(PLATFORM_API) &&
+  !/:(8092|5290)\b/.test(POS_API);
+
+test.skip(!configured, "B4+B5 acceptance requires the disposable isolated stack (see file header).");
+test.use({ baseURL: BASE, serviceWorkers: "block" });
+
+type ApiResult = { status: number; setCookies: string[]; body: string };
+type Method = "GET" | "POST" | "PUT";
+
+function apiRequest(
+  base: string,
+  method: Method,
+  path: string,
+  host: string,
+  options: { body?: unknown; cookie?: string; headers?: Record<string, string> } = {},
+): Promise<ApiResult> {
+  const target = new URL(path, base);
+  const payload = options.body === undefined ? undefined : JSON.stringify(options.body);
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        method,
+        hostname: target.hostname,
+        port: target.port,
+        path: target.pathname + target.search,
+        headers: {
+          Host: host,
+          Accept: "application/json",
+          ...(payload ? { "Content-Type": "application/json" } : {}),
+          ...(options.cookie ? { Cookie: options.cookie } : {}),
+          ...options.headers,
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c: Buffer) => chunks.push(c));
+        res.on("end", () =>
+          resolve({
+            status: res.statusCode ?? 0,
+            setCookies: ([] as string[]).concat(res.headers["set-cookie"] ?? []),
+            body: Buffer.concat(chunks).toString("utf8"),
+          }),
+        );
+      },
+    );
+    req.on("error", reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+function cookieValue(setCookies: string[], name: string): string | null {
+  for (const header of setCookies) {
+    const [pair] = header.split(";");
+    const i = pair.indexOf("=");
+    if (i > 0 && pair.slice(0, i).trim() === name) return pair.slice(i + 1).trim();
+  }
+  return null;
+}
+
+async function apiLogin(username: string, password: string, host: string) {
+  const login = await apiRequest(PLATFORM_API, "POST", "/api/v1/platform/auth/login", host, {
+    body: { usernameOrEmail: username, password },
+  });
+  expect(login.status, `${username} signs in on ${host}`).toBe(200);
+  return login;
+}
+
+/** Owner reads branch stock through the real POS API (Business session + product bearer). */
+async function ownerAvailableStock(): Promise<number> {
+  const rollup = await ownerPosGet(`/api/v1/pos/inventory/${PRODUCT_ID}/stock-rollup`);
+  return (rollup as { organizationAvailableQuantity: number }).organizationAvailableQuantity;
+}
+
+async function ownerPosGet(path: string): Promise<unknown> {
+  const login = await apiLogin(OWNER, PASSWORD, BUSINESS_HOST);
+  const session = cookieValue(login.setCookies, BUSINESS_SESSION_COOKIE)!;
+  const cookie = `${BUSINESS_SESSION_COOKIE}=${session}`;
+  const xsrfResponse = await apiRequest(PLATFORM_API, "GET", "/api/v1/platform/antiforgery/token", BUSINESS_HOST, { cookie });
+  const xsrfCookie = xsrfResponse.setCookies.map((c) => c.split(";")[0]).join("; ");
+  const xsrf = (JSON.parse(xsrfResponse.body || "{}") as { token?: string }).token ?? "";
+  const issued = await apiRequest(PLATFORM_API, "POST", "/api/v1/platform/auth/token", BUSINESS_HOST, {
+    cookie: [cookie, xsrfCookie].filter(Boolean).join("; "),
+    headers: { "X-XSRF-TOKEN": xsrf },
+    body: { grantType: "session", organizationId: ORG_ID, productCode: "pinoy-business-pos" },
+  });
+  expect(issued.status).toBe(200);
+  const bearer = (JSON.parse(issued.body) as { accessToken: string }).accessToken;
+  const response = await apiRequest(POS_API, "GET", path, BUSINESS_HOST, {
+    cookie,
+    headers: { Authorization: `Bearer ${bearer}`, "X-Pos-Organization-Id": ORG_ID, "X-Pos-Branch-Id": BRANCH_ID },
+  });
+  expect(response.status).toBe(200);
+  return JSON.parse(response.body) as unknown;
+}
+
+type SellerOrderSummary = { orderId?: string; id?: string; status: string; fulfillmentType: string; paymentMethod: string };
+
+async function submittedPickupOrder(): Promise<SellerOrderSummary | undefined> {
+  const page = (await ownerPosGet(
+    `/api/v1/pos/organizations/${ORG_ID}/customer-orders?status=Submitted&page=1&pageSize=50`,
+  )) as { items?: SellerOrderSummary[] };
+  return (page.items ?? []).find(
+    (o) => o.status === "Submitted" && o.fulfillmentType === "Pickup" && ["Cash", "ManualGCash"].includes(o.paymentMethod),
+  );
+}
+
+async function useLightTheme(page: Page) {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("exits.pos-client.ui-preferences.v1", JSON.stringify({ theme: "light", locale: "en" }));
+  });
+}
+
+async function signInAs(page: Page, login: string, password: string) {
+  await page.goto("/sign-in");
+  await expect(page.getByTestId("sign-in-page")).toBeVisible({ timeout: 30000 });
+  await page.getByLabel("Email or staff login").fill(login);
+  await page.getByRole("textbox", { name: "Password" }).fill(password);
+  await page.getByTestId("sign-in-submit").click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60000 });
+  await completeOfflinePinSetupIfNeeded(page);
+}
+
+async function businessSessionCookie(context: BrowserContext) {
+  const cookies = await context.cookies(BASE);
+  expect(cookies.some((c) => c.name === CONSUMER_SESSION_COOKIE)).toBe(false);
+  return cookies.find((c) => c.name === BUSINESS_SESSION_COOKIE) ?? null;
+}
+
+async function signOut(page: Page) {
+  await page.getByTestId("account-menu-trigger").first().click();
+  await page.getByRole("menuitem", { name: /sign out/i }).click();
+  await expect(page.getByTestId("sign-in-page")).toBeVisible({ timeout: 30000 });
+}
+
+async function openSellAsCashier(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedInstallationId(page);
+  await page.goto(`/sign-in?login=${encodeURIComponent(CASHIER_LOGIN)}`);
+  await expect(page.getByLabel("Email or staff login")).toHaveValue(CASHIER_LOGIN, { timeout: 30000 });
+  await page.getByRole("textbox", { name: "Password" }).fill(CASHIER_PASSWORD);
+  await page.getByTestId("sign-in-submit").click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60000 });
+  await completeOfflinePinSetupIfNeeded(page);
+  await expect(page.getByText("Your role: Cashier")).toBeVisible({ timeout: 30000 });
+  await page.getByRole("button", { name: "Start selling" }).first().click();
+  await expectSellEntryVisible(page);
+  if (await page.getByTestId("sell-readiness-open-shift").isVisible().catch(() => false)) {
+    await page.getByTestId("sell-readiness-open-shift").click();
+    await expect(page.getByTestId("shift-open-page")).toBeVisible({ timeout: 30000 });
+    await page.getByTestId("shift-register-chips").getByText(/Counter 1/).first().click();
+    await page.getByTestId("shift-opening-cash").fill("500");
+    await page.getByTestId("shift-open-confirm").click();
+    await expect(page.getByTestId("shift-open-page")).toHaveCount(0, { timeout: 30000 });
+    await clientNavigate(page, "/sell");
+  }
+  await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+}
+
+async function startCheckoutForOneItem(page: Page) {
+  await page.getByTestId(`sell-product-${PRODUCT_ID}`).click();
+  await page.getByTestId("sell-cart-bar").click();
+  await expect(page.getByTestId("sell-cart-sheet")).toBeVisible();
+  await page.getByTestId("sell-cart-sheet").getByTestId("sell-pay").click();
+  await expect(page.getByTestId("checkout-cash-page")).toBeVisible({ timeout: 30000 });
+  await expect(page.getByTestId("checkout-amount-to-pay")).toContainText("25");
+}
+
+async function choosePayment(page: Page, testId: string) {
+  const toggle = page.getByTestId("checkout-payment-collapse-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  }
+  await page.getByTestId(testId).click();
+}
+
+test.describe.serial("B4+B5 Business acceptance", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await useLightTheme(page);
+  });
+
+  test("Consumer owner signs in on Business and reaches the started organization", async ({ page, context }) => {
+    await signInAs(page, OWNER, PASSWORD);
+    await expect(page).toHaveURL(/\/workspace$/, { timeout: 60000 });
+    await expect(page.getByTestId("workspace-destination-manage_business")).toBeVisible({ timeout: 30000 });
+    await page.getByTestId("workspace-destination-manage_business").click();
+    await expect(page.getByTestId("org-essentials-page")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText("B45 Synthetic Store").locator("visible=true").first()).toBeVisible();
+    const session = await businessSessionCookie(context);
+    expect(session?.httpOnly).toBe(true);
+    expect(session?.domain).toBe(BUSINESS_HOST);
+  });
+
+  test("owner subscription and ownership-transfer pages load against the real APIs (read-only)", async ({ page }) => {
+    await signInAs(page, OWNER, PASSWORD);
+    await page.getByTestId("workspace-destination-manage_business").click();
+    await expect(page.getByTestId("org-essentials-page")).toBeVisible({ timeout: 30000 });
+    const orgBase = new URL(page.url()).pathname.replace(/\/$/, "");
+
+    // Only the subscription and ownership flows are judged here (sign-in probes are covered elsewhere).
+    const apiErrors: string[] = [];
+    page.on("response", (r) => {
+      const url = new URL(r.url());
+      if (url.pathname.startsWith("/api/") || url.pathname.includes("-api/")) {
+        if (r.status() >= 400) apiErrors.push(`${r.status()} ${url.pathname}`);
+      }
+    });
+
+    await clientNavigate(page, `${orgBase}/subscription`);
+    await expect(page.getByRole("heading", { name: "Plan usage" })).toBeVisible({ timeout: 30000 });
+    await page.getByRole("button", { name: "Change plan" }).click();
+    await expect(page.getByTestId("org-subscription-plans")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("org-subscription-current-badge")).toBeVisible();
+
+    await clientNavigate(page, `${orgBase}/ownership-transfer`);
+    await expect(page.getByTestId("org-ownership-transfer-page").first()).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("ownership-initiate-form")).toBeVisible();
+    await page.getByTestId("ownership-target-input").fill(LINKED_PUBLIC_ID);
+    await page.getByTestId("ownership-resolve").click();
+    await expect(page.getByTestId("ownership-resolved-id")).toContainText(LINKED_PUBLIC_ID, { timeout: 30000 });
+    await expect(page.getByTestId("ownership-request")).toBeVisible();
+
+    expect(apiErrors).toEqual([]);
+  });
+
+  test("?login= prefills the generated staff login only; the password authenticates", async ({ page, context }) => {
+    await page.goto(`/sign-in?login=${encodeURIComponent(CASHIER_LOGIN)}`);
+    await expect(page.getByLabel("Email or staff login")).toHaveValue(CASHIER_LOGIN, { timeout: 30000 });
+    await expect(page.getByRole("textbox", { name: "Password" })).toHaveValue("");
+    await expect(page.getByTestId("staff-login-hint")).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveURL(/\/sign-in/);
+    expect(await businessSessionCookie(context)).toBeNull();
+
+    await page.goto("/sign-in?login=" + encodeURIComponent(`${OWNER}@example.com`));
+    await expect(page.getByLabel("Email or staff login")).not.toHaveValue(`${OWNER}@example.com`);
+
+    await page.getByLabel("Email or staff login").fill(CASHIER_LOGIN);
+    await page.getByRole("textbox", { name: "Password" }).fill("wrong-password-B45");
+    await page.getByTestId("sign-in-submit").click();
+    await expect(page).toHaveURL(/\/sign-in/);
+    expect(await businessSessionCookie(context)).toBeNull();
+  });
+
+  test("cashier cash sale deducts inventory", async ({ page }) => {
+    const before = await ownerAvailableStock();
+    await openSellAsCashier(page);
+    await startCheckoutForOneItem(page);
+    await page.getByTestId("checkout-cash-received").fill("50");
+    await expect(page.getByTestId("checkout-change")).toContainText("25");
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("summary-sale-number")).not.toHaveText("");
+    await expect.poll(ownerAvailableStock, { timeout: 30000 }).toBe(before - 1);
+  });
+
+  test("manual GCash requires a reference; online/provider channels are not offered", async ({ page }) => {
+    const before = await ownerAvailableStock();
+    await openSellAsCashier(page);
+    await startCheckoutForOneItem(page);
+    const cards = page.getByTestId("checkout-payment-cards");
+    await choosePayment(page, "checkout-pay-gcash");
+    await expect(cards.getByRole("radio")).not.toContainText([/card|debit|online|paymongo|xendit/i]);
+    await expect(page.getByTestId("checkout-no-provider-gcash")).toBeAttached();
+    await expect(page.getByTestId("checkout-gcash-panel")).toBeVisible();
+    await expect(page.getByTestId("checkout-gcash-reference")).toHaveAttribute("aria-required", "true");
+    await page.getByTestId("checkout-gcash-reference").fill("GC-B45-0001");
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 30000 });
+    await expect.poll(ownerAvailableStock, { timeout: 30000 }).toBe(before - 1);
+  });
+
+  test("a Consumer session never authorizes Business pages in the browser", async ({ page, context }) => {
+    const consumer = await apiLogin(OWNER, PASSWORD, CONSUMER_HOST);
+    const consumerSession = cookieValue(consumer.setCookies, CONSUMER_SESSION_COOKIE);
+    expect(consumerSession).toBeTruthy();
+    for (const name of [CONSUMER_SESSION_COOKIE, BUSINESS_SESSION_COOKIE]) {
+      await context.clearCookies();
+      await context.addCookies([{ name, value: consumerSession!, domain: BUSINESS_HOST, path: "/", httpOnly: true }]);
+      await page.goto("/workspace");
+      await expect(page.getByTestId("sign-in-page")).toBeVisible({ timeout: 30000 });
+    }
+  });
+
+  test("Business sign-out is independent of Consumer and a renewed session replaces the old one", async ({ page, context }) => {
+    const consumer = await apiLogin(OWNER, PASSWORD, CONSUMER_HOST);
+    const consumerCookie = `${CONSUMER_SESSION_COOKIE}=${cookieValue(consumer.setCookies, CONSUMER_SESSION_COOKIE)}`;
+
+    await signInAs(page, OWNER, PASSWORD);
+    const first = await businessSessionCookie(context);
+    expect(first).toBeTruthy();
+    await signOut(page);
+    await expect
+      .poll(
+        async () =>
+          (
+            await apiRequest(PLATFORM_API, "GET", "/api/v1/platform/auth/me", BUSINESS_HOST, {
+              cookie: `${BUSINESS_SESSION_COOKIE}=${first!.value}`,
+            })
+          ).status,
+        { message: "signed-out Business session is revoked", timeout: 15000 },
+      )
+      .toBe(401);
+    await expect.poll(async () => (await businessSessionCookie(context))?.value ?? null, { timeout: 15000 }).toBeNull();
+    const consumerStillValid = await apiRequest(PLATFORM_API, "GET", "/api/v1/platform/auth/me", CONSUMER_HOST, {
+      cookie: consumerCookie,
+    });
+    expect(consumerStillValid.status, "Business sign-out leaves the Consumer session alone").toBe(200);
+
+    await page.goto("/workspace");
+    await expect(page.getByTestId("sign-in-page")).toBeVisible({ timeout: 30000 });
+    await signInAs(page, OWNER, PASSWORD);
+    const renewed = await businessSessionCookie(context);
+    expect(renewed?.value).toBeTruthy();
+    expect(renewed!.value).not.toBe(first!.value);
+    await page.reload();
+    await expect(page.getByTestId("sign-in-page")).toHaveCount(0);
+  });
+});
+
+test.describe.serial("B4+B5 cross-application (real Pinoy One)", () => {
+  test.skip(!PINOY_ONE_ORIGIN, "B45_PINOY_ONE_ORIGIN is not set");
+  test.describe.configure({ timeout: 120_000 });
+
+  test("Business hands off to Pinoy One; the real Consumer app redeems the ticket", async ({ page, context }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await useLightTheme(page);
+    await signInAs(page, OWNER, PASSWORD);
+    await page.getByTestId("workspace-destination-manage_business").click();
+    await expect(page.getByTestId("org-essentials-page")).toBeVisible({ timeout: 30000 });
+    const business = await businessSessionCookie(context);
+
+    const establish = page.waitForRequest((r) => r.url().startsWith(`${PINOY_ONE_ORIGIN}/session/establish`));
+    await page.getByTestId("account-menu-trigger").first().click();
+    await page.getByTestId("account-open-pinoy-one").click();
+    const ticketUrl = new URL((await establish).url());
+    expect([...ticketUrl.searchParams.keys()]).toEqual(["ticket"]);
+    await page.waitForURL((url) => url.origin === PINOY_ONE_ORIGIN && !url.pathname.startsWith("/session/establish"), {
+      timeout: 60000,
+    });
+    expect(new URL(page.url()).pathname).not.toMatch(/sign-in/);
+    expect(page.url()).not.toContain("ticket=");
+
+    const consumerCookies = await context.cookies(PINOY_ONE_ORIGIN);
+    const consumer = consumerCookies.find((c) => c.name === CONSUMER_SESSION_COOKIE);
+    expect(consumer?.domain).toBe(CONSUMER_HOST);
+    expect(consumerCookies.some((c) => c.name === BUSINESS_SESSION_COOKIE)).toBe(false);
+    expect(consumer!.value).not.toBe(business!.value);
+
+    const reused = await apiRequest(PLATFORM_API, "POST", "/api/v1/platform/auth/web-handoff/redeem", CONSUMER_HOST, {
+      body: { ticket: ticketUrl.searchParams.get("ticket") },
+    });
+    expect(reused.status, "a redeemed ticket cannot be replayed").not.toBe(200);
+    expect((await businessSessionCookie(context))?.value).toBe(business!.value);
+  });
+
+  test("Pinoy One hands off to Business; the Business app redeems into an organization session", async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await useLightTheme(page);
+    // Same-origin calls from the real Pinoy One page (its Vite proxy forwards to the Platform API).
+    await page.goto(`${PINOY_ONE_ORIGIN}/`);
+    const handoff = await page.evaluate(
+      async ({ owner, password, organizationId }) => {
+        const json = { "Content-Type": "application/json" };
+        const login = await fetch("/platform-api/api/v1/platform/auth/login", {
+          method: "POST",
+          credentials: "include",
+          headers: json,
+          body: JSON.stringify({ usernameOrEmail: owner, password }),
+        });
+        const xsrf = (await (await fetch("/platform-api/api/v1/platform/antiforgery/token", { credentials: "include" })).json()) as {
+          token: string;
+        };
+        const created = await fetch("/platform-api/api/v1/platform/auth/web-handoff", {
+          method: "POST",
+          credentials: "include",
+          headers: { ...json, "X-XSRF-TOKEN": xsrf.token },
+          body: JSON.stringify({ targetApp: "organization", organizationId, returnPath: null }),
+        });
+        const body = created.ok ? ((await created.json()) as { ticket: string }) : null;
+        return { login: login.status, created: created.status, ticket: body?.ticket ?? "" };
+      },
+      { owner: OWNER, password: PASSWORD, organizationId: ORG_ID },
+    );
+    expect(handoff.login).toBe(200);
+    expect(handoff.created).toBe(200);
+    const ticket = handoff.ticket;
+
+    await page.goto(`/session/establish?ticket=${encodeURIComponent(ticket)}`);
+    await page.waitForURL((url) => !url.pathname.startsWith("/session/establish"), { timeout: 60000 });
+    await completeOfflinePinSetupIfNeeded(page);
+    expect(new URL(page.url()).pathname).not.toMatch(/sign-in|no-business/);
+    expect(page.url()).not.toContain("ticket=");
+    const business = await businessSessionCookie(context);
+    expect(business?.domain).toBe(BUSINESS_HOST);
+    const consumer = (await context.cookies(PINOY_ONE_ORIGIN)).find((c) => c.name === CONSUMER_SESSION_COOKIE);
+    expect(consumer).toBeTruthy();
+    expect(consumer!.value).not.toBe(business!.value);
+  });
+
+  test("seller fulfils a customer order placed from Pinoy One", async ({ page }) => {
+    const submitted = await submittedPickupOrder();
+    test.skip(!submitted, "no submitted Pinoy One pickup order is waiting");
+    const orderId = submitted!.orderId ?? submitted!.id!;
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await useLightTheme(page);
+    await signInAs(page, OWNER, PASSWORD);
+    await page.getByTestId("workspace-destination-manage_business").click();
+    await expect(page.getByTestId("org-essentials-page")).toBeVisible({ timeout: 30000 });
+    await clientNavigate(page, "/orders");
+    await expect(page.getByTestId("seller-orders-page")).toBeVisible({ timeout: 30000 });
+    await clientNavigate(page, `/orders/${orderId}`);
+    await expect(page.getByTestId("seller-order-detail-page")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("seller-order-lines")).toContainText("B45 Soda");
+
+    const step = async (action: string) => {
+      const button = page.getByTestId(`seller-action-${action}`);
+      await expect(button).toBeEnabled({ timeout: 30000 });
+      await button.click();
+      await expect(button).toBeHidden({ timeout: 30000 });
+    };
+    await step("accept");
+    await step("startpreparing");
+    await step("markready");
+    await expect(page.getByTestId("collect-needs-payment")).toBeVisible();
+    await expect(page.getByTestId("seller-action-markcollected")).toHaveCount(0);
+
+    if (submitted!.paymentMethod === "Cash") {
+      await page.getByTestId("cash-received-input").fill("1000");
+      await page.getByTestId("confirm-cash-received").click();
+      await expect(page.getByTestId("seller-change")).toBeVisible({ timeout: 30000 });
+    } else {
+      await page.getByTestId("gcash-reference-input").fill(`B45${Date.now()}`);
+      await page.getByTestId("confirm-gcash-received").click();
+    }
+    await expect(page.getByTestId("seller-payment-status")).toContainText(/paid/i, { timeout: 30000 });
+    await step("markcollected");
+    await step("complete");
+
+    const final = (await ownerPosGet(`/api/v1/pos/organizations/${ORG_ID}/customer-orders/${orderId}`)) as {
+      status: string;
+      paymentStatus: string;
+    };
+    expect(final.status).toBe("Completed");
+    expect(final.paymentStatus).toBe("Paid");
+  });
+});
