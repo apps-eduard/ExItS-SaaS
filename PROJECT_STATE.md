@@ -164,7 +164,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B4+B5 Business correction, tooling and acceptance | `e4f4b599e`, `ec3dc06c1`, `a1171c456`, `9706eb193`, `4b30d5056`, `770e9e8d1` ([integration report](docs/reports/STAGE-B4-B5-integration.md)) |
 | Stage B4+B5 documentation | `3627a8b83`, `49531ab89`, `537808e4d` |
 | ExItS Premium playground retirement and `src/` structure guard (`integration/b4-b5`) | `1cc9c3dc7` (playground recoverable from `1fd074ebd`) |
-| B4+B5 final corrective pass (`integration/b4-b5`) | R-176 `747b36816`, R-174 `799984a79` and `a2a5dd057`, Agent 2 merge `bbf9756dc` (R-173 `b6573320e`, R-177 `7253f31a1`, Consumer rule `78f54d75f`) |
+| B4+B5 final corrective pass (`integration/b4-b5`) | R-176 `747b36816`, R-174 `799984a79` and `a2a5dd057`, Agent 2 merge `bbf9756dc` (R-173 `b6573320e`, R-177 `7253f31a1`, Consumer rule `78f54d75f`), docs `6ad65a681` |
 
 ## Canonical documents
 

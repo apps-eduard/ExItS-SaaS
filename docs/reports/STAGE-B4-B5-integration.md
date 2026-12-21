@@ -124,6 +124,7 @@ owned R-173, R-177 and the Consumer documentation correction on `fix/b45-platfor
 | `799984a79` | `fix(pos)`: forward the caller's Platform session for device authorization (R-174) |
 | `a2a5dd057` | `test(pos-web)`: device authorization on the isolated Business host (R-174) |
 | `bbf9756dc` | Merge of `fix/b45-platform-corrections` `78f54d75f` (`b6573320e` R-173, `7253f31a1` R-177, `78f54d75f` Consumer motion-rule reference) |
+| `6ad65a681` | `docs(b45)`: corrective pass recorded in the canonical documents |
 
 **R-176 (B45-D07).** The `127.1` workaround is gone. The isolated stack declares a development-only
 `DisposableDatabase`. The POS API refuses it in Production or without Local Validation, refuses
