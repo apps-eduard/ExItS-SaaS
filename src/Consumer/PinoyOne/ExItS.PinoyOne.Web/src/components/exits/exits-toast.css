@@ -1,0 +1,373 @@
+/**
+ * ExItS Toast — Animate UI Base UI Toast chrome (compact lock).
+ * Motion / stack / swipe / timeout owned by Animate UI + Base UI.
+ * This file owns ExItS semantic surfaces, compact row layout, and Gradient Fuse.
+ */
+
+:root {
+  --exits-toast-dock-lift: 0px;
+  --exits-toast-fuse-thickness: 2px;
+  --exits-toast-fuse-glow: 3.6px; /* 0.45 intensity × 8px */
+}
+
+/* Personal mobile floating dock visible — lift above dock; 12px gap is in bottom calc */
+html[data-exits-has-mobile-dock="true"] {
+  /* dock 60px + dock bottom clearance 6px */
+  --exits-toast-dock-lift: calc(3.75rem + 6px);
+}
+
+@media (min-width: 768px) {
+  html[data-exits-has-mobile-dock="true"] {
+    --exits-toast-dock-lift: 0px;
+  }
+}
+
+.exits-toast-viewport {
+  --exits-toast-max-width: 26rem;
+  --exits-toast-pad-block: 0.625rem;
+  --exits-toast-pad-inline: 0.75rem;
+  --exits-toast-radius: 0.75rem; /* 12px lock */
+  --exits-toast-icon-size: 2rem; /* 32px lock */
+  position: fixed;
+  z-index: 95; /* above nested overlay hosts (80/85) · sheets · dialogs */
+  left: 1rem;
+  right: 1rem;
+  bottom: calc(
+    12px + var(--exits-toast-dock-lift, 0px) + env(safe-area-inset-bottom, 0px)
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: auto;
+  max-width: var(--exits-toast-max-width);
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .exits-toast-viewport--corner {
+    left: auto;
+    right: 1rem;
+    align-items: stretch;
+    width: min(var(--exits-toast-max-width), calc(100vw - 2rem));
+    margin-inline: 0;
+  }
+}
+
+.exits-toast-viewport--top {
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  right: 1rem;
+  bottom: auto;
+  left: auto;
+  align-items: stretch;
+  width: min(var(--exits-toast-max-width), calc(100vw - 2rem));
+  margin-inline: 0;
+}
+
+.exits-toast-viewport--center {
+  top: 50%;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  width: min(var(--exits-toast-max-width), calc(100vw - 2rem));
+  margin-inline: 0;
+  transform: translate(-50%, -50%);
+  z-index: 96;
+}
+
+.exits-toast {
+  --exits-toast-bg: #e8f3e9;
+  --exits-toast-icon-bg: #d5e9d9;
+  --exits-toast-fg: #21843a;
+  --exits-toast-ink: #1a2e1f;
+  --exits-toast-muted: color-mix(in srgb, var(--exits-toast-ink) 62%, transparent);
+  --exits-toast-border: color-mix(in srgb, var(--exits-toast-fg) 16%, transparent);
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  pointer-events: auto;
+  border-radius: var(--exits-toast-radius);
+  border: 1px solid var(--exits-toast-border);
+  background: var(--exits-toast-bg);
+  color: var(--exits-toast-ink);
+  box-shadow: 0 4px 14px color-mix(in srgb, #0f172a 8%, transparent);
+  font-family: inherit;
+  overflow: hidden;
+}
+
+.exits-toast__chrome {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: var(--exits-toast-pad-block) var(--exits-toast-pad-inline);
+  padding-bottom: calc(
+    var(--exits-toast-pad-block) + var(--exits-toast-fuse-thickness, 2px)
+  ); /* room above fuse */
+}
+
+/* Undo-protected toast — no Close slot reserved */
+.exits-toast[data-undo-protected="true"] .exits-toast__close {
+  display: none;
+}
+
+.exits-toast__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-toast-icon-size);
+  height: var(--exits-toast-icon-size);
+  border-radius: 0.5rem;
+  background: var(--exits-toast-icon-bg);
+  color: var(--exits-toast-fg);
+}
+
+.exits-toast__glyph {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.exits-toast__body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.exits-toast__title {
+  font-size: 0.875rem; /* 14px */
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--exits-toast-ink);
+  overflow-wrap: anywhere;
+}
+
+.exits-toast__description {
+  margin-top: 0.125rem;
+  font-size: 0.75rem; /* 12px */
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--exits-toast-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Compact semantic outline Undo / action — inline in the row */
+.exits-toast__action {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.75rem;
+  padding: 0 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--exits-toast-fg) 42%, transparent);
+  border-radius: 0.4375rem;
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--exits-toast-fg);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button.exits-toast__action:hover,
+a.exits-toast__action:hover {
+  background: color-mix(in srgb, var(--exits-toast-fg) 10%, transparent);
+  color: var(--exits-toast-fg);
+  text-decoration: none;
+}
+
+button.exits-toast__action:focus-visible,
+a.exits-toast__action:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exits-toast-fg) 35%, transparent);
+}
+
+.exits-toast__close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4375rem;
+  background: transparent;
+  color: var(--exits-toast-muted);
+  cursor: pointer;
+}
+
+.exits-toast__close-glyph {
+  width: 1rem;
+  height: 1rem;
+}
+
+.exits-toast__close:hover {
+  background: color-mix(in srgb, var(--exits-toast-ink) 8%, transparent);
+  color: var(--exits-toast-ink);
+}
+
+.exits-toast__close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exits-toast-fg) 35%, transparent);
+}
+
+.exits-toast--success {
+  --exits-toast-bg: #e8f3e9;
+  --exits-toast-icon-bg: #d5e9d9;
+  --exits-toast-fg: #21843a;
+  --exits-toast-ink: #1a2e1f;
+}
+
+.exits-toast--error {
+  --exits-toast-bg: #f8e8e8;
+  --exits-toast-icon-bg: #edd5d5;
+  --exits-toast-fg: #c62828;
+  --exits-toast-ink: #2c1515;
+}
+
+.exits-toast--warning {
+  --exits-toast-bg: #fff0e9;
+  --exits-toast-icon-bg: #ffddd0;
+  --exits-toast-fg: #d84315;
+  --exits-toast-ink: #2c1a12;
+}
+
+.exits-toast--info {
+  --exits-toast-bg: #e8f1f9;
+  --exits-toast-icon-bg: #d5e5f3;
+  --exits-toast-fg: #1a6fb5;
+  --exits-toast-ink: #152536;
+}
+
+[data-theme="dark"] .exits-toast--success,
+[data-exs-theme="dark"] .exits-toast--success {
+  --exits-toast-bg: #1c2b20;
+  --exits-toast-icon-bg: #274032;
+  --exits-toast-fg: #6bcb7e;
+  --exits-toast-ink: #e8f3e9;
+  --exits-toast-muted: color-mix(in srgb, #e8f3e9 68%, transparent);
+  --exits-toast-border: color-mix(in srgb, #6bcb7e 22%, transparent);
+}
+
+[data-theme="dark"] .exits-toast--error,
+[data-exs-theme="dark"] .exits-toast--error {
+  --exits-toast-bg: #2c1c1c;
+  --exits-toast-icon-bg: #3f2727;
+  --exits-toast-fg: #f07171;
+  --exits-toast-ink: #f8e8e8;
+  --exits-toast-muted: color-mix(in srgb, #f8e8e8 68%, transparent);
+  --exits-toast-border: color-mix(in srgb, #f07171 22%, transparent);
+}
+
+[data-theme="dark"] .exits-toast--warning,
+[data-exs-theme="dark"] .exits-toast--warning {
+  --exits-toast-bg: #2c211a;
+  --exits-toast-icon-bg: #3f3026;
+  --exits-toast-fg: #ff8a65;
+  --exits-toast-ink: #fff0e9;
+  --exits-toast-muted: color-mix(in srgb, #fff0e9 68%, transparent);
+  --exits-toast-border: color-mix(in srgb, #ff8a65 22%, transparent);
+}
+
+[data-theme="dark"] .exits-toast--info,
+[data-exs-theme="dark"] .exits-toast--info {
+  --exits-toast-bg: #1a2430;
+  --exits-toast-icon-bg: #273649;
+  --exits-toast-fg: #64b5f6;
+  --exits-toast-ink: #e8f1f9;
+  --exits-toast-muted: color-mix(in srgb, #e8f1f9 68%, transparent);
+  --exits-toast-border: color-mix(in srgb, #64b5f6 22%, transparent);
+}
+
+[data-theme="dark"] .exits-toast,
+[data-exs-theme="dark"] .exits-toast {
+  box-shadow: 0 8px 22px color-mix(in srgb, #000 40%, transparent);
+}
+
+[data-theme="dark"] .exits-toast__close:hover,
+[data-exs-theme="dark"] .exits-toast__close:hover {
+  background: color-mix(in srgb, #fff 8%, transparent);
+}
+
+/*
+ * Remaining-time fuse — flush bottom, clipped by toast overflow + radius.
+ * Default: Gradient Fuse (React Bits–inspired). No solid track behind the bar.
+ * Pause/resume follows Animate UI RemainingTime via Base UI data-expanded
+ * (hover + keyboard focus) and window focus.
+ */
+.exits-toast [data-animate-ui-toast-progress] {
+  position: absolute;
+  inset: auto 0 0 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  height: var(--exits-toast-fuse-thickness, 2px);
+  overflow: hidden;
+  background: transparent;
+  border-radius: 0 0 var(--exits-toast-radius) var(--exits-toast-radius);
+  pointer-events: none;
+}
+
+.exits-toast [data-animate-ui-toast-progress-bar] {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  top: auto;
+  height: var(--exits-toast-fuse-thickness, 2px);
+  opacity: 1;
+  transform-origin: left center;
+  background: var(--exits-toast-fg);
+  box-shadow: none;
+}
+
+/* Gradient Fuse — semantic Accent, fading transparent edges + subtle glow */
+.exits-toast[data-progress="gradient-fuse"] [data-animate-ui-toast-progress-bar],
+.exits-toast:not([data-progress]) [data-animate-ui-toast-progress-bar] {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--exits-toast-fg) 18%, transparent) 9%,
+    color-mix(in srgb, var(--exits-toast-fg) 50%, transparent) 18%,
+    color-mix(in srgb, var(--exits-toast-fg) 84%, transparent) 28%,
+    var(--exits-toast-fg) 38%,
+    var(--exits-toast-fg) 62%,
+    color-mix(in srgb, var(--exits-toast-fg) 84%, transparent) 72%,
+    color-mix(in srgb, var(--exits-toast-fg) 50%, transparent) 82%,
+    color-mix(in srgb, var(--exits-toast-fg) 18%, transparent) 91%,
+    transparent 100%
+  );
+  box-shadow: 0 0 var(--exits-toast-fuse-glow, 3.6px)
+    color-mix(in srgb, var(--exits-toast-fg) 55%, transparent);
+}
+
+/* Solid preview (Studio) — opaque Accent bar, no glow */
+.exits-toast[data-progress="solid"] [data-animate-ui-toast-progress-bar] {
+  background: var(--exits-toast-fg);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.exits-toast[data-progress="none"] [data-animate-ui-toast-progress] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-toast [data-animate-ui-toast-progress] {
+    display: none;
+  }
+}
+
+.exits-toast[data-limited] {
+  opacity: 0;
+  pointer-events: none;
+}

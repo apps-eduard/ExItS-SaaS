@@ -1,0 +1,38 @@
+import { useEffect, useMemo } from "react";
+import { useDesignStudioControls } from "@/design-system/personal/studio-controls";
+import {
+  applyStudioDesignSystemDocument,
+  clearStudioDesignSystemDocument,
+} from "@/design-system/personal/studio-design-system";
+import { buildStudioShapeCssVars } from "@/design-system/personal/studio-shapes";
+
+/**
+ * Applies Studio Appearance (`exits.design-studio.v1`) to the document for
+ * Shadcn 2030 surfaces. Restores production Preferences on unmount.
+ * Does not write production UI preference storage.
+ */
+export function StudioDesignSystemSync() {
+  const controls = useDesignStudioControls();
+  const shapeVars = useMemo(
+    () =>
+      buildStudioShapeCssVars({
+        buttonShape: controls.buttonShape,
+        fieldShape: controls.fieldShape,
+        badgeShape: controls.badgeShape,
+      }),
+    [controls.badgeShape, controls.buttonShape, controls.fieldShape],
+  );
+
+  useEffect(() => {
+    applyStudioDesignSystemDocument({
+      theme: controls.theme,
+      palette: controls.palette,
+      shapeVars,
+    });
+    return () => {
+      clearStudioDesignSystemDocument();
+    };
+  }, [controls.palette, controls.theme, shapeVars]);
+
+  return null;
+}

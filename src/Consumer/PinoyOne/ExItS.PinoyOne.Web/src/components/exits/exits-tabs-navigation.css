@@ -1,0 +1,266 @@
+/**
+ * Navigation Tabs underline family (LOCKED).
+ * Appearances: underline · soft-underline · solid-underline
+ * Indicator: 2px · bottom (default) / top / none
+ */
+
+[data-slot="tabs-list"][data-nav-appearance="underline"],
+[data-slot="tabs-list"][data-nav-appearance="soft-underline"],
+[data-slot="tabs-list"][data-nav-appearance="solid-underline"] {
+  gap: 0.15rem;
+  height: auto;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-slot="tabs-list"][data-align="start"] {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+[data-slot="tabs-list"][data-align="center"] {
+  justify-content: center;
+}
+
+[data-slot="tabs-list"][data-align="end"] {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+[data-slot="tabs-list"][data-align="equal"] {
+  display: flex;
+  width: 100%;
+  justify-content: stretch;
+}
+
+[data-slot="tabs-list"][data-align="equal"] > [data-slot="tabs-trigger"] {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+[data-slot="tabs-list"][data-nav-appearance] > [data-slot="tabs-trigger"] {
+  position: relative;
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding-inline: 0.75rem;
+  border: 0 !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  font-size: 0.875rem;
+  font-weight: 500;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+  /* Kill Tailwind ring tokens that draw a square on click / selected. */
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  --tw-ring-width: 0px !important;
+  --tw-ring-offset-width: 0px !important;
+}
+
+/* Selected: underline only — never a bordered / filled square chip. */
+[data-slot="tabs-list"][data-nav-appearance] > [data-slot="tabs-trigger"][data-state="active"],
+[data-slot="tabs-list"][data-nav-appearance]
+  > [data-slot="tabs-trigger"][data-state="active"]:hover,
+[data-slot="tabs-list"][data-nav-appearance]
+  > [data-slot="tabs-trigger"][data-state="active"]:focus,
+.dark
+  [data-slot="tabs-list"][data-nav-appearance]
+  > [data-slot="tabs-trigger"][data-state="active"] {
+  border: 0 !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Mouse / touch: no rectangular focus chrome. Keyboard: focus-visible only. */
+[data-slot="tabs-list"][data-nav-appearance] > [data-slot="tabs-trigger"]:focus {
+  outline: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-slot="tabs-list"][data-nav-appearance] > [data-slot="tabs-trigger"]:focus-visible {
+  outline: none !important;
+  border-color: transparent !important;
+  border-radius: 0.35rem !important;
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--exs-ring, var(--ring)) 45%, transparent) !important;
+}
+
+/* Underline (default) — active primary text/icon · transparent · 2px primary indicator */
+[data-slot="tabs-list"][data-nav-appearance="underline"]
+  > [data-slot="tabs-trigger"][data-state="active"] {
+  color: var(--exs-primary, var(--primary));
+  background: transparent !important;
+}
+
+/* Soft underline — soft wash behind active */
+[data-slot="tabs-list"][data-nav-appearance="soft-underline"]
+  > [data-slot="tabs-trigger"][data-state="active"] {
+  background: color-mix(in srgb, var(--exs-primary, var(--primary)) 12%, transparent) !important;
+  color: var(--exs-primary-ink, var(--exs-primary, var(--primary)));
+}
+
+/* Solid underline — stronger soft wash */
+[data-slot="tabs-list"][data-nav-appearance="solid-underline"]
+  > [data-slot="tabs-trigger"][data-state="active"] {
+  background: color-mix(in srgb, var(--exs-primary, var(--primary)) 18%, transparent) !important;
+  color: var(--exs-primary-ink, var(--exs-primary, var(--primary)));
+  font-weight: 600;
+}
+
+/* Hide legacy line `::after` on nav appearances — use `::before` indicator */
+[data-slot="tabs-list"][data-nav-appearance] > [data-slot="tabs-trigger"]::after {
+  display: none !important;
+}
+
+/* 2px indicator bar */
+[data-slot="tabs-list"][data-nav-appearance] > [data-slot="tabs-trigger"]::before {
+  content: "";
+  position: absolute;
+  left: 0.55rem;
+  right: 0.55rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--exs-primary, var(--primary));
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.215, 0.61, 0.355, 1),
+    transform 220ms cubic-bezier(0.215, 0.61, 0.355, 1);
+  pointer-events: none;
+}
+
+[data-slot="tabs-list"][data-indicator="bottom"] > [data-slot="tabs-trigger"]::before {
+  bottom: 0;
+  top: auto;
+}
+
+[data-slot="tabs-list"][data-indicator="top"] > [data-slot="tabs-trigger"]::before {
+  top: 0;
+  bottom: auto;
+}
+
+[data-slot="tabs-list"][data-indicator="none"] > [data-slot="tabs-trigger"]::before {
+  display: none;
+}
+
+[data-slot="tabs-list"][data-nav-appearance]
+  > [data-slot="tabs-trigger"][data-state="active"]::before {
+  opacity: 1;
+}
+
+[data-slot="tabs-list"][data-selection-motion="none"] > [data-slot="tabs-trigger"]::before {
+  transition: none;
+}
+
+[data-slot="tabs-list"][data-selection-motion="fade"] > [data-slot="tabs-trigger"]::before {
+  transition: opacity 180ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+/* Icon placements */
+[data-slot="tabs-trigger"][data-icon-placement="above"] {
+  flex-direction: column;
+  gap: 0.15rem;
+  height: auto;
+  min-height: 2.75rem;
+  padding-block: 0.35rem;
+}
+
+[data-slot="tabs-trigger"][data-icon-placement="right"] {
+  flex-direction: row-reverse;
+}
+
+[data-slot="tabs-trigger"][data-icon-placement="icon-only"] .exits-tabs-trigger__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[data-slot="tabs-trigger"][data-icon-placement="label-only"] .exits-tabs-trigger__icon {
+  display: none;
+}
+
+/* Hover Glide — disable on touch */
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="tabs-list"][data-hover-motion="hover-glide"]
+    > [data-slot="tabs-trigger"]:not([data-state="active"]):hover {
+    color: var(--exs-foreground, var(--foreground));
+    background: color-mix(in srgb, var(--exs-muted, var(--muted)) 45%, transparent);
+  }
+
+  [data-slot="tabs-list"][data-hover-motion="soft-fade"]
+    > [data-slot="tabs-trigger"]:not([data-state="active"]):hover {
+    opacity: 0.85;
+  }
+
+  [data-slot="tabs-list"][data-hover-motion="rising-fill"]
+    > [data-slot="tabs-trigger"]:not([data-state="active"]):hover {
+    background: color-mix(in srgb, var(--exs-primary, var(--primary)) 10%, transparent);
+    color: var(--exs-primary-ink, var(--exs-primary));
+  }
+}
+
+/* Content panel motions */
+[data-slot="tabs-content"][data-content-motion="fade"][data-state="active"] {
+  animation: exits-tabs-content-fade 180ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+[data-slot="tabs-content"][data-content-motion="directional-slide"][data-state="active"] {
+  animation: exits-tabs-content-slide 240ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+[data-slot="tabs-content"][data-content-motion="scale-fade"][data-state="active"] {
+  animation: exits-tabs-content-scale 200ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+@keyframes exits-tabs-content-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes exits-tabs-content-slide {
+  from {
+    opacity: 0;
+    transform: translateX(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes exits-tabs-content-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="tabs-list"][data-nav-appearance] > [data-slot="tabs-trigger"]::before,
+  [data-slot="tabs-content"][data-content-motion] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

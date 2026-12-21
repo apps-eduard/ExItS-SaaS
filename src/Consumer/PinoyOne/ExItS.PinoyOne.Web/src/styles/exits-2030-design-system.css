@@ -1,0 +1,1317 @@
+/*
+ * ExItS 2030 shadcn design-system boundary.
+ *
+ * Ownership:
+ * - NEW: --exs-* tokens under [data-exits-design-system="shadcn"]
+ * - LEGACY: --exits-* under globals.css / Soft Glass / product shells
+ *
+ * Studio and newly approved shadcn surfaces opt into this scope.
+ * Do not write Studio theme/palette onto legacy data-theme / data-primary.
+ */
+
+/* Self-hosted Inter variable (OFL) — no runtime CDN */
+@import "@fontsource-variable/inter/wght.css";
+
+/* ---- Primitive / semantic --exs-* (light defaults) ---- */
+:root {
+  --exs-font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --exs-font-numeric: "Inter Variable", Inter, system-ui, sans-serif;
+
+  /* Semantic type roles (2030) */
+  --exs-type-display-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  --exs-type-display-weight: 650;
+  --exs-type-page-size: clamp(1.4rem, 2vw, 1.625rem); /* ~26px */
+  --exs-type-page-weight: 600;
+  --exs-type-section-size: 1.125rem; /* 18px */
+  --exs-type-section-weight: 600;
+  --exs-type-card-size: 1rem; /* 16px */
+  --exs-type-card-weight: 600;
+  --exs-type-body-size: 1rem; /* 16px */
+  --exs-type-body-weight: 400;
+  --exs-type-secondary-size: 0.875rem; /* 14px */
+  --exs-type-secondary-weight: 400;
+  --exs-type-label-size: 0.875rem; /* 14px */
+  --exs-type-label-weight: 500;
+  --exs-type-caption-size: 0.8125rem; /* 13px */
+  --exs-type-caption-weight: 400;
+  --exs-type-table-header-size: 0.8125rem; /* 13px */
+  --exs-type-table-header-weight: 600;
+  --exs-type-table-cell-size: 0.875rem; /* 14px */
+  --exs-type-table-cell-weight: 400;
+  --exs-type-money-table-size: 0.875rem; /* 14px */
+  --exs-type-money-table-weight: 600;
+  --exs-type-money-kpi-size: clamp(1.75rem, 2.5vw, 2rem); /* 28–32px */
+  --exs-type-money-kpi-weight: 600;
+
+  --exs-background: #f8fafc;
+  --exs-foreground: #0f172a;
+  --exs-card: #ffffff;
+  --exs-card-foreground: #0f172a;
+  --exs-popover: #ffffff;
+  --exs-popover-foreground: #0f172a;
+
+  /* Surface hierarchy aliases (Rich Dark/Light) */
+  --exs-surface-page: var(--exs-background);
+  --exs-surface-primary: var(--exs-card);
+  --exs-surface-elevated: var(--exs-popover);
+  --exs-surface-interactive: var(--exs-secondary);
+  --exs-surface-hover: color-mix(in srgb, var(--exs-foreground) 5%, var(--exs-card));
+  --exs-surface-pressed: color-mix(in srgb, var(--exs-foreground) 9%, var(--exs-card));
+  --exs-separator: var(--exs-border);
+  --exs-overlay: color-mix(in srgb, #0f172a 45%, transparent);
+  --exs-text-primary: var(--exs-foreground);
+  --exs-text-secondary: var(--exs-muted-foreground);
+  --exs-text-muted: color-mix(in srgb, var(--exs-muted-foreground) 85%, transparent);
+  /*
+   * Apple-inspired primary (Teal default) — exact approved base.
+   * Derived: foreground (on solid), ink (soft/outline text), soft, muted,
+   * border, hover, pressed. White preferred on solid-action; exact accent for nav/focus.
+   */
+  --exs-primary: #00c8b3;
+  --exs-primary-solid: #048578;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #047e71;
+  --exs-primary-soft: #e6faf7;
+  --exs-primary-muted: color-mix(in srgb, #00c8b3 22%, #f8fafc);
+  --exs-primary-border: color-mix(in srgb, #00c8b3 38%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 84%, #0f172a);
+  --exs-secondary: #eef2f7;
+  --exs-secondary-foreground: #0f172a;
+  --exs-muted: #eef2f7;
+  --exs-muted-foreground: #64748b;
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-border: #e2e8f0;
+  --exs-input: #e2e8f0;
+  --exs-ring: #00c8b3;
+
+  /*
+   * Semantic status families (independent of primary palette).
+   * Roles (LOCKED — ext semantic-color apple roles global-default):
+   * --exs-{tone}-accent: vibrant indicators / decorative chrome (Apple palette)
+   * --exs-{tone}-solid (+ -solid-foreground): accessible action fills (white FG)
+   * --exs-{tone}-bg: soft tinted surface
+   * --exs-{tone}-foreground / --exs-{tone}: readable ink (not Accent chrome)
+   * --exs-{tone}-border: subtle semantic outline
+   */
+  --exs-success-accent: #34c759;
+  --exs-success: #24813c;
+  --exs-success-bg: #ebf9ee;
+  --exs-success-border: color-mix(in srgb, #34c759 28%, #ebf9ee);
+  --exs-success-foreground: #24813c;
+  --exs-success-solid: #26873e;
+  --exs-success-solid-foreground: #ffffff;
+
+  --exs-warning-accent: #ff8d28;
+  --exs-warning: #a75e1d;
+  --exs-warning-bg: #fff4ea;
+  --exs-warning-border: color-mix(in srgb, #ff8d28 28%, #fff4ea);
+  --exs-warning-foreground: #a75e1d;
+  --exs-warning-solid: #af621e;
+  --exs-warning-solid-foreground: #ffffff;
+
+  --exs-danger-accent: #ff383c;
+  --exs-danger: #cc2e32;
+  --exs-danger-bg: #ffebec;
+  --exs-danger-border: color-mix(in srgb, #ff383c 28%, #ffebec);
+  --exs-danger-foreground: #cc2e32;
+  --exs-danger-solid: #df3236;
+  --exs-danger-solid-foreground: #ffffff;
+
+  /* Info cyan — distinct from Primary Blue #0088FF (accent #00C0E8 · solid #007A96) */
+  --exs-info-accent: #00c0e8;
+  --exs-info: #007894;
+  --exs-info-bg: #e6f9fc;
+  --exs-info-border: color-mix(in srgb, #00c0e8 28%, #e6f9fc);
+  --exs-info-foreground: #007894;
+  --exs-info-solid: #007a96;
+  --exs-info-solid-foreground: #ffffff;
+  --exs-info-muted: color-mix(in srgb, #00c0e8 22%, #f8fafc);
+  --exs-info-hover: color-mix(in srgb, var(--exs-info-solid) 88%, #ffffff);
+  --exs-info-pressed: color-mix(in srgb, var(--exs-info-solid) 84%, #0f172a);
+
+  --exs-neutral-accent: #8e8e93;
+  --exs-neutral: #6e6e72;
+  --exs-neutral-bg: #f4f4f4;
+  --exs-neutral-border: color-mix(in srgb, #8e8e93 28%, #f4f4f4);
+  --exs-neutral-foreground: #6e6e72;
+  --exs-neutral-solid: #76767a;
+  --exs-neutral-solid-foreground: #ffffff;
+
+  /* Destructive actions map to danger solid (API-compatible alias) */
+  --exs-destructive: var(--exs-danger-solid);
+  --exs-destructive-foreground: var(--exs-danger-solid-foreground);
+
+  /*
+   * Shape token architecture (LOCKED):
+   * - button / field / badge: dynamic via Appearance (Standard · Soft · Pill)
+   * - Structural (never follow Button/Field/Badge Pill):
+   *   menu 12px · option 8px · card 16px · financial 22px ·
+   *   overlay 24px · sidenav exposed 20px · bottom-nav pill unchanged
+   */
+  --exs-radius-button: 0.75rem;
+  --exs-radius-field: 0.75rem;
+  --exs-radius-badge: 9999px;
+  --exs-radius-card: 1rem; /* 16px standard cards */
+  --exs-radius-container: 0.75rem;
+  --exs-radius-overlay: 1.5rem; /* 24px dialogs / bottom sheets */
+  --exs-radius-menu: 0.75rem; /* 12px dropdowns / popovers */
+  --exs-radius-option: 0.5rem; /* 8px options · hover glide · embedded search */
+  --exs-radius-financial: 1.375rem; /* 22px Signature Financial — locked */
+  --exs-radius-sidenav: 1.25rem; /* 20px Mobile SideNav exposed corners */
+
+  /*
+   * Unified field appearance (LOCKED — ext field appearance global-default):
+   * 40px · 14px · 12px inline padding · Field shape/size inheritance.
+   * Textarea uses --exs-field-textarea-min-height (multiline exception).
+   */
+  --exs-field-height: 2.5rem; /* 40px */
+  --exs-field-height-sm: 2.25rem; /* 36px */
+  --exs-field-height-lg: 3rem; /* 48px */
+  --exs-field-font-size: 0.875rem; /* 14px */
+  --exs-field-padding-inline: 0.75rem; /* 12px */
+  --exs-field-icon-size: 1.125rem; /* 18px */
+  --exs-field-icon-gap: 0.5rem; /* 8px */
+  --exs-field-error-font-size: 0.75rem; /* 12px */
+  --exs-field-required-gap: 3px;
+  --exs-field-textarea-min-height: 4rem; /* 64px */
+  /* Opaque Field Foundation fill — light solid white (LOCKED) */
+  --exs-field-surface: #ffffff;
+
+  --exs-elev-1: 0 1px 2px color-mix(in srgb, #0f172a 6%, transparent);
+  /* Slightly raised — Color Treatments / Home Quick Actions */
+  --exs-elev-subtle: 0 3px 6px rgb(15 23 42 / 0.1), 0 1px 2px rgb(15 23 42 / 0.05);
+  --exs-elev-2: 0 8px 24px color-mix(in srgb, #0f172a 8%, transparent);
+  --exs-border-subtle: color-mix(in srgb, var(--exs-border) 70%, transparent);
+
+  --exs-motion-fast: 120ms;
+  --exs-motion-normal: 180ms;
+  --exs-motion-expressive: 280ms;
+  --exs-motion-dock: 240ms;
+  --exs-motion-dock-indicator: 200ms;
+  --exs-ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --exs-ease-exit: cubic-bezier(0.33, 0.17, 0.67, 0.5);
+
+  /*
+   * Enterprise table footer control height (Select + pagination).
+   * Density overrides: Compact 32 / Comfortable 36 / Spacious 40.
+   */
+  --exs-footer-control-height: 2.25rem; /* 36px — comfortable default */
+}
+
+/* Palette variants — scoped attribute, not legacy data-primary */
+[data-exits-design-system="shadcn"][data-exs-primary="teal"],
+html[data-exits-design-system="shadcn"][data-exs-primary="teal"] {
+  --exs-primary: #00c8b3;
+  --exs-primary-solid: #048578;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #047e71;
+  --exs-primary-soft: #e6faf7;
+  --exs-primary-muted: color-mix(in srgb, #00c8b3 22%, #f8fafc);
+  --exs-primary-border: color-mix(in srgb, #00c8b3 38%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 84%, #0f172a);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #00c8b3;
+}
+
+[data-exits-design-system="shadcn"][data-exs-primary="blue"],
+html[data-exits-design-system="shadcn"][data-exs-primary="blue"] {
+  --exs-primary: #0088ff;
+  --exs-primary-solid: #1e6ef4;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #026ecc;
+  --exs-primary-soft: #e6f3ff;
+  --exs-primary-muted: color-mix(in srgb, #0088ff 22%, #f8fafc);
+  --exs-primary-border: color-mix(in srgb, #0088ff 38%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 84%, #0f172a);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #0088ff;
+}
+
+[data-exits-design-system="shadcn"][data-exs-primary="violet"],
+html[data-exits-design-system="shadcn"][data-exs-primary="violet"] {
+  --exs-primary: #6155f5;
+  --exs-primary-solid: #6155f5;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #4b3fcc;
+  --exs-primary-soft: #efeefe;
+  --exs-primary-muted: color-mix(in srgb, #6155f5 22%, #f8fafc);
+  --exs-primary-border: color-mix(in srgb, #6155f5 38%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 84%, #0f172a);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #6155f5;
+}
+
+[data-exits-design-system="shadcn"][data-exs-primary="orange"],
+html[data-exits-design-system="shadcn"][data-exs-primary="orange"] {
+  --exs-primary: #ff8d28;
+  --exs-primary-solid: #af621e;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #a75e1d;
+  --exs-primary-soft: #fff4ea;
+  --exs-primary-muted: color-mix(in srgb, #ff8d28 22%, #f8fafc);
+  --exs-primary-border: color-mix(in srgb, #ff8d28 38%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 84%, #0f172a);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #ff8d28;
+}
+
+[data-exits-design-system="shadcn"][data-exs-primary="rose"],
+html[data-exits-design-system="shadcn"][data-exs-primary="rose"] {
+  --exs-primary: #ff2d55;
+  --exs-primary-solid: #e2294c;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #d02647;
+  --exs-primary-soft: #ffeaee;
+  --exs-primary-muted: color-mix(in srgb, #ff2d55 22%, #f8fafc);
+  --exs-primary-border: color-mix(in srgb, #ff2d55 38%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 84%, #0f172a);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #ff2d55;
+}
+
+/* Theme variants — data-exs-theme only (does not mutate legacy data-theme) */
+[data-exits-design-system="shadcn"][data-exs-theme="dark"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"] {
+  color-scheme: dark;
+  --exs-background: #0b1220;
+  --exs-foreground: #e2e8f0;
+  --exs-card: #111827;
+  --exs-card-foreground: #e2e8f0;
+  /* Opaque Field Foundation fill — solid dark card (LOCKED) */
+  --exs-field-surface: var(--exs-card);
+  --exs-popover: #111827;
+  --exs-popover-foreground: #e2e8f0;
+  --exs-secondary: #1e293b;
+  --exs-secondary-foreground: #e2e8f0;
+  --exs-muted: #1e293b;
+  /* Muted text ≈ 7:1 on background; border strengthened for ≥3:1 non-text UI */
+  --exs-muted-foreground: #94a3b8;
+  --exs-border: #475569;
+  --exs-input: #475569;
+  --exs-success-accent: #30d158;
+  --exs-success: #30d158;
+  --exs-success-bg: #12332a;
+  --exs-success-border: color-mix(in srgb, #30d158 32%, #12332a);
+  --exs-success-foreground: #30d158;
+  --exs-success-solid: #22883c;
+  --exs-success-solid-foreground: #ffffff;
+
+  --exs-warning-accent: #ff9230;
+  --exs-warning: #ff9230;
+  --exs-warning-bg: #372821;
+  --exs-warning-border: color-mix(in srgb, #ff9230 32%, #372821);
+  --exs-warning-foreground: #ff9230;
+  --exs-warning-solid: #a6690a;
+  --exs-warning-solid-foreground: #ffffff;
+
+  --exs-danger-accent: #ff4245;
+  --exs-danger: #ff4245;
+  --exs-danger-bg: #2a101f;
+  --exs-danger-border: color-mix(in srgb, #ff4245 32%, #2a101f);
+  --exs-danger-foreground: #ff4245;
+  --exs-danger-solid: #d93c33;
+  --exs-danger-solid-foreground: #ffffff;
+
+  /* Info cyan dark — accent #3CD3FE · solid #007A96 (AA white FG) */
+  --exs-info-accent: #3cd3fe;
+  --exs-info: #3cd3fe;
+  --exs-info-bg: #0a2a32;
+  --exs-info-border: color-mix(in srgb, #3cd3fe 32%, #0a2a32);
+  --exs-info-foreground: #3cd3fe;
+  --exs-info-solid: #007a96;
+  --exs-info-solid-foreground: #ffffff;
+  --exs-info-muted: color-mix(in srgb, #3cd3fe 18%, #0a2a32);
+  --exs-info-hover: color-mix(in srgb, var(--exs-info-solid) 88%, #ffffff);
+  --exs-info-pressed: color-mix(in srgb, var(--exs-info-solid) 84%, #0f172a);
+
+  --exs-neutral-accent: #8e8e93;
+  --exs-neutral: #c7c7cc;
+  --exs-neutral-bg: #232835;
+  --exs-neutral-border: color-mix(in srgb, #8e8e93 28%, #232835);
+  --exs-neutral-foreground: #c7c7cc;
+  --exs-neutral-solid: #76767a;
+  --exs-neutral-solid-foreground: #ffffff;
+
+  --exs-destructive: var(--exs-danger-solid);
+  --exs-destructive-foreground: var(--exs-danger-solid-foreground);
+
+  --exs-elev-1: 0 1px 2px color-mix(in srgb, #000 28%, transparent);
+  --exs-elev-subtle: 0 3px 8px rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.2);
+  --exs-elev-2: 0 10px 28px color-mix(in srgb, #000 36%, transparent);
+
+  --exs-surface-page: var(--exs-background);
+  --exs-surface-primary: var(--exs-card);
+  --exs-surface-elevated: var(--exs-popover);
+  --exs-surface-interactive: var(--exs-secondary);
+  --exs-surface-hover: color-mix(in srgb, var(--exs-foreground) 6%, var(--exs-card));
+  --exs-surface-pressed: color-mix(in srgb, var(--exs-foreground) 10%, var(--exs-card));
+  --exs-separator: var(--exs-border);
+  --exs-overlay: color-mix(in srgb, #000 60%, transparent);
+  --exs-text-primary: var(--exs-foreground);
+  --exs-text-secondary: var(--exs-muted-foreground);
+  --exs-text-muted: color-mix(in srgb, var(--exs-muted-foreground) 80%, transparent);
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="teal"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="teal"] {
+  --exs-primary: #00dac3;
+  --exs-primary-solid: #048577;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #00dac3;
+  --exs-primary-soft: #09363d;
+  --exs-primary-muted: color-mix(in srgb, #00dac3 18%, #0b1220);
+  --exs-primary-border: color-mix(in srgb, #00dac3 42%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 82%, #020617);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #00dac3;
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="blue"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="blue"] {
+  --exs-primary: #0091ff;
+  --exs-primary-solid: #1e6ef4;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #0091ff;
+  --exs-primary-soft: #092948;
+  --exs-primary-muted: color-mix(in srgb, #0091ff 18%, #0b1220);
+  --exs-primary-border: color-mix(in srgb, #0091ff 42%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 82%, #020617);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #0091ff;
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="violet"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="violet"] {
+  --exs-primary: #6d7cff;
+  --exs-primary-solid: #5f6bdb;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #6d7cff;
+  --exs-primary-soft: #161b36;
+  --exs-primary-muted: color-mix(in srgb, #6d7cff 18%, #0b1220);
+  --exs-primary-border: color-mix(in srgb, #6d7cff 42%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 82%, #020617);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #6d7cff;
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="orange"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="orange"] {
+  --exs-primary: #ff9230;
+  --exs-primary-solid: #ad6423;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #ff9230;
+  --exs-primary-soft: #372923;
+  --exs-primary-muted: color-mix(in srgb, #ff9230 18%, #0b1220);
+  --exs-primary-border: color-mix(in srgb, #ff9230 42%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 82%, #020617);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #ff9230;
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="rose"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"][data-exs-primary="rose"] {
+  --exs-primary: #ff375f;
+  --exs-primary-solid: #dd3153;
+  --exs-primary-foreground: #ffffff;
+  --exs-primary-ink: #ff375f;
+  --exs-primary-soft: #2a101f;
+  --exs-primary-muted: color-mix(in srgb, #ff375f 18%, #0b1220);
+  --exs-primary-border: color-mix(in srgb, #ff375f 42%, transparent);
+  --exs-primary-hover: color-mix(in srgb, var(--exs-primary-solid) 88%, #ffffff);
+  --exs-primary-pressed: color-mix(in srgb, var(--exs-primary-solid) 82%, #020617);
+  --exs-accent: var(--exs-primary-soft);
+  --exs-accent-foreground: var(--exs-primary-ink);
+  --exs-ring: #ff375f;
+}
+
+/*
+ * Remap shadcn + Tailwind color utilities to --exs-* inside the boundary only.
+ * Legacy screens keep --exits-* via globals.css / Soft Glass / product shells.
+ *
+ * IMPORTANT: Tailwind @theme inlines `var(--exits-*)` into utilities
+ * (e.g. .bg-background → background-color: var(--exits-bg)). Remapping only
+ * --color-* / --background is not enough — also bridge --exits-* here.
+ *
+ * Specificity: use `html[data-exits-design-system="shadcn"]` so this wins over
+ * globals.css `:root` / `[data-theme="light"]` token blocks that load later.
+ * Portaled overlays (Drawer/Dialog) inherit from html.
+ */
+html[data-exits-design-system="shadcn"],
+[data-exits-design-system="shadcn"] {
+  color: var(--exs-foreground);
+  background-color: var(--exs-background);
+  font-family: var(--exs-font-sans);
+  font-optical-sizing: auto;
+
+  /* Interaction state roles (shared: navbar, table, filters, pagination) */
+  --exs-state-hover: color-mix(in srgb, var(--exs-foreground) 5%, var(--exs-card));
+  --exs-state-active: color-mix(in srgb, var(--exs-foreground) 9%, var(--exs-card));
+  --exs-state-selected: color-mix(in srgb, var(--exs-primary) 14%, var(--exs-card));
+  --exs-state-focus-ring: color-mix(in srgb, var(--exs-ring) 45%, transparent);
+  --exs-state-disabled-opacity: 0.48;
+  --exs-row-stripe: color-mix(in srgb, var(--exs-muted) 40%, transparent);
+  --exs-row-separator: color-mix(in srgb, var(--exs-border) 55%, transparent);
+  --exs-control-surface: color-mix(in srgb, var(--exs-muted) 55%, var(--exs-card));
+  --exs-control-surface-hover: var(--exs-state-hover);
+
+  --background: var(--exs-background);
+  --foreground: var(--exs-foreground);
+  --card: var(--exs-card);
+  --card-foreground: var(--exs-card-foreground);
+  --popover: var(--exs-popover);
+  --popover-foreground: var(--exs-popover-foreground);
+  --primary: var(--exs-primary);
+  --primary-foreground: var(--exs-primary-foreground);
+  --secondary: var(--exs-secondary);
+  --secondary-foreground: var(--exs-secondary-foreground);
+  --muted: var(--exs-muted);
+  --muted-foreground: var(--exs-muted-foreground);
+  --accent: var(--exs-accent);
+  --accent-foreground: var(--exs-accent-foreground);
+  --destructive: var(--exs-destructive);
+  --border: var(--exs-border);
+  --input: var(--exs-input);
+  --ring: var(--exs-ring);
+  --success: var(--exs-success);
+  --warning: var(--exs-warning);
+  --info: var(--exs-info);
+  --danger: var(--exs-danger);
+  --neutral: var(--exs-neutral);
+  --radius: var(--exs-radius-field);
+
+  /* Bridge baked Tailwind @theme → --exits-* utilities */
+  --exits-bg: var(--exs-background);
+  --exits-surface: var(--exs-card);
+  --exits-surface-elevated: var(--exs-card);
+  --exits-surface-muted: var(--exs-muted);
+  --exits-border: var(--exs-border);
+  --exits-border-strong: color-mix(in srgb, var(--exs-border) 70%, var(--exs-foreground));
+  --exits-text: var(--exs-foreground);
+  --exits-text-muted: var(--exs-muted-foreground);
+  --exits-text-subtle: color-mix(in srgb, var(--exs-muted-foreground) 88%, var(--exs-background));
+  --exits-primary: var(--exs-primary);
+  --exits-primary-hover: color-mix(in srgb, var(--exs-primary) 86%, #000);
+  --exits-primary-soft: var(--exs-primary-soft);
+  --exits-primary-foreground: var(--exs-primary-foreground);
+  --exits-primary-contrast: var(--exs-primary-foreground);
+  --exits-ring: var(--exs-ring);
+  --exits-success: var(--exs-success);
+  --exits-warning: var(--exs-warning);
+  --exits-danger: var(--exs-danger);
+  --exits-info: var(--exs-info);
+
+  /* Tailwind v4 @theme color aliases used by bg-primary / border-border / etc. */
+  --color-background: var(--exs-background);
+  --color-foreground: var(--exs-foreground);
+  --color-card: var(--exs-card);
+  --color-card-foreground: var(--exs-card-foreground);
+  --color-popover: var(--exs-popover);
+  --color-popover-foreground: var(--exs-popover-foreground);
+  --color-primary: var(--exs-primary);
+  --color-primary-foreground: var(--exs-primary-foreground);
+  --color-secondary: var(--exs-secondary);
+  --color-secondary-foreground: var(--exs-secondary-foreground);
+  --color-muted: var(--exs-muted);
+  --color-muted-foreground: var(--exs-muted-foreground);
+  --color-accent: var(--exs-accent);
+  --color-accent-foreground: var(--exs-accent-foreground);
+  --color-destructive: var(--exs-destructive);
+  --color-border: var(--exs-border);
+  --color-input: var(--exs-input);
+  --color-ring: var(--exs-ring);
+  --color-success: var(--exs-success);
+  --color-warning: var(--exs-warning);
+  --color-info: var(--exs-info);
+  --color-danger: var(--exs-danger);
+  --color-neutral: var(--exs-neutral);
+
+  --exits-shadcn-elev-1: var(--exs-elev-1);
+  --exits-shadcn-elev-2: var(--exs-elev-2);
+  --exits-shadcn-border-subtle: var(--exs-border-subtle);
+  --exits-motion-fast: var(--exs-motion-fast);
+  --exits-motion-normal: var(--exs-motion-normal);
+  --exits-motion-expressive: var(--exs-motion-expressive);
+  --exits-ease-out: var(--exs-ease-out);
+  --exits-ease-exit: var(--exs-ease-exit);
+}
+
+/* Dark interaction states — elevated tint, never light washes */
+[data-exits-design-system="shadcn"][data-exs-theme="dark"],
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"] {
+  --exs-state-hover: color-mix(in srgb, #fff 7%, var(--exs-card));
+  --exs-state-active: color-mix(in srgb, #fff 11%, var(--exs-card));
+  /* Primary tint kept modest so selected ≠ light wash */
+  --exs-state-selected: color-mix(in srgb, var(--exs-primary) 16%, var(--exs-card));
+  --exs-control-surface: color-mix(in srgb, var(--exs-muted) 70%, var(--exs-card));
+  --exs-control-surface-hover: color-mix(in srgb, #fff 9%, var(--exs-card));
+  --exs-row-stripe: color-mix(in srgb, #fff 2.5%, var(--exs-card));
+  --exs-row-separator: color-mix(in srgb, var(--exs-border) 70%, transparent);
+  --exs-border-subtle: color-mix(in srgb, var(--exs-border) 80%, transparent);
+}
+
+/* ---- Premium control polish (scoped) ---- */
+[data-exits-design-system="shadcn"] [data-slot="input"],
+[data-exits-design-system="shadcn"] [data-slot="textarea"],
+[data-exits-design-system="shadcn"] [data-slot="select-trigger"],
+[data-exits-design-system="shadcn"] [data-exits-field-trigger],
+[data-exits-design-system="shadcn"] [data-exits-field],
+html[data-exits-design-system="shadcn"] [data-slot="input"],
+html[data-exits-design-system="shadcn"] [data-slot="textarea"],
+html[data-exits-design-system="shadcn"] [data-slot="select-trigger"],
+html[data-exits-design-system="shadcn"] [data-exits-field-trigger],
+html[data-exits-design-system="shadcn"] [data-exits-field] {
+  transition:
+    border-color var(--exs-motion-normal) var(--exs-ease-out),
+    box-shadow var(--exs-motion-normal) var(--exs-ease-out),
+    background-color var(--exs-motion-normal) var(--exs-ease-out),
+    color var(--exs-motion-normal) var(--exs-ease-out),
+    transform var(--exs-motion-normal) var(--exs-ease-out);
+}
+
+/* Single refined focus — kill any leftover double-ring stacks */
+[data-exits-design-system="shadcn"] [data-slot="input"]:focus-visible,
+[data-exits-design-system="shadcn"] [data-slot="textarea"]:focus-visible,
+[data-exits-design-system="shadcn"] [data-slot="select-trigger"]:focus-visible,
+[data-exits-design-system="shadcn"] [data-exits-field-trigger]:focus-visible,
+[data-exits-design-system="shadcn"] [data-slot="button"]:focus-visible,
+[data-exits-design-system="shadcn"] [data-slot="switch"]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-slot="input"]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-slot="textarea"]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-slot="select-trigger"]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-exits-field-trigger]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-slot="button"]:focus-visible,
+html[data-exits-design-system="shadcn"] [data-slot="switch"]:focus-visible {
+  outline: none;
+  border-color: var(--exs-input);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring) 45%, transparent);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="input"][aria-invalid="true"],
+[data-exits-design-system="shadcn"] [data-slot="textarea"][aria-invalid="true"],
+[data-exits-design-system="shadcn"] [data-slot="select-trigger"][aria-invalid="true"],
+[data-exits-design-system="shadcn"] [data-exits-field-trigger][aria-invalid="true"],
+html[data-exits-design-system="shadcn"] [data-slot="input"][aria-invalid="true"],
+html[data-exits-design-system="shadcn"] [data-slot="textarea"][aria-invalid="true"],
+html[data-exits-design-system="shadcn"] [data-slot="select-trigger"][aria-invalid="true"],
+html[data-exits-design-system="shadcn"] [data-exits-field-trigger][aria-invalid="true"] {
+  border-color: var(--exs-destructive);
+  --tw-ring-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-destructive) 28%, transparent);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="select-content"],
+html[data-exits-design-system="shadcn"] [data-slot="select-content"] {
+  border-color: var(--exs-border);
+  background: var(--exs-popover);
+  color: var(--exs-popover-foreground);
+  box-shadow: var(--exs-elev-2);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="select-item"][data-state="checked"],
+html[data-exits-design-system="shadcn"] [data-slot="select-item"][data-state="checked"] {
+  background: color-mix(in srgb, var(--exs-primary) 12%, transparent);
+  color: var(--exs-foreground);
+}
+
+/* Switch track geometry is locked — never flex-grow into elongated tracks. */
+[data-exits-design-system="shadcn"] [data-slot="switch"],
+html[data-exits-design-system="shadcn"] [data-slot="switch"] {
+  flex-grow: 0;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="switch"][data-size="default"],
+html[data-exits-design-system="shadcn"] [data-slot="switch"][data-size="default"] {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  max-width: 2.75rem;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="switch"][data-size="sm"],
+html[data-exits-design-system="shadcn"] [data-slot="switch"][data-size="sm"] {
+  width: 2.25rem;
+  min-width: 2.25rem;
+  max-width: 2.25rem;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="dialog-overlay"],
+[data-exits-design-system="shadcn"] [data-slot="sheet-overlay"],
+html[data-exits-design-system="shadcn"] [data-slot="dialog-overlay"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-overlay"] {
+  background: color-mix(in srgb, #020617 48%, transparent);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="dialog-content"],
+html[data-exits-design-system="shadcn"] [data-slot="dialog-content"] {
+  border-color: var(--exs-border-subtle);
+  background: var(--exs-background);
+  box-shadow: var(--exs-elev-2);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"] {
+  border-color: var(--exs-border);
+  background: var(--exs-background);
+  box-shadow: var(--exs-elev-2);
+}
+
+[data-exits-design-system="shadcn"][data-reduced-motion="true"],
+html[data-exits-design-system="shadcn"][data-reduced-motion="true"],
+[data-exits-design-system="shadcn"][data-reduced-motion="true"] *,
+html[data-exits-design-system="shadcn"][data-reduced-motion="true"] * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-exits-design-system="shadcn"] *,
+  html[data-exits-design-system="shadcn"] * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Legacy POS/Org `data-control-shape` → Button radius only (compatible adapter).
+ * Authoritative Personal / 2030 shapes are independent Button / Field / Badge
+ * via inline `--exs-radius-*` from `applyComponentShapes` (ui-preferences).
+ * Never maps into card / container / overlay / menu.
+ */
+html[data-exits-design-system="shadcn"][data-control-shape="square"] {
+  --exs-radius-button: 0;
+}
+html[data-exits-design-system="shadcn"][data-control-shape="standard"] {
+  --exs-radius-button: 0.375rem;
+}
+html[data-exits-design-system="shadcn"][data-control-shape="soft"] {
+  --exs-radius-button: 0.75rem;
+}
+html[data-exits-design-system="shadcn"][data-control-shape="pill"] {
+  --exs-radius-button: 9999px;
+}
+
+/* Component shape application — new radius tokens */
+[data-exits-design-system="shadcn"] [data-slot="button"],
+html[data-exits-design-system="shadcn"] [data-slot="button"] {
+  border-radius: var(--exs-radius-button);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="input"],
+[data-exits-design-system="shadcn"] [data-slot="textarea"],
+[data-exits-design-system="shadcn"] [data-slot="select-trigger"],
+[data-exits-design-system="shadcn"] [data-exits-field-trigger],
+[data-exits-design-system="shadcn"] [data-exits-field],
+html[data-exits-design-system="shadcn"] [data-slot="input"],
+html[data-exits-design-system="shadcn"] [data-slot="textarea"],
+html[data-exits-design-system="shadcn"] [data-slot="select-trigger"],
+html[data-exits-design-system="shadcn"] [data-exits-field-trigger],
+html[data-exits-design-system="shadcn"] [data-exits-field] {
+  border-radius: var(--exs-radius-field);
+}
+
+/*
+ * Neutralize legacy globals.css `.exits-input` (15px / min-height / surface)
+ * so 2030 fields keep unified 14px · height · opaque solid Field Foundation.
+ */
+[data-exits-design-system="shadcn"] [data-slot="input"].exits-input,
+[data-exits-design-system="shadcn"] [data-slot="select-trigger"],
+[data-exits-design-system="shadcn"] [data-exits-field-trigger],
+[data-exits-design-system="shadcn"] [data-exits-field].exits-input:not([data-slot="large-currency-input"]):not([data-slot="qw-enter-input"]),
+html[data-exits-design-system="shadcn"] [data-slot="input"].exits-input,
+html[data-exits-design-system="shadcn"] [data-slot="select-trigger"],
+html[data-exits-design-system="shadcn"] [data-exits-field-trigger],
+html[data-exits-design-system="shadcn"] [data-exits-field].exits-input:not([data-slot="large-currency-input"]):not([data-slot="qw-enter-input"]) {
+  min-height: unset;
+  font-size: var(--exs-field-font-size, 0.875rem);
+  line-height: 1.25;
+  background: var(--exs-field-surface, var(--exs-card, #ffffff));
+  border-color: var(--exs-input, var(--input));
+  color: var(--exs-foreground, var(--foreground));
+  box-shadow: none;
+}
+
+/* Textarea: opaque solid + locked two-line min height (never unset / content-collapse) */
+[data-exits-design-system="shadcn"] [data-slot="textarea"].exits-textarea,
+html[data-exits-design-system="shadcn"] [data-slot="textarea"].exits-textarea {
+  font-size: var(--exs-field-font-size, 0.875rem);
+  line-height: 1.35;
+  min-height: var(--exs-field-textarea-min-height, 4rem) !important;
+  height: auto;
+  field-sizing: fixed;
+  background: var(--exs-field-surface, var(--exs-card, #ffffff));
+  border-color: var(--exs-input, var(--input));
+  color: var(--exs-foreground, var(--foreground));
+  box-shadow: none;
+}
+
+/* Signature Accent shell must grow with textarea min height */
+.exits-input-shell:has(> [data-slot="textarea"]) {
+  min-height: var(--exs-field-textarea-min-height, 4rem);
+}
+
+/* Select / dropdown menus: Soft rectangular — independent of Field / Pill shape */
+[data-exits-design-system="shadcn"] [data-slot="select-content"],
+html[data-exits-design-system="shadcn"] [data-slot="select-content"],
+[data-slot="select-content"].exits-select-content,
+[data-exits-design-system="shadcn"] [data-slot="popover-content"].exits-field-menu,
+[data-slot="popover-content"].exits-field-menu,
+[data-exits-design-system="shadcn"] [data-slot="popover-content"],
+html[data-exits-design-system="shadcn"] [data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"] {
+  border-radius: var(--exs-radius-menu, 0.75rem);
+}
+
+/* Select option: 40px row · neutral text; check stays primary */
+[data-exits-design-system="shadcn"] [data-slot="select-item"],
+html[data-exits-design-system="shadcn"] [data-slot="select-item"],
+[data-slot="select-item"] {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  color: var(--exs-foreground, var(--foreground));
+}
+[data-exits-design-system="shadcn"] [data-slot="select-item"] [data-slot="select-item-indicator"],
+html[data-exits-design-system="shadcn"] [data-slot="select-item"] [data-slot="select-item-indicator"],
+[data-slot="select-item"] [data-slot="select-item-indicator"] {
+  color: var(--exs-primary, var(--primary));
+}
+
+/*
+ * Dropdown stroke lives in box-shadow (not CSS border) so Animate UI scale
+ * transforms do not clip the top/right edges near viewport collision.
+ */
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"] {
+  border-width: 0;
+  box-shadow:
+    0 0 0 1px var(--exs-border, var(--border)),
+    var(--exs-elev-2, var(--exits-shadcn-elev-2, 0 8px 24px rgb(15 23 42 / 0.08)));
+}
+
+[data-slot="dropdown-menu-separator"] {
+  margin-inline: 0.375rem;
+  background: color-mix(in srgb, var(--exs-border, var(--border)) 70%, transparent);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="table"],
+html[data-exits-design-system="shadcn"] .studio-shadcn-table {
+  color: var(--exs-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="badge"],
+html[data-exits-design-system="shadcn"] [data-slot="badge"] {
+  border-radius: var(--exs-radius-badge);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="card"],
+[data-exits-design-system="shadcn"] .studio-card,
+html[data-exits-design-system="shadcn"] [data-slot="card"] {
+  border-radius: var(--exs-radius-card);
+  border-color: var(--exs-border-subtle);
+  box-shadow: var(--exs-elev-1);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="dialog-content"],
+html[data-exits-design-system="shadcn"] [data-slot="dialog-content"],
+[data-exits-design-system="shadcn"] [data-slot="alert-dialog-content"],
+html[data-exits-design-system="shadcn"] [data-slot="alert-dialog-content"] {
+  border-radius: var(--exs-radius-overlay);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"] {
+  border-radius: var(--exs-radius-overlay);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="bottom"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="bottom"],
+html[data-exits-design-system="shadcn"] .exits-appearance-sheet[data-side="bottom"],
+[data-exits-design-system="shadcn"] [data-slot="drawer-content"][data-vaul-drawer-direction="bottom"],
+html[data-exits-design-system="shadcn"] [data-slot="drawer-content"][data-vaul-drawer-direction="bottom"] {
+  border-radius: var(--exs-radius-overlay) var(--exs-radius-overlay) 0 0;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="top"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="top"] {
+  border-radius: 0 0 var(--exs-radius-overlay) var(--exs-radius-overlay);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="left"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="left"] {
+  border-radius: 0 var(--exs-radius-overlay) var(--exs-radius-overlay) 0;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="right"],
+html[data-exits-design-system="shadcn"] [data-slot="sheet-content"][data-side="right"],
+html[data-exits-design-system="shadcn"] .exits-appearance-sheet[data-side="right"],
+[data-exits-design-system="shadcn"] [data-slot="drawer-content"][data-vaul-drawer-direction="right"],
+html[data-exits-design-system="shadcn"] [data-slot="drawer-content"][data-vaul-drawer-direction="right"] {
+  border-radius: var(--exs-radius-overlay) 0 0 var(--exs-radius-overlay);
+}
+
+/* ---- Semantic typography roles (scoped; do not affect Personal Home) ---- */
+[data-exits-design-system="shadcn"] .exs-type-display {
+  font-size: var(--exs-type-display-size);
+  font-weight: var(--exs-type-display-weight);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+[data-exits-design-system="shadcn"] .exs-type-page {
+  font-size: var(--exs-type-page-size);
+  font-weight: var(--exs-type-page-weight);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+[data-exits-design-system="shadcn"] .exs-type-section {
+  font-size: var(--exs-type-section-size);
+  font-weight: var(--exs-type-section-weight);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+[data-exits-design-system="shadcn"] .exs-type-card {
+  font-size: var(--exs-type-card-size);
+  font-weight: var(--exs-type-card-weight);
+  line-height: 1.35;
+}
+[data-exits-design-system="shadcn"] .exs-type-body {
+  font-size: var(--exs-type-body-size);
+  font-weight: var(--exs-type-body-weight);
+  line-height: 1.5;
+}
+[data-exits-design-system="shadcn"] .exs-type-secondary {
+  font-size: var(--exs-type-secondary-size);
+  font-weight: var(--exs-type-secondary-weight);
+  color: var(--exs-muted-foreground);
+  line-height: 1.45;
+}
+[data-exits-design-system="shadcn"] .exs-type-label {
+  font-size: var(--exs-type-label-size);
+  font-weight: var(--exs-type-label-weight);
+  line-height: 1.35;
+}
+[data-exits-design-system="shadcn"] .exs-type-caption {
+  font-size: var(--exs-type-caption-size);
+  font-weight: var(--exs-type-caption-weight);
+  color: var(--exs-muted-foreground);
+  line-height: 1.4;
+}
+
+[data-exits-design-system="shadcn"] .exs-type-numeric,
+[data-exits-design-system="shadcn"] .exs-money {
+  font-family: var(--exs-font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+[data-exits-design-system="shadcn"] .exs-money--table {
+  font-size: var(--exs-type-money-table-size);
+  font-weight: var(--exs-type-money-table-weight);
+}
+
+[data-exits-design-system="shadcn"] .exs-money--list {
+  font-size: 1rem; /* 16px — financial list rows */
+  font-weight: 600;
+}
+
+[data-exits-design-system="shadcn"] .exs-money--kpi {
+  font-size: var(--exs-type-money-kpi-size);
+  font-weight: var(--exs-type-money-kpi-weight);
+  letter-spacing: -0.03em;
+}
+
+[data-exits-design-system="shadcn"] .exits-ent-table thead th,
+[data-exits-design-system="shadcn"] .studio-shadcn-table [data-slot="table-head"] {
+  font-size: var(--exs-type-table-header-size);
+  font-weight: var(--exs-type-table-header-weight);
+}
+
+[data-exits-design-system="shadcn"] .exits-ent-table tbody td,
+[data-exits-design-system="shadcn"] .studio-shadcn-table [data-slot="table-cell"] {
+  font-size: var(--exs-type-table-cell-size);
+  font-weight: var(--exs-type-table-cell-weight);
+}
+
+[data-exits-design-system="shadcn"] .exits-design-studio__section-head h1 {
+  font-size: var(--exs-type-page-size);
+  font-weight: var(--exs-type-page-weight);
+}
+
+[data-exits-design-system="shadcn"] .studio-card h2 {
+  font-size: var(--exs-type-card-size);
+  font-weight: var(--exs-type-card-weight);
+}
+
+/* ---- Semantic tone surfaces (badge / alert / status / toast) ----
+ * Buttons use Button Foundation (`button-foundation.css`) — exclude [data-slot="button"].
+ */
+/* Badge appearances owned by badge-foundation.css (Solid = Accent + white). */
+[data-exits-design-system="shadcn"] [data-tone][data-appearance="soft"]:not([data-slot="button"]):not([data-slot="badge"]),
+html[data-exits-design-system="shadcn"] [data-tone][data-appearance="soft"]:not([data-slot="button"]):not([data-slot="badge"]) {
+  background: var(--exs-tone-bg);
+  color: var(--exs-tone-foreground);
+  border-color: var(--exs-tone-border);
+}
+
+[data-exits-design-system="shadcn"] [data-tone][data-appearance="solid"]:not([data-slot="button"]):not([data-slot="badge"]),
+html[data-exits-design-system="shadcn"] [data-tone][data-appearance="solid"]:not([data-slot="button"]):not([data-slot="badge"]) {
+  background: var(--exs-tone-solid);
+  color: var(--exs-tone-solid-foreground);
+  border-color: transparent;
+}
+
+[data-exits-design-system="shadcn"] [data-tone][data-appearance="outline"]:not([data-slot="button"]):not([data-slot="badge"]),
+html[data-exits-design-system="shadcn"] [data-tone][data-appearance="outline"]:not([data-slot="button"]):not([data-slot="badge"]) {
+  background: transparent;
+  color: var(--exs-tone-foreground);
+  border-color: var(--exs-tone-border);
+}
+
+/* Primary = live Preferences / Studio accent (--exs-primary) */
+[data-exits-design-system="shadcn"] [data-tone="primary"],
+html[data-exits-design-system="shadcn"] [data-tone="primary"] {
+  --exs-tone: var(--exs-primary-ink, var(--exs-primary));
+  --exs-tone-accent: var(--exs-primary);
+  --exs-tone-bg: var(--exs-primary-soft);
+  --exs-tone-border: var(--exs-primary-border, color-mix(in srgb, var(--exs-primary) 40%, transparent));
+  --exs-tone-foreground: var(--exs-primary-ink, var(--exs-primary));
+  --exs-tone-solid: var(--exs-primary-solid, var(--exs-primary));
+  --exs-tone-solid-foreground: var(--exs-primary-foreground, #ffffff);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="success"],
+html[data-exits-design-system="shadcn"] [data-tone="success"] {
+  --exs-tone: var(--exs-success);
+  --exs-tone-accent: var(--exs-success-accent);
+  --exs-tone-bg: var(--exs-success-bg);
+  --exs-tone-border: var(--exs-success-border);
+  --exs-tone-foreground: var(--exs-success-foreground);
+  --exs-tone-solid: var(--exs-success-solid);
+  --exs-tone-solid-foreground: var(--exs-success-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="warning"],
+html[data-exits-design-system="shadcn"] [data-tone="warning"] {
+  --exs-tone: var(--exs-warning);
+  --exs-tone-accent: var(--exs-warning-accent);
+  --exs-tone-bg: var(--exs-warning-bg);
+  --exs-tone-border: var(--exs-warning-border);
+  --exs-tone-foreground: var(--exs-warning-foreground);
+  --exs-tone-solid: var(--exs-warning-solid);
+  --exs-tone-solid-foreground: var(--exs-warning-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="danger"],
+html[data-exits-design-system="shadcn"] [data-tone="danger"] {
+  --exs-tone: var(--exs-danger);
+  --exs-tone-accent: var(--exs-danger-accent);
+  --exs-tone-bg: var(--exs-danger-bg);
+  --exs-tone-border: var(--exs-danger-border);
+  --exs-tone-foreground: var(--exs-danger-foreground);
+  --exs-tone-solid: var(--exs-danger-solid);
+  --exs-tone-solid-foreground: var(--exs-danger-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="info"],
+html[data-exits-design-system="shadcn"] [data-tone="info"] {
+  --exs-tone: var(--exs-info);
+  --exs-tone-accent: var(--exs-info-accent);
+  --exs-tone-bg: var(--exs-info-bg);
+  --exs-tone-border: var(--exs-info-border);
+  --exs-tone-foreground: var(--exs-info-foreground);
+  --exs-tone-solid: var(--exs-info-solid);
+  --exs-tone-solid-foreground: var(--exs-info-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-tone="neutral"],
+html[data-exits-design-system="shadcn"] [data-tone="neutral"] {
+  --exs-tone: var(--exs-neutral);
+  --exs-tone-accent: var(--exs-neutral-accent);
+  --exs-tone-bg: var(--exs-neutral-bg);
+  --exs-tone-border: var(--exs-neutral-border);
+  --exs-tone-foreground: var(--exs-neutral-foreground);
+  --exs-tone-solid: var(--exs-neutral-solid);
+  --exs-tone-solid-foreground: var(--exs-neutral-solid-foreground);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone],
+html[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone] {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--exs-radius-badge);
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert"],
+html[data-exits-design-system="shadcn"] [data-slot="alert"] {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 0.65rem;
+  align-items: start;
+  width: 100%;
+  border: 1px solid var(--exs-tone-border, var(--exs-border));
+  border-radius: 0.75rem; /* 12px compact notice */
+  background: var(--exs-tone-bg, var(--exs-muted));
+  color: var(--exs-tone-foreground, var(--exs-foreground));
+  padding: 0.75rem; /* 12px */
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert"][data-appearance="solid"],
+html[data-exits-design-system="shadcn"] [data-slot="alert"][data-appearance="solid"] {
+  background: var(--exs-tone-solid);
+  color: var(--exs-tone-solid-foreground);
+  border-color: transparent;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert"][data-appearance="outline"],
+html[data-exits-design-system="shadcn"] [data-slot="alert"][data-appearance="outline"] {
+  background: transparent;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert-title"],
+html[data-exits-design-system="shadcn"] [data-slot="alert-title"] {
+  font-size: var(--exs-type-label-size);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="alert-description"],
+html[data-exits-design-system="shadcn"] [data-slot="alert-description"] {
+  font-size: 0.75rem; /* 12px */
+  line-height: 1.45;
+  opacity: 0.92;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="status-indicator"],
+html[data-exits-design-system="shadcn"] [data-slot="status-indicator"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--exs-type-caption-size);
+  font-weight: 500;
+  /* Tone Foreground when data-tone is set (e.g. Success → --exs-success-foreground). */
+  color: var(--exs-tone-foreground, var(--exs-foreground));
+}
+
+[data-exits-design-system="shadcn"] [data-slot="status-dot"],
+html[data-exits-design-system="shadcn"] [data-slot="status-dot"] {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  /* Accent role — vibrant indicator (not solid-action fill) */
+  background: var(--exs-tone-accent, var(--exs-tone-solid, var(--exs-muted-foreground)));
+  box-shadow: 0 0 0 2px
+    color-mix(
+      in srgb,
+      var(--exs-tone-accent, var(--exs-tone-solid, var(--exs-muted-foreground))) 25%,
+      transparent
+    );
+  flex-shrink: 0;
+}
+
+/* Sonner toasts ? semantic tokens (richColors + type attributes) */
+[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="success"],
+html[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="success"] {
+  background: var(--exs-success-bg) !important;
+  color: var(--exs-success-foreground) !important;
+  border-color: var(--exs-success-border) !important;
+}
+
+[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="warning"],
+html[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="warning"] {
+  background: var(--exs-warning-bg) !important;
+  color: var(--exs-warning-foreground) !important;
+  border-color: var(--exs-warning-border) !important;
+}
+
+[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="error"],
+html[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="error"] {
+  background: var(--exs-danger-bg) !important;
+  color: var(--exs-danger-foreground) !important;
+  border-color: var(--exs-danger-border) !important;
+}
+
+[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="info"],
+html[data-exits-design-system="shadcn"] [data-sonner-toast][data-type="info"] {
+  background: var(--exs-info-bg) !important;
+  color: var(--exs-info-foreground) !important;
+  border-color: var(--exs-info-border) !important;
+}
+
+/*
+ * Shared Tabs appearance="filled-pill" (LOCKED preset):
+ * Soft neutral pill track · no border / elevation · solid dynamic primary selected
+ * (Animate UI sliding indicator) · muted unselected text. Primary inherits Preferences.
+ */
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill,
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill,
+[data-exits-design-system="shadcn"] [data-slot="tabs-scroll-track"].exits-tabs-scroll-track--filled-pill,
+html[data-exits-design-system="shadcn"] [data-slot="tabs-scroll-track"].exits-tabs-scroll-track--filled-pill {
+  border: none;
+  background: var(--exs-muted);
+  border-radius: 9999px;
+  padding: 0;
+  box-shadow: none;
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"] [data-slot="tabs-list"].exits-tabs-list--filled-pill,
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"] [data-slot="tabs-list"].exits-tabs-list--filled-pill,
+[data-exits-design-system="shadcn"][data-exs-theme="dark"] [data-slot="tabs-scroll-track"].exits-tabs-scroll-track--filled-pill,
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"] [data-slot="tabs-scroll-track"].exits-tabs-scroll-track--filled-pill {
+  border: none;
+  background: color-mix(in srgb, var(--exs-muted) 88%, var(--exs-foreground) 12%);
+  box-shadow: none;
+}
+
+/* Non-scrollable filled-pill list keeps inner padding */
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill:not([data-scrollable="true"]),
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill:not([data-scrollable="true"]) {
+  padding: 2px;
+}
+
+/*
+ * Scrollable filled-pill:
+ * - Outer track = full-width pill chrome (no overflow)
+ * - TabsList viewport = sole horizontal scrollport (Animate UI scrollLeft)
+ * - Triggers = natural width, never shrink
+ * - 40px track / 4px pad / 32px indicator — border must NOT shrink the content
+ *   box (that clipped 2px and made the highlight sit high). Use an inset ring.
+ */
+[data-exits-design-system="shadcn"] [data-slot="tabs-scroll-track"].exits-tabs-scroll-track--filled-pill,
+html[data-exits-design-system="shadcn"] [data-slot="tabs-scroll-track"].exits-tabs-scroll-track--filled-pill {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 40px;
+  overflow: hidden;
+  border: none;
+  box-shadow: none;
+}
+
+[data-exits-design-system="shadcn"][data-exs-theme="dark"] [data-slot="tabs-scroll-track"].exits-tabs-scroll-track--filled-pill,
+html[data-exits-design-system="shadcn"][data-exs-theme="dark"] [data-slot="tabs-scroll-track"].exits-tabs-scroll-track--filled-pill {
+  border: none;
+  box-shadow: none;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"].exits-tabs-scroll-viewport,
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"].exits-tabs-scroll-viewport {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0;
+  padding: 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"].exits-tabs-scroll-viewport::-webkit-scrollbar,
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"].exits-tabs-scroll-viewport::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"] > [data-slot="tabs-trigger"],
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"] > [data-slot="tabs-trigger"] {
+  flex: 0 0 auto !important;
+  flex-grow: 0 !important;
+  flex-shrink: 0 !important;
+  align-items: center !important;
+  gap: 0.375rem !important;
+  width: auto !important;
+  min-width: max-content !important;
+  max-width: none !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding-inline: 0.875rem !important;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"] > [data-slot="tabs-indicator"],
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"] > [data-slot="tabs-indicator"] {
+  pointer-events: none !important;
+}
+
+/* Indicator clones trigger classes (incl. default shadow-sm) — force a flat primary fill */
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill [data-slot="tabs-indicator"],
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill [data-slot="tabs-indicator"],
+[data-exits-design-system="shadcn"] [data-slot="tabs-scroll-track"] [data-slot="tabs-indicator"],
+html[data-exits-design-system="shadcn"] [data-slot="tabs-scroll-track"] [data-slot="tabs-indicator"] {
+  border-radius: 9999px !important;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+  filter: none !important;
+  pointer-events: none !important;
+}
+
+/* Height on triggers only — never on [tabs-indicator] (Animate UI sets inline size from measure) */
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill:not([data-scrollable="true"]) > [data-slot="tabs-trigger"],
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill:not([data-scrollable="true"]) > [data-slot="tabs-trigger"] {
+  height: 100% !important;
+  box-shadow: none !important;
+  padding-block: 0;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"] > [data-slot="tabs-trigger"],
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"] > [data-slot="tabs-trigger"] {
+  box-shadow: none !important;
+  padding-block: 0;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill > [data-slot="tabs-trigger"][data-state="active"],
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"].exits-tabs-list--filled-pill > [data-slot="tabs-trigger"][data-state="active"],
+[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"] > [data-slot="tabs-trigger"][data-state="active"],
+html[data-exits-design-system="shadcn"] [data-slot="tabs-list"][data-scrollable="true"] > [data-slot="tabs-trigger"][data-state="active"] {
+  border: none !important;
+  background: transparent !important;
+}

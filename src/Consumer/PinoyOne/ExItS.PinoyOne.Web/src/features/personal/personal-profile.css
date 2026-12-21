@@ -1,0 +1,551 @@
+/**
+ * Personal Profile — layout / identity / completeness / address cards.
+ * Shared Avatar64 · Segmented overflow · Input/Select · More Actions.
+ */
+
+.personal-profile-page {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 68.75rem; /* 1100px */
+  margin-inline: auto;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* ——— Identity hero (independent of contextual TopBar) ——— */
+.personal-profile-identity {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.personal-profile-identity__main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.personal-profile-identity__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.personal-profile-identity__name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-profile-identity__email {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+/* Shared Avatar64 — fixed 64×64, never stretch */
+.personal-profile-avatar64 {
+  display: inline-flex;
+  width: 4rem;
+  height: 4rem;
+  min-width: 4rem;
+  min-height: 4rem;
+  max-width: 4rem;
+  max-height: 4rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  border-radius: 999px;
+  background: var(--exits-primary);
+  color: var(--exits-primary-foreground);
+}
+
+.personal-profile-avatar64__img {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  object-fit: cover;
+  object-position: center;
+}
+
+.personal-profile-avatar64__fallback {
+  width: 4rem !important;
+  height: 4rem !important;
+  min-width: 4rem !important;
+  min-height: 4rem !important;
+  max-width: 4rem;
+  max-height: 4rem;
+  font-size: 1.125rem;
+}
+
+.personal-profile-identity__change {
+  margin-top: 0.15rem;
+}
+
+/* Completeness — label + right-aligned % · compact bar */
+.personal-profile-completeness {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.personal-profile-completeness__row {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.personal-profile-completeness__label {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+.personal-profile-completeness__percent {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--exs-foreground, var(--exits-text));
+  text-align: end;
+}
+
+.personal-profile-completeness__track {
+  height: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--exs-muted, var(--exits-surface-muted));
+}
+
+.personal-profile-completeness__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--exits-primary);
+}
+
+@media (min-width: 768px) {
+  .personal-profile-identity {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: start;
+    gap: 1.25rem;
+  }
+
+  .personal-profile-identity__main {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .personal-profile-identity__copy {
+    align-items: flex-start;
+  }
+
+  .personal-profile-identity__change {
+    margin-top: 0.35rem;
+  }
+
+  .personal-profile-identity__completion {
+    flex: 0 1 14rem;
+    min-width: 11rem;
+    max-width: 16rem;
+  }
+}
+
+/* Tabs — full width for ExitsTabOverflow; do not force center on the page wrapper */
+.personal-profile-page__segments {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.personal-profile-page__segments [data-slot="exits-segmented-control"] {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ——— Sections / fields ——— */
+.personal-profile-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.personal-profile-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--exs-border, var(--exits-border, var(--border)));
+  background: var(--exs-card, var(--exits-surface, #ffffff));
+  box-shadow: none;
+}
+
+[data-theme="dark"] .personal-profile-section,
+html.dark .personal-profile-section,
+.dark .personal-profile-section {
+  background: var(--exs-card, var(--exits-surface, #171b22));
+  border-color: color-mix(in srgb, #fff 12%, transparent);
+}
+
+.personal-profile-section__head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.personal-profile-section__title {
+  margin: 0;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-profile-section__action {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+/* Beat legacy ribbon absolute positioning — Add stays in the title row. */
+.personal-profile-page .personal-profile-section__action .personal-address-add {
+  position: static;
+  top: auto;
+  right: auto;
+  z-index: auto;
+  width: auto;
+}
+
+.personal-profile-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.personal-profile-fields--overview {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.personal-profile-overview-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-block: 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--exs-border, var(--exits-border, var(--border))) 70%, transparent);
+  font-size: 0.875rem; /* 14 */
+  line-height: 1.4;
+}
+
+.personal-profile-fields--overview > .personal-profile-overview-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.personal-profile-fields--overview > .personal-profile-overview-row:first-child {
+  padding-top: 0;
+}
+
+.personal-profile-overview-row__label {
+  flex: 0 1 auto;
+  max-width: 45%;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+  font-weight: 400;
+}
+
+.personal-profile-overview-row__value {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: end;
+  color: var(--exs-foreground, var(--exits-text));
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.personal-profile-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.personal-profile-field--wide {
+  grid-column: 1 / -1;
+}
+
+.personal-profile-field__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-profile-field__value {
+  font-size: 0.875rem;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-profile-actions {
+  display: flex;
+  justify-content: stretch;
+  gap: 0.5rem;
+}
+
+.personal-profile-actions [data-slot="button"] {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .personal-profile-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+
+  .personal-profile-actions {
+    justify-content: flex-end;
+  }
+
+  .personal-profile-actions [data-slot="button"] {
+    width: auto;
+    min-width: 8rem;
+  }
+}
+
+.personal-profile-select-menu__option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.65rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.personal-profile-select-menu__option--selected {
+  background: color-mix(in srgb, var(--exits-primary) 12%, transparent);
+  color: var(--exits-primary);
+}
+
+/* ——— Address cards ——— */
+.personal-address-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.personal-address-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .personal-address-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.personal-address-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--exs-border, var(--exits-border, var(--border)));
+  background: var(--exs-card, var(--exits-surface, #ffffff));
+}
+
+[data-theme="dark"] .personal-address-card,
+html.dark .personal-address-card,
+.dark .personal-address-card {
+  background: color-mix(in srgb, var(--exs-card, var(--exits-surface)) 92%, #000);
+  border-color: color-mix(in srgb, #fff 12%, transparent);
+}
+
+.personal-address-card__head {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.personal-address-card__title-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.personal-address-card__type {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-address-card__body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.personal-address-card__line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.personal-address-card__meta {
+  margin: 0;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+}
+
+/* Edit / Add address Form Sheet — mobile stack, tablet/desktop 3-col.
+   Beat exits-floating-sheet.css desktop 28rem !important so 3-col fields fit. */
+.personal-address-dialog.exits-floating-sheet__panel {
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (min-width: 768px) {
+  .personal-address-dialog.exits-floating-sheet__panel {
+    width: min(48rem, calc(100vw - 2rem)) !important;
+    max-width: min(48rem, calc(100vw - 2rem)) !important;
+  }
+}
+
+.personal-address-dialog__content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.personal-address-dialog__intro {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .personal-address-dialog__intro {
+    display: flex;
+  }
+}
+
+.personal-address-dialog__footer-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.personal-address-dialog-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.personal-address-slot {
+  min-width: 0;
+  width: 100%;
+}
+
+/* Narrow phones: keep one column. Mid phones: 2-col for short fields. */
+@media (min-width: 480px) and (max-width: 767.98px) {
+  .personal-address-dialog-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+    row-gap: 0.75rem;
+  }
+
+  .personal-address-slot--line1,
+  .personal-address-slot--line2,
+  .personal-address-slot--primary {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 768px) {
+  .personal-address-dialog-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 1rem;
+    row-gap: 0.75rem;
+    align-items: end;
+  }
+
+  .personal-address-slot--type { grid-area: 1 / 1; }
+  .personal-address-slot--country { grid-area: 1 / 2; }
+  .personal-address-slot--province { grid-area: 1 / 3; }
+  .personal-address-slot--city { grid-area: 2 / 1; }
+  .personal-address-slot--barangay { grid-area: 2 / 2; }
+  .personal-address-slot--line1 { grid-area: 2 / 3; }
+  .personal-address-slot--line2 { grid-area: 3 / 1; }
+  .personal-address-slot--postal { grid-area: 3 / 2; }
+  .personal-address-slot--primary { grid-area: 3 / 3; }
+
+  /* No barangay (non-PH): Address spans the open middle+end of row 2. */
+  .personal-address-dialog-fields:not(:has(.personal-address-slot--barangay)) .personal-address-slot--line1 {
+    grid-area: 2 / 2 / auto / 4;
+  }
+}
+
+.personal-address-field,
+.personal-address-slot > .personal-address-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.personal-address-primary {
+  width: 100%;
+  min-height: var(--exits-control-height, 2.25rem);
+}

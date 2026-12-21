@@ -1,0 +1,215 @@
+/**
+ * Count Badge foundation — circle (1 digit) / expanding pill (2+ digits).
+ * Command: `ext count-badge circle-pill global-default`
+ * Opaque solid paints — never glass / frosted / translucent washes.
+ * Shape is fixed by digit count — never Preferences Soft/Pill.
+ */
+
+[data-slot="count-badge"] {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border-style: solid;
+  border-width: 1px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+  overflow: visible;
+  pointer-events: none;
+  cursor: default;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  backdrop-filter: none;
+  filter: none;
+}
+
+/* Height + type ladder */
+[data-slot="count-badge"][data-size="standalone"],
+[data-slot="count-badge"]:not([data-size]) {
+  --exits-count-badge-size: 22px;
+  --exits-count-badge-pad: 6px;
+  height: 22px;
+  min-height: 22px;
+  font-size: 12px;
+}
+
+[data-slot="count-badge"][data-size="sm"] {
+  --exits-count-badge-size: 18px;
+  --exits-count-badge-pad: 5px;
+  height: 18px;
+  min-height: 18px;
+  font-size: 10px;
+}
+
+[data-slot="count-badge"][data-size="md"] {
+  --exits-count-badge-size: 20px;
+  --exits-count-badge-pad: 5px;
+  height: 20px;
+  min-height: 20px;
+  font-size: 11px;
+}
+
+[data-slot="count-badge"][data-size="lg"] {
+  --exits-count-badge-size: 22px;
+  --exits-count-badge-pad: 6px;
+  height: 22px;
+  min-height: 22px;
+  font-size: 12px;
+}
+
+[data-slot="count-badge"][data-size="xl"] {
+  --exits-count-badge-size: 24px;
+  --exits-count-badge-pad: 7px;
+  height: 24px;
+  min-height: 24px;
+  font-size: 12px;
+}
+
+[data-slot="count-badge"][data-size="custom"] {
+  /* height / size / pad come from inline metrics */
+  max-height: none;
+}
+
+/* 1 digit only — perfect circle */
+[data-slot="count-badge"][data-geometry="circle"] {
+  width: var(--exits-count-badge-size, 22px);
+  min-width: var(--exits-count-badge-size, 22px);
+  max-width: var(--exits-count-badge-size, 22px);
+  padding-inline: 0;
+  border-radius: 9999px;
+  aspect-ratio: 1 / 1;
+}
+
+/*
+ * 2+ digits — expanding pill (never equal-width circle).
+ * Width grows from content + horizontal padding.
+ */
+[data-slot="count-badge"][data-geometry="pill"] {
+  width: max-content;
+  min-width: calc(
+    var(--exits-count-badge-size, 22px) + var(--exits-count-badge-pad, 6px)
+  );
+  max-width: none;
+  padding-inline: var(--exits-count-badge-pad, 6px);
+  border-radius: 9999px;
+  aspect-ratio: auto;
+}
+
+/* ——— Opaque paints (no glass / frosted washes) ——— */
+
+/* Passive Soft Neutral — record / unselected filter counts */
+[data-slot="count-badge"][data-tone="neutral"] {
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Active Solid Primary — dynamic Preferences primary + white */
+[data-slot="count-badge"][data-tone="primary"] {
+  border-color: var(--exs-primary-solid, var(--exs-primary, #0d9488));
+  background: var(--exs-primary-solid, var(--exs-primary, #0d9488));
+  color: #ffffff;
+}
+
+/* Urgent / overdue — Solid Danger + white */
+[data-slot="count-badge"][data-tone="danger"] {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+[data-slot="count-badge"][data-tone="warning"] {
+  border-color: #fed7aa;
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+/* Overlay on Vibrant Solid icons — opaque chips + theme-surface ring */
+[data-slot="count-badge"][data-overlay="true"] {
+  border-width: 1.5px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* Soft Neutral overlay (rare passive) — keep Soft Neutral, not solid black */
+[data-slot="count-badge"][data-overlay="true"][data-tone="neutral"] {
+  border-color: var(--exs-card, #ffffff);
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-slot="count-badge"][data-overlay="true"][data-tone="danger"] {
+  border-color: var(--exs-card, #ffffff);
+  background: #dc2626;
+  color: #ffffff;
+}
+
+[data-slot="count-badge"][data-overlay="true"][data-tone="primary"] {
+  border-color: var(--exs-card, #ffffff);
+  background: var(--exs-primary-solid, var(--exs-primary, #0d9488));
+  color: #ffffff;
+}
+
+/* Dark theme — still opaque */
+.dark [data-slot="count-badge"][data-tone="neutral"],
+[data-theme="dark"] [data-slot="count-badge"][data-tone="neutral"],
+html[data-theme="dark"] [data-slot="count-badge"][data-tone="neutral"] {
+  border-color: #475569;
+  background: #334155;
+  color: #f8fafc;
+}
+
+.dark [data-slot="count-badge"][data-tone="primary"],
+[data-theme="dark"] [data-slot="count-badge"][data-tone="primary"],
+html[data-theme="dark"] [data-slot="count-badge"][data-tone="primary"] {
+  border-color: var(--exs-primary-solid, var(--exs-primary, #0d9488));
+  background: var(--exs-primary-solid, var(--exs-primary, #0d9488));
+  color: #ffffff;
+}
+
+.dark [data-slot="count-badge"][data-tone="danger"],
+[data-theme="dark"] [data-slot="count-badge"][data-tone="danger"],
+html[data-theme="dark"] [data-slot="count-badge"][data-tone="danger"] {
+  border-color: #ef4444;
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.dark [data-slot="count-badge"][data-tone="warning"],
+[data-theme="dark"] [data-slot="count-badge"][data-tone="warning"],
+html[data-theme="dark"] [data-slot="count-badge"][data-tone="warning"] {
+  border-color: #9a3412;
+  background: #9a3412;
+  color: #ffedd5;
+}
+
+.dark [data-slot="count-badge"][data-overlay="true"][data-tone="neutral"],
+[data-theme="dark"] [data-slot="count-badge"][data-overlay="true"][data-tone="neutral"],
+html[data-theme="dark"] [data-slot="count-badge"][data-overlay="true"][data-tone="neutral"] {
+  border-color: var(--exs-card, #1c1c1e);
+  background: #334155;
+  color: #f8fafc;
+}
+
+.dark [data-slot="count-badge"][data-overlay="true"][data-tone="danger"],
+[data-theme="dark"] [data-slot="count-badge"][data-overlay="true"][data-tone="danger"],
+html[data-theme="dark"] [data-slot="count-badge"][data-overlay="true"][data-tone="danger"] {
+  border-color: var(--exs-card, #1c1c1e);
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.dark [data-slot="count-badge"][data-overlay="true"][data-tone="primary"],
+[data-theme="dark"] [data-slot="count-badge"][data-overlay="true"][data-tone="primary"],
+html[data-theme="dark"] [data-slot="count-badge"][data-overlay="true"][data-tone="primary"] {
+  border-color: var(--exs-card, #1c1c1e);
+  background: var(--exs-primary-solid, var(--exs-primary, #0d9488));
+  color: #ffffff;
+}

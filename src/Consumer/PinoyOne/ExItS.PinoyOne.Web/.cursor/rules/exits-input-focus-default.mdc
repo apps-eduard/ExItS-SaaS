@@ -1,0 +1,24 @@
+---
+description: ExItS 2030 Input focus — Signature Accent Edge
+globs: src/components/shadcn/**/*,src/features/personal/**/*
+alwaysApply: false
+---
+
+> Pinoy One Web copy (Stage B4). Paths are relative to `src/Consumer/PinoyOne/ExItS.PinoyOne.Web/`. This rule governs the Consumer application only; Business and Admin keep their own standards.
+
+# Input focus default (LOCKED — ExItS 2030)
+
+When creating an Input, use Signature Accent Edge.
+
+Lock file: `src/components/shadcn/input-focus-motion.ts`
+
+Locked command: `ext input focus signature-accent-edge`
+
+- Default: `INPUT_FOCUS_MOTION_DEFAULT` = **`signature-accent-edge`**
+- New `<Input />` omits `focusMotion` — inherits the lock
+- Opt out only with `focusMotion="none"` (plain focus ring)
+- Do not invent a different focus motion for new product Inputs unless the user names one
+
+## Required label asterisk (LOCKED)
+
+Required fields must show a visible asterisk on the label (not only `aria-required`). Prefer shared Field / Input label patterns used in Design Studio.

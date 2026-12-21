@@ -1,0 +1,203 @@
+/**
+ * Personal Stores & Orders — Responsive Records chrome.
+ * Hierarchy: Navigation Tabs → Expandable Search → Filter Tabs → records.
+ * Soft Glass store / order cards intentionally removed.
+ */
+
+.personal-commerce-chrome-slot:empty {
+  display: none;
+}
+
+/* Hosted in TopBar extension — extension already applies chrome inline padding. */
+.linked-merchants-records__chrome--hosted {
+  display: flex;
+  flex-direction: column;
+  /* Navigation Tabs → Search → Filters: 8px */
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+.linked-merchants-records__chrome {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  padding-inline: var(--personal-chrome-inline, 0.75rem);
+  padding-block: 0.35rem 0.5rem;
+}
+
+.linked-merchants-records__chrome--segment-only,
+.linked-merchants-records__chrome--tabs-only {
+  padding-block-end: 0.2rem;
+}
+
+.linked-merchants-records__chrome .personal-commerce-route-tabs,
+.linked-merchants-records__chrome .exits-filter-tabs {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Navigation Tabs — transparent underline, equal thirds, no pill track */
+.linked-merchants-records__chrome .personal-commerce-route-tabs [data-slot="tabs-list"] {
+  width: 100%;
+  background: transparent;
+}
+
+.linked-merchants-records__search {
+  width: 100%;
+  min-width: 0;
+}
+
+.customer-links-segments {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Compact Clean List store meta */
+.linked-merchants-row-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.linked-merchants-row-meta__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.linked-merchants-row-meta__status {
+  gap: 0.4rem;
+  row-gap: 0.25rem;
+}
+
+.linked-merchants-row-meta__connected {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--exs-success-foreground, var(--exs-tone-foreground));
+}
+
+.linked-merchants-row-meta__fulfillment {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.linked-merchants-row-meta__linked {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+/* Clean List meta host can wrap multi-line status blocks */
+.linked-merchants-records__list .exits-clean-list__meta {
+  display: block;
+}
+
+.linked-merchants-avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--exs-radius-button, 0.75rem);
+  background: color-mix(in srgb, var(--exs-primary, var(--exits-primary)) 14%, transparent);
+  color: var(--exs-primary, var(--exits-primary));
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.linked-merchants-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+/* TopBar Extension owns search — hide duplicate Enterprise toolbar search field. */
+.linked-merchants-records__table .exits-ent-table__search {
+  display: none;
+}
+
+.linked-merchants-records__list {
+  min-width: 0;
+}
+
+/* Personal Orders Clean List — order # end-aligns with caret tip */
+.my-orders-records .exits-clean-list__row {
+  --my-orders-chevron-size: 1.125rem; /* 18px */
+  --my-orders-title-overhang: calc(
+    var(--exits-clean-list-row-gap, 0.75rem) + var(--my-orders-chevron-size)
+  );
+}
+
+.my-orders-records .my-orders-row__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  /* Extend across row gap + chevron so # ends at caret tip */
+  width: calc(100% + var(--my-orders-title-overhang));
+  max-width: calc(100% + var(--my-orders-title-overhang));
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.my-orders-records .my-orders-row__store {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.my-orders-records .my-orders-row__number {
+  flex: 0 0 auto;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem !important; /* 12px */
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  color: var(--exs-primary, var(--primary));
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.my-orders-records .my-orders-row__chevron {
+  align-self: center;
+  width: var(--my-orders-chevron-size);
+  justify-content: flex-end;
+}
+
+.my-orders-records .my-orders-row__chevron-icon {
+  width: var(--my-orders-chevron-size);
+  height: var(--my-orders-chevron-size);
+  flex-shrink: 0;
+}
+
+.linked-merchants-records__table {
+  min-width: 0;
+  padding-bottom: 1rem;
+}
+
+/* Divider (extension hairline) → record count: 12px */
+.personal-commerce-outlet {
+  padding-top: 0.75rem;
+}
+
+.personal-commerce-layout .linked-merchants-records,
+.personal-commerce-layout .my-orders-records,
+.personal-commerce-layout .customer-links-records {
+  gap: 0;
+}

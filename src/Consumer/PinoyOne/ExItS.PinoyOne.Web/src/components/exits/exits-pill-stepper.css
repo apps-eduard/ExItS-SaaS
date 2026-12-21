@@ -1,0 +1,126 @@
+/**
+ * Pill Stepper — Soft Neutral track · circular − Soft Danger · + Solid Primary.
+ * Command: `ext pill-stepper soft-neutral full|compact global-default`
+ * Shape locked Pill — independent of Preferences Soft/Pill.
+ */
+
+.exits-pill-stepper {
+  --exits-pill-stepper-pad: 6px;
+  --exits-pill-stepper-btn: 56px;
+  --exits-pill-stepper-icon: 32px;
+  --exits-pill-stepper-fz: 36px;
+  --exits-pill-stepper-fw: 600;
+
+  display: inline-grid;
+  grid-template-columns: auto minmax(2.5rem, 1fr) auto;
+  align-items: center;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--exits-pill-stepper-pad);
+  border-radius: 9999px;
+  border: 1px solid var(--exs-border, var(--border));
+  background: var(--exs-muted, color-mix(in srgb, var(--exs-foreground, #0f172a) 6%, var(--exs-card, #fff)));
+  color: var(--exs-foreground, var(--foreground));
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exits-pill-stepper[data-size="compact"] {
+  gap: 0.25rem;
+}
+
+.exits-pill-stepper__btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-pill-stepper-btn);
+  height: var(--exits-pill-stepper-btn);
+  min-width: var(--exits-pill-stepper-btn);
+  min-height: var(--exits-pill-stepper-btn);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease,
+    opacity 120ms ease;
+}
+
+.exits-pill-stepper__btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.exits-pill-stepper__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.exits-pill-stepper__btn:focus-visible {
+  outline: 2px solid var(--exs-ring, var(--exits-primary));
+  outline-offset: 2px;
+}
+
+.exits-pill-stepper__btn--minus {
+  background: var(--exs-danger-soft, color-mix(in srgb, var(--exs-danger, #ef4444) 16%, transparent));
+  color: var(--exs-danger-foreground, var(--exs-danger, #b91c1c));
+}
+
+.exits-pill-stepper__btn--plus {
+  background: var(--exs-primary-solid, var(--exs-primary, var(--primary)));
+  color: var(--exs-primary-foreground, #ffffff);
+}
+
+.exits-pill-stepper__value {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.15rem;
+  text-align: center;
+  font-size: var(--exits-pill-stepper-fz);
+  font-weight: var(--exits-pill-stepper-fw);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.exits-pill-stepper__value-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 0.5rem;
+}
+
+.exits-pill-stepper__value-btn:focus-visible {
+  outline: 2px solid var(--exs-ring, var(--exits-primary));
+  outline-offset: 2px;
+}
+
+.exits-pill-stepper__unit {
+  margin-inline-start: 0.2rem;
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-pill-stepper__btn {
+    transition: none;
+  }
+
+  .exits-pill-stepper__btn:active:not(:disabled) {
+    transform: none;
+  }
+}

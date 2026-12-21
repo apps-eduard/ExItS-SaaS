@@ -1,0 +1,27 @@
+/* DEV-only floating UI Standards Appearance trigger */
+
+.ui-standards-appearance-trigger-slot {
+  position: fixed;
+  z-index: 45;
+  inset-inline-end: max(0.75rem, env(safe-area-inset-right, 0px));
+  /* Sit above true floating dock (60px) + 6px clearance + breathing room */
+  inset-block-end: max(
+    5.25rem,
+    calc(60px + 6px + 12px + env(safe-area-inset-bottom, 0px))
+  );
+  pointer-events: none;
+}
+
+.ui-standards-appearance-trigger-slot > * {
+  pointer-events: auto;
+}
+
+@media (min-width: 1024px) {
+  .ui-standards-appearance-trigger-slot {
+    inset-block-end: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.ui-standards-appearance-trigger--fab {
+  border-radius: 9999px;
+}

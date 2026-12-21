@@ -1,0 +1,1672 @@
+/* Personal → Stores commerce — consumer shopping UX */
+
+.personal-commerce-page {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.personal-commerce-page.personal-page {
+  max-width: none;
+}
+
+/* —— Store directory —— */
+
+/* Compact store list header on small devices. */
+
+/* Soft Glass card — Stores & orders shell (neutral; no primary wash). */
+.pc-commerce-nav,
+.pc-commerce-nav--glass,
+.pc-commerce-nav.catalog-form-section {
+  --personal-qa-chip: #64748b;
+  --personal-qa-chip-deep: #475569;
+  --personal-qa-chip-soft: #cbd5e1;
+  --personal-qa-chip-wash: #f8fafc;
+  --personal-qa-chip-mid: #f1f5f9;
+  --personal-qa-chip-ink: #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, #e2e8f0 78%, #94a3b8);
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: none;
+  color: var(--exits-text);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.pc-commerce-nav__heading {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--personal-qa-chip-ink);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.pc-commerce-nav__body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.15rem;
+}
+
+/* Soft Glass tabs inside the shell (theme primary; no blur/lift). */
+.pc-commerce-nav .exits-chip,
+.pc-commerce-nav .role-action-tile {
+  border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--personal-qa-chip-soft));
+  color: var(--personal-qa-chip-ink);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, #fff 42%, transparent) 0%,
+    color-mix(in srgb, var(--personal-qa-chip-wash) 52%, transparent) 48%,
+    color-mix(in srgb, var(--personal-qa-chip-mid) 46%, transparent) 100%
+  );
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.78) inset,
+    0 4px 12px color-mix(in srgb, var(--personal-qa-chip) 8%, transparent);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.pc-commerce-nav .exits-chip:hover,
+.pc-commerce-nav button.exits-chip:hover:not(:disabled),
+.pc-commerce-nav a.exits-chip:hover,
+.pc-commerce-nav .role-action-tile:hover {
+  border-color: color-mix(in srgb, #cbd5e1 55%, var(--personal-qa-chip-soft));
+  color: var(--personal-qa-chip-ink);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, #fff 36%, transparent) 0%,
+    color-mix(in srgb, var(--personal-qa-chip-wash) 58%, transparent) 48%,
+    color-mix(in srgb, var(--personal-qa-chip-mid) 52%, transparent) 100%
+  );
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.78) inset,
+    0 4px 12px color-mix(in srgb, var(--personal-qa-chip) 10%, transparent);
+  transform: none;
+}
+
+.pc-commerce-nav button.exits-chip:active:not(:disabled),
+.pc-commerce-nav .role-action-tile:active {
+  transform: none;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.78) inset,
+    0 4px 12px color-mix(in srgb, var(--personal-qa-chip) 8%, transparent);
+}
+
+.pc-commerce-nav .exits-chip:focus-visible,
+.pc-commerce-nav .role-action-tile:focus-visible {
+  outline: 2px solid var(--exits-primary);
+  outline-offset: 2px;
+  border-color: color-mix(in srgb, #cbd5e1 55%, var(--personal-qa-chip-soft));
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.78) inset,
+    0 4px 12px color-mix(in srgb, var(--personal-qa-chip) 8%, transparent);
+}
+
+.pc-commerce-nav .exits-chip--active,
+.pc-commerce-nav .role-action-tile--primary {
+  --tab-glass-chip: var(--exits-primary);
+  --tab-glass-soft: color-mix(in srgb, var(--exits-primary) 50%, #fff);
+  --tab-glass-wash: color-mix(in srgb, var(--exits-primary) 12%, #fff);
+  --tab-glass-mid: color-mix(in srgb, var(--exits-primary) 22%, #fff);
+  --tab-glass-ink: color-mix(in srgb, #000 22%, var(--exits-primary));
+  border-color: color-mix(in srgb, #e2e8f0 62%, var(--tab-glass-soft));
+  color: var(--tab-glass-ink);
+  font-weight: 600;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, #fff 42%, transparent) 0%,
+    color-mix(in srgb, var(--tab-glass-wash) 52%, transparent) 48%,
+    color-mix(in srgb, var(--tab-glass-mid) 46%, transparent) 100%
+  );
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.78) inset,
+    0 4px 12px color-mix(in srgb, var(--tab-glass-chip) 8%, transparent);
+}
+
+.pc-commerce-nav .exits-chip--active .exits-chip__icon,
+.pc-commerce-nav .exits-chip--active .exits-chip__label {
+  color: inherit;
+}
+
+[data-theme="dark"] .pc-commerce-nav,
+[data-theme="dark"] .pc-commerce-nav--glass,
+[data-theme="dark"] .pc-commerce-nav.catalog-form-section {
+  --personal-qa-chip: #94a3b8;
+  --personal-qa-chip-deep: #cbd5e1;
+  --personal-qa-chip-soft: #64748b;
+  --personal-qa-chip-wash: #1e293b;
+  --personal-qa-chip-mid: #334155;
+  --personal-qa-chip-ink: #e2e8f0;
+  border-color: color-mix(in srgb, #fff 16%, transparent);
+  background: color-mix(in srgb, #fff 4%, #1e293b);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .pc-commerce-nav__heading {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pc-commerce-nav .exits-chip,
+[data-theme="dark"] .pc-commerce-nav .role-action-tile {
+  border-color: color-mix(in srgb, #fff 16%, transparent);
+  color: #e2e8f0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #fff 7%, #1e293b) 0%,
+    color-mix(in srgb, #fff 3%, #1e293b) 48%,
+    color-mix(in srgb, #0f172a 55%, #1e293b) 100%
+  );
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 9%, transparent) inset,
+    0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme="dark"] .pc-commerce-nav .exits-chip--active,
+[data-theme="dark"] .pc-commerce-nav .role-action-tile--primary {
+  --tab-glass-chip: var(--exits-primary);
+  border-color: color-mix(in srgb, #fff 16%, transparent);
+  color: #e2e8f0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #fff 7%, #1e293b) 0%,
+    color-mix(in srgb, var(--tab-glass-chip) 14%, #1e293b) 48%,
+    color-mix(in srgb, #0f172a 55%, #1e293b) 100%
+  );
+}
+
+.pc-store-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--exits-border);
+  border-radius: var(--exits-radius-lg);
+  background: var(--exits-surface);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--exits-text) 4%, transparent);
+  transform: translateZ(0);
+  transition:
+    border-color var(--exits-motion-fast) ease,
+    background-color var(--exits-motion-fast) ease,
+    box-shadow var(--exits-motion-fast) ease,
+    transform var(--exits-motion-fast) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pc-store-card:hover {
+  border-color: color-mix(in srgb, var(--exits-primary) 38%, var(--exits-border));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--exits-text) 8%, transparent);
+  transform: translateY(-2px);
+}
+
+.pc-store-card:active {
+  transform: translateY(0) scale(0.995);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--exits-text) 5%, transparent);
+}
+
+.pc-store-card--static:hover,
+.pc-store-card--static:active {
+  border-color: var(--exits-border);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--exits-text) 4%, transparent);
+  transform: none;
+}
+
+/*
+ * Soft Glass store card (list / small device) — neutral shell (accent on actions only).
+ * Lock: soft-glass-card-global-default. No blur, neon, or lift.
+ */
+
+/* Statement — solid Soft Glass field (no wash / glow). */
+
+/*
+ * Shop CTA — Soft Glass primary outlined (solid).
+ * No Org EHG btn-glass, no transparent fill, no glow (those fogged top/bottom chrome).
+ */
+
+.pc-store-card__top {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+/* Avatar + name on row 1; badge pairs span full card width under the avatar. */
+.pc-store-card__top--emphasis {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "avatar body"
+    "badges badges";
+  column-gap: 0.85rem;
+  row-gap: 0.45rem;
+  align-items: start;
+}
+
+.pc-store-card__top--emphasis > .pc-store-card__avatar {
+  grid-area: avatar;
+}
+
+.pc-store-card__top--emphasis > .pc-store-card__body {
+  grid-area: body;
+}
+
+.pc-store-card__top--emphasis > .pc-store-card__badge-rows--full {
+  grid-area: badges;
+  margin-top: 0;
+  width: 100%;
+}
+
+.pc-store-card__top--emphasis .pc-store-card__badge-rows--under-name {
+  margin-top: 0.35rem;
+  width: 100%;
+}
+
+.pc-store-card__avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--exits-radius-md);
+  border: 1px solid color-mix(in srgb, var(--exits-primary) 16%, var(--exits-border));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--exits-surface-muted) 88%, var(--exits-primary)),
+    var(--exits-surface)
+  );
+  color: var(--exits-primary);
+  font-size: var(--exits-text-md);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+}
+
+.pc-store-card__avatar svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.pc-store-card__body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pc-store-card__badge-row {
+  --pc-store-chip-height: 1.5rem;
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+/* Soft Glass store card: Connected+Delivery, then Linked+Ordering. */
+.pc-store-card__badge-rows {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  width: 100%;
+}
+
+.pc-store-card__badge-row--pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-top: 0;
+  width: 100%;
+}
+
+.pc-store-card__badge-row--pair > .pc-store-card__status,
+.pc-store-card__badge-row--pair > .pc-store-card__ordering,
+.pc-store-card__badge-row--pair > .pc-store-card__ordering-chip,
+.pc-store-card__badge-row--pair > .pc-store-card__meta-chip,
+.pc-store-card__badge-row--pair > .pc-store-card__badge-spacer {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  height: var(--pc-store-chip-height, 1.5rem);
+  align-items: center;
+  justify-content: center;
+}
+
+/* Nested ConnectionStatusChip wrapper → StatusChip must fill the 50% cell. */
+.pc-store-card__badge-row--pair > .pc-store-card__status:not(.exits-status-chip) {
+  display: flex;
+  width: 100%;
+}
+
+.pc-store-card__badge-row--pair > .pc-store-card__status:not(.exits-status-chip) > .exits-status-chip,
+.pc-store-card__badge-row--pair > .exits-status-chip,
+.pc-store-card__badge-row--pair .exits-status-chip,
+.pc-store-card__badge-row--pair .pc-store-card__ordering {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  height: var(--pc-store-chip-height, 1.5rem);
+  min-height: var(--pc-store-chip-height, 1.5rem);
+  max-height: var(--pc-store-chip-height, 1.5rem);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+
+.pc-store-card__badge-row--pair .exits-status-chip__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-status-chip-icon-size, 0.75rem);
+  height: var(--exits-status-chip-icon-size, 0.75rem);
+  min-height: 0;
+}
+
+.pc-store-card__badge-spacer {
+  min-height: var(--pc-store-chip-height, 1.5rem);
+}
+
+.pc-store-card__link-icon {
+  color: var(--exits-primary);
+}
+
+.pc-store-card__name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--exits-text-md);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pc-store-card__linked-as {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+  font-size: var(--exits-text-sm);
+  line-height: 1.35;
+  color: var(--exits-text-muted);
+}
+
+/* Wrapper (ConnectionStatusChip) or chip itself — always center label/icon. */
+.pc-store-card__status {
+  display: inline-flex;
+  height: var(--pc-store-chip-height);
+  align-items: center;
+  justify-content: center;
+}
+
+/*
+ * Size the nested StatusChip only when `.pc-store-card__status` is a wrapper.
+ * When StatusChip itself has `.pc-store-card__status`, do not force child
+ * icon/label spans to full chip height (that pushed Delivery/Linked up).
+ */
+.pc-store-card__status:not(.exits-status-chip) > .exits-status-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--pc-store-chip-height);
+  height: var(--pc-store-chip-height);
+  max-height: var(--pc-store-chip-height);
+  padding: 0 0.55rem;
+  font-size: var(--exits-text-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pc-store-card__status svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.pc-store-card__ordering {
+  --pc-store-chip-height: 1.5rem;
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  min-height: var(--pc-store-chip-height);
+  height: var(--pc-store-chip-height);
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0 0.55rem 0 0.45rem;
+  font-size: var(--exits-text-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pc-store-card__ordering--available {
+  border: 1px solid color-mix(in srgb, var(--exits-success) 28%, var(--exits-border));
+  background: color-mix(in srgb, var(--exits-success) 8%, var(--exits-surface));
+  color: color-mix(in srgb, var(--exits-success) 82%, var(--exits-text));
+}
+
+.pc-store-card__ordering--unavailable {
+  border: 1px solid color-mix(in srgb, var(--exits-warning) 28%, var(--exits-border));
+  background: color-mix(in srgb, var(--exits-warning) 8%, var(--exits-surface));
+  color: color-mix(in srgb, var(--exits-warning) 78%, var(--exits-text));
+}
+
+.pc-store-card__ordering--pending {
+  justify-content: center;
+  min-width: 2rem;
+  border: 1px solid color-mix(in srgb, var(--exits-border) 88%, transparent);
+  background: color-mix(in srgb, var(--exits-surface-muted) 70%, var(--exits-surface));
+  color: var(--exits-text-muted);
+}
+
+.pc-store-card__ordering-spinner {
+  animation: pc-store-ordering-spin 0.85s linear infinite;
+}
+
+@keyframes pc-store-ordering-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pc-store-card__ordering-dot {
+  flex-shrink: 0;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+}
+
+.pc-store-card__ordering--available .pc-store-card__ordering-dot {
+  background: var(--exits-success);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--exits-success) 45%, transparent);
+  animation: pc-store-ordering-pulse 2.4s ease-out infinite;
+}
+
+.pc-store-card__ordering--unavailable .pc-store-card__ordering-dot {
+  background: var(--exits-warning);
+}
+
+/* Full-width in-flow panel below Shop + dial. */
+
+@keyframes pc-store-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pc-store-ordering-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--exits-success) 42%, transparent);
+  }
+
+  70% {
+    box-shadow: 0 0 0 0.35rem transparent;
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (max-width: 420px) {
+
+  .pc-store-card__badge-row .pc-store-card__ordering {
+    max-width: 100%;
+  }
+
+  .pc-store-card__ordering,
+  .pc-store-card__status:not(.exits-status-chip) > .exits-status-chip,
+  .pc-store-card__badge-row--pair .exits-status-chip {
+    padding-inline: 0.45rem;
+    font-size: 0.68rem;
+  }
+}
+
+@media (hover: none) {
+  .pc-store-card:hover,
+  .pc-store-card:active,
+  .pc-store-card--static:hover,
+  .pc-store-card--static:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-store-card__ordering--available .pc-store-card__ordering-dot {
+    animation: none;
+  }
+
+  .pc-store-card {
+    transition: none;
+  }
+}
+
+/* —— Storefront header —— */
+
+.pc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.pc-field__label {
+  font-size: var(--exits-text-sm);
+  font-weight: 600;
+  color: var(--exits-text);
+}
+
+/* Preferred fulfillment period chips (Personal Soft Glass checkout). */
+
+/* Open + remaining | Close + clock — remaining-hours Soft Glass card. */
+
+.pc-field__control {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 1px solid var(--exits-border);
+  border-radius: var(--exits-radius-md);
+  background: var(--exits-surface);
+  padding: 0.55rem 0.75rem;
+  font: inherit;
+  color: var(--exits-text);
+}
+
+/* Shop tiles reuse the Sell product grid. */
+
+/* —— Product grid —— */
+
+/* —— Floating cart —— */
+
+.pc-cart-dock {
+  position: sticky;
+  bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--exits-primary) 35%, var(--exits-border));
+  border-radius: var(--exits-radius-lg);
+  background: var(--exits-surface);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--exits-text) 14%, transparent);
+}
+
+.pc-cart-dock__summary {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.pc-cart-dock__label {
+  font-size: var(--exits-text-xs);
+  color: var(--exits-text-muted);
+}
+
+.pc-cart-dock__value {
+  font-size: var(--exits-text-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-cart-dock__action {
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+  white-space: nowrap;
+}
+
+/* —— Checkout —— */
+
+/* Soft Glass order items receipt (buyer order detail) */
+
+.pc-segmented__item {
+  display: inline-flex;
+  min-height: var(--exits-chip-min-height);
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid var(--exits-border);
+  border-radius: var(--exits-radius-md);
+  background: var(--exits-surface);
+  padding: var(--exits-chip-padding-y) var(--exits-chip-padding-x);
+  font-size: var(--exits-chip-font-size);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--exits-text);
+  cursor: pointer;
+  transform: translateZ(0);
+  animation: exits-chip-in var(--exits-motion-normal) cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    background-color var(--exits-motion-fast) ease,
+    border-color var(--exits-motion-fast) ease,
+    color var(--exits-motion-fast) ease,
+    box-shadow var(--exits-motion-fast) ease,
+    transform var(--exits-motion-fast) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pc-segmented__item:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.pc-segmented__item:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.pc-segmented__item:nth-child(3) {
+  animation-delay: 90ms;
+}
+
+.pc-segmented__item:hover {
+  background: var(--exits-surface-muted);
+  border-color: color-mix(in srgb, var(--exits-primary) 35%, var(--exits-border));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px color-mix(in srgb, #000 18%, transparent);
+}
+
+.pc-segmented__item:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+
+.pc-segmented__item--active {
+  border-color: var(--exits-primary);
+  background: color-mix(in srgb, var(--exits-primary) 14%, var(--exits-surface));
+  color: var(--exits-primary);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--exits-primary) 25%, transparent);
+}
+
+/*
+ * Place Order — same text + arrow CTA as Personal shop View Cart.
+ * Soft Glass dock shell on mobile, primary text (not solid fill).
+ */
+.pc-checkout-place.pc-checkout-place--text-arrow {
+  z-index: 45;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  top: auto;
+  min-height: 2.75rem;
+  max-height: 4rem;
+  padding: 0.85rem 0.85rem;
+  border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--shop-glass-soft, var(--exits-primary)));
+  border-radius: var(--soft-glass-radius, 1.1rem);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, #ffffff 94%, var(--shop-glass-wash, #f5f3ff)) 0%,
+      color-mix(in srgb, #ffffff 92%, var(--shop-glass-mid, #ede9fe)) 100%
+    );
+  color: var(--shop-glass-chip, var(--exits-primary)) !important;
+  box-shadow:
+    0 -6px 20px color-mix(in srgb, var(--shop-glass-chip, var(--exits-primary)) 12%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent);
+  font-size: var(--exits-text-sm, 0.875rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  pointer-events: auto;
+}
+
+.pc-checkout-place.pc-checkout-place--text-arrow:hover:not(:disabled),
+.pc-checkout-place.pc-checkout-place--text-arrow:focus-visible:not(:disabled) {
+  color: var(--shop-glass-chip, var(--exits-primary)) !important;
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, #ffffff 90%, var(--shop-glass-wash, #f5f3ff)) 0%,
+      color-mix(in srgb, #ffffff 88%, var(--shop-glass-mid, #ede9fe)) 100%
+    );
+  filter: none;
+}
+
+.pc-checkout-place.pc-checkout-place--text-arrow:disabled {
+  opacity: 0.48;
+}
+
+.pc-checkout-place__label {
+  color: inherit;
+}
+
+.pc-checkout-place__arrow,
+.pc-checkout-place__spinner {
+  color: inherit;
+}
+
+[data-theme="dark"] .pc-checkout-place.pc-checkout-place--text-arrow {
+  border-color: color-mix(in srgb, var(--shop-glass-chip, var(--exits-primary)) 22%, #475569);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, #0f172a 94%, var(--shop-glass-wash, #1e1b4b)) 0%,
+      color-mix(in srgb, #1e293b 92%, var(--shop-glass-mid, #312e81)) 100%
+    );
+  color: #e2e8f0 !important;
+  box-shadow:
+    0 -8px 24px color-mix(in srgb, #020617 42%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+
+/* —— Orders list — Soft Glass Enterprise cards —— */
+
+/*
+ * Soft Glass title ribbon — same geometry as `.personal-tracker-card__ribbon`:
+ * left overhang, locked Soft Glass radius, fold under sharp bottom-start.
+ */
+
+/* Branch name — Soft Glass ribbon mirrored on the end edge. */
+
+.pc-order-card--success {
+  --pc-order-accent: var(--exits-severity-success, #22c55e);
+}
+
+.pc-order-card--primary {
+  --pc-order-accent: var(--exits-primary);
+}
+
+.pc-order-card--warn {
+  --pc-order-accent: var(--exits-warning);
+}
+
+.pc-order-card__meta-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.4rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.pc-order-card__meta-row > .pc-order-card__fact {
+  width: 100%;
+}
+
+.pc-order-card__fact {
+  --pc-fact-ink: var(--exits-primary);
+  --pc-fact-wash: color-mix(in srgb, var(--pc-fact-ink) 12%, #fff);
+  --pc-fact-edge: color-mix(in srgb, var(--pc-fact-ink) 22%, #e2e8f0);
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  padding: 0.42rem 0.45rem;
+  border: 1px solid var(--pc-fact-edge);
+  border-radius: 0.55rem;
+  background: var(--pc-fact-wash);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--pc-fact-ink) 55%, #0f172a);
+  text-align: start;
+}
+
+.pc-order-card__fact--warn {
+  --pc-fact-ink: var(--exits-warning, #ff5722);
+}
+
+.pc-order-card__fact--success {
+  --pc-fact-ink: var(--exits-severity-success, #22c55e);
+}
+
+.pc-order-card__fact--primary {
+  --pc-fact-ink: var(--exits-primary);
+}
+
+.pc-order-card__fact--info {
+  --pc-fact-ink: #0ea5e9;
+}
+
+.pc-order-card__fact--owe {
+  --pc-fact-ink: #3b82f6;
+}
+
+.pc-order-card__fact-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
+  color: var(--pc-fact-ink);
+  stroke-width: 2.1;
+}
+
+.pc-order-card__fact-text {
+  min-width: 0;
+}
+
+.pc-order-card__timeline {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.pc-order-card__timeline-icon {
+  display: inline-flex;
+  width: 2.05rem;
+  height: 2.05rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--exits-primary);
+  background: color-mix(in srgb, var(--exits-primary) 12%, #fff);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+}
+
+.pc-order-card__timeline-glyph {
+  width: 1.05rem;
+  height: 1.05rem;
+  stroke-width: 2;
+}
+
+.pc-order-card__timeline-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.pc-order-card__timeline-label,
+.pc-order-card__timeline-value {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.pc-order-card__timeline-label {
+  color: var(--exits-text);
+}
+
+.pc-order-card__timeline-value {
+  color: var(--exits-text-muted);
+}
+
+.pc-order-card__timeline--ready .pc-order-card__timeline-icon {
+  color: var(--exits-primary);
+  background: color-mix(in srgb, var(--exits-primary) 18%, #fff);
+}
+
+.pc-order-card__timeline--ready .pc-order-card__timeline-label,
+.pc-order-card__timeline--ready .pc-order-card__timeline-value {
+  color: var(--exits-primary);
+}
+
+.pc-order-card__timeline--completed .pc-order-card__timeline-icon {
+  color: var(--exits-severity-success, #22c55e);
+  background: color-mix(in srgb, var(--exits-severity-success, #22c55e) 14%, #fff);
+}
+
+[data-theme="dark"] .pc-order-card__fact {
+  --pc-fact-wash: color-mix(in srgb, var(--pc-fact-ink) 18%, #1e293b);
+  --pc-fact-edge: color-mix(in srgb, var(--pc-fact-ink) 28%, #475569);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pc-order-card__timeline-icon {
+  background: color-mix(in srgb, var(--exits-primary) 22%, #1e293b);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .pc-order-card__timeline-label {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pc-order-card__timeline-value {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .pc-order-card__timeline--ready .pc-order-card__timeline-label,
+[data-theme="dark"] .pc-order-card__timeline--ready .pc-order-card__timeline-value {
+  color: color-mix(in srgb, var(--exits-primary) 70%, #fff);
+}
+
+[data-theme="dark"] .pc-order-card__timeline--ready .pc-order-card__timeline-icon {
+  background: color-mix(in srgb, var(--exits-primary) 28%, #1e293b);
+}
+
+[data-theme="dark"] .pc-order-card__timeline--completed .pc-order-card__timeline-icon {
+  background: color-mix(in srgb, var(--exits-severity-success, #22c55e) 22%, #1e293b);
+}
+
+@media (max-width: 1023.98px) {
+  /* My Orders list: tighter Soft Glass shell gutters and vertical spacing. */
+  .my-orders-page.personal-page {
+    gap: 0.55rem;
+  }
+
+  .my-orders-page .pc-commerce-nav,
+  .my-orders-page .pc-commerce-nav--glass,
+  .my-orders-page .pc-commerce-nav.catalog-form-section {
+    gap: 0.45rem;
+    padding-block: 0.55rem;
+    padding-inline: 0.55rem;
+  }
+
+  .my-orders-page .pc-commerce-nav__body {
+    gap: 0.45rem;
+    padding-top: 0;
+  }
+}
+
+/* Order detail Soft Glass card — same left clearance for ribbon fold */
+
+/* Large screens use ExitsTable via ExitsResponsiveDataView; list stays single-column cards. */
+
+/* My Orders table — Soft Glass radius, solid fill (no Soft Glass gradient wash). */
+.my-orders-table.exits-table-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-color: color-mix(in srgb, #e2e8f0 78%, #94a3b8);
+  background: #fff;
+  box-shadow: none;
+}
+
+.my-orders-table .exits-table__header[data-appearance="glossy-raise"] .exits-table__head,
+.my-orders-table .exits-table__header[data-appearance="glossy-raise"] .exits-table__head:first-child,
+.my-orders-table .exits-table__header[data-appearance="glossy-raise"] .exits-table__head:last-child {
+  background-color: #fff !important;
+  background-image: none !important;
+}
+
+.my-orders-table .exits-table-toolbar {
+  margin: 0;
+}
+
+.my-orders-table .exits-table-toolbar__search {
+  --personal-qa-chip: var(--exits-primary);
+  --personal-qa-chip-deep: var(--exits-primary-hover);
+  --personal-qa-chip-soft: color-mix(in srgb, var(--exits-primary) 42%, #fff);
+  --personal-qa-chip-wash: color-mix(in srgb, var(--exits-primary) 8%, #fff);
+  --personal-qa-chip-mid: color-mix(in srgb, var(--exits-primary) 16%, #fff);
+  --personal-qa-chip-ink: color-mix(in srgb, #000 28%, var(--exits-primary));
+}
+
+/* Desktop table keeps a compact search; list layout (mobile) is full width. */
+.my-orders-table .exits-table-toolbar__search {
+  flex: 0 1 14rem;
+  width: 14rem;
+  max-width: 14rem;
+  min-width: min(100%, 12rem);
+}
+
+/* List search (SearchField) — solid fill (no Soft Glass wash / blur). */
+
+.my-orders-table .exits-table-toolbar__search .ui-standards-qinput {
+  width: 100%;
+}
+
+/* Orders search — solid fill (no Soft Glass wash / blur). */
+.my-orders-table .exits-table-toolbar__search .ui-standards-qinput__box {
+  border: 1px solid color-mix(in srgb, #e2e8f0 78%, #94a3b8) !important;
+  border-radius: 0.75rem !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease !important;
+}
+
+.my-orders-table .exits-table-toolbar__search .ui-standards-qinput:hover .ui-standards-qinput__box,
+.my-orders-table .exits-table-toolbar__search .ui-standards-qinput:focus-within .ui-standards-qinput__box {
+  border-color: color-mix(in srgb, #cbd5e1 70%, #94a3b8) !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+
+.my-orders-table .exits-table-toolbar__search .ui-standards-qinput__box::after {
+  border-bottom-color: var(--personal-qa-chip);
+}
+
+.my-orders-table .exits-table-toolbar__search .ui-standards-qinput__control {
+  color: var(--personal-qa-chip-ink);
+}
+
+.my-orders-table .exits-table-toolbar__search .ui-standards-qinput__control::placeholder {
+  color: color-mix(in srgb, var(--personal-qa-chip-ink) 55%, transparent);
+  opacity: 1;
+}
+
+.my-orders-table .exits-table-toolbar__search .ui-standards-qinput__icon,
+.my-orders-table .exits-table-toolbar__search .ui-standards-qinput__clear {
+  color: var(--personal-qa-chip);
+}
+
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search {
+  --personal-qa-chip: var(--exits-primary);
+  --personal-qa-chip-deep: var(--exits-primary-hover);
+  --personal-qa-chip-soft: color-mix(in srgb, var(--exits-primary) 55%, #94a3b8);
+  --personal-qa-chip-wash: color-mix(in srgb, var(--exits-primary) 14%, #1e293b);
+  --personal-qa-chip-mid: color-mix(in srgb, var(--exits-primary) 18%, #1e293b);
+  --personal-qa-chip-ink: #e2e8f0;
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput__box {
+  border-color: color-mix(in srgb, #fff 16%, transparent) !important;
+  background: #1e293b !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput:hover .ui-standards-qinput__box,
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput:focus-within .ui-standards-qinput__box {
+  border-color: color-mix(in srgb, #fff 22%, transparent) !important;
+  background: #1e293b !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput__box::after {
+  border-bottom-color: var(--exits-primary);
+}
+
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput__control {
+  color: #e2e8f0;
+  -webkit-text-fill-color: #e2e8f0;
+}
+
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput__control::placeholder {
+  color: #94a3b8;
+  -webkit-text-fill-color: #94a3b8;
+  opacity: 1;
+}
+
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput__icon,
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput__clear {
+  color: var(--personal-qa-chip-soft);
+}
+
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput__control:-webkit-autofill,
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput__control:-webkit-autofill:hover,
+[data-theme="dark"] .my-orders-table .exits-table-toolbar__search .ui-standards-qinput__control:-webkit-autofill:focus {
+  -webkit-text-fill-color: #e2e8f0;
+  caret-color: #e2e8f0;
+  box-shadow: 0 0 0 1000px #1e293b inset;
+  transition: background-color 99999s ease-out;
+}
+
+/* Header glossy-raise chrome comes from the global ExitsTable lock in globals.css. */
+
+/* Stores table — round shop action + ⋯ in Actions column. */
+
+.linked-merchants-table .exits-table__col--actions,
+.linked-merchants-table .exits-table__cell--center.exits-table__col--actions,
+.linked-merchants-table .exits-table__head.exits-table__col--actions {
+  width: 6.5rem;
+  min-width: 5.75rem;
+  max-width: 7.25rem;
+  padding-inline: 0.5rem;
+}
+
+/* Stores table — Soft Glass rounded more (⋯) trigger. */
+
+[data-theme="dark"] .my-orders-table.exits-table-container {
+  --personal-qa-chip: #94a3b8;
+  --personal-qa-chip-deep: #cbd5e1;
+  --personal-qa-chip-wash: #1e293b;
+  --personal-qa-chip-mid: #334155;
+  --personal-qa-chip-soft: #64748b;
+  --personal-qa-chip-ink: #e2e8f0;
+  border-color: color-mix(in srgb, #fff 16%, transparent);
+  background: #1e293b;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .my-orders-table .exits-table__header[data-appearance="glossy-raise"] .exits-table__head,
+[data-theme="dark"] .my-orders-table .exits-table__header[data-appearance="glossy-raise"] .exits-table__head:first-child,
+[data-theme="dark"] .my-orders-table .exits-table__header[data-appearance="glossy-raise"] .exits-table__head:last-child {
+  background-color: #1e293b !important;
+  background-image: none !important;
+}
+
+/* —— Order detail —— */
+
+/* —— Statement / activity —— */
+
+/* —— Receipt —— */
+
+/* —— Shared —— */
+
+.pc-load-more {
+  min-height: 2.75rem;
+  width: 100%;
+  border-style: dashed;
+}
+
+/* —— Ordering unavailable —— */
+
+.pc-ordering-unavailable {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--exits-warning) 24%, var(--exits-border));
+  border-radius: var(--exits-radius-lg);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--exits-warning) 7%, var(--exits-surface)),
+    var(--exits-surface)
+  );
+}
+
+.pc-ordering-unavailable__message {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px dashed color-mix(in srgb, var(--exits-warning) 30%, var(--exits-border));
+  border-radius: var(--exits-radius-md);
+  background: color-mix(in srgb, var(--exits-surface-muted) 70%, var(--exits-surface));
+}
+
+.pc-ordering-unavailable__icon-wrap {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--exits-radius-md);
+  background: color-mix(in srgb, var(--exits-warning) 10%, var(--exits-surface));
+  color: color-mix(in srgb, var(--exits-warning) 78%, var(--exits-text));
+}
+
+.pc-ordering-unavailable__icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.pc-ordering-unavailable__detail {
+  margin: 0;
+  font-size: var(--exits-text-sm);
+  line-height: 1.4;
+  color: var(--exits-text-muted);
+}
+
+.pc-ordering-unavailable__hint {
+  margin: 0.5rem 0 0;
+  font-size: var(--exits-text-sm);
+  line-height: 1.4;
+  color: var(--exits-text);
+}
+
+.pc-ordering-unavailable__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.pc-ordering-unavailable__actions--solo {
+  grid-template-columns: 1fr;
+}
+
+.pc-ordering-unavailable__action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--exits-touch-target-min);
+  height: 100%;
+  gap: 0.4rem;
+  padding-inline: 0.65rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+
+@media (max-width: 420px) {
+  .pc-ordering-unavailable__actions:not(.pc-ordering-unavailable__actions--solo) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* —— Commerce status (offline, etc.) —— */
+
+.pc-commerce-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed var(--exits-border);
+  border-radius: var(--exits-radius-lg);
+  background: color-mix(in srgb, var(--exits-surface-muted) 80%, var(--exits-surface));
+}
+
+.pc-commerce-status__icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--exits-radius-md);
+}
+
+.pc-commerce-status__icon-wrap--offline {
+  background: color-mix(in srgb, var(--exits-warning) 10%, var(--exits-surface));
+  color: color-mix(in srgb, var(--exits-warning) 78%, var(--exits-text));
+}
+
+.pc-commerce-status__icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+/* —— Statement status panels —— */
+
+.pc-statement-status {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--exits-border);
+  border-radius: var(--exits-radius-lg);
+  background: var(--exits-surface);
+  animation: pc-store-card-in var(--exits-motion-normal) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pc-statement-status--warning {
+  border-color: color-mix(in srgb, var(--exits-warning) 24%, var(--exits-border));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--exits-warning) 7%, var(--exits-surface)),
+    var(--exits-surface)
+  );
+}
+
+.pc-statement-status--danger {
+  border-color: color-mix(in srgb, var(--exits-danger) 22%, var(--exits-border));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--exits-danger) 6%, var(--exits-surface)),
+    var(--exits-surface)
+  );
+}
+
+.pc-statement-status--neutral {
+  border-color: color-mix(in srgb, var(--exits-primary) 20%, var(--exits-border));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--exits-primary) 6%, var(--exits-surface)),
+    var(--exits-surface)
+  );
+}
+
+.pc-statement-status__message {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px dashed color-mix(in srgb, var(--exits-border) 90%, transparent);
+  border-radius: var(--exits-radius-md);
+  background: color-mix(in srgb, var(--exits-surface-muted) 70%, var(--exits-surface));
+}
+
+.pc-statement-status__icon-wrap {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--exits-radius-md);
+  background: color-mix(in srgb, var(--exits-surface-muted) 88%, var(--exits-surface));
+  color: var(--exits-text-muted);
+}
+
+.pc-statement-status--warning .pc-statement-status__icon-wrap {
+  background: color-mix(in srgb, var(--exits-warning) 10%, var(--exits-surface));
+  color: color-mix(in srgb, var(--exits-warning) 78%, var(--exits-text));
+}
+
+.pc-statement-status--danger .pc-statement-status__icon-wrap {
+  background: color-mix(in srgb, var(--exits-danger) 10%, var(--exits-surface));
+  color: color-mix(in srgb, var(--exits-danger) 78%, var(--exits-text));
+}
+
+.pc-statement-status--neutral .pc-statement-status__icon-wrap {
+  background: color-mix(in srgb, var(--exits-primary) 10%, var(--exits-surface));
+  color: var(--exits-primary);
+}
+
+.pc-statement-status__icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.pc-statement-status__headline {
+  margin: 0;
+  font-size: var(--exits-text-md);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pc-statement-status__detail {
+  margin: 0.35rem 0 0;
+  font-size: var(--exits-text-sm);
+  line-height: 1.4;
+  color: var(--exits-text-muted);
+}
+
+.pc-statement-status__hint {
+  margin: 0.5rem 0 0;
+  font-size: var(--exits-text-sm);
+  line-height: 1.4;
+  color: var(--exits-text);
+}
+
+.pc-statement-status__actions {
+  display: grid;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.pc-statement-status__actions--solo {
+  grid-template-columns: 1fr;
+}
+
+.pc-statement-status__actions--duo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pc-statement-status__actions--triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pc-statement-status__action {
+  min-height: 2.75rem;
+  height: 100%;
+  gap: 0.35rem;
+  padding-inline: 0.45rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  font-size: var(--exits-text-xs);
+}
+
+.pc-statement-status__actions--triple .pc-statement-status__action {
+  flex-direction: column;
+  padding-block: 0.55rem;
+}
+
+.pc-statement-status__actions--triple .pc-statement-status__action svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.pc-statement-status__action--accent svg {
+  color: var(--exits-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-statement-status {
+    animation: none;
+  }
+}
+
+/*
+ * Merchant shop — cart shell Soft Glass tokens remain for side/mobile cart.
+ * Product tiles use ExitsProductCard (`ext product-card soft solid global-default`).
+ */
+.merchant-shop-page {
+  --shop-glass-chip: var(--exits-primary);
+  --shop-glass-deep: var(--exits-primary-hover, color-mix(in srgb, #000 22%, var(--exits-primary)));
+  --shop-glass-soft: color-mix(in srgb, var(--exits-primary) 42%, #fff);
+  --shop-glass-wash: color-mix(in srgb, var(--exits-primary) 8%, #fff);
+  --shop-glass-mid: color-mix(in srgb, var(--exits-primary) 16%, #fff);
+  --shop-glass-ink: color-mix(in srgb, #000 28%, var(--exits-primary));
+}
+
+[data-theme="dark"] .merchant-shop-page {
+  --shop-glass-chip: var(--exits-primary);
+  --shop-glass-deep: var(--exits-primary-hover, color-mix(in srgb, #000 28%, var(--exits-primary)));
+  --shop-glass-soft: color-mix(in srgb, var(--exits-primary) 32%, #334155);
+  --shop-glass-wash: color-mix(in srgb, var(--exits-primary) 10%, #0f172a);
+  --shop-glass-mid: color-mix(in srgb, var(--exits-primary) 14%, #0f172a);
+  --shop-glass-ink: #e2e8f0;
+}
+
+/*
+ * Shop cart line (sample): name → price under label → Pack · qty×₱ → pill stepper.
+ * Scoped to Personal merchant shop / checkout only.
+ */
+
+/* Keep a divider under the last cart line (before total / CTA). */
+
+/* Cart Clear — danger, larger type + weight (shop cart header). */
+
+/* Cart title + count on one line: Cart · N items */
+
+.merchant-shop-page .pc-field__control {
+  border-radius: var(--soft-glass-field-radius, var(--exits-radius-soft, 0.6875rem)) !important;
+}
+
+.merchant-shop-page .pc-field__control {
+  border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--shop-glass-soft));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, #fff 42%, transparent) 0%,
+    color-mix(in srgb, var(--shop-glass-wash) 52%, transparent) 48%,
+    color-mix(in srgb, var(--shop-glass-mid) 46%, transparent) 100%
+  );
+  color: var(--shop-glass-ink);
+}
+
+[data-theme="dark"] .merchant-shop-page .pc-field__control {
+  border-color: color-mix(in srgb, var(--shop-glass-chip) 16%, #475569);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, #fff 4%, transparent) 0%,
+    color-mix(in srgb, var(--shop-glass-chip) 10%, #1e293b) 48%,
+    color-mix(in srgb, var(--shop-glass-deep) 10%, #0f172a) 100%
+  );
+  color: #e2e8f0;
+}
+
+/*
+ * Personal / merchant shop Soft Glass QuantityStepper — pill shell,
+ * circular +/- matching stepper height. Scoped: does not affect org sell floor.
+ */
+.merchant-shop-page .quantity-stepper--shop-pill {
+  --quantity-stepper-height: 2rem;
+  --quantity-stepper-btn-size: 2rem;
+  /* Compact shop cart: don’t reserve a wide capsule that steals label width. */
+  --quantity-stepper-input-min-ch: 2.5ch;
+  --quantity-stepper-input-max-ch: 6ch;
+  min-width: 0 !important;
+  width: auto !important;
+}
+
+.merchant-shop-page .quantity-stepper--shop-pill.quantity-stepper--cart {
+  min-width: 0 !important;
+}
+
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__group {
+  height: var(--quantity-stepper-height) !important;
+  min-height: var(--quantity-stepper-height) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  align-items: center !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  border: 1px solid color-mix(in srgb, #e2e8f0 62%, var(--shop-glass-soft, #c4b5fd)) !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, #fff 42%, transparent) 0%,
+    color-mix(in srgb, var(--shop-glass-wash, #f5f3ff) 52%, transparent) 48%,
+    color-mix(in srgb, var(--shop-glass-mid, #ede9fe) 46%, transparent) 100%
+  ) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.78) inset,
+    0 2px 8px color-mix(in srgb, var(--shop-glass-chip, #8b5cf6) 8%, transparent) !important;
+  overflow: visible !important;
+}
+
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__group:focus-within {
+  border-color: color-mix(in srgb, #cbd5e1 55%, var(--shop-glass-soft, #c4b5fd)) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.82) inset,
+    0 0 0 2px color-mix(in srgb, var(--shop-glass-chip, #8b5cf6) 28%, transparent) !important;
+}
+
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__btn,
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__btn--minus,
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__btn--plus {
+  flex: 0 0 var(--quantity-stepper-btn-size) !important;
+  width: var(--quantity-stepper-btn-size) !important;
+  min-width: var(--quantity-stepper-btn-size) !important;
+  height: var(--quantity-stepper-btn-size) !important;
+  min-height: var(--quantity-stepper-btn-size) !important;
+  border-radius: 9999px !important;
+  background: transparent !important;
+  color: var(--shop-glass-ink, #5b21b6) !important;
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__btn:hover:not(:disabled),
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__btn:focus-visible:not(:disabled) {
+  background: color-mix(in srgb, var(--shop-glass-chip, #8b5cf6) 14%, transparent) !important;
+  color: var(--shop-glass-ink, #5b21b6) !important;
+}
+
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__middle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 100% !important;
+}
+
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__value,
+.merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__input {
+  background: transparent !important;
+  color: var(--shop-glass-ink, #5b21b6) !important;
+  font-weight: 700 !important;
+}
+
+/* Personal / merchant shop: never show kg/pack/can (or any UOM) inside the stepper. */
+.merchant-shop-page .quantity-stepper .quantity-stepper__unit,
+.merchant-shop-page .quantity-stepper--soft-glass .quantity-stepper__unit {
+  display: none !important;
+}
+
+[data-theme="dark"] .merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__group {
+  border-color: color-mix(in srgb, var(--shop-glass-chip, #6d28d9) 16%, #475569) !important;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, #fff 3%, #1e293b) 0%,
+    color-mix(in srgb, var(--shop-glass-chip, #6d28d9) 10%, #1e293b) 48%,
+    color-mix(in srgb, #0f172a 58%, #1e293b) 100%
+  ) !important;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 6%, transparent) inset,
+    0 2px 8px rgba(0, 0, 0, 0.28) !important;
+}
+
+[data-theme="dark"] .merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__btn,
+[data-theme="dark"] .merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__btn--minus,
+[data-theme="dark"] .merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__btn--plus,
+[data-theme="dark"] .merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__value,
+[data-theme="dark"] .merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__input {
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .merchant-shop-page .quantity-stepper--shop-pill .quantity-stepper__btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--shop-glass-chip, #6d28d9) 18%, transparent) !important;
+  color: #f8fafc !important;
+}
+
+/* Customer shop uses the Sell floor: products beside the cart, cart sheet on a small screen. */
+.personal-shell .merchant-shop-page--floor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  gap: 0.5rem;
+}
+
+/* Phones and tablets keep the Sell cart sheet. The side cart starts with the desktop shell. */
+@media (max-width: 1023.98px) {
+  .personal-shell .merchant-shop-page--floor {
+    height: auto;
+    max-height: none;
+    min-height: calc(100dvh - 8rem);
+    overflow: visible;
+  }
+
+  /*
+   * Personal shop cart dock — portaled onto .personal-crystal-screen (same as
+   * bottom nav). Absolute inset-inline:0 → identical width to the nav bar.
+   */
+
+  /*
+   * Personal bottom nav is z-index 50. Backdrop 55 / sheet 60 cover it.
+   * Hide the bottom menu while the sheet is open (see data-shop-cart-open).
+   * Inset Soft Glass card (~95% opaque) so dimmed shop shows around corners.
+   */
+  .personal-shell[data-shop-cart-open] .personal-mobile-bottom-slot,
+  .personal-crystal-screen:has(.personal-shell[data-shop-cart-open]) .personal-mobile-bottom-slot {
+    visibility: hidden !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+  }
+
+  /* Same row: Cart · N items …… Clear aligned to line delete icons (X stays corner). */
+
+  /* Continue / Schedule — text + arrow, centered like Place Order. */
+}
+
+/* Commerce pages fill the personal content column (same width pattern as home). */
+@media (min-width: 1024px) {
+  .linked-merchants-page.personal-commerce-page,
+  .merchant-shop-page.personal-commerce-page,
+  .merchant-checkout-page.personal-commerce-page,
+  .my-orders-page.personal-commerce-page,
+  .my-order-detail-page.personal-commerce-page,
+  .linked-merchant-statement-page.personal-commerce-page,
+  .linked-merchant-receipt-page.personal-commerce-page {
+    max-width: none;
+    margin-inline: 0;
+    width: 100%;
+  }
+}

@@ -1,0 +1,109 @@
+/**
+ * Workplace sign-in — Form Sheet layout only (Personal scoped).
+ * Inputs / buttons / status from shared foundations.
+ */
+
+.workplace-sign-in-sheet__content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 0.25rem;
+}
+
+.workplace-sign-in-sheet__hero {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.workplace-sign-in-sheet__hero-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.workplace-sign-in-sheet__name {
+  margin: 0;
+  font-size: 1rem; /* 16 */
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workplace-sign-in-sheet__meta {
+  margin: 0;
+  font-size: 0.75rem; /* 12 */
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workplace-sign-in-sheet__fields {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.workplace-sign-in-sheet__field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.workplace-sign-in-sheet__password-shell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.workplace-sign-in-sheet__password-shell .exits-input {
+  padding-inline-end: 2.75rem;
+}
+
+.workplace-sign-in-sheet__visibility {
+  position: absolute;
+  inset-inline-end: 0.35rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: var(--exits-radius-soft, 0.6875rem);
+  background: transparent;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+  cursor: pointer;
+}
+
+.workplace-sign-in-sheet__visibility:hover {
+  color: var(--exs-primary, var(--exits-primary));
+}
+
+.workplace-sign-in-sheet__visibility:focus-visible {
+  outline: 2px solid var(--exs-primary, var(--exits-primary));
+  outline-offset: 1px;
+}
+
+.workplace-sign-in-sheet__forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.25rem;
+}
+
+.workplace-sign-in-sheet__footer-btn {
+  width: 100%;
+  min-width: 0;
+}

@@ -1,0 +1,45 @@
+/* ExItS 2030 — shared SideNav active ring (Option A) */
+
+.exits-nav-active-indicator {
+  --nav-active-color: var(--exs-primary, var(--primary));
+  --nav-active-surface: var(--exs-surface-primary, var(--sidebar, var(--card)));
+
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  border: 0 !important;
+  background: var(--nav-active-surface);
+  /* 1.5px ring via inset shadow — avoids UA/Tailwind border collapse */
+  box-shadow:
+    inset 0 0 0 1.5px var(--nav-active-color),
+    0 0 0 3px color-mix(in srgb, var(--nav-active-color) 12%, transparent);
+  pointer-events: none;
+}
+
+.exits-nav-active-indicator__dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--nav-active-color);
+}
+
+.exits-nav-indicator-slot {
+  display: flex;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-nav-active-indicator {
+    transition: none !important;
+  }
+}
