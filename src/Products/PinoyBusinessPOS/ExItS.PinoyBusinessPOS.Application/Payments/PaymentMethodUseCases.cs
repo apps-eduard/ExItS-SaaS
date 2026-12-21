@@ -45,9 +45,14 @@ public static class PaymentMethodAccessGuard
         Guid branchId,
         string? subscriptionStatus,
         IReadOnlyCollection<string>? featureCodes,
-        IReadOnlyList<OrganizationPaymentMethodSetting> settings)
+        IReadOnlyList<OrganizationPaymentMethodSetting> settings,
+        bool onlineCheckoutAvailable = false)
     {
-        if (!PaymentCapabilityPolicy.IsCheckoutMethodAllowedByEntitlement(method, subscriptionStatus, featureCodes))
+        if (!PaymentCapabilityPolicy.IsCheckoutMethodAllowedByEntitlement(
+                method,
+                subscriptionStatus,
+                featureCodes,
+                onlineCheckoutAvailable))
         {
             return ApplicationResult.Failure(
                 DomainErrorCodes.PaymentMethodNotEntitled,

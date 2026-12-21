@@ -308,6 +308,7 @@ public sealed class CheckoutSale
     private readonly IPosCommercialAccessAccessor? _commercialAccess;
     private readonly IQuotationRepository? _quotations;
     private readonly ConnectedB2bDirectPurchaseCreditSync? _b2bPayableMirror;
+    private readonly IOnlineCheckoutAvailability? _onlineCheckout;
 
     public CheckoutSale(
         ISaleRepository sales,
@@ -334,8 +335,10 @@ public sealed class CheckoutSale
         IOrganizationPaymentMethodSettingRepository? paymentMethodSettings = null,
         IPosCommercialAccessAccessor? commercialAccess = null,
         IQuotationRepository? quotations = null,
-        ConnectedB2bDirectPurchaseCreditSync? b2bPayableMirror = null)
+        ConnectedB2bDirectPurchaseCreditSync? b2bPayableMirror = null,
+        IOnlineCheckoutAvailability? onlineCheckout = null)
     {
+        _onlineCheckout = onlineCheckout;
         _priceAuthorities = priceAuthorities;
         _costResolver = costResolver;
         _sales = sales;
@@ -497,6 +500,14 @@ public sealed class CheckoutSale
             var isElectronic = SalePaymentMethods.IsElectronic(method);
             var isUtang = SalePaymentMethods.CreatesReceivable(method);
 
+            var onlineCheckoutAvailable = _onlineCheckout?.IsCheckoutAvailable(method) == true;
+            if (PaymentCapabilityPolicy.IsOnlineCheckoutMethod(method) && !onlineCheckoutAvailable)
+            {
+                return ApplicationResult<Sale>.Failure(
+                    DomainErrorCodes.PaymentMethodNotEntitled,
+                    "Online payment methods are coming soon and cannot be used at checkout.");
+            }
+
             if (_paymentMethodSettings is not null
                 && branchId is Guid paymentBranch
                 && paymentBranch != Guid.Empty)
@@ -510,7 +521,8 @@ public sealed class CheckoutSale
                     paymentBranch,
                     entitlement?.SubscriptionStatus,
                     entitlement?.EnabledFeatureCodes,
-                    paymentSettings);
+                    paymentSettings,
+                    onlineCheckoutAvailable);
                 if (!paymentGate.IsSuccess)
                 {
                     return ApplicationResult<Sale>.Failure(paymentGate.ErrorCode!, paymentGate.ErrorMessage!);

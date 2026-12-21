@@ -60,21 +60,39 @@ public static class PaymentCapabilityPolicy
     public static bool IsCheckoutMethodAllowedByEntitlement(
         SalePaymentMethod method,
         string? subscriptionStatus,
-        IReadOnlyCollection<string>? enabledFeatureCodes)
+        IReadOnlyCollection<string>? enabledFeatureCodes,
+        bool onlineCheckoutAvailable = false)
     {
+        if (IsOnlineCheckoutMethod(method))
+        {
+            var online = FindBySalePaymentMethod(method)!;
+            return onlineCheckoutAvailable
+                && HasCapabilityOrDefaultBasic(online.RequiredCapability, subscriptionStatus, enabledFeatureCodes);
+        }
+
         var def = PaymentMethodCatalog.Find(SalePaymentMethods.ToCode(method));
         if (def is null || !def.IsCheckoutSaleMethod)
         {
             return false;
         }
 
-        if (def.Availability == PaymentMethodAvailability.ComingSoon
-            || def.IntegrationMode == PaymentIntegrationMode.Online)
-        {
-            return false;
-        }
-
         return HasCapabilityOrDefaultBasic(def.RequiredCapability, subscriptionStatus, enabledFeatureCodes);
+    }
+
+    /// <summary>Card and online GCash map to Online / Coming Soon catalog methods; Manual GCash does not.</summary>
+    public static bool IsOnlineCheckoutMethod(SalePaymentMethod method)
+    {
+        var def = FindBySalePaymentMethod(method);
+        return def is not null
+            && (def.IntegrationMode == PaymentIntegrationMode.Online
+                || def.Availability == PaymentMethodAvailability.ComingSoon);
+    }
+
+    private static PaymentMethodDefinition? FindBySalePaymentMethod(SalePaymentMethod method)
+    {
+        var code = SalePaymentMethods.ToCode(method);
+        return PaymentMethodCatalog.All.FirstOrDefault(d =>
+            string.Equals(d.MapsToSalePaymentMethod, code, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool HasFeature(IReadOnlyCollection<string>? enabledFeatureCodes, string featureCode)
