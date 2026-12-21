@@ -1042,7 +1042,7 @@ public static class ConnectedPoPricing
             OrganizationCategoryDiscountPercent: null,
             CustomerDefaultDiscountPercent: customerDiscountPercent,
             CustomerCategoryDiscountPercent: null);
-        return ConnectedB2bPricingResolver.TryResolve(exposure, share, mode, policy, out price, out source);
+        return ConnectedB2bPricingResolver.TryResolve(exposure, share, mode, policy, out price, out source, sellingPrice);
     }
 
     public static bool TryResolveEffectivePrice(
