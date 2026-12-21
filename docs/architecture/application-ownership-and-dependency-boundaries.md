@@ -9,6 +9,7 @@
 | Application | Source | Depends on | Must not own |
 |---|---|---|---|
 | Combined Personal / Organization / POS React PWA | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` | Platform API `/platform-api`, POS API `/pos-api` | Platform Admin, other product databases |
+| Pinoy Business POS Web (B5, `feat/b5-pos-web`) | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` | Platform API `/platform-api`, POS API `/pos-api`, Pinoy One origin for handoff only | Consumer UI, CSS or modules; combined-client source; Platform Admin |
 | Platform Admin React | `src/Platform/ExItS.Platform.Admin.Web` | Platform API | POS operational UI |
 | Platform API | `src/Platform/ExItS.Platform.Api` | `ExItS_Platform` | Product operational tables |
 | POS API | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Api` | `ExItS_PinoyBusinessPOS` plus Platform contracts | Platform identity store as product data |
@@ -62,7 +63,7 @@ Offline POS operations remain product-owned. A future Consumer split must not mo
 | Future products (2032–2035) | Their own API/DB plus Platform entitlements | Direct reads of POS or sibling product tables |
 | Platform Admin (5195) | Platform API | Product operational UI |
 
-No Stage A1, A2, B0, B1, or B2 source split was performed. Published contracts: [stage-b2-api-contract-inventory.md](stage-b2-api-contract-inventory.md).
+No Stage A1–B3 source split was performed. B5 created the Business package on a branch; guards in `src/architecture/pos-web-boundaries.guard.test.ts` enforce its boundaries. Published contracts: [stage-b2-api-contract-inventory.md](stage-b2-api-contract-inventory.md).
 
 POS business credit, seller orders, and POS offline outbox remain POS-owned. Personal Finance remains Consumer-owned.
 

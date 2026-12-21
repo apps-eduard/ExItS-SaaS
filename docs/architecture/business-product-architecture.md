@@ -3,7 +3,8 @@
 [Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [Consumer architecture](consumer-architecture.md)
 
 **Status:** Current POS implementation plus recorded Business classification, Stage A2 Business design, Stage B1 POS preservation baseline, and Stage B2 POS schema/API freeze.
-**Not implemented:** independent Business POS on port 2031, or operational BNPL / Loan / Pawn / Service Pro apps.
+**Stage B5 (branch `feat/b5-pos-web`, not merged):** independent Business POS package `ExItS.PinoyBusinessPOS.Web` on `pos.exits.localhost:2031`. See [B5 design](stage-b5-pinoy-business-pos-application.md).
+**Not implemented:** operational BNPL / Loan / Pawn / Service Pro apps.
 
 ## Current implementation
 
@@ -28,7 +29,7 @@ Each business product remains independently subscribed, deployed, and persisted.
 
 | Product | Proposed port | Verified status |
 |---|---|---|
-| Pinoy Business POS | 2031 | Operational today only inside the combined client |
+| Pinoy Business POS | 2031 | Operational inside the combined client on `main`; independent Web package implemented on `feat/b5-pos-web` |
 | Pinoy Buy Now Pay Later | 2032 | Not operational. Domain/solution projects exist; product docs still say implementation not started |
 | Pinoy Loan Manager | 2033 | Planning plus identity scaffold; implementation absent/paused |
 | Pinoy Pawn Manager | 2034 | Scaffold only |
@@ -45,7 +46,9 @@ Ports 2032–2035 are proposed allocations, not running services.
 
 ## Proposed Stage B–D path
 
-1. Stage B: separate Pinoy One from Business POS without losing either feature set. B0–B2 investigation is recorded. B3–B8 are not started.
+1. Stage B: separate Pinoy One from Business POS without losing either feature set. B0–B3 are complete. B5 is implemented on a branch. B6–B8 are not started.
+
+**Business ownership after B5:** POS owns seller orders, operational inventory, pricing and Business Credit. Pinoy One owns shopping and the public store landing. The Business app links to Pinoy One only through the web-handoff ticket.
 2. Stage C: independent UI standards for Consumer and Business.
 3. Stage D: modernize Business POS on the separated app.
 4. Stage E: expand future products only when authorized.

@@ -1,0 +1,2 @@
+/* Shared technical layer entry. Theme tokens remain in globals.css for Stage 1. */
+@import "./experience-tokens.css";

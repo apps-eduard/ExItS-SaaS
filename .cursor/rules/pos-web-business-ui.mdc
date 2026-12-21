@@ -1,0 +1,48 @@
+---
+description: Pinoy Business POS Web (Stage B5) — Business-only application, UI ownership, and boundary guards
+globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/**
+alwaysApply: false
+---
+
+# Pinoy Business POS Web — Business UI ownership (Stage B5)
+
+`src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` is the independent Pinoy Business POS application.
+Dev host: `http://pos.exits.localhost:2031`. Preview: `127.0.0.1:4231`.
+
+## Ownership
+
+- Business only: Org Admin, Sell, checkout, payments, shifts, registers, inventory, purchasing, suppliers,
+  catalog, customers, Business Credit, seller orders, reports, subscriptions, permissions, branches, devices,
+  Operations, offline runtime.
+- Pinoy One (`one.exits.localhost:2130`, Agent 2 package) owns Consumer Personal Finance, Utang, Todo, People,
+  Consumer Home, buyer shopping, public store landing, `/connect`, and pre-organization checkout.
+- Platform Admin UI is not part of this package.
+
+## Never
+
+- Import from `ExItS.PinoyBusinessPOS.React`, the Pinoy One package, or Platform Admin. Relative imports stay in
+  this package; bare imports must be declared in this `package.json`.
+- Re-add `src/features/personal`, `src/styles/personal`, store landing, buyer shopping, or a Personal PWA manifest.
+- Add routes under `/personal`, `/store`, `/connect`, or `/subscription-checkout` (the legacy staff invitation
+  redirect is the only exception). Cross into Pinoy One through `handoff/pinoy-one-handoff.ts` only
+  (`POST /api/v1/platform/auth/web-handoff`, origin from `VITE_PINOY_ONE_ORIGIN`). Never put a session token in a URL.
+- Write `[data-exits-experience="personal"]` selectors or Consumer-only classes. Shells and the DEV playground use
+  `data-exits-experience="business"`.
+- Redesign, add a UI library, or make Soft Glass / Hybrid Glass / EHG mandatory. They stay legacy references.
+- Ship UI Standards in production. `/ui-standards` stays lazy and gated by `import.meta.env.DEV`.
+
+## Styles
+
+- `src/styles/globals.css` imports `shared/` and `business/` only. New Business styles go under `src/styles/business/`
+  or a Business-scoped feature stylesheet.
+- The existing locks (button, modal, table, footer, export icons, tooltip, search clear, select, input, warn color,
+  typography adjust, component priority) apply here at the same relative paths under this package.
+- There is no shared Business visual library yet. Do not import CSS or tokens from another application.
+
+## Verify
+
+Run from this package:
+
+- `npm run typecheck`
+- `npx vitest run src/architecture src/lib/theme src/handoff src/features/auth`
+- `npm run build` then `npm run verify:bundle` (no Consumer chunks, no UI Standards playground in `dist`)

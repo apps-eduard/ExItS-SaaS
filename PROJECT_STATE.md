@@ -5,7 +5,7 @@ Entry point for ChatGPT and Cursor. Read this file first, then only the document
 **Last verified:** 2026-12-21
 **Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
 **Current phase:** Stage B3 — Session and authentication isolation complete (A2-D10). B2 closed, including the payment closure (R-148). Platform 102 / POS 148 migrations. Full regression 5313 passed / 0 failed / 0 skipped / 0 unexecuted of 5313.
-**Next authorized phase:** None. B4 (Consumer UI extraction) and B5 (POS UI separation) are ready for owner authorization. Do not start B4, B5, B6, B7, application extraction, or database separation from this file alone.
+**Next authorized phase:** None. B4 (Consumer UI extraction, Agent 2) and B5 (POS UI separation, Agent 1) were authorized in parallel. B5 is implemented on branch `feat/b5-pos-web` and is not merged into `main` ([B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md)). Do not start B6, B7, or database separation from this file alone.
 
 ## Identity and objectives
 
@@ -26,6 +26,7 @@ Today the browser clients are:
 | Client | Package | Current role |
 |---|---|---|
 | Combined React PWA | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` | Personal, Organization, and POS in one Vite app |
+| Pinoy Business POS Web (B5, branch `feat/b5-pos-web`) | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` | Business-only POS app on `pos.exits.localhost:2031`; not yet on `main` |
 | Platform Admin React | `src/Platform/ExItS.Platform.Admin.Web` | Platform administration |
 | APIs | Platform API + POS API | Separate databases. Live LV names: `exits_platform` and `exits_pos` |
 
@@ -62,13 +63,13 @@ Canonical registry: [docs/development-environments.md](docs/development-environm
 | **8091 / 8092** | Current | Local Validation APIs |
 | **8095** | Documented default | Local Validation Admin in compose/scripts |
 | **8090** | Observed 2026-12-20 | Running Local Validation Admin container host mapping; not changed in Stage B0/B1 |
-| **2031** | Proposed | Pinoy Business POS migration destination |
+| **2031** | Implemented on `feat/b5-pos-web` (not on `main`) | Pinoy Business POS Web, `http://pos.exits.localhost:2031` (`npm run dev` in the Web package) |
 | **2032** | Proposed | Pinoy Buy Now Pay Later |
 | **2033** | Proposed | Pinoy Loan Manager |
 | **2034** | Proposed | Pinoy Pawn Manager |
 | **2035** | Proposed | Pinoy Service Pro |
 
-2031–2035 were not treated as running apps. Do not change ports without authorization.
+2032–2035 are not running apps. 2031 runs only when started from the B5 package. Do not change ports without authorization.
 
 Cookie scope is not isolated by port. Stage B3 isolates Consumer, Business and Platform Admin sessions by **host** and server-side session binding when `ExItSApplicationHosts` is configured; unconfigured hosts (2030, 5178, 5177, 5195, Local Validation) keep the legacy `.ExItS.Platform.Auth` cookie. See [B3 design](docs/architecture/stage-b3-session-and-authentication-isolation.md).
 
@@ -106,6 +107,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - B3 regression (2026-12-21): full batched regression **5313 passed / 0 failed / 0 skipped / 0 unexecuted** of 5313 discovered across 12 test projects (Platform integration 449 and POS integration 546 on Testcontainers `postgres:18`). Release build: 0 errors, 102 warnings (existing analyzer warnings and the SSH.NET NU1903 advisory; none from files changed in B2/B3). B2 final closure's single failure (`MICA_FULL_API_E2E`, R-148) was resolved by the payment closure.
 - Deferred B2 policy items (runtime unchanged) are listed in the [B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#payment-closure-2026-12-21).
 - B3 isolation is opt-in by host configuration. No current launcher or Local Validation stack configures `ExItSApplicationHosts`, so current clients keep the combined legacy session (R-155). External OAuth still uses one callback origin (R-153).
+- B5 (2026-12-21, `feat/b5-pos-web`): independent Business POS package; authenticated E2E 5/5 against disposable services; unit and mocked Playwright failures match the combined-client baseline. Isolated Business sessions need `ExItSApplicationHosts` on **both** the Platform and POS APIs (R-170). See [B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md).
 - A runtime profile upload remains in git history at `183201772` (untracked in `d9df2ee7c`; history not rewritten).
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
 - Portfolio is not Production-ready. Historical phase closeouts remain as previously recorded.
@@ -142,9 +144,13 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B3 session isolation (A2-D10) | `7267e3e82`, `c4f1c6831`, `2322bf5cc`, `d63608f5b` ([B3 report](docs/reports/STAGE-B3-session-and-authentication-isolation.md)) |
 | Stage B2.1 database governance (Agent 2 patches 01, 03, docs 04) | `2a3627b39`, `e2eb0ac84`, `948aae8e5` |
 | Stage B3 documentation | `25c15390d` |
+| Stage B5 Business POS Web (branch `feat/b5-pos-web`, not merged) | `60e475333`, `3120f7692`, `2c52b8c71`, `f4aaab090` ([B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md)) |
+| Stage B5 documentation | `a78fdeab2` |
 
 ## Canonical documents
 
+- [Stage B5 Pinoy Business POS application](docs/architecture/stage-b5-pinoy-business-pos-application.md)
+- [Stage B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md)
 - [Stage B3 session and authentication isolation](docs/architecture/stage-b3-session-and-authentication-isolation.md)
 - [Stage B3 report](docs/reports/STAGE-B3-session-and-authentication-isolation.md)
 - [Database architecture standard](docs/architecture/DATABASE_ARCHITECTURE_STANDARD.md)

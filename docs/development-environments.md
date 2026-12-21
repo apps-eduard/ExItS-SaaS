@@ -217,7 +217,7 @@ Current verified ports above remain in force. Proposed ports below are **plannin
 | Port | Class | Assignment |
 |---|---|---|
 | **2030** | Current, protected | Current Personal implementation; proposed Consumer destination |
-| **2031** | Proposed | Pinoy Business POS migration destination |
+| **2031** | Implemented on `feat/b5-pos-web` (not on `main`) | Pinoy Business POS Web, `http://pos.exits.localhost:2031` (section 11) |
 | **2032** | Proposed | Pinoy Buy Now Pay Later |
 | **2033** | Proposed | Pinoy Loan Manager |
 | **2034** | Proposed | Pinoy Pawn Manager |
@@ -245,6 +245,29 @@ Ports do not isolate sessions. Application isolation needs distinct **host names
 
 ---
 
+## 11. Pinoy Business POS Web on 2031 (Stage B5, branch `feat/b5-pos-web`)
+
+Package: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`. Design: [B5](architecture/stage-b5-pinoy-business-pos-application.md).
+
+```powershell
+cd src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web
+npm ci
+npm run dev   # http://pos.exits.localhost:2031
+```
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `EXITS_PLATFORM_API_PROXY_TARGET` / `EXITS_POS_API_PROXY_TARGET` | `http://127.0.0.1:5288` / `:5290` | Vite proxy targets (loopback only) |
+| `EXITS_ISOLATED_APP_HOSTS` | `pos.exits.localhost` always included | Extra isolated hosts |
+| `VITE_PINOY_ONE_ORIGIN` | unset (hides Open Pinoy One) | Pinoy One origin for the web handoff, e.g. `http://one.exits.localhost:2130` |
+
+- Against fast-local 5288/5290 the Business host stays legacy, because those APIs do not configure `ExItSApplicationHosts`.
+- Isolated Business sessions need `ExItSApplicationHosts__Business__0=pos.exits.localhost` on **both** the Platform API and the POS API (R-170).
+- Mocked Playwright preview uses **4231**. B5 authenticated E2E used temporary ports (PostgreSQL **25561**, Platform **6388**, POS **6390**), all torn down. These are not reserved ports.
+- 2031 does not replace 5178 or 2030 and is not part of `Start-LocalValidation.ps1`.
+
+---
+
 ## Verification snapshot (documentation pass)
 
 | Check | Result |
@@ -257,6 +280,7 @@ Ports do not isolate sessions. Application isolation needs distinct **host names
 | Fast-local APIs | **5288** / **5290** |
 | Current Personal UI | **2030** (protected) |
 | Existing POS + legacy Personal UI | **5178** |
-| Proposed 2031–2035 | Not verified as running |
+| Proposed 2032–2035 | Not verified as running |
+| 2031 | B5 Web package dev server on `feat/b5-pos-web`; runs only when started |
 | LV React UI | **5177** |
 | LV Personal Web 8094 | **Not in current stack catalog** (docs that still list it are outdated) |

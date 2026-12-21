@@ -1,0 +1,25 @@
+/* Stacked label + native control used by Business settings panels (branch scheduling). */
+
+.business-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.business-field__label {
+  font-size: var(--exits-text-sm);
+  font-weight: 600;
+  color: var(--exits-text);
+}
+
+.business-field__control {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 1px solid var(--exits-border);
+  border-radius: var(--exits-radius-md);
+  background: var(--exits-surface);
+  padding: 0.55rem 0.75rem;
+  font: inherit;
+  color: var(--exits-text);
+}

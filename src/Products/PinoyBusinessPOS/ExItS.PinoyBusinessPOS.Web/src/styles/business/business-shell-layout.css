@@ -1,0 +1,10 @@
+/**
+ * Business shell ownership marker (Stage 1).
+ * Structural `.admin-shell*` / `.operations-shell*` rules remain in globals.css
+ * until a later extraction pass; they are Business-owned and must not be used
+ * by Personal markup.
+ */
+
+[data-exits-experience="business"] {
+  --exits-business-shell: 1;
+}
