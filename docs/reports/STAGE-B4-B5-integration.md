@@ -93,12 +93,12 @@ No test was weakened, removed or allowlisted.
 
 - The disposable stack runs development-stage configuration (`Staging`, Local Validation seed, device enforcement off). It is not a production security claim.
 - Production hosts, cookie domains and OAuth callbacks remain cutover work (R-153, R-155, R-170).
-- Device authorization does not forward isolated-host cookies yet (R-174); enforcement must stay off on isolated hosts until fixed.
+- Device authorization on isolated hosts was corrected in the final corrective pass (R-174, below). Production enablement of device enforcement remains a cutover decision.
 - No credentials, cookies, tickets or tokens are in Git or the shared handoff files.
 
 ## Protection evidence
 
-- 2030 and 5178 untouched. Local Validation databases (15533/15534) and services untouched; the POS guard workaround writes `Host=127.1` to reach 25571 (R-176).
+- 2030 and 5178 untouched. Local Validation databases (15533/15534) and services untouched; the original run reached 25571 through a `Host=127.1` workaround, which the corrective pass replaced with a verified disposable database (R-176).
 - No production configuration, deployment, migration against existing databases, B6/B7 work, new library or UI redesign.
 - Portfolio independence: `ExItS.ArchitectureTests` 230/230 (no forbidden nested product or solution project).
 
@@ -107,11 +107,77 @@ No test was weakened, removed or allowlisted.
 | ID | Item | State |
 |---|---|---|
 | R-170 | Business hosts on both APIs | Mitigated for isolated development; cutover open |
-| R-173 | Set-primary not persisted (inherited Platform defect) | Open |
-| R-174 | Device authorizer does not forward isolated-host cookies | Open (cutover) |
+| R-173 | Set-primary not persisted (inherited Platform defect) | Resolved (`b6573320e`) |
+| R-174 | Device authorizer did not forward the isolated-host session | Mitigated (`799984a79`); production enablement is a cutover decision |
 | R-175 | B4 bundle budgets and catalog | Open (interim gate passes) |
-| R-176 | POS Local Validation guard pins loopback to 15534 | Workaround in launcher |
-| R-177 | Local Validation login limiter queues instead of 429; agents share 127.0.0.1 | Open (dev only) |
+| R-176 | POS Local Validation guard pinned loopback to 15534; launcher used `127.1` | Mitigated (`747b36816`); Platform API has no equivalent guard |
+| R-177 | Local Validation login limiter queued instead of 429 | Resolved (`7253f31a1`) |
+
+## Final corrective pass (R-176, R-174, R-173, R-177)
+
+Owner authorized a targeted corrective pass from `9e7207dd4`. Agent 1 owned R-176 and R-174; Agent 2
+owned R-173, R-177 and the Consumer documentation correction on `fix/b45-platform-corrections`.
+
+| Commit | Content |
+|---|---|
+| `747b36816` | `fix(pos)`: explicit verified disposable database for the isolated stack (R-176) |
+| `799984a79` | `fix(pos)`: forward the caller's Platform session for device authorization (R-174) |
+| `a2a5dd057` | `test(pos-web)`: device authorization on the isolated Business host (R-174) |
+| `bbf9756dc` | Merge of `fix/b45-platform-corrections` `78f54d75f` (`b6573320e` R-173, `7253f31a1` R-177, `78f54d75f` Consumer motion-rule reference) |
+
+**R-176 (B45-D07).** The `127.1` workaround is gone. The isolated stack declares a development-only
+`DisposableDatabase`. The POS API refuses it in Production or without Local Validation, refuses
+reserved ports, shared database names, a `postgres` owner, any host other than one loopback and any
+connection string that disagrees with the declaration. It then verifies in the database that the
+owner and the `exits-disposable-stack:v1` comment match the labelled container and generated marker.
+The Local Validation rule (15534) now covers every loopback spelling. Evidence:
+
+- 33 unit tests covering positive and negative cases.
+- 7 Testcontainers tests: correct identity; wrong marker, container, owner or database; missing
+  marker; unreachable server.
+- Two clean API starts on fresh containers.
+- Manual refusals for the old `127.1` workaround, a wrong marker, a reserved port and a foreign
+  container.
+
+**R-174 (B45-D05).** The POS device authorizer sends the caller's own Platform session as
+`Authorization: PlatformSession`, resolved through the B3 cookie boundary, instead of the product
+Bearer token Platform rejects. No browser cookie is forwarded. Real-stack results
+(`e2e/b45-device-enforcement.spec.ts`, no mocks):
+
+| Check | Enforcement on | Enforcement off |
+|---|---|---|
+| Registered device: cashier cash checkout (201, summary) | Passed | Passed |
+| Unregistered device: Pay blocked; server 403 `application.pos_device.*` (not 503) | Passed | Not applicable |
+| Revoked device (owner step-up revoke): Pay blocked; server 403 `application.pos_device.revoked` | Passed | Not applicable |
+| Registered device on the same server path reaches sale validation (400), not the device gate | Passed | Not applicable |
+| Unregistered browser checks out (Web/PWA policy unchanged) | Not applicable | Passed |
+| Consumer and Platform Admin sessions: device authorize 401/403, no Business product token, POS sale refused | Passed | Passed |
+
+Both modes were run before and after the Agent 2 merge.
+
+**R-173 and R-177 (B45-D08).** Agent 2's branch was reviewed (mapper, organization-locked
+transaction, conflict mapping, zero-queue sign-in limiter with `Retry-After`) and merged with no
+conflicts.
+
+### Final regression on `bbf9756dc`
+
+| Check | Result |
+|---|---|
+| `ExItS.slnx` Release build | 0 errors, 112 warning lines (unchanged from the previous Release build; no new warnings from changed files) |
+| Full .NET regression (12 projects, one at a time, TRX) | **5379 discovered / 5379 passed / 0 failed / 0 skipped / 0 unexecuted** (B3 baseline 5313; +66 new tests) |
+| Database governance | 23 / 23 (POS and Platform governance guards, Personal integrity and query-plan evidence) |
+| Architecture guards | 232 / 232 |
+| B3 isolation suites | 46 / 46 (`PlatformApplicationIsolationTests` 34, `ApplicationSessionIsolationTests` 8, `PlatformApplicationSessionCookieBoundaryTests` 4) |
+| Pinoy One typecheck, `guard:boundaries`, build, `guard:bundle` | OK |
+| Business Web typecheck, build, `verify:bundle` | OK |
+| Business Web Vitest | 3079 passed / 69 failed / 1 skipped (same 26 files): **inherited** |
+| Pinoy One Vitest | 1502 passed / 19 failed (12 files): **inherited** |
+| Cross-application acceptance (fresh disposable stack, merged code, both real apps) | Business 7/7, cross-app 3/3, Pinoy One live 6/6 |
+
+The seller-fulfilment cross-app test needs a waiting order; it was placed through the real Pinoy One
+UI as the linked customer before the run, because live scenario C fulfils its own order. A Platform
+restart on the stack revokes the seeded owner's fixture membership (Local Validation `Full` seed
+reconcile), so acceptance ran on a fresh stack (runbook updated).
 
 ## Teardown
 

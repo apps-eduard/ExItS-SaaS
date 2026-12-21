@@ -5,7 +5,7 @@ Entry point for ChatGPT and Cursor. Read this file first, then only the document
 **Last verified:** 2026-12-21
 **Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
 **Current phase:** Stage B3 — Session and authentication isolation complete (A2-D10). B2 closed, including the payment closure (R-148). Platform 102 / POS 148 migrations. Full regression 5313 passed / 0 failed / 0 skipped / 0 unexecuted of 5313.
-**Integration:** B4 (Pinoy One, Agent 2) and B5 (Pinoy Business POS Web, Agent 1) are integrated on branch `integration/b4-b5` with Business and Consumer corrections and real cross-application acceptance on a disposable isolated stack. Not merged into `main` ([B4+B5 integration report](docs/reports/STAGE-B4-B5-integration.md)).
+**Integration:** B4 (Pinoy One, Agent 2) and B5 (Pinoy Business POS Web, Agent 1) are integrated on branch `integration/b4-b5` with Business and Consumer corrections and real cross-application acceptance on a disposable isolated stack. The final corrective pass closed R-173, R-174, R-176 and R-177; full regression on `integration/b4-b5` is 5379 / 5379. Not merged into `main` ([B4+B5 integration report](docs/reports/STAGE-B4-B5-integration.md)).
 **Next authorized phase:** None. Merging `integration/b4-b5` into `main` needs owner approval. Do not start B6, B7, or database separation from this file alone.
 
 ## Identity and objectives
@@ -86,7 +86,7 @@ Cookie scope is not isolated by port. Stage B3 isolates Consumer, Business and P
 
 **Still pending:** dedicated Consumer database; Platform identity database without Personal operational tables; clean initialization versus test-data extraction; Consumer API host; deployment separation and production host names; per-application external OAuth callback origins (R-153); public `/store` ownership; staff invitation accept origin after the split; Business design-foundation package; multiple employers per product; deferred B2 policy items (R-149, R-150, suspended staff invite, PO cancel precision, Pro `DefaultTrialDays`, Testing directory hours).
 
-**Still pending after B4+B5 integration:** merge of `integration/b4-b5` into `main`; production hosts and cutover configuration (R-155, R-170, R-174); B6 and later Stage B subphases; retirement of the combined client (B8); Business visual direction; future product implementation order.
+**Still pending after B4+B5 integration:** merge of `integration/b4-b5` into `main`; production hosts and cutover configuration (R-155, R-170; production enablement of device enforcement, R-174); B6 and later Stage B subphases; retirement of the combined client (B8); Business visual direction; future product implementation order.
 
 ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product-separation.md). Historical ADRs remain in [docs/decisions/README.md](docs/decisions/README.md).
 
@@ -113,7 +113,14 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Deferred B2 policy items (runtime unchanged) are listed in the [B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#payment-closure-2026-12-21).
 - B3 isolation is opt-in by host configuration. No current launcher or Local Validation stack configures `ExItSApplicationHosts`, so current clients keep the combined legacy session (R-155). External OAuth still uses one callback origin (R-153).
 - B5 (2026-12-21, `feat/b5-pos-web`): independent Business POS package; authenticated E2E 5/5 against disposable services; unit and mocked Playwright failures match the combined-client baseline. Isolated Business sessions need `ExItSApplicationHosts` on **both** the Platform and POS APIs (R-170). See [B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md).
-- B4+B5 integration (2026-12-21, `integration/b4-b5`): real-browser acceptance with no mocked application. Business 7/7, cross-application 3/3 and Pinoy One live 6/6 passed with both real apps. Business Web unit failures (69 in 26 files) are identical at the B5 head and are inherited, as are the Pinoy One Vitest failures (19, B4 baseline) and the mocked Business `auth-session` happy path. ArchitectureTests 230/230; B3 isolation suites 21/21. Open items: set-primary not persisted (R-173, inherited Platform defect), device authorization does not forward isolated-host cookies (R-174, cutover), Local Validation login queues instead of returning 429 (R-177, dev only). See [integration report](docs/reports/STAGE-B4-B5-integration.md).
+- B4+B5 integration (2026-12-21, `integration/b4-b5`): real-browser acceptance with no mocked application. Business 7/7, cross-application 3/3 and Pinoy One live 6/6 passed with both real apps. Business Web unit failures (69 in 26 files) are identical at the B5 head and are inherited, as are the Pinoy One Vitest failures (19, B4 baseline) and the mocked Business `auth-session` happy path. ArchitectureTests 230/230; B3 isolation suites 21/21. Open items at that time (R-173, R-174, R-176, R-177) were closed by the final corrective pass below. See [integration report](docs/reports/STAGE-B4-B5-integration.md).
+- B4+B5 final corrective pass (2026-12-21, `integration/b4-b5` at `bbf9756dc` plus docs):
+  - **R-176:** the isolated stack uses a verified development-only `DisposableDatabase` (declared container, marker, port, database and owner, checked against the connection string and in the database) instead of the `127.1` workaround. Local Validation still pins every loopback spelling to 15534.
+  - **R-174:** POS device authorization forwards the caller's own Platform session (`PlatformSession`), never browser cookies. Verified on the disposable stack with enforcement on and off. The Web/PWA policy is unchanged.
+  - **R-173 and R-177:** Agent 2's `fix/b45-platform-corrections` (`78f54d75f`) was merged.
+  - **Regression:** Release build 0 errors. Full .NET regression **5379 discovered / 5379 passed / 0 failed / 0 skipped / 0 unexecuted** (12 projects). Database governance 23/23, ArchitectureTests 232/232, B3 isolation 46/46. Both frontends build and pass their guards; Vitest failures are the inherited 69 (Business) and 19 (Pinoy One).
+  - **Acceptance:** cross-application acceptance on a fresh stack with merged code: Business 7/7, cross-app 3/3, Pinoy One live 6/6.
+  - **Follow-ups:** the Platform API has no equivalent disposable-database guard, and restarting Platform on the isolated stack revokes the seeded owner's fixture membership; start a fresh stack instead (runbook).
 - ExItS Premium retirement (2026-12-21, `integration/b4-b5`): the obsolete standalone Premium design playground (`src/ExItS.Premium`, 209 tracked files, port 5180) had no project, import, launcher, CI, deployment or runtime dependants and was removed; it is recoverable from `1fd074ebd`. New guard `SourceTreeStructureArchitectureTests` limits `src/` to Platform, Consumer, Products and Shared. Release build 0 errors (102 unique warnings, unchanged); ArchitectureTests 232/232; Pinoy One, Business POS Web and Platform Admin typecheck and build pass with their guards. No backend runtime code changed.
 - A runtime profile upload remains in git history at `183201772` (untracked in `d9df2ee7c`; history not rewritten).
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
@@ -157,6 +164,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B4+B5 Business correction, tooling and acceptance | `e4f4b599e`, `ec3dc06c1`, `a1171c456`, `9706eb193`, `4b30d5056`, `770e9e8d1` ([integration report](docs/reports/STAGE-B4-B5-integration.md)) |
 | Stage B4+B5 documentation | `3627a8b83`, `49531ab89`, `537808e4d` |
 | ExItS Premium playground retirement and `src/` structure guard (`integration/b4-b5`) | `1cc9c3dc7` (playground recoverable from `1fd074ebd`) |
+| B4+B5 final corrective pass (`integration/b4-b5`) | R-176 `747b36816`, R-174 `799984a79` and `a2a5dd057`, Agent 2 merge `bbf9756dc` (R-173 `b6573320e`, R-177 `7253f31a1`, Consumer rule `78f54d75f`) |
 
 ## Canonical documents
 

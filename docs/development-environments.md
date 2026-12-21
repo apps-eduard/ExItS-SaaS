@@ -286,6 +286,9 @@ Package: `src/Consumer/PinoyOne/ExItS.PinoyOne.Web`. Design: [B4](architecture/s
 `tools/Start-IsolatedApplicationStack.ps1` starts a throwaway PostgreSQL (**25571**), Mailpit (**25572** SMTP, **25573** UI), Platform API (**6488**) and POS API (**6490**) with `ExItSApplicationHosts` for `one`, `pos` and `admin.exits.localhost` on **both** APIs, plus Business Web on 2031. Pinoy One runs from its own package on 2130 against the same APIs. Fixtures and the real-browser acceptance suite are in `tools/isolated-stack/`. Procedure, limits and teardown: [B4+B5 integration runbook](runbooks/b4-b5-integration.md).
 
 - The script refuses protected ports and never touches Local Validation containers, volumes or databases.
+- The POS API connects only to a declared, development-only `DisposableDatabase`. The API checks the stack's labelled container id, a generated ownership marker in the database comment, the port, database and owner before it starts. It refuses Local Validation, reserved or shared targets (R-176).
+- POS device enforcement stays off (Web/PWA policy) unless `pos` is started with `-EnforceDeviceAuthorization`.
+- Start Platform once per stack. A restart re-runs the Local Validation `Full` seed, which revokes the fixture owner's membership.
 - These ports are temporary, not reserved. Remove the two `exits-isolated-stack-*` containers and `.tmp-isolated-stack/` after verification.
 
 ---

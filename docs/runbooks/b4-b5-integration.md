@@ -24,7 +24,7 @@ Nothing on `main` depends on these branches. Merge to `main` needs owner approva
 | `database` | 25571 | `postgres:18` container `exits-isolated-stack-pg` |
 | `mail` | 25572 SMTP, 25573 UI | Mailpit container `exits-isolated-stack-mail` |
 | `platform` | 6488 | Platform API, `Staging`, Local Validation seed |
-| `pos` | 6490 | POS API, Web/PWA device policy (enforcement off) |
+| `pos` | 6490 | POS API, verified disposable database; Web/PWA device policy unless `-EnforceDeviceAuthorization` |
 | `business-web` | 2031 | `http://pos.exits.localhost:2031` |
 
 Pinoy One runs from its own package on 2130 with `EXITS_PLATFORM_API_PROXY_TARGET`,
@@ -38,15 +38,43 @@ The script refuses the protected ports (2030, 5177, 5178, 5195, 5288, 5290, 8025
 8095, 15533, 15534). It never touches Local Validation containers or volumes. Generated passwords
 and Data Protection keys stay in the ignored `.tmp-isolated-stack/` directory.
 
-The POS API runs with `LocalValidation__Enabled=true`. Its database guard pins
-`Host=127.0.0.1`/`localhost` to 15534 in that mode, so the script writes the loopback as `127.1`
-to reach the disposable database on 25571 instead (R-176).
+### Disposable database identity (R-176)
+
+The POS API runs with `LocalValidation__Enabled=true`, whose guard pins every loopback spelling
+(`127.0.0.1`, `localhost`, `127.1`, `::1`) to 15534. The isolated stack does not work around that
+guard. It declares an explicit development-only disposable database instead:
+
+- `database` starts the container with the label `exits.isolated-stack=<prefix>`, records its id
+  in `.tmp-isolated-stack/database-container-id`, creates the POS database owned by the stack
+  role, and comments it `exits-disposable-stack:v1;container=<id>;marker=<generated>`.
+- `pos` confirms with `docker inspect` that the container id, label and single `127.0.0.1:25571`
+  port binding match, then passes `DisposableDatabase__Enabled`, `ContainerId`, `Marker`, `Port`,
+  `Database` and `Owner` with `Host=127.0.0.1`.
+- At startup the POS API refuses the mode in Production or without Local Validation. It then refuses
+  a reserved port (5432–5434, 15533, 15534), a shared database name, a `postgres` owner, any host
+  other than one loopback, or a connection string that disagrees with the declared values. Finally
+  it connects and refuses the database unless its owner and comment match the declared container and
+  marker. An unreachable database is refused as well.
+
+Without `DisposableDatabase__Enabled`, the Local Validation rule applies unchanged.
+
+### Device authorization (R-174)
+
+`pos` keeps the Web/PWA policy (`PosDeviceAuthorization__EnforcementEnabled=false`) by default.
+`-EnforceDeviceAuthorization` turns enforcement on for the disposable stack only. The POS API
+forwards the caller's own Platform session to Platform device authorization as
+`Authorization: PlatformSession`; browser cookies are never forwarded.
 
 ## Fixtures
 
 ```powershell
 node tools/isolated-stack/b45-fixtures.mjs
 ```
+
+Start `platform` once per stack. Every Platform start runs the Local Validation `Full` seed, whose
+single-scope reconcile revokes the seeded owner's membership in the fixture business; after a
+restart the owner sees no business and a fixture rerun fails with a slug conflict. Restarting `pos`
+or `business-web` is safe. To pick up Platform code changes, tear down and start a fresh stack.
 
 The script is idempotent and uses supported APIs only. A Local Validation owner starts a Growth
 trial business through Start a Business, completes the primary branch for pickup ordering,
@@ -63,9 +91,20 @@ creates one workplace invitation by ExItS ID. IDs go to `fixtures.json`; passwor
 
 The suite has no route mocks. It skips unless the environment points at the disposable stack.
 
-Login is limited to 200 per 15-minute fixed window per IP in Local Validation mode, and further
-requests queue instead of failing (R-177). Agents sharing 127.0.0.1 share that budget. A sign-in
-that hangs for 20–30 seconds means the window is exhausted; wait for it to reset.
+Device authorization runs the R-174 spec instead of the acceptance suite:
+
+```powershell
+.\tools\isolated-stack\Invoke-B45Acceptance.ps1 -DeviceEnforcement enabled   # pos started with -EnforceDeviceAuthorization
+.\tools\isolated-stack\Invoke-B45Acceptance.ps1 -DeviceEnforcement disabled  # default Web/PWA policy
+```
+
+With enforcement on, the registered device checks out; an unregistered and a revoked device
+(revoked through the owner's password step-up) get a 403 device code from Platform. With it off, an
+unregistered browser still checks out. In both modes Consumer and Platform Admin sessions are refused
+on the Business host.
+
+Login is limited to 200 per 15-minute fixed window per IP in Local Validation mode. An exhausted
+budget returns 429 with `Retry-After` at once (R-177); agents sharing 127.0.0.1 share that budget.
 
 ## Teardown
 

@@ -4,6 +4,20 @@
 
 Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
 
+## B4+B5 final corrective pass handoff (2026-12-21)
+
+- Branch `integration/b4-b5` from `9e7207dd4`, owner-authorized. Not merged to `main`. Coordination files are in `C:\Users\speed\Desktop\ExItS-B45-Handoff\corrective\`.
+- **Agent 1 (R-176):** `747b36816`. The isolated stack declares a verified `DisposableDatabase` (labelled container, generated marker, owner), and the `127.1` workaround is gone. Use `-EnforceDeviceAuthorization` on `pos` for enforcement tests.
+- **Agent 1 (R-174):** `799984a79`, with tests in `a2a5dd057`. Device authorization forwards the caller's Platform session only. Run `Invoke-B45Acceptance.ps1 -DeviceEnforcement enabled|disabled`.
+- **Agent 2 (R-173, R-177, Consumer rule):** `fix/b45-platform-corrections` `78f54d75f` was merged as `bbf9756dc`.
+- **Verification:**
+  - Full regression 5379/5379.
+  - Cross-application acceptance on a fresh stack: Business 7/7, cross-app 3/3, Pinoy One live 6/6.
+  - Device enforcement on and off both pass.
+  - The stack was torn down afterwards; 2030, 5178 and Local Validation were not touched.
+- **Gotcha:** start Platform once per isolated stack. A restart re-runs the Local Validation `Full` seed reconcile, which revokes the fixture owner's membership.
+- **Next:** owner review and an authorized merge of `integration/b4-b5` into `main`. Do not start B6 or B7.
+
 ## ExItS Premium retirement and source structure handoff (2026-12-21)
 
 - Branch `integration/b4-b5` from `1fd074ebd`, owner-authorized. Not merged to `main`.
@@ -20,7 +34,7 @@ Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page
 - Business correction: `?login=` staff prefill (`e4f4b599e`). Tooling and acceptance: `ec3dc06c1`, `a1171c456`, `9706eb193`, `4b30d5056`, `770e9e8d1`. Docs: `3627a8b83`, `49531ab89`, `537808e4d`.
 - Real cross-application acceptance on a disposable stack (PostgreSQL 25571, Platform 6488, POS 6490, Business 2031, Pinoy One 2130): Business 7/7, cross-app 3/3, Pinoy One live 6/6. Stack torn down afterwards; 2030, 5178 and Local Validation untouched.
 - Inherited failures only: Business Vitest 69, Pinoy One Vitest 19, Business mocked `auth-session` happy path.
-- Open: R-173, R-174, R-177; cutover R-153/R-155/R-170. Next: owner review and an authorized merge into `main`. Do not start B6 or B7.
+- Open at the time: R-173, R-174, R-177 (closed by the final corrective pass above); cutover R-153/R-155/R-170. Next: owner review and an authorized merge into `main`. Do not start B6 or B7.
 
 ## Stage B5 Pinoy Business POS application handoff (2026-12-21)
 
