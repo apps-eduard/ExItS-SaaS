@@ -170,11 +170,11 @@ public sealed class P29Wp13PostgresqlExplainEvidenceTests(PosPostgreSqlFixture f
                 connection,
                 """
                 INSERT INTO pos.products (
-                    id, organization_id, name, unit_of_measure, selling_mode, selling_price, status,
-                    catalog_source, created_at_utc, updated_at_utc)
+                    id, organization_id, name, normalized_name, unit_of_measure, selling_mode, selling_price, status,
+                    catalog_source, scope, created_at_utc, updated_at_utc)
                 VALUES (
-                    @pid, @org, 'Explain Seed Product', 'Piece', 'PerItem', 25.00, 'Active',
-                    'Manual', @now, @now)
+                    @pid, @org, 'Explain Seed Product', 'EXPLAIN SEED PRODUCT', 'Piece', 'PerItem', 25.00, 'Active',
+                    'Manual', 'OrganizationStandard', @now, @now)
                 """,
                 ("pid", productId),
                 ("org", org),
@@ -199,7 +199,8 @@ public sealed class P29Wp13PostgresqlExplainEvidenceTests(PosPostgreSqlFixture f
                 """
                 INSERT INTO pos.sales (
                     id, organization_id, sale_number, status, stock_reservation_state, payment_method,
-                    subtotal, tax_amount, total, recorded_at_utc, recorded_by, updated_at_utc, buyer_party_kind,
+                    subtotal, tax_amount, total, gross_subtotal, line_discount_total, sale_discount_total,
+                    discount_total, recorded_at_utc, recorded_by, updated_at_utc, buyer_party_kind,
                     amount_tendered, change_amount)
                 VALUES
                 """);
@@ -229,7 +230,8 @@ public sealed class P29Wp13PostgresqlExplainEvidenceTests(PosPostgreSqlFixture f
                 saleSql.Append(
                     $"""
                      ('{Guid.NewGuid():D}', '{org:D}', 'S-{org.ToString("N")[..8]}-{i:D4}', '{status}', '{stockState}', '{method}',
-                      25.00, 0, 25.00, TIMESTAMPTZ '{now.AddMinutes(-i):O}', '{actor:D}', TIMESTAMPTZ '{now.AddMinutes(-i):O}', 'WalkIn',
+                      25.00, 0, 25.00, 25.00, 0, 0,
+                      0, TIMESTAMPTZ '{now.AddMinutes(-i):O}', '{actor:D}', TIMESTAMPTZ '{now.AddMinutes(-i):O}', 'WalkIn',
                       {amountTendered}, {changeAmount})
                      """);
             }

@@ -2,11 +2,26 @@ using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using Testcontainers.PostgreSql;
+
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
-[Collection(PosPostgreSqlCollection.Name)]
-public sealed class AddPosExpensesMigrationTests(PosPostgreSqlFixture fixture)
+public sealed class AddPosExpensesMigrationTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:18")
+        .Build();
+
+    private string ConnectionString => _container.GetConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync().ConfigureAwait(false);
+        IsolatedPosMigrationDatabase.EnsureDisposableTarget(ConnectionString);
+    }
+
+    public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
+
     private const string TargetMigration = "AddPosExpenses";
     private const string PreviousMigration = "AddPosBasicInventory";
 
@@ -14,7 +29,7 @@ public sealed class AddPosExpensesMigrationTests(PosPostgreSqlFixture fixture)
     public async Task AddPosExpenses_applies_rolls_back_to_inventory_and_reapplies()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -68,7 +83,7 @@ public sealed class AddPosExpensesMigrationTests(PosPostgreSqlFixture fixture)
     public async Task Expenses_schema_has_expected_indexes_constraints_and_fks()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -109,7 +124,7 @@ public sealed class AddPosExpensesMigrationTests(PosPostgreSqlFixture fixture)
 
     private async Task<string?> QueryDeleteRuleAsync(string constraintName)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             "SELECT confdeltype::text FROM pg_constraint WHERE conname = @name",
@@ -120,7 +135,7 @@ public sealed class AddPosExpensesMigrationTests(PosPostgreSqlFixture fixture)
 
     private async Task<HashSet<string>> QueryNamesAsync(string sql)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
 

@@ -104,18 +104,13 @@ public sealed class ReconcileBranchInventoryReservationsMigrationTests : IAsyncL
         Assert.Contains("unresolved_sale_branch", ex.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static async Task<Guid> CreateProductAsync(DbContextOptions<PosDbContext> options, Guid org)
+    private async Task<Guid> CreateProductAsync(DbContextOptions<PosDbContext> options, Guid org)
     {
-        var product = CatalogProduct.Create(
-            PosOrganizationId.From(org),
-            $"Cutover-{Guid.NewGuid():N}"[..20],
-            UnitOfMeasure.Piece,
-            10m,
-            DateTimeOffset.UtcNow);
-        await using var db = new PosDbContext(options);
-        await new CatalogProductRepository(db).AddAsync(product);
-        await db.SaveChangesAsync();
-        return product.Id.Value;
+        _ = options;
+        return await HistoricalPosProductSeed.InsertAsync(
+            ConnectionString,
+            org,
+            $"Cutover-{Guid.NewGuid():N}"[..20]);
     }
 
     private async Task SeedAccountAndBalanceAsync(
@@ -156,50 +151,8 @@ public sealed class ReconcileBranchInventoryReservationsMigrationTests : IAsyncL
         await balanceCmd.ExecuteNonQueryAsync();
     }
 
-    private async Task SeedReservedSaleAsync(Guid org, Guid product, Guid? branchId, decimal qty, Guid actor)
-    {
-        await using var db = new PosDbContext(new DbContextOptionsBuilder<PosDbContext>().UseNpgsql(ConnectionString).Options);
-        var saleId = Guid.NewGuid();
-        db.Sales.Add(new SaleRecord
-        {
-            Id = saleId,
-            OrganizationId = org,
-            SaleNumber = $"MIG-{saleId:N}"[..18],
-            Status = "AwaitingPayment",
-            PaymentMethod = "GCash",
-            Subtotal = qty * 10m,
-            Total = qty * 10m,
-            TaxAmount = 0m,
-            GrossSubtotal = qty * 10m,
-            LineDiscountTotal = 0m,
-            SaleDiscountTotal = 0m,
-            DiscountTotal = 0m,
-            BuyerPartyKind = "WalkIn",
-            BranchId = branchId,
-            StockReservationState = "Reserved",
-            RecordedAtUtc = DateTimeOffset.UtcNow,
-            RecordedBy = actor,
-            UpdatedAtUtc = DateTimeOffset.UtcNow
-        });
-        db.SaleLines.Add(new SaleLineRecord
-        {
-            Id = Guid.NewGuid(),
-            SaleId = saleId,
-            OrganizationId = org,
-            ProductId = product,
-            LineNumber = 1,
-            NameSnapshot = "Item",
-            UnitOfMeasureSnapshot = "Piece",
-            SellingModeSnapshot = "PerItem",
-            UnitPrice = 10m,
-            Quantity = qty,
-            LineTotal = qty * 10m,
-            GrossLineTotal = qty * 10m,
-            LineDiscountAmount = 0m,
-            SaleDiscountAllocatedAmount = 0m
-        });
-        await db.SaveChangesAsync();
-    }
+    private Task SeedReservedSaleAsync(Guid org, Guid product, Guid? branchId, decimal qty, Guid actor) =>
+        HistoricalPosProductSeed.InsertReservedSaleAsync(ConnectionString, org, product, branchId, qty, actor);
 
     private async Task<decimal> ReadBranchReservedAsync(Guid org, Guid branch, Guid product)
     {

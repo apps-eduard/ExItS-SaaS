@@ -763,11 +763,8 @@ public sealed class ExactProjectBranchInventoryReservationsMigrationTests : IAsy
 
     private async Task<Guid> CreateProductAsync(DbContextOptions<PosDbContext> options, Guid org)
     {
-        var product = CatalogProduct.Create(PosOrganizationId.From(org), "MigProd", UnitOfMeasure.Piece, 10m, Now);
-        await using var db = new PosDbContext(options);
-        await new CatalogProductRepository(db).AddAsync(product);
-        await db.SaveChangesAsync();
-        return product.Id.Value;
+        _ = options;
+        return await HistoricalPosProductSeed.InsertAsync(ConnectionString, org, "MigProd");
     }
 
     private async Task SeedAccountAsync(Guid org, Guid product, decimal onHand, decimal reserved)
@@ -830,56 +827,22 @@ public sealed class ExactProjectBranchInventoryReservationsMigrationTests : IAsy
         await cmd.ExecuteNonQueryAsync();
     }
 
-    private static async Task SeedReservedOrderAsync(
+    private Task SeedReservedOrderAsync(
         DbContextOptions<PosDbContext> options,
         Guid org,
         Guid product,
         Guid branch,
         decimal qty)
     {
-        await using var db = new PosDbContext(options);
-        var orderId = Guid.NewGuid();
-        db.CustomerOrders.Add(new CustomerOrderRecord
-        {
-            Id = orderId,
-            SellerOrganizationId = org,
-            OrderNumber = "260816-200",
-            Status = "Accepted",
-            FulfillmentStatus = "Pending",
-            PaymentStatus = "Unpaid",
-            PaymentMethod = "Cash",
-            FulfillmentType = "Pickup",
-            FulfillmentBranchId = branch,
-            BranchNameSnapshot = "Branch",
-            CustomerPartyType = "Personal",
-            CustomerDisplayNameSnapshot = "Buyer",
-            CustomerPlatformUserId = Guid.Parse("44444444-4444-4444-4444-444444444444"),
-            MerchandiseSubtotal = qty * 25m,
-            DeliveryFee = 0m,
-            Total = qty * 25m,
-            StockReservationState = "Reserved",
-            CreatedAtUtc = Now,
-            SubmittedAtUtc = Now,
-            SubmittedBy = Actor,
-            AcceptedAtUtc = Now,
-            AcceptedBy = Actor,
-            UpdatedAtUtc = Now
-        });
-        db.CustomerOrderLines.Add(new CustomerOrderLineRecord
-        {
-            Id = Guid.NewGuid(),
-            OrderId = orderId,
-            SellerOrganizationId = org,
-            ProductId = product,
-            LineNumber = 1,
-            NameSnapshot = "Item",
-            UnitSnapshot = "Piece",
-            Quantity = qty,
-            UnitPrice = 25m,
-            Discount = 0m,
-            LineTotal = qty * 25m
-        });
-        await db.SaveChangesAsync();
+        _ = options;
+        return HistoricalPosProductSeed.InsertReservedOrderAsync(
+            ConnectionString,
+            org,
+            product,
+            branch,
+            qty,
+            Now,
+            Actor);
     }
 
     private async Task<decimal> ReadReservedAsync(Guid org, Guid branch, Guid product)

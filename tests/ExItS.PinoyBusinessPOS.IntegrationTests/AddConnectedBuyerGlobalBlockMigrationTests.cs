@@ -2,18 +2,33 @@ using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using Testcontainers.PostgreSql;
+
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
-[Collection(PosPostgreSqlCollection.Name)]
-public sealed class AddConnectedBuyerGlobalBlockMigrationTests(PosPostgreSqlFixture fixture)
+public sealed class AddConnectedBuyerGlobalBlockMigrationTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:18")
+        .Build();
+
+    private string ConnectionString => _container.GetConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync().ConfigureAwait(false);
+        IsolatedPosMigrationDatabase.EnsureDisposableTarget(ConnectionString);
+    }
+
+    public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
+
     private const string Target = "AddConnectedBuyerGlobalBlock";
     private const string Previous = "HardenElectronicSalePaymentReservation";
 
     [Fact]
     public async Task Migration_applies_rolls_back_and_reapplies()
     {
-        var options = new DbContextOptionsBuilder<PosDbContext>().UseNpgsql(fixture.ConnectionString).Options;
+        var options = new DbContextOptionsBuilder<PosDbContext>().UseNpgsql(ConnectionString).Options;
         await using (var db = new PosDbContext(options))
         {
             await db.Database.MigrateAsync();
@@ -43,7 +58,7 @@ public sealed class AddConnectedBuyerGlobalBlockMigrationTests(PosPostgreSqlFixt
 
     private async Task<bool> BlockColumnExistsAsync()
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand("""
             SELECT EXISTS (
@@ -57,7 +72,7 @@ public sealed class AddConnectedBuyerGlobalBlockMigrationTests(PosPostgreSqlFixt
 
     private async Task<bool> CanExposeDefaultIsTrueAsync()
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand("""
             SELECT column_default

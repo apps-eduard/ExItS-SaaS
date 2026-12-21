@@ -2,11 +2,26 @@ using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using Testcontainers.PostgreSql;
+
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
-[Collection(PosPostgreSqlCollection.Name)]
-public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPostgreSqlFixture fixture)
+public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:18")
+        .Build();
+
+    private string ConnectionString => _container.GetConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync().ConfigureAwait(false);
+        IsolatedPosMigrationDatabase.EnsureDisposableTarget(ConnectionString);
+    }
+
+    public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
+
     private const string TargetMigration = "AddCatalogProductNormalizedNameIdentity";
     private const string PreviousMigration = "AddCatalogProductGovernanceFoundation";
 
@@ -14,7 +29,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
     public async Task PNAME_MIG_01_11_12_applies_backfills_index_rolls_back_and_reapplies()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -54,7 +69,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
     public async Task PNAME_MIG_02_to_09_existing_row_backfill_preserves_identity()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -69,7 +84,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
         var now = DateTimeOffset.UtcNow;
         const decimal price = 55.25m;
 
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
@@ -94,7 +109,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
             await context.Database.MigrateAsync();
         }
 
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
@@ -120,7 +135,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
             Assert.Equal(now.UtcDateTime, reader.GetFieldValue<DateTimeOffset>(9).UtcDateTime, TimeSpan.FromMilliseconds(1));
         }
 
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
@@ -135,7 +150,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
     public async Task PNAME_MIG_10_duplicate_preflight_aborts_without_auto_merge()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -150,7 +165,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
         var id1 = Guid.NewGuid();
         var id2 = Guid.NewGuid();
 
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             foreach (var (id, name) in new[] { (id1, "Coke 1L"), (id2, "coke 1l") })
@@ -181,7 +196,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
         }
 
         // Cleanup so shared fixture can remigrate: delete duplicates then migrate to tip.
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
@@ -201,7 +216,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
 
     private async Task<bool> NormalizedNameColumnExistsAsync()
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             """
@@ -216,7 +231,7 @@ public sealed class AddCatalogProductNormalizedNameIdentityMigrationTests(PosPos
 
     private async Task<HashSet<string>> IndexNamesAsync()
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             """

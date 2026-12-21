@@ -29,11 +29,11 @@ public sealed class P29Wp11PosConstraintAndIndexTests(PosPostgreSqlFixture fixtu
             connection,
             """
             INSERT INTO pos.products (
-                id, organization_id, name, unit_of_measure, selling_mode, selling_price, status,
-                catalog_source, created_at_utc, updated_at_utc)
+                id, organization_id, name, normalized_name, unit_of_measure, selling_mode, selling_price, status,
+                catalog_source, scope, created_at_utc, updated_at_utc)
             VALUES
-              (@p1, @seller, 'Seller Product', 'Piece', 'PerItem', 10.00, 'Active', 'Manual', @now, @now),
-              (@p2, @other, 'Other Product', 'Piece', 'PerItem', 10.00, 'Active', 'Manual', @now, @now);
+              (@p1, @seller, 'Seller Product', 'SELLER PRODUCT', 'Piece', 'PerItem', 10.00, 'Active', 'Manual', 'OrganizationStandard', @now, @now),
+              (@p2, @other, 'Other Product', 'OTHER PRODUCT', 'Piece', 'PerItem', 10.00, 'Active', 'Manual', 'OrganizationStandard', @now, @now);
             """,
             ("p1", productSeller),
             ("p2", productOther),

@@ -612,11 +612,11 @@ public sealed class P29Wp14BackupRestoreRecoveryTests
             connection,
             """
             INSERT INTO pos.products (
-                id, organization_id, name, unit_of_measure, selling_mode, selling_price, status,
-                catalog_source, created_at_utc, updated_at_utc)
+                id, organization_id, name, normalized_name, unit_of_measure, selling_mode, selling_price, status,
+                catalog_source, scope, created_at_utc, updated_at_utc)
             VALUES
-              (@p1, @org1, 'P29 WP14 Product One', 'Piece', 'PerItem', 25.00, 'Active', 'Manual', @now, @now),
-              (@p2, @org2, 'P29 WP14 Product Two', 'Piece', 'PerItem', 40.00, 'Active', 'Manual', @now, @now);
+              (@p1, @org1, 'P29 WP14 Product One', 'P29 WP14 PRODUCT ONE', 'Piece', 'PerItem', 25.00, 'Active', 'Manual', 'OrganizationStandard', @now, @now),
+              (@p2, @org2, 'P29 WP14 Product Two', 'P29 WP14 PRODUCT TWO', 'Piece', 'PerItem', 40.00, 'Active', 'Manual', 'OrganizationStandard', @now, @now);
             """,
             ("p1", product1),
             ("p2", product2),
@@ -647,11 +647,13 @@ public sealed class P29Wp14BackupRestoreRecoveryTests
             """
             INSERT INTO pos.sales (
                 id, organization_id, sale_number, status, stock_reservation_state, payment_method,
-                subtotal, tax_amount, total, recorded_at_utc, recorded_by, updated_at_utc, buyer_party_kind,
+                subtotal, tax_amount, total, gross_subtotal, line_discount_total, sale_discount_total,
+                discount_total, recorded_at_utc, recorded_by, updated_at_utc, buyer_party_kind,
                 amount_tendered, change_amount)
             VALUES (
                 @sid, @org1, 'P29-WP14-SALE-1', 'Completed', 'None', 'Cash',
-                25.00, 0, 25.00, @now, @actor, @now, 'WalkIn',
+                25.00, 0, 25.00, 25.00, 0, 0,
+                0, @now, @actor, @now, 'WalkIn',
                 50.00, 25.00);
             """,
             ("sid", saleId),
@@ -664,10 +666,12 @@ public sealed class P29Wp14BackupRestoreRecoveryTests
             """
             INSERT INTO pos.sale_lines (
                 id, sale_id, organization_id, product_id, line_number, name_snapshot,
-                quantity, unit_price, line_total, unit_of_measure_snapshot, selling_mode_snapshot)
+                quantity, unit_price, line_total, gross_line_total, line_discount_amount,
+                sale_discount_allocated_amount, unit_of_measure_snapshot, selling_mode_snapshot)
             VALUES (
                 @lid, @sid, @org1, @p1, 1, 'P29 WP14 Product One',
-                1, 25.00, 25.00, 'Piece', 'PerItem');
+                1, 25.00, 25.00, 25.00, 0,
+                0, 'Piece', 'PerItem');
             """,
             ("lid", lineId),
             ("sid", saleId),

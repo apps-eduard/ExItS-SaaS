@@ -2,11 +2,26 @@ using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using Testcontainers.PostgreSql;
+
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
-[Collection(PosPostgreSqlCollection.Name)]
-public sealed class AddPosProductSellingModeMigrationTests(PosPostgreSqlFixture fixture)
+public sealed class AddPosProductSellingModeMigrationTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:18")
+        .Build();
+
+    private string ConnectionString => _container.GetConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync().ConfigureAwait(false);
+        IsolatedPosMigrationDatabase.EnsureDisposableTarget(ConnectionString);
+    }
+
+    public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
+
     private const string TargetMigration = "AddPosProductSellingMode";
     private const string PreviousMigration = "AddPosCatalogImportMetadata";
 
@@ -14,7 +29,7 @@ public sealed class AddPosProductSellingModeMigrationTests(PosPostgreSqlFixture 
     public async Task AddPosProductSellingMode_applies_defaults_PerItem_and_rolls_back()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -82,7 +97,7 @@ public sealed class AddPosProductSellingModeMigrationTests(PosPostgreSqlFixture 
     public async Task Existing_product_row_receives_PerItem_default()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -96,7 +111,7 @@ public sealed class AddPosProductSellingModeMigrationTests(PosPostgreSqlFixture 
         var productId = Guid.NewGuid();
         var now = DateTimeOffset.UtcNow;
 
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
@@ -120,7 +135,7 @@ public sealed class AddPosProductSellingModeMigrationTests(PosPostgreSqlFixture 
             await context.Database.MigrateAsync();
         }
 
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
@@ -134,7 +149,7 @@ public sealed class AddPosProductSellingModeMigrationTests(PosPostgreSqlFixture 
 
     private async Task<HashSet<string>> QueryNamesAsync(string sql)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
 

@@ -2,11 +2,26 @@ using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using Testcontainers.PostgreSql;
+
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
-[Collection(PosPostgreSqlCollection.Name)]
-public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostgreSqlFixture fixture)
+public sealed class AddCatalogProductGovernanceFoundationMigrationTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:18")
+        .Build();
+
+    private string ConnectionString => _container.GetConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync().ConfigureAwait(false);
+        IsolatedPosMigrationDatabase.EnsureDisposableTarget(ConnectionString);
+    }
+
+    public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
+
     private const string TargetMigration = "AddCatalogProductGovernanceFoundation";
     private const string PreviousMigration = "AddCustomerOrderDeliveryDistanceExceptionSnapshot";
 
@@ -14,7 +29,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
     public async Task PGDF_MIG_01_12_applies_backfills_rolls_back_and_reapplies()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -57,7 +72,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
     public async Task PGDF_MIG_02_to_09_existing_product_backfill_preserves_identity_and_price()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -72,7 +87,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
         var now = DateTimeOffset.UtcNow;
         const decimal price = 77.25m;
 
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
@@ -97,7 +112,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
             await context.Database.MigrateAsync();
         }
 
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
@@ -122,7 +137,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
             Assert.True(reader.IsDBNull(7));
         }
 
-        await using (var connection = new NpgsqlConnection(fixture.ConnectionString))
+        await using (var connection = new NpgsqlConnection(ConnectionString))
         {
             await connection.OpenAsync();
             await using var cmd = new NpgsqlCommand(
@@ -137,7 +152,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
     public async Task PGDF_MIG_10_11_db_rejects_invalid_local_and_scope()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -145,7 +160,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
             await context.Database.MigrateAsync();
         }
 
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
 
         await using (var cmd = new NpgsqlCommand(
@@ -187,7 +202,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
 
     private async Task<bool> ScopeColumnsExistAsync()
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             """
@@ -202,7 +217,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
 
     private async Task<bool> AvailabilityTableExistsAsync()
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             """
@@ -215,7 +230,7 @@ public sealed class AddCatalogProductGovernanceFoundationMigrationTests(PosPostg
 
     private async Task<HashSet<string>> ConstraintNamesAsync()
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             """

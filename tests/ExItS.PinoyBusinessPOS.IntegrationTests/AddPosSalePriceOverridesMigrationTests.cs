@@ -2,14 +2,29 @@ using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using Testcontainers.PostgreSql;
+
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
 /// <summary>
 /// RMAP-B01 persistence: sale_price_override_adjustments applies, rolls back, and re-applies.
 /// </summary>
-[Collection(PosPostgreSqlCollection.Name)]
-public sealed class AddPosSalePriceOverridesMigrationTests(PosPostgreSqlFixture fixture)
+public sealed class AddPosSalePriceOverridesMigrationTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:18")
+        .Build();
+
+    private string ConnectionString => _container.GetConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync().ConfigureAwait(false);
+        IsolatedPosMigrationDatabase.EnsureDisposableTarget(ConnectionString);
+    }
+
+    public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
+
     private const string TargetMigration = "AddPosSalePriceOverrides";
     private const string PreviousMigration = "AddOpeningClosingCashCountModes";
     private const string Adjustments = "sale_price_override_adjustments";
@@ -18,7 +33,7 @@ public sealed class AddPosSalePriceOverridesMigrationTests(PosPostgreSqlFixture 
     public async Task AddPosSalePriceOverrides_applies_rolls_back_and_reapplies()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -71,7 +86,7 @@ public sealed class AddPosSalePriceOverridesMigrationTests(PosPostgreSqlFixture 
 
     private async Task<List<string>> ColumnsAsync(string table)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText =
@@ -94,7 +109,7 @@ public sealed class AddPosSalePriceOverridesMigrationTests(PosPostgreSqlFixture 
 
     private async Task<string> NumericTypeAsync(string table, string column)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText =
@@ -110,7 +125,7 @@ public sealed class AddPosSalePriceOverridesMigrationTests(PosPostgreSqlFixture 
 
     private async Task<List<string>> ConstraintsAsync(string table)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText =
@@ -134,7 +149,7 @@ public sealed class AddPosSalePriceOverridesMigrationTests(PosPostgreSqlFixture 
 
     private async Task<List<string>> IndexesAsync(string table)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText =

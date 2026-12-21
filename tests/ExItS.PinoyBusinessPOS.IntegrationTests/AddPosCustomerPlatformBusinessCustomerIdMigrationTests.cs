@@ -2,11 +2,26 @@ using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using Testcontainers.PostgreSql;
+
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
-[Collection(PosPostgreSqlCollection.Name)]
-public sealed class AddPosCustomerPlatformBusinessCustomerIdMigrationTests(PosPostgreSqlFixture fixture)
+public sealed class AddPosCustomerPlatformBusinessCustomerIdMigrationTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:18")
+        .Build();
+
+    private string ConnectionString => _container.GetConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync().ConfigureAwait(false);
+        IsolatedPosMigrationDatabase.EnsureDisposableTarget(ConnectionString);
+    }
+
+    public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
+
     private const string TargetMigration = "AddPosCustomerPlatformBusinessCustomerId";
     private const string PreviousMigration = "AddSaleLineSellingModeSnapshot";
 
@@ -14,7 +29,7 @@ public sealed class AddPosCustomerPlatformBusinessCustomerIdMigrationTests(PosPo
     public async Task AddPosCustomerPlatformBusinessCustomerId_applies_nullable_unique_index_and_rolls_back()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -89,7 +104,7 @@ public sealed class AddPosCustomerPlatformBusinessCustomerIdMigrationTests(PosPo
 
     private async Task<HashSet<string>> QueryNamesAsync(string sql)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -104,7 +119,7 @@ public sealed class AddPosCustomerPlatformBusinessCustomerIdMigrationTests(PosPo
 
     private async Task<string?> QueryScalarAsync(string sql)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         return (await command.ExecuteScalarAsync())?.ToString();

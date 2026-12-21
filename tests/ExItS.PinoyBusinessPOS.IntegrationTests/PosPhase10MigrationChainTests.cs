@@ -2,15 +2,30 @@ using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using Testcontainers.PostgreSql;
+
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
 /// <summary>
 /// P10-WP08 closeout: Phase 10 migration chain apply → stepwise rollback to last pre-Phase-10
 /// migration (<c>AddPosPerformanceIndexes</c>) → re-apply to latest.
 /// </summary>
-[Collection(PosPostgreSqlCollection.Name)]
-public sealed class PosPhase10MigrationChainTests(PosPostgreSqlFixture fixture)
+public sealed class PosPhase10MigrationChainTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:18")
+        .Build();
+
+    private string ConnectionString => _container.GetConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync().ConfigureAwait(false);
+        IsolatedPosMigrationDatabase.EnsureDisposableTarget(ConnectionString);
+    }
+
+    public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
+
     private const string PrePhase10Migration = "20260730212431_AddPosPerformanceIndexes";
 
     private static readonly string[] Phase10MigrationMarkers =
@@ -65,7 +80,7 @@ public sealed class PosPhase10MigrationChainTests(PosPostgreSqlFixture fixture)
     public async Task Phase10_migration_chain_applies_rolls_back_stepwise_and_reapplies()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -163,7 +178,7 @@ public sealed class PosPhase10MigrationChainTests(PosPostgreSqlFixture fixture)
 
     private async Task<IReadOnlyList<string>> QueryPosTablesAsync()
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText =

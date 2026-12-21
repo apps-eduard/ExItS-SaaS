@@ -2,11 +2,26 @@ using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using Testcontainers.PostgreSql;
+
 namespace ExItS.PinoyBusinessPOS.IntegrationTests;
 
-[Collection(PosPostgreSqlCollection.Name)]
-public sealed class AddPosStockCountTitleMigrationTests(PosPostgreSqlFixture fixture)
+public sealed class AddPosStockCountTitleMigrationTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
+        .WithImage("postgres:18")
+        .Build();
+
+    private string ConnectionString => _container.GetConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync().ConfigureAwait(false);
+        IsolatedPosMigrationDatabase.EnsureDisposableTarget(ConnectionString);
+    }
+
+    public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
+
     private const string TargetMigration = "AddPosStockCountTitle";
     private const string PreviousMigration = "AddPosCashDenominationsAndRequiredDefault";
 
@@ -14,7 +29,7 @@ public sealed class AddPosStockCountTitleMigrationTests(PosPostgreSqlFixture fix
     public async Task AddPosStockCountTitle_backfills_historical_title_and_rolls_back()
     {
         var options = new DbContextOptionsBuilder<PosDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using (var context = new PosDbContext(options))
@@ -87,7 +102,7 @@ public sealed class AddPosStockCountTitleMigrationTests(PosPostgreSqlFixture fix
 
     private async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         foreach (var (name, value) in parameters)
@@ -100,7 +115,7 @@ public sealed class AddPosStockCountTitleMigrationTests(PosPostgreSqlFixture fix
 
     private async Task<HashSet<string>> QueryNamesAsync(string sql)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -115,7 +130,7 @@ public sealed class AddPosStockCountTitleMigrationTests(PosPostgreSqlFixture fix
 
     private async Task<string?> QueryScalarAsync(string sql, params (string Name, object Value)[] parameters)
     {
-        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         foreach (var (name, value) in parameters)
