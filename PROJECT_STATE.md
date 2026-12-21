@@ -141,7 +141,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B2 payment closure (R-148) | `a7d469bb4`, `e99fc7184` |
 | Stage B3 session isolation (A2-D10) | `7267e3e82`, `c4f1c6831`, `2322bf5cc`, `d63608f5b` ([B3 report](docs/reports/STAGE-B3-session-and-authentication-isolation.md)) |
 | Stage B2.1 database governance (Agent 2 patches 01, 03, docs 04) | `2a3627b39`, `e2eb0ac84`, `948aae8e5` |
-| Stage B3 documentation | pending hash record |
+| Stage B3 documentation | `25c15390d` |
 
 ## Canonical documents
 

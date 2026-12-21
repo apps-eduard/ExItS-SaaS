@@ -101,7 +101,7 @@ R-153, R-154, R-155 opened. R-136 mitigated for configured hosts. R-147 closed f
 | `2a3627b39` | test(db): governance guards, integrity tests and database rules (patch 01) |
 | `e2eb0ac84` | test(db): gated query-plan evidence tool (patch 03) |
 | `948aae8e5` | docs(db): database architecture standard (patch 04) |
-| pending hash record | docs: B2/B3 governance records |
+| `25c15390d` | docs(b3): B2/B3 governance records |
 
 ## Next work package
 
