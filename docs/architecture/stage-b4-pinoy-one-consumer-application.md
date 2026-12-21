@@ -77,6 +77,13 @@ Pinoy One relies on the B3 host-scoped cookies. The APIs must list the Consumer 
 - Organization staff workplaces link to the Business sign-in with `?login=<generated login>`.
   Pinoy One never asks for a staff password.
 - Sign-out ends only the Consumer session. A Business session on the other host is unaffected.
+- Business → Pinoy One arrives at `/session/establish?ticket=<ticket>`. Pinoy One clears the ticket
+  from the address bar, redeems it once (StrictMode-safe), accepts only `targetApp = "personal"` for a
+  `Personal` account, and opens only `/personal/...` paths (anything else goes to `/personal/home`).
+  If a redeem returns any other session, Pinoy One signs it out and shows an error.
+- The POS buyer bearer comes from `POST /api/v1/platform/auth/token` (`grantType: "session"`), which
+  shares Platform's per-IP sign-in limit. Concurrent callers share one grant, the bearer stays in
+  memory only, and a grant that completes after sign-out or sign-in is discarded.
 
 ## Dependency ownership
 

@@ -1,5 +1,5 @@
 ---
-description: Verification expectations for the shadcn worktree
+description: Verification expectations for the Pinoy One Web application
 globs:
   - **/*.{ts,tsx}
   - **/*.test.*
@@ -11,7 +11,9 @@ globs:
 
 - Run typecheck and relevant Vitest for touched areas.
 - Keep production builds green; `/ui-standards/shadcn` must be DEV-gated.
-- Design Studio e2e: `playwright.shadcn.config.ts` against :2030 — viewports 375–1440, theme/palette, mobile dock/drawer, screenshots 390/1280 light+dark.
+- Guards: `npm run guard:boundaries`, and after `npm run build`, `npm run guard:bundle` and `node scripts/validate-pwa.mjs`.
+- E2E: `npm run test:e2e` (`playwright.config.ts`, production preview on 4130). Mocked suites cover routes, boundaries and visuals at 390/768/1024/1440 in light and dark. Live acceptance (`e2e/pinoy-one-live*.spec.ts`) is opt-in and runs only against a disposable backend; see `docs/runbooks/pinoy-one-launch.md` at the repository root.
+- Design Studio is DEV-only and has no production e2e.
 - Record baseline failures separately from new regressions.
 - Never claim authenticated flows passed without real verification against the running APIs.
 - Do not weaken or delete tests to make migration work pass.

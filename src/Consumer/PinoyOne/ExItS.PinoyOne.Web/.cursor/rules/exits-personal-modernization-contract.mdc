@@ -7,7 +7,7 @@ alwaysApply: true
 
 # Personal 2030 modernization contract (LOCKED)
 
-Authoritative for Personal UI on ExItS-Shadcn (:2030). Supersedes Soft Glass / Org EHG “when creating UI” locks in `_legacy-ui-locks/` (archived).
+Authoritative for Personal UI in Pinoy One Web (`one.exits.localhost:2130`). Modern Solid / Premium Balanced is the Consumer identity. Soft Glass and Org EHG “when creating UI” locks are legacy references only and do not apply here.
 
 Inspect approved implementations first: `docs/design/exits-2030-component-registry.md`, `components/shadcn/*`, `components/exits/*`, `PersonalShell` / `PersonalTopBar` / `PageHeader`, Design Studio live mounts. Inventory: `docs/design/exits-personal-ui-modernization-inventory.md`.
 

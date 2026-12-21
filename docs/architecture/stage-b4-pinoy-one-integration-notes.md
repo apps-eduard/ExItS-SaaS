@@ -17,6 +17,27 @@ If Business onboarding needs to resume after Start a Business, it should accept 
 and `primaryBusinessTypeId` as query values. Pinoy One currently hands off through
 `/session/establish` and does not pass a return path.
 
+## B4+B5 integration corrections (`fix/b4-consumer-integration`)
+
+Pinoy One's receiver `GET /session/establish?ticket=<ticket>[&returnPath=/personal/...]` now:
+
+- Removes the ticket from the address bar before redeeming, and redeems once even under React
+  StrictMode (`SessionEstablishPage`, `establish-consumer-session.ts`).
+- Accepts only `targetApp = "personal"` for a `Personal` account. A ticket for another application
+  is refused; if a redeem nevertheless returns an organization session, Pinoy One signs it out and
+  shows an error instead of opening anything.
+- Opens only paths under `/personal`. Unsafe or foreign paths (`/sell`, `//host`, encoded `..`,
+  backslashes, control characters, absolute URLs) fall back to `/personal/home`. The query
+  `returnPath` wins over the server path when both are safe; `/` from Business means Home.
+- Maps Platform errors to clear messages: expired, already used, another application, invalid,
+  no session, network. A reload with an existing Consumer session continues to Home.
+- Server enforcement from B3 is unchanged: tickets are single use, live 60 seconds and are bound to
+  the target application; a wrong-application redeem revokes the minted session.
+
+Staff workplace sign-in stays on Business: Pinoy One shows the generated login read-only and goes to
+`/sign-in?login=<login>`. Pinoy One asks for a password only when an invitation is accepted, because
+accepting creates the new org-scoped staff credential (identity model).
+
 ## APIs must provide
 
 - `ExItSApplicationHosts` with `Consumer = one.exits.localhost` and `Business = pos.exits.localhost`

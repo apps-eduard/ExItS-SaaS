@@ -11,7 +11,7 @@ Permanent standard for Pinoy One Web (`one.exits.localhost:2130`). The ExItS 203
 
 Coordinate with (do not contradict):
 
-- `exits-shadcn-core.mdc` — worktree / migration boundary
+- `exits-shadcn-core.mdc` — Consumer application boundary
 - `exits-radix-animate-default.mdc` — Radix / Animate UI / Motion / CSS default
 - `exits-shadcn-live-preview.mdc` — Design Studio must mount real shared components
 - `exits-shadcn-components.mdc` — shadcn primitive location
