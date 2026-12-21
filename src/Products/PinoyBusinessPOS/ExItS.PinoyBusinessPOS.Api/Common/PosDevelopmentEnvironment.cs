@@ -32,11 +32,27 @@ internal static class PosProductionSecurityGuard
         var localValidationEnabled = builder.Configuration.GetValue<bool>("LocalValidation:Enabled")
             && !env.IsProduction();
 
+        var disposableDatabase = PosDisposableDatabaseOptions.From(builder.Configuration);
+        if (disposableDatabase.Enabled && (env.IsProduction() || !localValidationEnabled))
+        {
+            throw new InvalidOperationException(
+                "DisposableDatabase is a development-only isolated-stack mode and requires LocalValidation:Enabled outside Production.");
+        }
+
         if (PosDevelopmentEnvironment.IsApprovedDevelopmentEnvironment(env) || localValidationEnabled)
         {
             if (localValidationEnabled)
             {
-                AssertLocalValidationDatabasePortOrThrow(builder.Configuration.GetConnectionString("PosDatabase"));
+                var posDatabase = builder.Configuration.GetConnectionString("PosDatabase");
+                if (disposableDatabase.Enabled)
+                {
+                    PosDisposableDatabaseGuard.ValidateConfigurationOrThrow(disposableDatabase, posDatabase);
+                    PosDisposableDatabaseGuard.VerifyDatabaseIdentityOrThrow(disposableDatabase, posDatabase!);
+                }
+                else
+                {
+                    AssertLocalValidationDatabasePortOrThrow(posDatabase);
+                }
             }
 
             return;
@@ -147,13 +163,45 @@ internal static class PosProductionSecurityGuard
                 + "Use Start-LocalValidation / dashboard Start so ConnectionStrings__PosDatabase targets 127.0.0.1:15534.");
         }
 
-        var isHostLoopback =
-            connectionString.Contains("Host=127.0.0.1", StringComparison.OrdinalIgnoreCase)
-            || connectionString.Contains("Host=localhost", StringComparison.OrdinalIgnoreCase);
-        if (isHostLoopback && !connectionString.Contains("Port=15534", StringComparison.OrdinalIgnoreCase))
+        Npgsql.NpgsqlConnectionStringBuilder parsed;
+        try
+        {
+            parsed = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+        }
+        catch (ArgumentException)
+        {
+            throw new InvalidOperationException("LocalValidation requires a valid ConnectionStrings:PosDatabase.");
+        }
+
+        // Every loopback spelling (127.0.0.1, 127.1, 127.x.y.z, ::1, localhost) is host mode.
+        var isHostLoopback = (parsed.Host ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(IsLoopbackHost);
+        if (isHostLoopback && parsed.Port != 15534)
         {
             throw new InvalidOperationException(
                 "LocalValidation host-mode POS DB must use 127.0.0.1:15534 (ConnectionStrings__PosDatabase from Start-LocalValidation).");
         }
+    }
+
+    private static bool IsLoopbackHost(string host)
+    {
+        var candidate = host;
+        if (candidate.StartsWith('['))
+        {
+            var end = candidate.IndexOf(']');
+            candidate = end > 0 ? candidate[1..end] : candidate;
+        }
+        else if (candidate.Count(c => c == ':') == 1)
+        {
+            candidate = candidate[..candidate.IndexOf(':')];
+        }
+
+        if (string.Equals(candidate.TrimEnd('.'), "localhost", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return System.Net.IPAddress.TryParse(candidate, out var address) && System.Net.IPAddress.IsLoopback(address);
     }
 }
