@@ -187,7 +187,7 @@ public sealed class ApplicationSessionIsolationTests(PostgreSqlFixture fixture) 
             {
                 var response = await client.SendAsync(request);
                 Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-                Assert.Empty(SetCookieHeaders(response).Where(h => h.Contains("Session=", StringComparison.Ordinal)));
+                Assert.DoesNotContain(SetCookieHeaders(response), h => h.Contains("Session=", StringComparison.Ordinal));
             }
         }
 
@@ -375,7 +375,7 @@ public sealed class ApplicationSessionIsolationTests(PostgreSqlFixture fixture) 
         Assert.Equal(
             ApplicationErrorCodes.WebHandoffUnauthorized,
             (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString());
-        Assert.Empty(SetCookieHeaders(refused).Where(h => h.Contains("Session=", StringComparison.Ordinal)));
+        Assert.DoesNotContain(SetCookieHeaders(refused), h => h.Contains("Session=", StringComparison.Ordinal));
 
         var ticket = await CreateTicketAsync();
         var redeemed = await business.PostAsJsonAsync("/api/v1/platform/auth/web-handoff/redeem", new { ticket });
