@@ -86,7 +86,7 @@ internal static class CatalogEntityMapper
             record.MonthlyPrice,
             record.AnnualPrice,
             string.IsNullOrWhiteSpace(record.CurrencyCode) ? "PHP" : record.CurrencyCode,
-            record.MaxAreas <= 0 ? 1 : record.MaxAreas);
+            record.MaxAreas < 0 ? 0 : record.MaxAreas);
 
     public static PlanRecord ToRecord(Plan plan) =>
         new()
