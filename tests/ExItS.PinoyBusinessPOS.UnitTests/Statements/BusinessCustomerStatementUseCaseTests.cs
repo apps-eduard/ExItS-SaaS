@@ -66,7 +66,7 @@ public sealed class BusinessCustomerStatementUseCaseTests
         Assert.Single(dto.Lines);
         Assert.Equal("Credit", dto.Lines[0].EntryType);
         Assert.Equal(542m, dto.Lines[0].Amount);
-        Assert.Contains("SALE-20260914", dto.Lines[0].Remarks);
+        Assert.Contains("260914-008", dto.Lines[0].Remarks);
     }
 
     [Fact]

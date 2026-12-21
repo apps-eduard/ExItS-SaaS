@@ -111,26 +111,22 @@ public sealed class ConnectedPoInventoryReservationServiceTests
     [Fact]
     public async Task Expiry_releases_and_rejects_proposal()
     {
-        var previous = ConnectedPoInventoryReservationOptions.DefaultProposalHoldDuration;
-        try
-        {
-            ConnectedPoInventoryReservationOptions.DefaultProposalHoldDuration = TimeSpan.FromMinutes(1);
-            var productId = CatalogProductId.New();
-            var ctx = Build(productId, trackedOnHand: 9m, qty: 5m);
-            ctx.Order.ProposeLineChanges(
-                [new ConnectedPoLineProposal(productId, 3m, false, null)],
-                Now);
-            await ctx.Reservations.ReserveTemporaryOnProposeAsync(ctx.Order, ctx.Relationship, Actor, Now);
+        var productId = CatalogProductId.New();
+        var ctx = Build(productId, trackedOnHand: 9m, qty: 5m);
+        ctx.Order.ProposeLineChanges(
+            [new ConnectedPoLineProposal(productId, 3m, false, null)],
+            Now);
+        await ctx.Reservations.ReserveTemporaryOnProposeAsync(ctx.Order, ctx.Relationship, Actor, Now);
 
-            await ctx.Reservations.ExpireIfNeededAsync(ctx.Order, Now.AddMinutes(2));
-            Assert.Equal(ConnectedPurchaseOrderStatus.New, ctx.Order.Status);
-            Assert.Equal(ConnectedPoInventoryReservationState.Released, ctx.Order.InventoryReservationState);
-            Assert.Equal(0m, ctx.Inventory.Account.ReservedQuantity);
-        }
-        finally
-        {
-            ConnectedPoInventoryReservationOptions.DefaultProposalHoldDuration = previous;
-        }
+        await ctx.Reservations.ExpireIfNeededAsync(ctx.Order, Now.AddHours(23));
+        Assert.Equal(ConnectedPurchaseOrderStatus.ChangesProposed, ctx.Order.Status);
+        Assert.Equal(ConnectedPoInventoryReservationState.TemporaryProposal, ctx.Order.InventoryReservationState);
+
+        // Without organization settings the proposal hold defaults to 24 hours.
+        await ctx.Reservations.ExpireIfNeededAsync(ctx.Order, Now.AddHours(25));
+        Assert.Equal(ConnectedPurchaseOrderStatus.New, ctx.Order.Status);
+        Assert.Equal(ConnectedPoInventoryReservationState.Released, ctx.Order.InventoryReservationState);
+        Assert.Equal(0m, ctx.Inventory.Account.ReservedQuantity);
     }
 
     [Fact]

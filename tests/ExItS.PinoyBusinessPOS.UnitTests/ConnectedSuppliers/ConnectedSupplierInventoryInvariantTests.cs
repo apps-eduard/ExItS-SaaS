@@ -27,12 +27,25 @@ public sealed class ConnectedSupplierInventoryInvariantTests
             "ConnectedSuppliers",
             "ConnectedSuppliers.cs");
         var text = File.ReadAllText(domainPath);
-        var orderClass = text.IndexOf("public sealed class ConnectedPurchaseOrder", StringComparison.Ordinal);
+        var orderClass = text.IndexOf("public sealed class ConnectedPurchaseOrder\n", StringComparison.Ordinal);
+        if (orderClass < 0)
+        {
+            orderClass = text.IndexOf("public sealed class ConnectedPurchaseOrder\r\n", StringComparison.Ordinal);
+        }
+
         Assert.True(orderClass > 0);
-        var orderBody = text[orderClass..];
+        var nextTopLevel = text.IndexOf("\npublic ", orderClass + 1, StringComparison.Ordinal);
+        var orderBody = nextTopLevel > orderClass ? text[orderClass..nextTopLevel] : text[orderClass..];
         Assert.Contains("public void Accept(", orderBody, StringComparison.Ordinal);
         Assert.Contains("public void Decline(", orderBody, StringComparison.Ordinal);
-        Assert.DoesNotContain("Inventory", orderBody, StringComparison.OrdinalIgnoreCase);
+        // Supplier-side reservation state (ConnectedPoInventoryReservation*) is authoritative per
+        // branch-inventory-authority; buyer stock must still never be touched by the order aggregate.
+        var withoutReservationState = System.Text.RegularExpressions.Regex.Replace(
+            orderBody,
+            "InventoryReservation|MarkInventory(TemporaryHold|Confirmed|Released|Consumed)",
+            string.Empty,
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        Assert.DoesNotContain("Inventory", withoutReservationState, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("StockMovement", orderBody, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("OnHand", orderBody, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("PurchaseStock", orderBody, StringComparison.OrdinalIgnoreCase);

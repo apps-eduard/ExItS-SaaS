@@ -267,7 +267,8 @@ public sealed class ConnectedSupplierNotificationLifecycleTests
         var second = await use.ExecuteAsync(supplier.Value, order.Id.Value, request);
 
         Assert.True(first.IsSuccess, $"{first.ErrorCode}: {first.ErrorMessage}");
-        Assert.True(second.IsSuccess);
+        Assert.False(second.IsSuccess);
+        Assert.Equal(ConnectedSupplierDomainErrorCodes.InvalidTransition, second.ErrorCode);
         Assert.Equal("ChangesProposed", first.Value!.Status);
         Assert.Single(publisher.Published);
         Assert.Equal(ConnectedPurchaseOrderNotificationTypes.ChangesProposed, publisher.Published[0].Type);

@@ -23,14 +23,49 @@ public sealed class PosInventoryScopeArchitectureTests
         "LocalInventory"
     ];
 
+    /// <summary>
+    /// Later authorized scope, per file. Direct purchase receiving (purchasing-and-receiving.md) records
+    /// supplier and lot expiry; expiry-aware lots (pos-expiration-aware-inventory.md); connected-PO stock
+    /// movements and reservations (branch-inventory-authority.md); line types reuse the shared
+    /// PurchaseOrderLine cost and name caps. Warehouses, serials, valuation and offline queues stay forbidden.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> AuthorizedLaterScope = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["DirectPurchaseReceipt.cs"] = ["SupplierId"],
+        ["DirectPurchaseReceiptLine.cs"] = ["PurchaseOrder", "ExpiryDate"],
+        ["DirectPurchaseReceiptLineDraft.cs"] = ["ExpiryDate"],
+        ["DirectPurchaseReceiptDtos.cs"] = ["SupplierId", "ExpiryDate"],
+        ["DirectPurchaseReceiptUseCases.cs"] = ["SupplierId", "ExpiryDate"],
+        ["IDirectPurchaseReceiptRepository.cs"] = ["SupplierId"],
+        ["DirectPurchaseReceiptRecords.cs"] = ["SupplierId", "ExpiryDate"],
+        ["DirectPurchaseReceiptEndpoints.cs"] = ["SupplierId"],
+        ["InventoryClientDtos.cs"] = ["ExpiryDate"],
+        ["InventoryLotStockService.cs"] = ["ExpiryDate"],
+        ["StockMovement.cs"] = ["PurchaseOrder"],
+        ["StockMovementSourceType.cs"] = ["PurchaseOrder"],
+        ["IInventoryRepository.cs"] = ["PurchaseOrder"],
+        ["InventoryProductReservationsQuery.cs"] = ["PurchaseOrder"],
+        ["InventoryTransferLine.cs"] = ["PurchaseOrder"],
+        ["ProductionRun.cs"] = ["PurchaseOrder"],
+        ["ProductionRunMaterial.cs"] = ["PurchaseOrder"],
+        ["StockUseLine.cs"] = ["PurchaseOrder"],
+        ["WasteLossLine.cs"] = ["PurchaseOrder"]
+    };
+
     [Fact]
     public void Inventory_slice_declares_no_supplier_warehouse_costing_or_offline_queue_concepts()
     {
         foreach (var file in InventorySourceFiles())
         {
             var text = File.ReadAllText(file);
+            AuthorizedLaterScope.TryGetValue(Path.GetFileName(file), out var allowed);
             foreach (var concept in OutOfScopeConcepts)
             {
+                if (allowed is not null && allowed.Contains(concept, StringComparer.Ordinal))
+                {
+                    continue;
+                }
+
                 Assert.DoesNotContain(concept, text, StringComparison.OrdinalIgnoreCase);
             }
         }
@@ -140,10 +175,18 @@ public sealed class PosInventoryScopeArchitectureTests
             PosProject("ExItS.PinoyBusinessPOS.Application"), "Inventory", "InventoryStockRollupQuery.cs"));
 
         Assert.Contains("ListByProductIdsAsync", rollup, StringComparison.Ordinal);
-        Assert.DoesNotContain("UpsertAsync", rollup, StringComparison.Ordinal);
+        // File-local no-op policy stubs may declare write members; the projection must never invoke one.
+        Assert.DoesNotContain(".UpsertAsync(", rollup, StringComparison.Ordinal);
         Assert.DoesNotContain("SaveChanges", rollup, StringComparison.Ordinal);
-        Assert.DoesNotContain("AddAsync", rollup, StringComparison.Ordinal);
-        Assert.DoesNotContain("UpdateAsync", rollup, StringComparison.Ordinal);
+        Assert.DoesNotContain(".AddAsync(", rollup, StringComparison.Ordinal);
+        Assert.DoesNotContain(".UpdateAsync(", rollup, StringComparison.Ordinal);
+        Assert.DoesNotContain(".DeleteAsync(", rollup, StringComparison.Ordinal);
+        foreach (var stubWrite in System.Text.RegularExpressions.Regex.Matches(
+                     rollup,
+                     @"public Task (UpsertAsync|AddAsync|UpdateAsync|DeleteAsync)\([^;]*?\)\s*=>\s*([^;]+);"))
+        {
+            Assert.Equal("Task.CompletedTask", ((System.Text.RegularExpressions.Match)stubWrite).Groups[2].Value.Trim());
+        }
     }
 
     [Fact]

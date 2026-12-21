@@ -33,7 +33,7 @@ public sealed class OperationalActorEndpointGuardTests
 
         Assert.Contains("MapPost(\"/stock-counts\"", source, StringComparison.Ordinal);
         Assert.Contains("TryGetActorId(request, out var actorId", source, StringComparison.Ordinal);
-        Assert.Contains("ExecuteAsync(organizationId, body, actorId, ct)", source, StringComparison.Ordinal);
+        Assert.Contains("ExecuteAsync(organizationId, body, actorId, branchResolved.Context!.BranchId, ct)", source, StringComparison.Ordinal);
     }
 
     private static string FindRepoRoot()

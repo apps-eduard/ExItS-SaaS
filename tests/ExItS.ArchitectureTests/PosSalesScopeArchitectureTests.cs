@@ -38,14 +38,29 @@ public sealed class PosSalesScopeArchitectureTests
         "NegativeStockOverride"
     ];
 
+    /// <summary>
+    /// Later authorized scope, per file. SaleLine reuses the shared purchase-cost cap for its cost
+    /// snapshot (POS-INVENTORY-COST-PROFIT-HARDENING-01); it does not model purchase orders.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> AuthorizedLaterScope = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["SaleLine.cs"] = ["PurchaseOrder"]
+    };
+
     [Fact]
     public void Sales_slice_declares_no_promotion_override_refund_gateway_or_supplier_concepts()
     {
         foreach (var file in SalesSourceFiles())
         {
             var text = File.ReadAllText(file);
+            AuthorizedLaterScope.TryGetValue(Path.GetFileName(file), out var allowed);
             foreach (var concept in OutOfScopeConcepts)
             {
+                if (allowed is not null && allowed.Contains(concept, StringComparer.Ordinal))
+                {
+                    continue;
+                }
+
                 Assert.DoesNotContain(concept, text, StringComparison.OrdinalIgnoreCase);
             }
         }

@@ -87,8 +87,10 @@ public sealed class CustomerOrderDomainTests
         var line = order.Lines.Single();
 
         Assert.Null(typeof(CustomerOrderLine).GetProperty(nameof(CustomerOrderLine.UnitPrice))!.SetMethod);
-        Assert.Null(typeof(CustomerOrderLine).GetProperty(nameof(CustomerOrderLine.Quantity))!.SetMethod);
-        Assert.Null(typeof(CustomerOrderLine).GetProperty(nameof(CustomerOrderLine.LineTotal))!.SetMethod);
+        // Quantity and LineTotal change only through domain line adjustments (private setters).
+        Assert.Null(typeof(CustomerOrderLine).GetProperty(nameof(CustomerOrderLine.Quantity))!.GetSetMethod(nonPublic: false));
+        Assert.Null(typeof(CustomerOrderLine).GetProperty(nameof(CustomerOrderLine.LineTotal))!.GetSetMethod(nonPublic: false));
+        Assert.Null(typeof(CustomerOrderLine).GetProperty(nameof(CustomerOrderLine.OriginalQuantity))!.SetMethod);
         Assert.Equal(25m, line.UnitPrice);
         Assert.Equal(2m, line.Quantity);
         Assert.Equal(50m, line.LineTotal);

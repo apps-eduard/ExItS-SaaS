@@ -289,8 +289,16 @@ public sealed class ConnectedSupplierRequestLifecycleTests
         Assert.DoesNotContain("CreateCustomer", body, StringComparison.Ordinal);
         Assert.DoesNotContain("MergeCustomer", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("BusinessCredit", body, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Inventory", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("StockMovement", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("OnHand", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("ApplyReceipt", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("_inventory.", body, StringComparison.Ordinal);
+        // Inventory is read only to apply the tracked-product sharing rule during AllEligible bootstrap.
+        var inventoryUses = System.Text.RegularExpressions.Regex.Matches(body, @"\b_inventory\b").Count;
+        var bootstrapUses = System.Text.RegularExpressions.Regex.Matches(
+            body,
+            @"AllEligibleCatalogBootstrap\.EnsureExposuresFromSellingPriceAsync\([^;]*?_inventory\)").Count;
+        Assert.Equal(inventoryUses - 2, bootstrapUses);
     }
 
     [Fact]

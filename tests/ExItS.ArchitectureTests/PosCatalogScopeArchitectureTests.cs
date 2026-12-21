@@ -22,14 +22,30 @@ public sealed class PosCatalogScopeArchitectureTests
         "CostPrice"
     ];
 
+    /// <summary>
+    /// Later authorized scope, per file: catalog import rows carry an optional opening cost
+    /// (P20-WP05 / P20-WP06); the shared commercial offering gate documents Sell/checkout use.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> AuthorizedLaterScope = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["CatalogImportContracts.cs"] = ["CostPrice"],
+        ["CatalogProductGovernanceUseCases.cs"] = ["Checkout"]
+    };
+
     [Fact]
     public void Catalog_slice_declares_no_inventory_sales_tax_or_discount_concepts()
     {
         foreach (var file in CatalogSourceFiles())
         {
             var text = File.ReadAllText(file);
+            AuthorizedLaterScope.TryGetValue(Path.GetFileName(file), out var allowed);
             foreach (var concept in OutOfScopeConcepts)
             {
+                if (allowed is not null && allowed.Contains(concept, StringComparer.Ordinal))
+                {
+                    continue;
+                }
+
                 Assert.DoesNotContain(concept, text, StringComparison.OrdinalIgnoreCase);
             }
         }

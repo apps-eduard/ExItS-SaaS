@@ -26,7 +26,13 @@ public sealed class PosConnectedSuppliersScopeArchitectureTests
         var acceptStart=domain.IndexOf("public void Accept(",StringComparison.Ordinal);
         var declineStart=domain.IndexOf("public void Decline(",acceptStart,StringComparison.Ordinal);
         Assert.True(acceptStart>=0&&declineStart>acceptStart);
-        Assert.DoesNotContain("Inventory",domain[acceptStart..declineStart],StringComparison.OrdinalIgnoreCase);
+        var nextMember=domain.IndexOf("\n    public ",acceptStart+1,StringComparison.Ordinal);
+        var acceptEnd=nextMember>acceptStart&&nextMember<declineStart?nextMember:declineStart;
+        // Supplier reservation revision/state is authoritative (branch-inventory-authority); buyer stock is not.
+        var accept=domain[acceptStart..acceptEnd].Replace("InventoryReservation",string.Empty,StringComparison.Ordinal);
+        Assert.DoesNotContain("Inventory",accept,StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("StockMovement",accept,StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("OnHand",accept,StringComparison.OrdinalIgnoreCase);
     }
 
     private static string PosProject(string name)

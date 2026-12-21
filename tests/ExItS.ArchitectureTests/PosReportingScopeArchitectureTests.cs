@@ -22,14 +22,30 @@ public sealed class PosReportingScopeArchitectureTests
         "CustomReportBuilder"
     ];
 
+    /// <summary>
+    /// Later authorized scope, per file: read-only gross profit / margin projections
+    /// (POS-INVENTORY-COST-PROFIT-HARDENING-01). P&amp;L, valuation, and accounting stay forbidden.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> AuthorizedLaterScope = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ProfitabilityReportService.cs"] = ["GrossMargin"],
+        ["ProductProfitabilityReportService.cs"] = ["GrossMargin"]
+    };
+
     [Fact]
     public void Reporting_slice_declares_no_pnl_valuation_accounting_or_offline_cache_concepts()
     {
         foreach (var file in ReportingSourceFiles())
         {
             var text = File.ReadAllText(file);
+            AuthorizedLaterScope.TryGetValue(Path.GetFileName(file), out var allowed);
             foreach (var concept in OutOfScopeConcepts)
             {
+                if (allowed is not null && allowed.Contains(concept, StringComparer.Ordinal))
+                {
+                    continue;
+                }
+
                 Assert.DoesNotContain(concept, text, StringComparison.OrdinalIgnoreCase);
             }
         }

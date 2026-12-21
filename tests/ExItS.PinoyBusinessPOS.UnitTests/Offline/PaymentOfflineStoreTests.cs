@@ -632,7 +632,13 @@ public sealed class PaymentOfflineStoreTests
         Assert.Contains(OfflineOperationTypes.CreditDueDateClear, constants);
 
         Assert.DoesNotContain(constants, v => v.Contains("statement", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(constants, v => v.Contains("receipt", StringComparison.OrdinalIgnoreCase));
+        // Purchasing goods-receipt idempotency scopes are online-only and unrelated to payment receipts.
+        Assert.All(
+            constants.Where(v => v.Contains("receipt", StringComparison.OrdinalIgnoreCase)),
+            v => Assert.True(
+                v.StartsWith("goods_receipt.", StringComparison.Ordinal)
+                || v.StartsWith("direct_purchase_receipt.", StringComparison.Ordinal),
+                $"Unexpected receipt operation type '{v}'."));
     }
 
     private static async Task CorruptPendingRepayColumnsAsync(string dbPath, Guid customerId)

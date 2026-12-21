@@ -221,7 +221,9 @@ public sealed class ConnectedPurchaseOrderLineEligibilityTests
             new CreatePurchaseOrderRequest(
                 fixture.Supplier.Id.Value,
                 DateOnly.FromDateTime(Now.UtcDateTime),
-                [new CreatePurchaseOrderLineRequest(fixture.BuyerProduct.Id.Value, 2m, 999m)]));
+                [new CreatePurchaseOrderLineRequest(fixture.BuyerProduct.Id.Value, 2m, 999m)],
+                PaymentTerm: "Cash",
+                FulfillmentMethod: "Pickup"));
 
         Assert.True(result.IsSuccess, $"{result.ErrorCode}: {result.ErrorMessage}");
         Assert.Equal(180m, Assert.Single(result.Value!.Lines).UnitPurchaseCost);

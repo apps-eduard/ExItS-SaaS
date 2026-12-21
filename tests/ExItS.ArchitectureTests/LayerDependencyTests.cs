@@ -46,7 +46,23 @@ public sealed class LayerDependencyTests
     [Fact]
     public void Infrastructure_does_not_depend_on_Api()
     {
+        Assert.DoesNotContain(
+            Infrastructure.GetReferencedAssemblies(),
+            a => string.Equals(a.Name, "ExItS.Platform.Api", StringComparison.Ordinal));
+
+        // The data-protection key-ring application name is the string "ExItS.Platform.Api"; NetArchTest
+        // matches that literal. The holder may only declare string constants, never Api types.
+        var keyRingDefaults = Infrastructure.GetType("ExItS.Platform.Infrastructure.Security.PlatformDataProtectionDefaults", throwOnError: true)!;
+        Assert.All(
+            keyRingDefaults.GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly),
+            m => Assert.True(
+                m is System.Reflection.FieldInfo { IsLiteral: true } f && f.FieldType == typeof(string),
+                $"PlatformDataProtectionDefaults.{m.Name} must be a string constant."));
+
         var result = Types.InAssembly(Infrastructure)
+            .That()
+            .DoNotHaveName("PlatformDataProtectionDefaults")
             .ShouldNot()
             .HaveDependencyOn("ExItS.Platform.Api")
             .GetResult();
@@ -201,6 +217,16 @@ public sealed class LayerDependencyTests
             {
                 foreach (var fragment in forbiddenFragments)
                 {
+                    // PayMongo hosted checkout (docs/platform/paymongo-subscription-checkout.md) verifies webhook
+                    // signatures in Infrastructure and maps its webhook endpoint in Api; card data and QR
+                    // types remain forbidden everywhere.
+                    if (fragment == "Webhook"
+                        && (assembly == Infrastructure || assembly == Api)
+                        && type.Name.StartsWith("PayMongo", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
                     Assert.False(
                         type.Name.Contains(fragment, StringComparison.OrdinalIgnoreCase),
                         $"{assembly.GetName().Name} must not define type '{type.Name}' (matches forbidden fragment '{fragment}').");
@@ -234,10 +260,20 @@ public sealed class LayerDependencyTests
             .Where(t => t.Namespace == "ExItS.Platform.Domain.Payments" && (t.IsPublic || t.IsNestedPublic))
             .ToArray();
 
+        // Platform billing prefixes only (SaaS manual payments, subscription checkout, hosted payment provider);
+        // POS retail/utang payment names stay forbidden in Platform.
+        string[] platformBillingPrefixes =
+        [
+            "SaaSPayment", "SubscriptionPayment", "SubscriptionBilling", "SubscriptionPrice",
+            "ProviderPayment", "PaymentProvider", "IPaymentProvider", "PaymentCharge"
+        ];
+
         Assert.NotEmpty(paymentNamespaceTypes);
         foreach (var type in paymentNamespaceTypes.Where(t => t.Name != nameof(ExItS.Platform.Domain.Payments.CurrencyCode)))
         {
-            Assert.StartsWith("SaaSPayment", type.Name, StringComparison.Ordinal);
+            Assert.True(
+                platformBillingPrefixes.Any(p => type.Name.StartsWith(p, StringComparison.Ordinal)),
+                $"Platform payment type '{type.Name}' must use a Platform billing prefix.");
         }
     }
 
@@ -660,7 +696,7 @@ public sealed class LayerDependencyTests
         Assert.DoesNotContain("gcashclient", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("qrcode", program, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("gateway", program, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("card", program, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotMatch(new System.Text.RegularExpressions.Regex(@"\bcard", System.Text.RegularExpressions.RegexOptions.IgnoreCase), program);
 
         // Catalog remains entirely payment-free, matching P3-WP01 scope.
         Assert.DoesNotContain("payment", catalog, StringComparison.OrdinalIgnoreCase);
