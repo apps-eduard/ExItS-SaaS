@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ExItS.PinoyBusinessPOS.Application.Options;
@@ -88,7 +89,7 @@ internal sealed class PosDeviceTransactionAuthorizer(
                 branchId = ParseOptionalBranchId(request)
             })
         };
-        ForwardAuthenticationHeaders(platformRequest, httpContextAccessor.HttpContext?.Request);
+        ForwardAuthenticationHeaders(platformRequest, httpContextAccessor.HttpContext?.Request ?? request);
 
         try
         {
@@ -142,7 +143,13 @@ internal sealed class PosDeviceTransactionAuthorizer(
             : null;
     }
 
-    private static void ForwardAuthenticationHeaders(HttpRequestMessage destination, HttpRequest? source)
+    /// <summary>
+    /// Sends only the caller's own Platform session. Browser cookies are never copied: on an isolated
+    /// application host the cookie boundary has already reduced them to that application's session, which
+    /// travels as <c>Authorization: PlatformSession</c>. Platform enforces the session's application binding,
+    /// organization membership and branch access.
+    /// </summary>
+    internal static void ForwardAuthenticationHeaders(HttpRequestMessage destination, HttpRequest? source)
     {
         if (source is null)
         {
@@ -155,6 +162,20 @@ internal sealed class PosDeviceTransactionAuthorizer(
             {
                 destination.Headers.TryAddWithoutValidation(name, value.ToArray());
             }
+        }
+
+        var sessionToken = PlatformCallerCredentialForwarder.ResolvePlatformSessionToken(source);
+        if (string.IsNullOrWhiteSpace(sessionToken))
+        {
+            return;
+        }
+
+        // A product Bearer token is not a Platform session; Platform would answer 401.
+        destination.Headers.Remove("Authorization");
+        destination.Headers.Authorization = new AuthenticationHeaderValue("PlatformSession", sessionToken);
+        if (!destination.Headers.Contains("X-ExItS-Session-Token"))
+        {
+            destination.Headers.TryAddWithoutValidation("X-ExItS-Session-Token", sessionToken);
         }
     }
 

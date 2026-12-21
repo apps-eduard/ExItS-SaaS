@@ -124,6 +124,67 @@ public sealed class PosDeviceTransactionAuthorizerTests
         Assert.Equal(1, handler.CallCount);
     }
 
+    [Fact]
+    public async Task Isolated_business_host_forwards_only_the_business_session_as_PlatformSession()
+    {
+        var handler = new RecordingHandler();
+        var authorizer = CreateAuthorizer(enforcementEnabled: true, handler);
+        var request = CreateRequest(installationDeviceId: "device-1");
+        request.Headers.Authorization = "Bearer product-access-token";
+        request.Headers.Cookie =
+            ".ExItS.Consumer.Session=consumer-token; .ExItS.Business.Session=business-token; theme=dark; .ExItS.Admin.Session=admin-token";
+        PlatformApplicationSessionCookieBoundaryMiddleware.RewriteRequestCookies(request, "Business");
+
+        var denied = await authorizer.EnsureAuthorizedAsync(request, OrgId, CancellationToken.None);
+
+        Assert.Null(denied);
+        var sent = Assert.Single(handler.Requests);
+        Assert.Equal("PlatformSession", sent.Headers.Authorization?.Scheme);
+        Assert.Equal("business-token", sent.Headers.Authorization?.Parameter);
+        Assert.Equal("business-token", Assert.Single(sent.Headers.GetValues("X-ExItS-Session-Token")));
+        Assert.False(sent.Headers.Contains("Cookie"));
+    }
+
+    [Fact]
+    public async Task Consumer_session_on_business_host_forwards_no_platform_credential()
+    {
+        var handler = new RecordingHandler
+        {
+            Responder = _ => JsonProblem(HttpStatusCode.Unauthorized, "platform.auth.unauthenticated"),
+        };
+        var authorizer = CreateAuthorizer(enforcementEnabled: true, handler);
+        var request = CreateRequest(installationDeviceId: "device-1");
+        request.Headers.Cookie = ".ExItS.Consumer.Session=consumer-token; .ExItS.Platform.Auth=forged-token";
+        PlatformApplicationSessionCookieBoundaryMiddleware.RewriteRequestCookies(request, "Business");
+
+        var denied = await authorizer.EnsureAuthorizedAsync(request, OrgId, CancellationToken.None);
+
+        Assert.NotNull(denied);
+        var sent = Assert.Single(handler.Requests);
+        Assert.Null(sent.Headers.Authorization);
+        Assert.False(sent.Headers.Contains("X-ExItS-Session-Token"));
+        Assert.False(sent.Headers.Contains("Cookie"));
+    }
+
+    [Fact]
+    public async Task Native_session_header_is_forwarded_as_PlatformSession_without_cookies()
+    {
+        var handler = new RecordingHandler();
+        var authorizer = CreateAuthorizer(enforcementEnabled: true, handler);
+        var request = CreateRequest(installationDeviceId: "device-1");
+        request.Headers["X-ExItS-Session-Token"] = "native-token";
+        request.Headers.Authorization = "Bearer product-access-token";
+
+        var denied = await authorizer.EnsureAuthorizedAsync(request, OrgId, CancellationToken.None);
+
+        Assert.Null(denied);
+        var sent = Assert.Single(handler.Requests);
+        Assert.Equal("PlatformSession", sent.Headers.Authorization?.Scheme);
+        Assert.Equal("native-token", sent.Headers.Authorization?.Parameter);
+        Assert.Equal("native-token", Assert.Single(sent.Headers.GetValues("X-ExItS-Session-Token")));
+        Assert.False(sent.Headers.Contains("Cookie"));
+    }
+
     private static PosDeviceTransactionAuthorizer CreateAuthorizer(
         bool enforcementEnabled,
         RecordingHandler handler,
@@ -181,6 +242,8 @@ public sealed class PosDeviceTransactionAuthorizerTests
     {
         public int CallCount { get; private set; }
 
+        public List<HttpRequestMessage> Requests { get; } = [];
+
         public Func<HttpRequestMessage, HttpResponseMessage> Responder { get; set; } =
             _ => new HttpResponseMessage(HttpStatusCode.OK);
 
@@ -189,6 +252,7 @@ public sealed class PosDeviceTransactionAuthorizerTests
             CancellationToken cancellationToken)
         {
             CallCount++;
+            Requests.Add(request);
             return Task.FromResult(Responder(request));
         }
     }
