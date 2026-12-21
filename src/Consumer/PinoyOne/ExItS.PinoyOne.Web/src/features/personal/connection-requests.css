@@ -1,0 +1,87 @@
+/**
+ * Connection requests — page shell only (Personal scoped).
+ * Segments / Clean List / Soft Primary empty / buttons come from shared foundations.
+ */
+
+.connection-requests-page,
+.personal-crystal-screen:has(.connection-requests-page) {
+  --connection-requests-inline: 1rem; /* 16px */
+}
+
+.personal-shell .personal-shell__body:has(.connection-requests-page) {
+  padding-inline: max(0px, env(safe-area-inset-left))
+    max(0px, env(safe-area-inset-right));
+}
+
+.connection-requests-page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-block: 0.15rem 0.35rem;
+  padding-inline: var(--connection-requests-inline, 1rem) !important;
+}
+
+.connection-requests__segments {
+  flex-shrink: 0;
+  padding-block: 0.1rem 0.15rem;
+}
+
+.connection-requests__footer {
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--exits-border, var(--exs-border, var(--border)));
+  padding-top: 0.65rem;
+}
+
+.connection-requests__footer-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.25rem;
+  border-radius: 0.75rem;
+  color: var(--exits-text, var(--exs-foreground));
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.connection-requests__footer-link:hover {
+  background: color-mix(in srgb, var(--exits-surface-muted, var(--exs-muted)) 55%, transparent);
+}
+
+.connection-requests__footer-link:focus-visible {
+  outline: 2px solid var(--exits-primary, var(--exs-primary));
+  outline-offset: 2px;
+}
+
+.connection-requests__footer-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--exits-primary, var(--exs-primary)) 12%, transparent);
+  color: var(--exits-primary, var(--exs-primary-solid, var(--exs-primary)));
+  flex-shrink: 0;
+}
+
+.connection-requests__footer-icon svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.connection-requests__footer-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.connection-requests__footer-chevron {
+  width: 1rem;
+  height: 1rem;
+  color: var(--exits-text-muted, var(--exs-muted-foreground));
+  flex-shrink: 0;
+}

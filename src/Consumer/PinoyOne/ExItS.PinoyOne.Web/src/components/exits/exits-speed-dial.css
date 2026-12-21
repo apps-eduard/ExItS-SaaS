@@ -1,0 +1,122 @@
+/* ExItS 2030 FAB / Speed Dial — token-driven; no Org EHG glass copy */
+
+.exits-speed-dial {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  z-index: 40;
+}
+
+.exits-speed-dial[data-placement="right-bottom"],
+.exits-speed-dial[data-placement="left-bottom"] {
+  flex-direction: column-reverse;
+}
+
+.exits-speed-dial[data-placement="left-bottom"],
+.exits-speed-dial[data-placement="left-top"] {
+  align-items: flex-start;
+}
+
+.exits-speed-dial__fab {
+  min-width: 3rem;
+  min-height: 3rem;
+  box-shadow: var(--exs-elev-2, 0 8px 24px color-mix(in srgb, #0f172a 12%, transparent));
+}
+
+.exits-speed-dial__actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: inherit;
+}
+
+.exits-speed-dial[data-placement="right-bottom"] .exits-speed-dial__actions,
+.exits-speed-dial[data-placement="left-bottom"] .exits-speed-dial__actions {
+  flex-direction: column;
+}
+
+.exits-speed-dial__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem 0.35rem 0.35rem;
+  border-radius: var(--exs-radius-button, 0.75rem);
+  border: 1px solid var(--exs-border, var(--border));
+  background: var(--exs-card, var(--card));
+  color: var(--exs-foreground, var(--foreground));
+  box-shadow: var(--exs-elev-1);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition:
+    background-color var(--exs-motion-fast, 120ms) var(--exs-ease-out, ease),
+    transform var(--exs-motion-fast, 120ms) var(--exs-ease-out, ease),
+    opacity var(--exs-motion-fast, 120ms) var(--exs-ease-out, ease);
+}
+
+.exits-speed-dial__action:hover:not(:disabled) {
+  background: var(--exs-state-hover, var(--accent));
+}
+
+.exits-speed-dial__action:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--exs-state-focus-ring, color-mix(in srgb, var(--exs-ring) 45%, transparent)),
+    var(--exs-elev-1);
+}
+
+.exits-speed-dial__action:disabled {
+  opacity: var(--exs-state-disabled-opacity, 0.48);
+  cursor: not-allowed;
+}
+
+.exits-speed-dial__action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--exs-primary) 14%, transparent);
+  color: var(--exs-primary);
+}
+
+.exits-speed-dial__action-icon svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.exits-speed-dial:not([data-reduced-motion="true"])[data-open="true"] .exits-speed-dial__action {
+  animation: exits-speed-dial-in var(--exs-motion-normal, 180ms) var(--exs-ease-out, ease) both;
+}
+
+@keyframes exits-speed-dial-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-speed-dial__action {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Demo host in Design Studio — fixed corner with safe area */
+.exits-speed-dial--studio-fixed {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+}

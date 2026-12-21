@@ -1,0 +1,25 @@
+---
+description: Pinoy One Web core boundary — always apply inside the Consumer application
+alwaysApply: true
+---
+
+> Pinoy One Web copy (Stage B4). Paths are relative to `src/Consumer/PinoyOne/ExItS.PinoyOne.Web/`. This rule governs the Consumer application only; Business and Admin keep their own standards.
+
+# Pinoy One Web core
+
+Pinoy One Web is the independent ExItS Consumer application (Personal, People, Utang, To-do, shopping, orders, workplaces, My Businesses). It talks to the existing Platform Personal API and the POS buyer endpoints. It has no Business screens, no offline outbox, and no database of its own.
+
+Shared UI architecture: `exits-shadcn-shared-ui.mdc`. Interactive foundation (Radix / Animate UI / Motion / CSS): `exits-radix-animate-default.mdc`. Dependency map: `docs/design/exits-2030-shared-ui-dependency-map.md`.
+
+1. Reuse the Consumer hooks, API clients, session, and routing in this application. Do not import from `src/Products/**` or any Business application.
+2. Prefer `@/components/shadcn/*` and `@/components/exits/*` for new UI. Do not add Soft Glass / Org EHG / Business (`.sell-*`, Operations, Admin) styles. Do not fork shared components per surface.
+3. Icons: `lucide-react` named imports.
+4. Style with Consumer tokens (`src/styles/exits-shadcn.css` → `--exits-*`). Light / Dark / System via Preferences.
+5. Mobile-first and desktop-ready.
+6. Never invent fake financial data or placeholder balances.
+7. Preserve API, cookie, CSRF, and authorization behavior. Sessions are B3 application-bound (`consumer`). Never turn a Consumer session into a Business session; Business is reached through the one-time web handoff.
+8. Avoid unnecessary dependencies. Do not add MUI, Bootstrap, Base UI, IndexedDB/outbox libraries, or a second UI/animation framework.
+9. Verify (typecheck / tests / guards / build) before moving to another feature.
+10. Do not modify the protected 2030 worktree, the 5178 reference environment, Docker Local Validation (5177), or any database from this application.
+11. Motion / Animate UI: follow `exits-radix-animate-default.mdc` (wrappers only; no mass conversion). Concept routes may show clearly marked sample content — never as live money.
+12. Design Studio (`/ui-standards/shadcn`) is DEV-only. It must never ship in production builds or act as the production shell.

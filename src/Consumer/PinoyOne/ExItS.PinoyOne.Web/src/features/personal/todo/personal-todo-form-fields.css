@@ -1,0 +1,50 @@
+/**
+ * To-do form fields — Field Foundation layout (shared create + detail).
+ * Side-by-side datetime / selects stack when the content width is tight.
+ */
+
+.personal-todo-form__datetime-row,
+.personal-todo-form__select-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+.personal-todo-form__datetime-row > *,
+.personal-todo-form__select-row > * {
+  min-width: 0;
+}
+
+@media (max-width: 36rem) {
+  .personal-todo-form__datetime-row,
+  .personal-todo-form__select-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.personal-todo-quick-due {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.personal-todo-quick-due__label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.personal-todo-quick-due__chips {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.personal-todo-quick-due__chip {
+  flex: 0 0 auto;
+}

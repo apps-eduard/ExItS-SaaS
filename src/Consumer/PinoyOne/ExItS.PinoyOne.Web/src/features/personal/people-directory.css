@@ -1,0 +1,464 @@
+/**
+ * People Directory — contextual TopBar · minimal summary · expandable search ·
+ * default Auto tabs · alphabetical contact list.
+ * Personal-scoped. No Soft Glass list card / ribbon chrome.
+ *
+ * Content inset 16px — one padding owner. Shell body gutters cancelled so
+ * summary / toolbar / tabs / rows share the same boundaries (no double pad).
+ */
+
+.people-directory-page,
+.people-directory,
+.personal-crystal-screen:has(.people-directory-page) {
+  --people-directory-inline: 1rem; /* 16px */
+}
+
+/* Cancel shell gutters — directory owns the 16px inset (mobile + desktop). */
+.personal-shell .personal-shell__body:has(.people-directory-page) {
+  padding-inline: max(0px, env(safe-area-inset-left))
+    max(0px, env(safe-area-inset-right));
+}
+
+.people-directory {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-block: 0.15rem 0.35rem;
+  padding-inline: var(--people-directory-inline, 1rem) !important;
+  /* Reset legacy Soft Glass People card shell (globals .people-list-section). */
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ---- Minimal summary ---- */
+.people-directory__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.1rem 0;
+}
+
+.people-directory__summary-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.people-directory__summary-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem; /* 40px — balance with 40px controls */
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--exs-ct-blue-vibrant-solid-bg, #0284c7) 16%, transparent);
+  color: var(--exs-ct-blue-vibrant-solid-bg, #0284c7);
+}
+
+[data-theme="dark"] .people-directory__summary-icon,
+[data-exs-theme="dark"] .people-directory__summary-icon {
+  background: color-mix(in srgb, var(--exs-ct-blue-vibrant-solid-bg, #38bdf8) 22%, transparent);
+  color: #7dd3fc;
+}
+
+.people-directory__summary-icon > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.people-directory__summary-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.people-directory__summary-count {
+  margin: 0;
+  font-size: 1.5rem; /* 24px */
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--exs-foreground, var(--foreground));
+  font-variant-numeric: tabular-nums;
+}
+
+.people-directory__summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.85rem;
+  margin: 0;
+  font-size: 0.75rem; /* 12px */
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.people-directory__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.people-directory__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+
+.people-directory__dot--connected {
+  background: var(--exs-success, #16a34a);
+}
+
+.people-directory__dot--local {
+  background: var(--exs-info, #0284c7);
+}
+
+.people-directory__dot--pending {
+  background: var(--exs-warning, #ff5722);
+}
+
+.people-directory__export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--exs-card, #fff);
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.people-directory__export:hover:not(:disabled) {
+  color: var(--exs-foreground, var(--foreground));
+  background: color-mix(in srgb, var(--exs-foreground) 5%, var(--exs-card, #fff));
+}
+
+.people-directory__export:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] .people-directory__export,
+[data-exs-theme="dark"] .people-directory__export {
+  background: var(--exs-control-surface, var(--exs-card));
+}
+
+/* ---- Toolbar: Search fills · Filter + circular Sort · 8px gaps · 40px ---- */
+.people-directory__toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem; /* 8px */
+  width: 100%;
+  min-width: 0;
+}
+
+.people-directory__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.people-directory__search .exits-expandable-search {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.people-directory__toolbar--search-open .people-directory__search {
+  flex: 1 1 100%;
+}
+
+.people-directory__tools {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem; /* 8px */
+  min-width: 0;
+}
+
+.people-directory__tool {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  min-height: 2.5rem !important; /* 40px */
+  height: 2.5rem !important;
+  padding-inline: 0.75rem !important;
+  gap: 0.35rem !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--exs-card, #fff) !important;
+  color: var(--exs-muted-foreground, var(--muted-foreground)) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+}
+
+.people-directory__tool[aria-pressed="true"] {
+  color: var(--exs-primary, var(--primary)) !important;
+}
+
+[data-theme="dark"] .people-directory__tool,
+[data-exs-theme="dark"] .people-directory__tool {
+  background: var(--exs-control-surface, var(--exs-card)) !important;
+}
+
+.people-directory__filters {
+  min-width: 0;
+  width: 100%;
+}
+
+/* ---- Alphabetical directory (compact group spacing — LOCKED) ----
+ * Heading → first row: 6px · row padding: 8px · group gap: 8px.
+ * Same rules for 1-contact and multi-contact groups.
+ */
+.people-directory__history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem; /* 8px between alphabetical groups */
+  min-width: 0;
+}
+
+.people-directory__letter-block {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+}
+
+.people-directory__letter-block + .people-directory__letter-block {
+  margin-top: 0; /* gap owned by __history */
+}
+
+.people-directory__letter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 0.375rem; /* 6px to first contact */
+  padding: 0;
+  min-height: 0;
+}
+
+.people-directory__letter-label {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 0.75rem; /* 12px */
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.people-directory__letter-rule {
+  flex: 1 1 auto;
+  align-self: center;
+  min-width: 0.75rem;
+  height: 1px;
+  border: 0;
+  background: color-mix(
+    in srgb,
+    var(--exs-border, var(--border)) 72%,
+    var(--exs-muted-foreground, var(--muted-foreground)) 28%
+  );
+}
+
+[data-theme="dark"] .people-directory__letter-rule,
+[data-exs-theme="dark"] .people-directory__letter-rule {
+  background: color-mix(
+    in srgb,
+    var(--exs-border, var(--border)) 55%,
+    var(--exs-muted-foreground, var(--muted-foreground)) 45%
+  );
+}
+
+.people-directory__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+}
+
+/* ---- Contact row ---- */
+.people-directory-row-item {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-height: 0;
+  border: 0;
+}
+
+/* Neutralize legacy Soft Glass people-mobile-row spacing inside directory. */
+.people-directory .people-mobile-row-item + .people-mobile-row-item {
+  border-top: 0;
+}
+
+.people-directory-row,
+.people-directory .people-mobile-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 0; /* height from 44px avatar + 8px padding */
+  margin: 0;
+  padding: 0.5rem 0; /* 8px vertical */
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.people-directory-row:hover,
+.people-directory .people-mobile-row:hover {
+  background: color-mix(in srgb, var(--exs-foreground) 4%, transparent);
+}
+
+.people-directory-row:focus-visible,
+.people-directory .people-mobile-row:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 45%, transparent);
+}
+
+.person-avatar--soft {
+  background: hsl(var(--pa-h, 210) 48% 90%);
+  color: hsl(var(--pa-h, 210) 42% 28%);
+}
+
+[data-theme="dark"] .person-avatar--soft,
+[data-exs-theme="dark"] .person-avatar--soft {
+  background: hsl(var(--pa-h, 210) 32% 22%);
+  color: hsl(var(--pa-h, 210) 55% 88%);
+}
+
+.people-directory-row__avatar {
+  width: 44px !important;
+  height: 44px !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+}
+
+.people-directory-row__main {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+}
+
+.people-directory .people-directory-row__name,
+.people-directory .people-mobile-row__name {
+  margin: 0;
+  font-size: 0.875rem; /* 14px — beat legacy people-mobile-row__name 15px/650 */
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--exs-foreground, var(--foreground));
+  overflow-wrap: anywhere;
+}
+
+[data-theme="dark"] .people-directory .people-mobile-row__name,
+[data-exs-theme="dark"] .people-directory .people-mobile-row__name {
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.people-directory .people-directory-row__status,
+.people-directory .people-mobile-row__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.75rem; /* 12px */
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.people-directory-row__chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  opacity: 0.7;
+}
+
+.people-directory-row__chevron-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* TopBar trailing — deleted + add (contextual grid column 3) */
+.people-directory__topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.people-directory__topbar-actions--single {
+  gap: 0;
+}
+
+.people-directory__topbar-action {
+  box-sizing: border-box;
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  min-width: 2.5rem !important;
+  min-height: 2.5rem !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+}
+
+/* Soft Primary wash container; warn ink on the deleted mark. */
+.people-directory__topbar-action--deleted {
+  color: var(--exits-warning, #ff5722) !important;
+}
+
+.people-directory__topbar-action--deleted svg {
+  color: inherit;
+  stroke: currentColor;
+}
+
+/* TopBar Plus — circular, matches To-do Clean List */
+.people-directory__add {
+  box-sizing: border-box;
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  min-width: 2.5rem !important;
+  min-height: 2.5rem !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  box-shadow:
+    0 1px 0 color-mix(in oklab, #fff 28%, transparent) inset,
+    0 4px 12px color-mix(in oklab, var(--exs-primary, var(--primary)) 28%, transparent) !important;
+}

@@ -1,0 +1,3 @@
+/* Pinoy One Web stylesheet entry. Consumer-owned; Business sheets are never imported here. */
+@import "./globals.css";
+@import "./personal-commerce.css";

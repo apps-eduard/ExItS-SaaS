@@ -1,0 +1,243 @@
+/**
+ * Filter Tabs (LOCKED) — content-width items · transparent track.
+ * Appearances: soft-solid · transparent-solid · outline-solid · soft-neutral
+ */
+
+.exits-filter-tabs {
+  width: 100%;
+  min-width: 0;
+}
+
+.exits-filter-tabs__list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  width: max-content;
+  min-width: 0;
+  padding: 0.15rem 0.35rem;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  list-style: none;
+}
+
+/* Host-fit modes — full width track, no horizontal scroll */
+.exits-filter-tabs[data-width="equal"] .exits-tab-overflow,
+.exits-filter-tabs[data-width="equal"] .exits-tab-overflow__frame,
+.exits-filter-tabs[data-width="equal"] .exits-tab-overflow__viewport,
+.exits-filter-tabs[data-width="equal"] .exits-filter-tabs__scroll,
+.exits-filter-tabs[data-width="fill"] .exits-tab-overflow,
+.exits-filter-tabs[data-width="fill"] .exits-tab-overflow__frame,
+.exits-filter-tabs[data-width="fill"] .exits-tab-overflow__viewport,
+.exits-filter-tabs[data-width="fill"] .exits-filter-tabs__scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.exits-filter-tabs[data-width="equal"] .exits-filter-tabs__list,
+.exits-filter-tabs[data-width="fill"] .exits-filter-tabs__list {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* equal — identical segment widths (may ellipsize long labels) */
+.exits-filter-tabs[data-width="equal"] .exits-filter-tabs__tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0.45rem;
+}
+
+.exits-filter-tabs[data-width="equal"] .exits-filter-tabs__label {
+  min-width: 0;
+  max-width: 100%;
+  justify-content: center;
+}
+
+.exits-filter-tabs[data-width="equal"] .exits-filter-tabs__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* fill — content-sized segments spaced across the track · no ellipsis */
+.exits-filter-tabs[data-width="fill"] .exits-filter-tabs__list {
+  justify-content: space-between;
+  gap: 0.15rem;
+}
+
+.exits-filter-tabs[data-width="fill"] .exits-filter-tabs__tab {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: 0.55rem;
+}
+
+.exits-filter-tabs[data-width="fill"] .exits-filter-tabs__label {
+  justify-content: center;
+}
+
+.exits-filter-tabs[data-width="fill"] .exits-filter-tabs__text {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+/* When overflowing, keep edge padding so first/last tabs are not clipped. */
+.exits-tab-overflow[data-overflowing="true"] .exits-filter-tabs__list {
+  padding-inline: 0.5rem;
+}
+
+.exits-filter-tabs__tab {
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding-inline: 0.85rem;
+  border: 1px solid transparent;
+  border-radius: var(--exs-radius-button, 0.75rem);
+  background: transparent;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms cubic-bezier(0.215, 0.61, 0.355, 1),
+    background-color 160ms cubic-bezier(0.215, 0.61, 0.355, 1),
+    border-color 160ms cubic-bezier(0.215, 0.61, 0.355, 1),
+    box-shadow 160ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.exits-filter-tabs__tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 45%, transparent);
+}
+
+/* CountBadge host — geometry/paint owned by count-badge foundation */
+.exits-filter-tabs__count {
+  flex-shrink: 0;
+}
+
+.exits-filter-tabs__count--on-solid {
+  /* Opaque CountBadge on Solid Primary — never glass wash. */
+  border-color: color-mix(
+    in srgb,
+    var(--exs-primary-solid, var(--exs-primary)) 22%,
+    #ffffff
+  ) !important;
+  background: #ffffff !important;
+  color: var(--exs-primary-solid, var(--exs-primary, #0d9488)) !important;
+}
+
+/* Fixed Pill — ignores Preferences Soft / Standard button radius */
+.exits-filter-tabs[data-shape="pill"] .exits-filter-tabs__list,
+.exits-filter-tabs[data-shape="pill"] .exits-filter-tabs__tab,
+.exits-filter-tabs[data-shape="pill"] .exits-filter-tabs__pill {
+  border-radius: 999px;
+}
+
+.exits-filter-tabs__pill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.exits-filter-tabs__label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* soft-solid (default): soft inactive · solid primary selected */
+.exits-filter-tabs[data-appearance="soft-solid"] .exits-filter-tabs__tab:not([data-state="active"]) {
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 70%, transparent);
+}
+
+.exits-filter-tabs[data-appearance="soft-solid"] .exits-filter-tabs__tab[data-state="active"] .exits-filter-tabs__pill,
+.exits-filter-tabs[data-appearance="transparent-solid"] .exits-filter-tabs__tab[data-state="active"] .exits-filter-tabs__pill,
+.exits-filter-tabs[data-appearance="outline-solid"] .exits-filter-tabs__tab[data-state="active"] .exits-filter-tabs__pill {
+  background: var(--exs-primary-solid, var(--exs-primary, var(--primary)));
+}
+
+.exits-filter-tabs[data-appearance="soft-solid"] .exits-filter-tabs__tab[data-state="active"],
+.exits-filter-tabs[data-appearance="transparent-solid"] .exits-filter-tabs__tab[data-state="active"],
+.exits-filter-tabs[data-appearance="outline-solid"] .exits-filter-tabs__tab[data-state="active"] {
+  color: var(--exs-primary-foreground, #ffffff);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.exits-filter-tabs[data-appearance="outline-solid"] .exits-filter-tabs__tab:not([data-state="active"]) {
+  border-color: var(--exs-border, var(--border));
+  background: transparent;
+}
+
+/* soft-neutral: Utang Segmented Soft Neutral track · Solid Primary selection */
+.exits-filter-tabs[data-appearance="soft-neutral"] .exits-filter-tabs__list {
+  gap: 0.2rem;
+  padding: 0.22rem;
+  border: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 88%, transparent);
+  border-radius: var(--exs-radius-button, 0.75rem);
+  /* Match ExitsSegmented Soft Neutral continuous track (more opaque than soft chips). */
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 78%, var(--exs-card, var(--card)));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--exs-border, var(--border)) 35%, transparent);
+}
+
+/* Content width Soft Neutral — center the pill group when it fits */
+.exits-filter-tabs[data-appearance="soft-neutral"][data-width="content"] {
+  display: flex;
+  justify-content: center;
+}
+
+.exits-filter-tabs[data-appearance="soft-neutral"] .exits-filter-tabs__tab:not([data-state="active"]) {
+  background: transparent;
+}
+
+.exits-filter-tabs[data-appearance="soft-neutral"]
+  .exits-filter-tabs__tab[data-state="active"]
+  .exits-filter-tabs__pill {
+  background: var(--exs-primary-solid, var(--exs-primary, var(--primary)));
+}
+
+.exits-filter-tabs[data-appearance="soft-neutral"] .exits-filter-tabs__tab[data-state="active"] {
+  color: var(--exs-primary-foreground, #ffffff);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.exits-filter-tabs[data-shape="pill"][data-appearance="soft-neutral"] .exits-filter-tabs__list {
+  border-radius: 999px;
+}
+
+
+@media (hover: hover) and (pointer: fine) {
+  .exits-filter-tabs[data-hover-motion="hover-glide"]
+    .exits-filter-tabs__tab:not([data-state="active"]):hover {
+    color: var(--exs-foreground, var(--foreground));
+    background: color-mix(in srgb, var(--exs-muted, var(--muted)) 55%, transparent);
+  }
+
+  /* Soft Neutral continuous track — keep hover wash subtle inside the track. */
+  .exits-filter-tabs[data-appearance="soft-neutral"][data-hover-motion="hover-glide"]
+    .exits-filter-tabs__tab:not([data-state="active"]):hover {
+    background: color-mix(in srgb, var(--exs-muted, var(--muted)) 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-filter-tabs__tab,
+  .exits-filter-tabs__pill {
+    transition: none !important;
+  }
+}

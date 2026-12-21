@@ -1,0 +1,280 @@
+/*
+ * Design Studio shadcn table — independent of legacy Soft Glass ExitsTable.
+ * Scoped to .studio-shadcn-table under [data-exits-design-system="shadcn"].
+ */
+
+.studio-shadcn-table {
+  --studio-table-row-pad-y: 0.625rem;
+  --studio-table-row-pad-x: 0.75rem;
+  --studio-table-gap: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--studio-table-gap);
+  border: 1px solid var(--exs-border-subtle, var(--border));
+  border-radius: var(--exs-radius-card, 1rem);
+  background: var(--exs-card, var(--card));
+  color: var(--exs-foreground, var(--foreground));
+  box-shadow: var(--exs-elev-1);
+  overflow: hidden;
+}
+
+.exits-design-studio[data-density="compact"] .studio-shadcn-table {
+  --studio-table-row-pad-y: 0.4rem;
+  --studio-table-row-pad-x: 0.55rem;
+  --studio-table-gap: 0.45rem;
+}
+
+.exits-design-studio[data-density="comfortable"] .studio-shadcn-table {
+  --studio-table-row-pad-y: 0.625rem;
+  --studio-table-row-pad-x: 0.75rem;
+  --studio-table-gap: 0.65rem;
+}
+
+.exits-design-studio[data-density="spacious"] .studio-shadcn-table {
+  --studio-table-row-pad-y: 0.85rem;
+  --studio-table-row-pad-x: 0.9rem;
+  --studio-table-gap: 0.85rem;
+}
+
+.studio-shadcn-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: var(--studio-table-row-pad-y) var(--studio-table-row-pad-x);
+  border-bottom: 1px solid var(--exs-border-subtle, var(--border));
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 45%, var(--exs-card, var(--card)));
+}
+
+.studio-shadcn-table__filters [data-slot="button"][data-variant="outline"],
+.studio-shadcn-table__states [data-slot="button"][data-variant="outline"] {
+  background: var(--exs-control-surface, var(--exs-card));
+  border-color: var(--exs-border, var(--border));
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.studio-shadcn-table__filters [data-slot="button"][data-variant="outline"]:hover,
+.studio-shadcn-table__states [data-slot="button"][data-variant="outline"]:hover {
+  background: var(--exs-control-surface-hover, var(--exs-state-hover));
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.studio-shadcn-table__filters [data-slot="button"]:disabled,
+.studio-shadcn-table__states [data-slot="button"]:disabled,
+.studio-shadcn-table__pagination [data-slot="button"]:disabled {
+  opacity: var(--exs-state-disabled-opacity, 0.48);
+}
+
+.studio-shadcn-table__search {
+  position: relative;
+  flex: 1 1 12rem;
+  min-width: 10rem;
+  max-width: 18rem;
+}
+
+.studio-shadcn-table__search [data-slot="input"] {
+  padding-inline-start: 2.35rem;
+}
+
+.studio-shadcn-table__search-icon {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}
+
+.studio-shadcn-table__filters,
+.studio-shadcn-table__states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.studio-shadcn-table__states {
+  margin-inline-start: auto;
+}
+
+.studio-shadcn-table__shell {
+  min-width: 0;
+}
+
+.studio-shadcn-table [data-slot="table-header"] {
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 65%, var(--exs-card, var(--card)));
+}
+
+.studio-shadcn-table [data-slot="table-head"] {
+  padding-inline: var(--studio-table-row-pad-x);
+  height: auto;
+  padding-block: calc(var(--studio-table-row-pad-y) + 0.1rem);
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.studio-shadcn-table [data-slot="table-cell"] {
+  padding-inline: var(--studio-table-row-pad-x);
+  padding-block: var(--studio-table-row-pad-y);
+  border-bottom-color: var(--exs-row-separator, var(--border));
+}
+
+.studio-shadcn-table [data-slot="table-body"] [data-slot="table-row"]:nth-child(even):not([data-selected="true"]):not([data-state="selected"]) {
+  background: var(--exs-row-stripe, transparent);
+}
+
+.studio-shadcn-table [data-slot="table-row"] {
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.studio-shadcn-table [data-slot="table-row"]:hover {
+  background: var(--exs-state-hover) !important;
+}
+
+.studio-shadcn-table [data-slot="table-row"][data-selected="true"],
+.studio-shadcn-table [data-slot="table-row"][data-state="selected"] {
+  background: var(--exs-state-selected) !important;
+}
+
+.studio-shadcn-table [data-slot="table-row"][data-selected="true"]:hover,
+.studio-shadcn-table [data-slot="table-row"][data-state="selected"]:hover {
+  background: color-mix(in srgb, var(--exs-state-selected) 70%, var(--exs-state-hover)) !important;
+}
+
+.studio-shadcn-table [data-slot="badge"] {
+  border-color: color-mix(in srgb, currentColor 28%, var(--exs-border, var(--border)));
+}
+
+.studio-shadcn-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.studio-shadcn-table__sort:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 45%, transparent);
+  border-radius: 0.25rem;
+}
+
+.studio-shadcn-table__sort-icon {
+  opacity: 0.55;
+}
+
+.studio-shadcn-table__sort[data-active="true"] .studio-shadcn-table__sort-icon {
+  opacity: 1;
+  color: var(--exs-primary, var(--primary));
+}
+
+.studio-shadcn-table__money {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-shadcn-table__actions {
+  text-align: end;
+}
+
+.studio-shadcn-table__empty,
+.studio-shadcn-table__loading {
+  padding: 1.5rem var(--studio-table-row-pad-x);
+}
+
+.studio-shadcn-table__empty-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.studio-shadcn-table__empty-detail {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.studio-shadcn-table__mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: var(--studio-table-row-pad-y) var(--studio-table-row-pad-x);
+}
+
+.studio-shadcn-table__mobile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--exs-border-subtle, var(--border));
+  border-radius: var(--exs-radius-card, 1rem);
+  background: var(--exs-background, var(--background));
+  transition: background-color var(--exs-motion-fast, 120ms) var(--exs-ease-out, ease);
+}
+
+.studio-shadcn-table__mobile-card[data-selected="true"] {
+  background: color-mix(in srgb, var(--exs-primary, var(--primary)) 8%, transparent);
+  border-color: color-mix(in srgb, var(--exs-primary, var(--primary)) 28%, var(--border));
+}
+
+.studio-shadcn-table__pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: var(--studio-table-row-pad-y) var(--studio-table-row-pad-x);
+  border-top: 1px solid var(--exs-border-subtle, var(--border));
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 40%, var(--exs-card, var(--card)));
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.studio-shadcn-table__pagination [data-slot="button"][data-variant="outline"] {
+  background: var(--exs-control-surface, var(--exs-card));
+  border-color: var(--exs-border, var(--border));
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.studio-shadcn-table__pagination [data-slot="button"][data-variant="outline"]:hover:not(:disabled) {
+  background: var(--exs-control-surface-hover, var(--exs-state-hover));
+}
+
+.studio-shadcn-table__pagination [data-slot="select-trigger"] {
+  background: var(--exs-control-surface, var(--exs-card));
+  border-color: var(--exs-border, var(--border));
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.studio-shadcn-table__page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.studio-shadcn-table__page-size [data-slot="select-trigger"] {
+  width: auto;
+  min-width: 4.5rem;
+}
+
+.studio-shadcn-table__page-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.studio-shadcn-table__range {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide Soft Glass ExitsTable chrome if accidentally nested */
+.studio-shadcn-table .exits-table-container[data-shell="soft-glass"] {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}

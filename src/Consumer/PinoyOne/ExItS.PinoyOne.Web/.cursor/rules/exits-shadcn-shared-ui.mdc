@@ -1,0 +1,523 @@
+---
+description: ExItS 2030 shared UI — single source of truth, live Studio, composition (LOCKED)
+alwaysApply: true
+---
+
+> Pinoy One Web copy (Stage B4). Paths are relative to `src/Consumer/PinoyOne/ExItS.PinoyOne.Web/`. This rule governs the Consumer application only; Business and Admin keep their own standards.
+
+# ExItS 2030 shared UI architecture (LOCKED)
+
+Permanent standard for Pinoy One Web (`one.exits.localhost:2130`). The ExItS 2030 design system is the authoritative source for reusable UI. A global change must require editing **one** shared implementation.
+
+Coordinate with (do not contradict):
+
+- `exits-shadcn-core.mdc` — worktree / migration boundary
+- `exits-radix-animate-default.mdc` — Radix / Animate UI / Motion / CSS default
+- `exits-shadcn-live-preview.mdc` — Design Studio must mount real shared components
+- `exits-shadcn-components.mdc` — shadcn primitive location
+- `exits-shadcn-theme.mdc` / `exits-shadcn-motion.mdc` — tokens and motion
+- `docs/design/exits-2030-shared-ui-dependency-map.md` — dependency map
+- `docs/design/exits-2030-radix-animate-component-audit.md` — primitive/animation owners
+
+## RULE 1 — Single source of truth
+
+Every reusable UI component has **one** authoritative implementation under:
+
+- Primitives: `src/components/shadcn/`
+- Composed ExItS: `src/components/exits/` (date/, enterprise-table/, …)
+
+Never create another implementation because a feature is Personal, POS, Loan Manager, or Admin.
+
+Covered families include: Button, Input, Select, Dialog, Sheet, Popover, Calendar, Date / Date Range / Time / Time Wheel / DateTime pickers, Expandable Search (`ExitsExpandableSearch`), Sort Toggle (`ExitsSortToggle`), Quantity & Weight Input (`ExitsQuantityWeightInput` / `ExitsProductSelectionSheet` — RULE 31), Pill Stepper (`ExitsPillStepper` Full/Compact), User Button morph (`ExitsUserButton` — RULE 29), Toast (`ToastProvider` / `useExitsToast` — RULE 30), Personal Top Bar Extension (`PersonalTopBarExtension` — RULE 28), Clean List (`ExitsCleanList`), Responsive Records (Auto · Clean List mobile · Data Table desktop — RULE 27), Empty State (`EmptyState` / `ExitsEmptyState` — `appearance="clean"` for transparent soft-icon empties), Action Sheet (`ExitsActionSheet`), Form Sheet (`ExitsFormSheet`), Search Sheet (`ExitsSearchSheet`), Breadcrumb, Timeline, Enterprise Table (+ toolbar, footer, pagination, print/export), Charts wrappers, `ExitsMobileBottomNav`, and shared navigation primitives.
+
+**Personal navigation chrome:** `PersonalShell` is the single production owner of Personal Top Bar (`PersonalTopBar`), desktop sidebar (`PersonalHomeV3Sidebar`), mobile dock (`PersonalMobileBottomNav` / `ExitsMobileBottomNav`), primary content scrolling, viewport sizing, safe-area management, and page transitions (`PersonalPageTransition`). Pages and `PersonalHomeV3Shell` must not mount a second top bar, sidebar, bottom navigation, competing primary vertical scroller, or global route-transition wrapper. Native CSS is the default for simple route enters; third-party animation libraries require a justified technical need.
+
+**Focused navigation (LOCKED):** `resolvePersonalShellLayout` → `navigationMode: "focused"` hides Bottom Nav (incl. More) and removes dock clearance. Shopping Catalog · Cart sheet host · Checkout (`/personal/linked-merchants/:id/shop` · `…/shop/checkout`) and **My QR** (`/personal/my-qr`) use focused mode; returning to Stores / other Personal routes restores `standard` automatically. TopBar · Silk Ribbon · single scroll owner stay. Floating Cart Bar (`ExitsFloatingCartBar`) reuses `useExitsDockMinimize` + dock Motion timing (`ext floating-cart-bar scroll-minimize soft-pill global-default`).
+
+### RULE — Personal modernization quality gate (LOCKED)
+
+Authoritative detail: `exits-personal-modernization-contract.mdc`.
+
+A Personal page is **not** MODERNIZED merely because TypeScript and functional tests pass.
+
+Completion requires: shared **2030** component compliance (not Soft Glass / Org EHG as default) · TopBar/nav contract · **actual rendered** visual verification · responsive + Light/Dark · behavior preserved.
+
+- **IMPLEMENTED — VISUAL APPROVAL PENDING** when auth visual verification was unavailable.
+- Do **not** claim **COMPLETE** / **MODERNIZED** without visual evidence.
+- Soft Glass / Org EHG locks under `_legacy-ui-locks/` are **ARCHIVED** (not always-applied). Do not re-enable without an explicit decision.
+- Never change global defaults or UI Standards unless the user asks.
+- Stop bulk modernization / broad legacy deletion until the latest batch meets this gate.
+
+### Personal Top Bar contract (LOCKED)
+
+Command: `ext personal-topbar shell greeting|contextual|standard` (`personal-top-bar-contract.ts`).
+
+- **Owner:** one `PersonalTopBar` in `PersonalShell` (+ `PersonalPageChromeProvider`). Owns all global header actions (notifications, Connection & Sync, Preferences, Avatar, focused Home).
+- **Pages declare only:** visibility, mode, title, back, actions via `PageHeader` / `setHomeGreeting`, and optional Search/tools/filters via `PersonalTopBarExtension` — never a page-level Top Bar or independent sticky toolbar.
+- **Modes:** `greeting` (Home) · `contextual` (Back | centered title | trailing; To-do / Utang hub) · `standard` (global actions row + hosted PageHeader).
+- **Extension:** optional band under the main header (`ext personal-topbar extension silk-stationary global-default`) — RULE 28.
+- **Visibility:** route `hideTopBar` or `PageHeader topBarVisible={false}`. Authentication routes hide PersonalTopBar entirely.
+- **Global action matrix (LOCKED):**
+  - **Home (`greeting`):** Connection & Sync · Notifications · Preferences · Avatar. No Home icon.
+  - **Standard module:** Notifications + page-specific actions only. Avatar / Connection & Sync / Preferences are Home-only.
+  - **Record detail with BottomNav (`contextual` + `navigationMode=standard`):** Back · title · contextual actions only.
+  - **Focused without BottomNav (`contextual` + `navigationMode=focused`):** Back · title · Home icon · contextual actions. Home visibility comes only from centralized `navigationMode`, never duplicated per-page.
+  - Home navigation uses `setNavigationLeaveGuard` (unsaved / submitting safeguards).
+- **Notifications:** one global Bell24 / stroke 1.8 control; `CountBadge` Solid Primary (normal) / Solid Danger (urgent); hide at 0; max `99+`; opens existing Notification Sheet/Drawer; reuses shell unread + realtime counts.
+- **Connection & Sync:** Home-only popover (solid surface, radius 16); Soft Primary Refresh from server; preserve connection/sync/refresh logic; page-level critical offline/sync banners stay visible.
+- **Actions:** pass `actions` / `trailing` React nodes (icons, tooltips, `disabled`, loading on shared Button). Top Bar owns layout.
+- **Styles:** `personal-top-bar-contextual.css` + `personal-top-bar-extension.css` + `shell-connection-panel.css` imported by Top Bar / connection control only — no shared Top Bar height / back-circle / title rules in page CSS.
+- **Reset:** `PageHeader` / `PersonalTopBarExtension` unmount clears chrome; do not clear hosted chrome in a pathname `useEffect` (avoids flash). Dev and production must behave identically.
+- **Studio:** Design Studio Home V3 nav preview mounts real `PersonalHomeGreetingBar` + `PageHeaderView` contextual samples; Input playground mounts Top Bar Extension.
+- **Legacy:** do not delete unmigrated header helpers still required by Organization / POS / Admin or unmigrated Personal pages.
+
+## RULE 2 — Design Studio uses real components
+
+Design Studio (`/ui-standards/shadcn`) imports the **same** shared modules product features use.
+
+Studio may supply demo data, controls, configs, docs, and visual states. Studio must **not** duplicate production logic or styling.
+
+A shared component change must appear immediately in its live Studio preview.
+
+Detail: `exits-shadcn-live-preview.mdc`.
+
+## RULE 3 — Global updates propagate
+
+Edit the shared implementation once. Consumers inherit automatically.
+
+Examples:
+
+- `ExitsTimeWheel` → Time Picker + DateTime Picker
+- `ExitsCalendar` → Date Picker + Date Range Picker + DateTime Picker
+- Shared button / radius tokens → every consumer of those tokens
+- `EnterpriseTablePagination` → every table using shared pagination
+- `ExitsExpandableSearch` → every expandable toolbar search (To-do and future)
+
+Do not keep parallel copies that need manual sync.
+
+Picker detail (widths, headers, footers, Close inset, grids, wheel) lives in `components/exits/date/` + `picker-foundation-global-default.ts` — see **RULE 13**. Do not duplicate full picker tables here.
+
+### Sheet Floating appearance (LOCKED — opt-in)
+
+`SheetContent` `appearance="standard" | "floating"`. Default remains **standard**. Floating Bottom Sheet: 12px margins · 12px + safe-area bottom · 24px radius · max 420px · no backdrop blur · Motion spring + swipe/escape. Used by shared pickers on mobile Auto.
+
+## RULE 4 — Supported local customization
+
+Feature screens customize via typed props, variants, slots, config, or approved `--exs-*` tokens.
+
+Examples: `hour12={false}`, `minuteStep={15}`, `minDateTime` / `maxDateTime`, table `columns` / `exportConfig`, dialog size.
+
+Do **not** fork the shared component. Do **not** add a global option for every one-off business need.
+
+## RULE 5 — Global defaults vs preview settings
+
+Keep separate:
+
+| Layer | Role |
+| --- | --- |
+| A. Shared design-system defaults | Code + `--exs-*` token defaults |
+| B. User / app appearance preferences | Production Preferences storage |
+| C. Design Studio preview settings | Studio-only (`exits.design-studio.v1`) — must not overwrite B |
+| D. Per-instance props | Explicit overrides on that mount |
+
+Studio Appearance must not silently rewrite production UI preferences. Explicit per-instance overrides remain respected when globals change.
+
+## RULE 6 — Design token enforcement
+
+Use scoped `--exs-*` tokens. Preserve theme, primary palette, typography, semantic corner shapes, semantic colors, motion, focus, and reduced-motion.
+
+**Semantic colors (LOCKED):** `ext semantic-color apple roles global-default` (`semantic-color-global-default.ts` + `exits-2030-color-palette.ts`). Every status family (success · warning · danger · info · neutral) exposes **Accent · Solid · Soft · Foreground · Border**. Accent = Apple vibrant chrome; Solid = AA action fill (white FG); Soft = tinted surface; Foreground = readable ink (never treat dark FG as Accent); Border = subtle outline. Toast soft washes stay on RULE 30. Legacy POS `INTENT_GLOBAL_*` unchanged. Studio Foundations → Semantic Colors mounts live Badge / Status / Button / Alert.
+
+**Global personalization vs structure:** Users may change theme, primary accent, Button/Field/Badge shape, motion, and accessibility text scaling. **Component size and density are design-system locked** (`exits-design-system-sizing.ts`) — never global Preferences or Appearance controls. Local data-table density stays local.
+
+**Global Auto appearance (LOCKED):** `ext appearance auto global-default` (`appearance-auto-global-default.ts`). Unspecified `shape` = **Auto**. Auto inherits Preferences / Studio `--exs-radius-button` · `--exs-radius-field` · `--exs-radius-badge` reactively (no refresh). Soft / Pill / Standard are **Custom** overrides only when the user explicitly asks. Never hardcode `shape="soft|pill"` or local radius classes that fight Auto. Card, Container, Overlay, menu, and Toast keep fixed structural radii — never inherit Button Pill as a card, nested panel, or dialog capsule. Quick Action icon chips follow `--exs-radius-button`.
+
+Avoid hardcoded color / height / radius / transition when a semantic token exists.
+
+## RULE 7 — Composition over duplication
+
+Compose primitives; do not reimplement selection, validation, or interaction.
+
+Examples:
+
+- `ExitsDateTimePicker` = `ExitsCalendar` + `ExitsTimeWheel` + shared Popover/Sheet
+- `EnterpriseDataTable` = Toolbar + Table + Footer + Pagination + OutputActions
+
+## RULE 8 — Responsive by default
+
+Shared components must work from small mobile through large desktop. Prefer container-aware behavior when the host is constrained. Feature screens should not re-fix shared responsiveness.
+
+## RULE 9 — Change impact verification
+
+When shared code changes:
+
+1. List consumers (see dependency map).
+2. Verify the Design Studio live preview.
+3. Verify dependent composed components.
+4. Check supported local overrides.
+5. Check responsive behavior.
+6. Run applicable regression tests.
+
+Example: changing `ExitsTimeWheel` requires Time Picker, DateTime Picker, 12H/24H, minute steps, mobile sheet, and desktop popover.
+
+## RULE 10 — Legacy migration boundary
+
+Legacy ExItS Soft Glass / Org EHG / `components/ui` do **not** auto-inherit 2030.
+
+Do not rewrite or migrate legacy screens without explicit authorization.
+
+When a feature is migrated, replace legacy UI with shared 2030 implementations — do not keep both indefinitely inside that feature.
+
+## RULE 11 — Button creation (LOCKED)
+
+When creating or restyling a button on 2030:
+
+1. Use the shared Button Foundation only: `components/shadcn/button` (`ext button appearance global-default`).
+2. Resolve appearance, semantic tone, and icon from the **Action Preset Registry** — `src/lib/design-system/exits-button-action-presets.ts` (`resolveButtonActionPreset` / `buttonPropsFromActionPreset`). Do **not** copy the full preset table into Cursor rules.
+3. Inherit locked globals: Solid · Dynamic Primary · **shape Auto** (Preferences Soft/Pill) · MD 40px · 14px/500 · px-16 · icon 18px/gap-8 · elevation none · motion Press · gradient 135° · white FG on Solid/Raised/Gradient/Vibrant (accessible solid-action fills).
+4. Never invent independent button styling, arbitrary hex colors, radii, heights, or a second button system. Do not hardcode Soft/Pill unless the user asks.
+5. Explicit prop overrides only when context requires (e.g. Cancel → Outline Neutral; Confirm deletion → Solid Danger; approved circular icon → Pill).
+6. UI Standards / Design Studio Button playground is the implementation authority for live verification (Auto · Soft · Pill samples).
+
+Icon ladder: 14/16/18/20/24 ↔ heights 28/32/40/48/56. Form/dialog footers are normally text-only. Icon-only buttons need accessible labels + `ExitsTooltip` where applicable.
+
+### More button · Soft Primary Pill (LOCKED)
+
+Command: `ext more-button soft-primary pill global-default` (`more-button-global-default.ts`).
+
+1. Use **only** `ExitsMoreButton` (+ `ExitsTooltip` “More actions”) for the Soft Primary circular More trigger — Soft · Primary · fixed Pill · **32×32** · ellipsis **18px** stroke **2** · Press · elevation none · **44px** touch.
+2. Record row menus: **only** `ExitsRecordMoreActions` — one action list · mobile `ExitsActionSheet` · desktop Dropdown Menu (≥768). Do not fork page-local More menus when this pattern fits.
+3. Studio: Buttons → More Soft Primary + responsive record-action samples.
+
+## RULE 12 — Field creation (LOCKED)
+
+When creating or restyling a field on 2030 (Input · Select · Searchable Select · Multi · Combobox · Date/Time · Textarea):
+
+1. Use the Unified Field Foundation only — shared surface / trigger (`exits-field-appearance` / `exits-field-trigger`) and `components/shadcn/*` / `components/exits/*` wrappers (`ext field appearance global-default`).
+2. Inherit locked globals: neutral outlined · opaque solid fill (`--exs-field-surface`: light **#ffffff** · dark solid card) · MD **40px** (Button-aligned) · Textarea min **64px** · **14px/400** · **px-12** · **1px** border · **shape Auto** (Preferences Field Soft/Pill) · icon **18px**/gap-8 · elevation **none** · Signature Accent Edge focus. Select triggers use the same surface; menus use Animate UI Dropdown + Hover Glide (never legacy `receive-stock-category-*` / transparent washes).
+2b. **Dropdown panel (LOCKED):** `ext dropdown panel opaque 2px global-default` (`dropdown-panel-global-default.ts`) — opaque panel · **2px** below trigger (flip above) · match trigger width · panel **12px** · option **8px / 40px** · Hover Glide **160ms** Soft Primary · selected stronger Soft Primary + animated primary check · nested Sheet/Dialog via `useExitsFloatingOverlayNesting`. **Searchable Select / Combobox / MultiSelect:** integrated search **in the field** (autofocus when open) — not a second textbox inside the panel; Escape discards draft query without changing the committed value.
+3. Focus: `focusMotion="auto"` inherits the global preset from `field-focus-global-default.ts` (**Signature Accent Edge**). Change the global / Studio Appearance control once — never hardcode focus presets per page. Custom overrides only when context requires.
+4. Required: `<Label required>` (red `*` · 3px gap · 12px). Descriptive placeholders — never `"Required"`. Danger border + 12px error message only after validation fails. Support `required` / `aria-required` / accessible error associations.
+5. Functional icons: resolve from `exits-field-icon-defaults.ts` (Search leading · Select chevron trailing · Date/Time calendar/clock trailing · …). Approved exceptions: multiline Textarea height; minimal embedded dropdown search.
+6. **Date / time fields:** use RULE 13 shared pickers — never a native `<input type="date|time|datetime-local">` or a one-off calendar/wheel when a shared picker fits.
+7. UI Standards / Design Studio field playgrounds are the implementation authority.
+
+Detail stays in design-system / ui-standards source — do not duplicate full tables in Cursor rules.
+
+## RULE 13 — Picker creation (LOCKED)
+
+When creating or restyling a date / time / range / datetime field on 2030:
+
+1. Use the Shared Picker Foundation only — `ext picker foundation global-default` (`picker-foundation-global-default.ts`).
+2. Select by purpose (never invent a parallel picker):
+
+| Purpose | Use |
+| --- | --- |
+| Birth / due / transaction date | `ExitsDatePicker` |
+| Appointment / reminder time | `ExitsTimePicker` |
+| Report / transaction period | `ExitsDateRangePicker` |
+| Scheduled date & time | `ExitsDateTimePicker` |
+
+3. Compose only shared primitives: `ExitsCalendar` · `ExitsTimeWheel` · `ExitsPickerCloseButton`. Import from `@/components/exits/date`.
+4. Inherit: Unified Field Foundation (40px) · Soft|Pill · `focusMotion="auto"` (Signature Accent Edge) · required/validation · dynamic primary · Button Action Presets for footer actions.
+5. Presentation defaults: mobile Floating Bottom Sheet (12px / 24px / safe-area) · desktop popover Date **336** · Time **300** · Range/DateTime **360** · Auto / `floating` / `sheet` / `dialog` / `popover`. Close: sheet handle-row · desktop **12px** panel inset (32×32 / 16px X).
+6. Shared behavior: month **3×4** · year **4×4** · wheel max **220px** · DateTime Animate UI Date|Time tabs · provisional until Set/Apply · dismiss discards draft · equal-width Soft/Pill footers · a11y / reduced motion / localization / min·max.
+7. **Nested overlays (LOCKED — automatic):** Form Sheet / BottomSheet / ExitsModal host via `ExitsOverlayHostProvider`. Pickers use `usePickerOverlayNesting("auto")`; Select / MultiSelect / Dropdown Menu / Popover use `useExitsFloatingOverlayNesting()` in the shared shadcn wrappers. Child portals stack above the host (backdrop z-80 · content z-85). Closing the child must not dismiss the parent or clear form values. Do **not** pass page-level `nestedInOverlay`, z-index, or portal targets.
+8. Change appearance or behavior only in `components/exits/date/` (+ foundation lock + `exits-overlay-nesting.tsx`). Product pages and Design Studio Pickers inherit automatically — no per-page forks.
+9. Live authority: Design Studio → Pickers + Form Sheet nested picker samples.
+
+Detail stays in `picker-foundation-global-default.ts`, `exits-date-field.css`, and the date stack — do not duplicate full picker tables in Cursor rules.
+
+## RULE 14 — Expandable Search (LOCKED)
+
+When creating or restyling an **expandable** search (collapsed icon+label → expanded field+clear):
+
+1. Use **only** `ExitsExpandableSearch` (`components/exits/ExitsExpandableSearch.tsx` + `exits-expandable-search.css`). Locked command: `ext expandable-search shared-layout morph auto` (`expandable-search-global-default.ts`).
+2. Do **not** recreate expansion chrome, Motion layout morph, or clear/close behavior inside a page or toolbar.
+3. **Global default = Auto Field radius:** height **40px** · type **14px** · icons **18px** · collapsed **content-sized** (`width: auto`) · expanded **100%** of host · opens on **click or focus** · clear mark locked primary **X** stroke 3. Theme / light-dark tokens. Override `shape` Soft/Pill only when the user explicitly asks.
+4. **Focus (LOCKED):** Signature Accent Edge — **4px** leading accent + dual runners on the surface shell (`data-focus-motion="signature-accent-edge"`). Single 1px border; **no** outer focus ring (avoids Motion/`overflow` clipping). Accent clips inside Soft/Pill radius.
+5. Motion: Shared Layout Morph via `layout` / `layoutId` — expand **240ms** · collapse **200ms** · decelerated ease (no spring bounce). Reduced motion → duration 0. Rapid expand/collapse must stay stable (no blur / flicker / height jump).
+6. Contract: controlled `value` / `onValueChange`, `expanded` / `onExpandedChange` (or `defaultExpanded`), `placeholder`, `label`, debounce, `expandedWidth`, `layoutGroupId`. Autofocus after expand, Escape, clear-or-close, and focus restoration are owned by the shared component.
+7. Toolbars stay page-specific: Group / Sort / Filter (and other actions) respond to `expanded` independently — do not fold the whole toolbar into this component.
+8. Standard non-expandable search remains `ExitsSearchInput` / Org EHG Search glass. Do not replace PersonalShell or floating Bottom Nav.
+9. Live authority: Design Studio → Input → **Expandable Search (shared)** mounts the production component.
+
+## RULE 14b — Tabs · Segmented Control · Filter Tabs (LOCKED)
+
+Three differentiated foundations — do **not** fold them into one appearance matrix.
+
+| Component | Purpose | Default appearance | Shared |
+| --- | --- | --- | --- |
+| **Navigation Tabs** (`components/shadcn/tabs`) | **Route-based navigation** and distinct content sections (Stores / Orders / Requests · Overview / Transactions / Settings) | **Underline** · transparent · indicator **Bottom** 2px dynamic primary · active **primary** text/icon · inactive muted · align **Start** (equal for peer routes) · icon **Left** (`tabs-navigation-global-default.ts`) | Animate UI Radix |
+| **Segmented Control** (`ExitsSegmentedControl`) | Related views or **modes within the same page** (My Records / Shared) — **not** cross-route navigation | **Solid** · equal-width track · solid primary selection (`segmented-control-global-default.ts`) | Motion `layoutId` pill |
+| **Filter Tabs** (`ExitsFilterTabs`) | Filtering the **same** record collection (Clean List / Card List / Data Table) | **Soft Solid** · content widths · transparent track · CountBadge counts (`filter-tabs-global-default.ts`) | Motion pill + shared overflow |
+
+**Appearances:** Tabs = Underline / Soft Underline / Solid Underline (+ approved **filled-pill** exception — `tabs-filled-pill-global-default.ts`). Segmented = Solid / Solid Soft / Soft / Raised / Outline. Filter = Soft Solid / Transparent Solid / Outline Solid / Soft Neutral.
+
+**Animations (independent):** Selection **Sliding** 220ms · Hover **Hover Glide** 160ms · Content **Fade** 180ms (`tabs-family-animation-global-default.ts`). Filter Tabs content motion default **none** (record reflow). Touch: no hover. Reduced motion: duration 0. Never Animate UI + Motion on the same indicator.
+
+**Overflow (LOCKED):** `ext tab-overflow center-fit active-scroll global-default` (`tab-overflow-global-default.ts` · `ExitsTabOverflow` · `scrollExitsTabIntoView`). Center when all tabs fit · start-align when overflowing · reserve chevron slots only while overflowing · show a chevron only when that direction can scroll · edge padding so first/last stay fully visible · unrestricted manual touch pan (no snap-back) · no label truncate / type shrink. **Active visibility:** first → scroll start · last → scroll end · middle → fully into view — on mount, selection, route/restored state, resize, and label/count changes · reduced motion → instant · horizontal only (never vertical page scroll). Filter Tabs and scrollable Navigation Tabs inherit automatically; Segmented Control uses the same foundation when `fitContent`. Same fit/overflow alignment applies to shared Quick Action groups.
+
+**Defaults:** shape Auto · size MD · dynamic primary · Segmented Solid selections use `--exs-primary-solid` + white FG. Navigation Tabs Underline: no pill track / no filled selected background. Do **not** migrate Personal filter mounts under this rule alone. Studio: independent Components entries **Tabs** · **Segmented Control** · **Filter Tabs**.
+
+## RULE 15 — Badge Foundation (LOCKED)
+
+When creating or restyling a **status / label badge** on 2030:
+
+1. Use **only** the shared Badge Foundation — `components/shadcn/badge` + `badge-foundation.css` + `badge-foundation-global-default.ts` (`ext badge foundation global-default`).
+2. **Never** invent local badge height, padding, font-size, font-weight, line-height, color, or alignment styles on pages. No page-level appearance overrides unless the user explicitly asks.
+3. Pages declare only: `size` · `appearance` · semantic `tone` (or legacy `variant`) · icon · content.
+4. **Defaults (LOCKED):** appearance **Soft** · shape **Auto** (`--exs-radius-badge`) · size **SM 24px** · type **12px / 600** · elevation **none** · **1px** border box (Soft/Solid **transparent** — no visible Soft border; Outline uses tone border). Ladder: **XS 20 / 10 / 600 / px-6** · **SM 24 / 12 / 600 / px-10** · **MD 28 / 13 / 600 / px-12**.
+5. **Appearances (LOCKED):** Soft = semantic soft BG + readable foreground · Solid = Apple **Accent** fill (`--exs-*-accent`) + **white** FG/icons — **not** Button `--exs-*-solid` · Outline = transparent + semantic border + foreground. Identical height/padding/centering (`inline-flex` · center) across appearances — icons and text share one centerline.
+6. Solid Accent + white is **below WCAG AA** for normal text (documented in `BADGE_FOUNDATION_SOLID_CONTRAST_LIMITATIONS`) — do **not** silently darken Solid; Soft/Outline carry readable text. Button Foundation solid-action fills stay separate. Studio samples use **sentence case**.
+7. Content: `inline-flex` · centered · `border-box` · no shrink/clip/wrap of badge chrome. Groups use `.exits-badge-group`.
+8. Notification / count counters use **`CountBadge`** (`CountChip.tsx` + `count-badge-foundation.css` + `count-badge-global-default.ts`) — circle/pill fixed geometry · standalone **22 / 12 / 600** · never Preferences Soft/Pill. Do not restyle them as status Badge sizes.
+9. Preserve Toast soft washes (RULE 30) and Button foundations (RULE 11).
+10. Live authority: Design Studio → Badges (status + Count Badge samples) + Foundations → Semantic Colors + **Quick Actions** for overlay sizes.
+
+## RULE 16 — Sort Toggle (LOCKED)
+
+When creating or restyling a **two-direction sort control for one criterion** on 2030:
+
+1. Use **only** `ExitsSortToggle` (`components/exits/ExitsSortToggle.tsx` + `exits-sort-toggle.css`). Locked command: `ext sort-toggle icon-circular normal` (`sort-toggle-global-default.ts`).
+2. Do **not** recreate circular sort chrome, icon swap animation, or tooltip/a11y contract inside a page or toolbar.
+3. **Global default:** circular **40px** Button Foundation (`size="icon"` · `shape="pill"` · outline Neutral) · icon **18px** · Motion icon swap **180ms** (`exitsTween.normal`) · `ExitsTooltip` for the **next** action.
+4. Default icons: Lucide `ArrowDownAZ` (asc) / `ArrowDownZA` (desc). Pages may pass alternate `AscIcon` / `DescIcon` and next-action labels.
+5. Contract: controlled `direction` / `onDirectionChange` (`asc` | `desc`). **Pages own the comparator and grouping**; the shared component only owns chrome + toggle.
+6. **Multiple sorting criteria** (Name / Status / Amount / Date…): use the shared dropdown / menu foundation — **not** `ExitsSortToggle`.
+7. Live authority: Design Studio → Input → **Sort Toggle (shared)** mounts the production component.
+
+## RULE 26 — Clean List (LOCKED)
+
+When creating or restyling a **repeated Personal record list** on 2030 (Deleted contacts and future directory-style lists):
+
+1. Use **only** `ExitsCleanList` (`components/exits/ExitsCleanList.tsx` + `exits-clean-list.css`). Locked command: `ext clean-list transparent dividers global-default` (`clean-list-global-default.ts`).
+2. Do **not** wrap rows in bordered cards, Soft Glass tiles, elevation, or a nested vertical scrollport.
+3. **Global default (Compact):** transparent background · subtle **1px** theme-border row dividers · **44px** soft avatar · title **14px/600** · meta **12px/500** · **12px** row padding · compact summary **16px/600** · **28×28** Primary Soft icon (16px glyph · 8px gap · dynamic primary ink) · **12px** summary→list gap · **16px** inline inset when `ownInlineInset` · shell owns primary scroll. Typography is locked on the foundation (do not shrink via page/compact CSS).
+4. Pages declare summary (icon + count with correct pluralization), row content, and trailing actions. Prefer Button Action Presets (e.g. Restore → Soft Primary + `RotateCcw`, standard **MD 40px**).
+5. **Presentation:** default `presentation="clean"`. `card` is reserved — do **not** implement Card List or the Clean/Card preference yet (see **RULE 27**).
+6. Clean List is the **mobile / narrow** record presentation under RULE 27. Desktop structured records use the shared Data Table — do not fork a second list system.
+7. Live authority: Design Studio → Input → **Clean List (shared)** mounts the production component.
+
+## RULE 27 — Responsive Records (LOCKED)
+
+When creating a **new record-oriented page** on 2030 (directories, ledgers, account lists, catalog-style grids — not migrating existing screens):
+
+1. Locked command: `ext responsive-records auto global-default` (`responsive-records-global-default.ts`). **Auto** is the default presentation strategy.
+2. **Mobile / narrow:** Clean List (`ExitsCleanList` · RULE 26). **Card List only when the user explicitly requests it** — do not default to cards.
+3. **Tablet:** resolve from available content width via `useResponsiveDataLayout` (`RESPONSIVE_RECORDS_TABLE_MIN_MD` / `_LG` from `responsive-data-view.ts`) — keep Data Table only when it fits; otherwise Clean List.
+4. **Large desktop:** Data Table for structured records (`EnterpriseDataTable`) regardless of the mobile list appearance.
+5. **One dataset:** reuse the same data, search, filters, sorting, pagination, and actions across list and table. Do not duplicate business logic or invent page-local wrappers beside the shared list/table components.
+6. Inherit global Preferences, `--exs-*` tokens, focus, reduced motion, and responsive accessibility. Do **not** implement the Clean List / Card List preference yet. Do **not** migrate existing pages under this rule alone.
+7. **Exceptions (keep domain layouts):** dashboard widgets, activity timelines, notifications, and other non-tabular feeds (`RESPONSIVE_RECORDS_EXCEPTIONS`).
+8. Live authority: Design Studio → Tables (`StudioTablesSection`) documents this Auto matrix beside the live `EnterpriseDataTable`.
+
+## RULE 28 — Personal Top Bar Extension (LOCKED)
+
+When creating or restyling a **Search / actions / filter band** on a Personal record page on 2030 (To-do now; People / Utang / Orders when migrated):
+
+1. Use **only** `PersonalTopBarExtension` hosted by `PersonalTopBar` (`personal-top-bar-extension-global-default.ts`). Locked command: `ext personal-topbar extension silk-stationary global-default`.
+2. Do **not** invent an independent sticky toolbar inside the scrollport, page-local opaque scrolled headers, backdrop blur, shadows, or independently positioned Silk gradients.
+3. **Global default:** Search + action buttons + filter tabs live in the Top Bar extension slot · pages without an extension keep the compact Top Bar · **entire** Top Bar keeps seamless Silk Ribbon at every scroll position (synchronized opaque silk cover clipped to the header — PersonalShell owns the decorative ribbon; TopBar does not restart or shift the pattern) · **no** solid/tint switch, blur, or elevation shadow · subtle **1px** theme-border hairline under the extension (`PERSONAL_TOP_BAR_EXTENSION_SEPARATOR`) · full-width edge-to-edge · **12px** chrome inline padding.
+4. **Scroll ownership:** PersonalShell remains the sole vertical scroller. Optional `data-scrolled` observes `personal-shell-scroll-top-sentinel` via IntersectionObserver (appearance stays stationary) — do **not** add a redundant continuous scroll listener for Top Bar chrome.
+5. Pages declare only extension children (search, tools, filter tabs). Unmount clears the slot (no stale chrome across routes).
+6. Do **not** migrate unrelated existing pages under this rule alone — adopt when the page is explicitly authorized.
+7. Live authority: Design Studio → Input → **Top Bar Extension (shared)**.
+
+## RULE 29 — User Button morph (LOCKED)
+
+When creating or restyling the **Personal TopBar account avatar / menu** on 2030:
+
+1. Use **only** `ExitsUserButton` (`components/exits/ExitsUserButton.tsx` + `exits-user-button.css` + `user-button-global-default.ts`). Locked command: `ext user-button morph top-end global-default`.
+2. **Animation (LOCKED):** Motion shared-layout morph — shared `layoutId` on the shell (closed circle ↔ open panel) and on the avatar (moves continuously into the panel header). Menu copy/actions enter via `AnimatePresence` coordinated fade (blur unless reduced motion). Do **not** substitute a conventional dropdown fade/scale.
+3. **Chrome:** solid theme surface (`--exs-card`) · **16px** radius · subtle `--exs-elev-subtle` · centered avatar + real name/email · expand from TopBar **top-end** · panel anchors to avatar **right** edge and expands **down + left** (12px viewport clearance; width clamps) · **no** backdrop dim · **no** Clerk branding/SDK.
+4. **Behavior:** outside-click dismiss · Escape · viewport clearance clamping (no rightward overflow) · reduced motion (instant / no blur).
+5. Product Personal TopBar / Home greeting use `AccountMenu variant="home"` which mounts `ExitsUserButton`. Preserve profile, settings, QR, switch-to-business, and sign-out actions.
+6. Live authority: Design Studio → Input → **User Button morph (shared)**.
+
+## RULE 30 — Toast (LOCKED)
+
+When creating or showing a **toast** on 2030:
+
+1. Use **only** the centralized `ToastProvider` + `useExitsToast` (`components/exits/ToastProvider.tsx` + `exits-toast.css` + `toast-global-default.ts`). Locked command: `ext toast animate-ui semantic global-default`.
+2. **Primitive (LOCKED):** official Animate UI Base UI Toast — `@animate-ui/react/primitives/base-ui/toast` (entrance, exit, stacking, swipe-dismiss, remaining-time fuse). Do **not** invent page-local toasts, Sonner hosts, or CSS-only fade stacks.
+3. **Chrome (compact):** soft semantic card fills (success light **#E8F3E9** / icon **#D5E9D9** / fg **#21843A**; balanced error / warning / info + dark tokens) · **32px** icon container · title **14px/600** · optional description **12px** · radius **12px** · **no** left accent border · single horizontal row **Icon → Message → Undo → Close** (`icon-message-action-close`) · Undo is a compact semantic **outline** button (not an underlined link under the title) · vertically centered.
+4. **Bottom Gradient Fuse (LOCKED):** React Bits–inspired burning fuse flush to the **bottom** edge (never top) · default **2px** · semantic Accent (`--exits-toast-fg`) · gradient with transparent fading edges + subtle glow · **no** solid track · clipped to card radius · synced to the real timeout · pauses with Base UI hover / keyboard focus (`data-expanded`) · hidden under `prefers-reduced-motion`. Studio may preview Solid / None / thickness / glow via `useToastAppearancePreview` — never writes production Preferences.
+5. **Undo protection (LOCKED):** when a callback Undo / in-place `action.onClick` is present — **hide Close** (no reserved space) · **disable swipe-to-dismiss** · keep Undo visible and centered · **single-fire** Undo. Without Undo: show Close and keep swipe. Link-only actions keep Close + swipe.
+6. **Durations:** Success **4s** · Error **6s** · Undo / callback action **5s** (warning+action may use the longer warehouse window).
+7. **Placement:** mobile bottom-center, **12px** above the expanded floating Bottom Navigation when present · desktop bottom-right · safe-area aware · pages without a dock stay clear of the bottom edge.
+8. Preserve Undo handlers, link actions, reduced motion, stacking, and accessibility announcements via the shared provider. All existing `useExitsToast` / `useToast` callers inherit automatically.
+9. **Prohibit** alternative toast libraries, duplicate providers, and page-specific toast styling.
+10. Live authority: Design Studio → Components → **Toast (shared)** (`StudioToastSection` — semantic / Undo / duration / fuse controls).
+
+## RULE 25 — Tooltip (LOCKED)
+
+When creating or restyling a **tooltip** on 2030:
+
+1. Use **only** `ExitsTooltip` (`components/exits/ExitsTooltip.tsx` + `exits-tooltip.css` + `tooltip-global-default.ts`) on Animate UI Radix (`components/shadcn/tooltip`). Command: `ext tooltip solid top`.
+2. **Authoritative visual:** Home TopBar **Preferences** tip — solid `foreground` fill · `background` text · directional arrow · no border · no Soft Glass wash · no backdrop blur.
+3. **Never** build page CSS tooltips, Soft Glass tip forks, raw `TooltipContent` in features, native `title=` alone for icon actions, or duplicate tooltip motion.
+4. **Locked chrome:** solid theme surface · **8px** radius · **12px/500** · **6×10** padding · arrow · subtle elevation · portal (no TopBar / overflow clipping) · Animate UI enter/exit (**400ms** hover · **120ms** exit · **40ms** focus) · collision-aware placement · dismiss on tap, navigation, Escape, dialog open, and action execution · reduced motion.
+5. Icon-only controls: descriptive tooltip **and** accessible name (`aria-label`). Shell TopBar actions (Preferences, Home, Notifications, Design Studio, UI Standards, Sidebar mode, Add, Deleted, Export) must use `ExitsTooltip`.
+6. Pages declare **content string** and optional **placement** only (`top` | `bottom` | `start` | `end`).
+7. Live authority: Design Studio → `StudioTooltipSection` (top / bottom / left / right + primary sample).
+
+## RULE 17 — Action Sheet (LOCKED)
+
+When creating or restyling a **contextual action sheet** on 2030:
+
+1. Use **only** `ExitsActionSheet` (`components/exits/ExitsActionSheet.tsx` + `exits-action-sheet.css`). Locked command: `ext action-sheet floating rows global-default` (`action-sheet-global-default.ts`).
+2. Do **not** recreate floating sheet spacing, row chrome, icon tiles, close button, separators, or dismissal behavior inside a page.
+3. **Global default:** mobile floating bottom sheet with **12px** side margins + safe-area bottom · **24px** radius · **46px / 12px radius** soft icon tile · **14px** action title · **12px** muted description · trailing chevron · subtle neutral separators.
+4. **Sheet Header (LOCKED):** inherits RULE 17b / `ext sheet-header close-inset global-default` — do not restyle header/close/handle in page CSS.
+5. Desktop uses the shared dialog presentation from the sheet foundation — pages do not fork a second desktop action-sheet shell.
+6. Contract: pages declare only `title`, action labels/descriptions, semantic tones, icons, callbacks, disabled state, and optional count badges. The shared component owns layout, animation, focus restore, Escape/backdrop dismiss, and reduced motion behavior.
+7. Live authority: Design Studio → Motion Sheet / Action Sheet mounts the real shared component.
+
+## RULE 17b — Sheet Header (LOCKED)
+
+Shared header for **Form Sheet · Search Sheet · Action Sheet** (`exits-sheet-header.css` + `ExitsSheetCloseButton` + `sheet-header-global-default.ts`).
+
+Command: `ext sheet-header close-inset global-default`.
+
+1. **Close:** **16px** top/right inset via header inline padding · visible **32×32** soft-neutral circle · **16px** X · neutral foreground · **44×44** touch via `::before` · `ExitsSheetCloseButton`.
+2. **Title:** **20px/600** · **16px** start inset · wraps without overlapping Close (`min-width: 0` + wrap) · vertically centered with Close on one row.
+3. **Handle:** centered **32×4**.
+4. **Gaps:** header→divider **8px** · divider→content **12px**.
+5. Edit **only** the shared foundation — never page-level header CSS. Search Sheet inherits the same header.
+
+## RULE 18 — Form Sheet (LOCKED)
+
+When creating or restyling a **floating form sheet** on 2030:
+
+1. Use **only** `ExitsFormSheet` (`components/exits/ExitsFormSheet.tsx` + `exits-floating-sheet.css`). Locked command: `ext form-sheet floating footer global-default` (`form-sheet-global-default.ts`).
+2. Do **not** recreate floating sheet chrome, title/close header, or equal-width footer layout inside a page.
+3. **Global default:** floating bottom sheet with **12px** side margins + safe-area bottom · **24px** radius · equal-width footer actions.
+4. **Height / overflow (LOCKED):** content-driven (`FORM_SHEET_GLOBAL_HEIGHT_MODE`) · expand to viewport max with **72px** top clearance · body scrolls only at max (`FORM_SHEET_GLOBAL_OVERFLOW`) · header/footer stationary · reset body scroll on open · keyboard inset via `env(keyboard-inset-height)`. Do **not** set page-local max-height, fixed body height, or nested scroll owners.
+5. **Sheet Header:** RULE 17b (Close / title / handle / gaps) — inherited automatically.
+6. Desktop uses the shared dialog presentation from the sheet foundation.
+7. Fields use Unified Field Foundation; footer actions use Button Action Presets.
+8. Live authority: Design Studio → Motion Sheet / **Form Sheet (shared)**.
+
+## RULE 19 — Search Sheet (LOCKED)
+
+When creating or restyling a **floating search sheet** on 2030:
+
+1. Use **only** `ExitsSearchSheet` (`components/exits/ExitsSearchSheet.tsx` + `exits-floating-sheet.css`). Locked command: `ext search-sheet floating results global-default` (`search-sheet-global-default.ts`).
+2. Do **not** recreate floating sheet chrome or search-result row layout inside a page when the shared sheet fits.
+3. **Global default:** same floating shell as Form Sheet · scrollable search/results body · page supplies search field, result rows, empty/loading/error states. Header inherits RULE 17b.
+4. Desktop uses the shared dialog presentation from the sheet foundation.
+
+## RULE 21 — Quick Actions (LOCKED)
+
+When creating or restyling a **Personal Home / Utang / Contact quick-action row** on 2030:
+
+1. Use **only** `ExitsQuickActions` (`components/exits/ExitsQuickActions.tsx` + `exits-quick-actions.css`). Locked command: `ext quick-actions vibrant-solid global-default` (`quick-actions-global-default.ts`).
+2. Do **not** recreate icon chips, labels-below-icons, horizontal scroll, press scale, count badges, or Vibrant Solid fills inside a page when the shared strip fits.
+3. **Global default:** Vibrant Solid · size **MD** (54×54 · glyph 28 · Soft radius 14 · label 12 · count 20 · gap 8) · stroke **1.8** · label weight **500** · subtle `--exs-elev-subtle` · **centered compact group** when all actions fit · **start-align** when overflowing (`data-overflowing`) · **16px** gap · horizontal scroll on overflow · **scale(0.96)** press · CountBadge overlay (1.5px theme ring). Ladder: **SM 44/22/12** · **MD 54/28/14** · **LG 64/32/16** · **XL 76/38/20**. Shape **Auto** inherits Preferences; Soft uses size Soft radius; Pill capsule.
+4. **Count Badge:** shared `CountBadge` (`count-badge-global-default.ts` · `ext count-badge circle-pill global-default`) — circle (1 digit) / pill (multi) · fixed shape (never Preferences Soft/Pill) · Neutral normal · Danger urgent · overflow **99+** · hide zero for notifications. Overlay size follows Quick Action size.
+5. **No** legacy rectangular Soft Glass / Org EHG `SoftGlassQuickAction` tiles for these strips. Org EHG QA lock remains for card-style Quick Actions elsewhere until migrated.
+6. Contract: pages declare `actions` (+ optional `size` / `metrics` / `shape` / `cornerRadiusPx`). Independent `metrics` keep container and icon sizes decoupled. Live authority: Design Studio → **Quick Actions** advanced playground (`StudioQuickActionsPlayground` — presets · Custom sliders · Reset · Copy). Studio overrides must not write production Preferences.
+
+## RULE 22 — Utang record creation (LOCKED)
+
+When creating or restyling **Lend / Borrow record creation** on 2030:
+
+1. Use **only** `PersonalUtangRecordSheet` (`features/personal/utang/PersonalUtangRecordSheet.tsx` + `usePersonalUtangRecordForm.ts` + `personal-utang-record-sheet.css`). Shell: `ExitsFormSheet` (`form-sheet-global-default.ts`).
+2. Do **not** duplicate record forms, page-specific modals, or custom sheet animations on Home, Utang hub, Money I Lent/Owe, Account Details, or Contact Details.
+3. **Directions:** `lent` (green · title `personal.utang.recordLent`) · `borrowed` (red · title `personal.utang.recordBorrowed`). Contact Details opens the sheet in place (no navigation to Money list routes for QA Lend/Borrow).
+4. **Fields:** `ExitsLargeCurrencyInput` amount (`large-currency-input-global-default.ts`) · `ExitsDatePicker` due date · required purpose (`Textarea` min **64px**) · global `Switch` share toggle · Info `Notice` for existing shared record (title + body + View record `ArrowRight`). Existing create/entry API logic (idempotency, sharing rules, owned-ledger append). Neutral header separator · **44px** contact hero (`PersonAvatar` `directory`).
+5. **Footer:** equal-width Cancel + Record (`personal.utang.recordAction`).
+6. Live authority: Contact Details Lend/Borrow QA + Money I Lent/Owe create affordance.
+
+## RULE 24 — Financial amount display (LOCKED)
+
+When rendering **monetary amounts in lists or compact financial rows** on 2030:
+
+1. Use **only** shared `MoneyDisplay` from `components/exits/MoneyDisplay.tsx` + lock `financial-amount-display-global-default.ts` (`ext financial-amount-display global-default`).
+2. **Never** break amounts across lines — `.exs-money` enforces `white-space: nowrap` + tabular nums; list rows use `variant="list"` (**16px** / **600**).
+3. Amount columns are **content-sized** (`flex: 0 0 auto`; no `max-width` % caps or `word-break` on money cells).
+4. Semantic receivable/payable colors stay on the row shell (e.g. `.utang-account-row--receivable`), not ad hoc hex on pages.
+5. **Utang account rows** use **only** `UtangAccountCard` (`personal-utang-hub.css` `.utang-account-row*`) — Utang hub, Money I Lent/Owe, Contact Details.
+6. Record sublines: **transaction date** when API supplies `transactionDate`; else **Created** + `createdAtUtc`; never `updatedAtUtc` or invented dates.
+
+## RULE 23 — Large Currency Input (LOCKED)
+
+When creating a **large money amount field** on 2030 (hero emphasis, Lend/Borrow sheet amount, similar):
+
+1. Use **only** `ExitsLargeCurrencyInput` (`components/exits/ExitsLargeCurrencyInput.tsx` + `exits-large-currency-field.css` + `large-currency-input-global-default.ts`). Locked command: `ext large-currency-input global-default`.
+2. Do **not** recreate custom 64px amount rows, external ₱ prefixes, or page-local typography on the field boundary.
+3. **Global default:** **64px** shell · **32px** / **600** tabular amount · **24px** muted currency symbol **inside** the bordered shell · **16px** inline padding · vertically centered prefix + amount · Field shape inheritance · **Signature Accent Edge** focus (`focusMotion="auto"`). Overrides legacy `.exits-input` 14px typography on this variant only. Callers own parsing/formatting (`money-input`); component preserves validation via standard `aria-invalid`.
+4. Live authority: Design Studio → Input → **Large Currency Input (shared)** (`StudioInputPlaygroundPage`).
+
+## RULE 31 — Quantity & Weight Input (LOCKED)
+
+When creating or restyling **Add Weight · Add Quantity · Edit Cart Item** on 2030 Personal shopping:
+
+1. Use **only** `ExitsProductSelectionSheet` (`ExitsFormSheet` shell) + `ExitsQuantityWeightInput` (`quantity-weight-input-global-default.ts`). Locked command: `ext quantity-weight-input enter-stepper global-default`.
+2. Do **not** recreate Enter/Stepper chrome, Soft Glass weight dialogs, or page-local qty/weight FormSheets for Personal shop/checkout. Org Sell Soft Glass (`SellWeightEntryDialog`) stays Organization-scoped until explicitly migrated.
+3. **Sheet:** standard Form Sheet header / handle / circular Close · **48px** product picture · name · unit price · availability · solid theme surfaces · compact calc (price · qty/weight · total) · equal-width footer **40px** — Cancel **Outline Neutral** · Add/Save **Solid Primary**. Form/Action sheet height is **content-driven** (`height: fit-content`) · body scrolls only at max · header/footer stay.
+4. **Mode switch:** shared compact `ExitsSegmentedControl` — Enter (Keyboard) · Stepper (Diff / ±) · **Pill** · Soft Neutral track · Solid Primary sliding selection · **Enter default**.
+5. **Enter:** autofocus + select-all on open / return from Stepper · **64px** · native input **32px/600** tabular (excluded from Field Foundation 14px) · value centered independently of unit · suffix **20px/600** · Signature Accent Edge · `inputMode` numeric/decimal · reject invalid chars/paste; allow empty / intermediate decimals; do not silently round valid weights.
+6. **Stepper:** shared `ExitsPillStepper` **Full** — Soft Neutral Pill track · Soft Danger circular − · Solid Primary circular + · **56×56** · icons **32px** stroke **2.5** · value **36px/600** · qty ±**1** · kg ±**0.1** · Cart records use **Compact** (32 / 20 / 14) · preserve value across modes · blur keyboard in Stepper · restore autofocus in Enter · respect precision / min / inventory max.
+7. Reuse `quantity-rules` + cart/pricing logic; disable confirm when invalid / over max / empty.
+8. Personal hosts: `ProductSelectionSheetHost` on Merchant Shop + Checkout (cart value click edits qty/weight).
+9. Live authority: Design Studio → Components → **Quantity & Weight** (`StudioQuantityWeightPlayground` — Enter/Stepper · Pill Full/Compact metrics · Reset · Copy · content-driven Form Sheet sample).
+
+## RULE 20 — Contact Details navigation (LOCKED)
+
+All Contact Details navigation reuses the existing `PersonDetailPage` route: `/personal/people/:contactId`.
+
+- People Directory, Money I Lent, Money I Owe, and any future Contact action open that route.
+- Resolve the contact from the relationship contact id or `linkedUserIdentityId`. Do not match by display name.
+- Back uses Smart Back (`navigateWithReturn` / `usePageSmartBack`) so it returns to the originating page. Direct URLs fall back to People. Missing or inaccessible contacts stay on the existing not-found state.
+- Do not create a second contact details page, dialog, or sheet for the same purpose.
+- **Chrome (LOCKED — same as Utang / People contextual):** `PageHeader` with `variant="compact"` + `contextual`; `backTestId` must use prefix `page-header-back-` (e.g. `page-header-back-person-detail`) so `personal-top-bar-contextual.css` applies the circular back control. Body content uses `--personal-chrome-inline` (**12px**), not a separate 16px page gutter.
+- **Quick Actions (Contact Details):** shared `ExitsQuickActions` — Call (blue) when phone · Remind (violet · `BellRing`) · Lend (teal) · Borrow (rose) · **Options** (neutral slate · `SlidersHorizontal` → `ExitsActionSheet` title **Contact options**). Top Bar is **Back + title only** (no Edit / ⋯). **Options sheet (LOCKED):** **Local:** Edit + Delete contact (no Add). **Not connected:** Add. **Connected:** Delete (unlink confirm). **Request sent / blocked:** Delete (cancel / unblock). Local delete: `ExitsConfirmDialog` + `assessLocalContactDeleteEligibility` — block on outstanding active balance or until `PERSONAL_CONTACT_DELETE_API_SUPPORTED`; never cascade-delete utang. Sharing / block not in sheet (connected prefs on-page via `SharedUtangSettingPanel`).
+- **Edit contact (LOCKED):** local contacts only · `EditLocalContactDialog` (`features/personal/EditLocalContactDialog.tsx` + `useEditLocalContactForm` + `EditLocalContactFormFields` + `edit-local-contact-sheet.css`) on `ExitsFormSheet`. **Entry:** Contact Details → Options → Edit (not Account Details Top Bar). Account Details Top Bar stays Back + title only; **Contact** QA navigates to Contact Details. Title `people.edit.title` · 44px `PersonAvatar` `directory` hero · Unified Field Foundation · Cancel Outline Neutral + Save Solid Primary · equal-width footer.
+
+## Paths (authoritative)
+
+- Tokens: `src/styles/exits-2030-design-system.css`
+- Semantic colors: `exits-2030-color-palette.ts` + `exits-semantic-tones.ts` + `semantic-color-global-default.ts` (`ext semantic-color apple roles global-default`) · Studio `StudioSemanticColorsSection`
+- Tabs family: `tabs.tsx` + `ExitsSegmentedControl` + `ExitsFilterTabs` + `ExitsTabOverflow` · locks `tabs-navigation-global-default.ts` · `segmented-control-global-default.ts` · `filter-tabs-global-default.ts` · `tabs-family-animation-global-default.ts` · `tab-overflow-global-default.ts` (`ext tab-overflow center-fit active-scroll global-default`) · filled-pill exception `tabs-filled-pill-global-default.ts` · Studio `StudioTabsPlayground` / `StudioSegmentedControlPlayground` / `StudioFilterTabsPlayground`
+- Product Card: `ExitsProductCard` + `exits-product-card.css` + `product-card-global-default.ts` (`ext product-card soft solid global-default` · Fixed Soft 12/10 · solid · no elevation · selected Primary Soft + CountBadge overlay −4px / 20px · independent of Button/Field/Badge shape) · Studio `StudioProductCardPlayground`
+- Floating Cart Bar: `ExitsFloatingCartBar` + `exits-floating-cart-bar.css` + `floating-cart-bar-global-default.ts` (`ext floating-cart-bar scroll-minimize soft-pill global-default` · 64 Soft / 44 Pill · `useExitsDockMinimize`) · Studio `StudioFloatingCartBarPlayground`
+- Personal focused nav: `personal-shell-layout.ts` (`navigationMode: focused` · `isPersonalFocusedShoppingPath` — shop · **cart** · checkout)
+- Dedicated Shopping Cart: `MerchantShopCartPage` (`/personal/linked-merchants/:id/shop/cart`) · focused shell · Clean List · Compact `ExitsPillStepper` · Info `Alert` · fixed checkout footer · preserves shop search/category/scroll via `merchant-shop-ui-state.ts`
+- Pill Stepper: `ExitsPillStepper` + `exits-pill-stepper.css` + `pill-stepper-global-default.ts` (`ext pill-stepper soft-neutral full|compact global-default` · Full Product Selection · Compact Cart · Soft Danger − · Solid Primary + · fixed Pill)
+- Button foundation: `src/components/shadcn/button.tsx` + `button-foundation.ts` / `.css`
+- Badge foundation: `src/components/shadcn/badge.tsx` + `badge-foundation.css` + `badge-foundation-global-default.ts` (`ext badge foundation global-default` · Soft default · Solid = Accent + white)
+- Action presets: `src/lib/design-system/exits-button-action-presets.ts`
+- Field appearance: `src/design-system/locks/field-appearance-global-default.ts`
+- Field focus: `src/design-system/locks/field-focus-global-default.ts` + `input-focus-motion`
+- Field icons: `src/lib/design-system/exits-field-icon-defaults.ts`
+- Picker foundation: `src/design-system/locks/picker-foundation-global-default.ts`
+- Motion: `src/lib/motion/exits-motion-presets.ts` (includes expandable search expand/collapse tweens)
+- Tooltip: `src/components/exits/ExitsTooltip.tsx` + `exits-tooltip.css` + `tooltip-global-default.ts` + `components/shadcn/tooltip.tsx`
+- Expandable search: `src/components/exits/ExitsExpandableSearch.tsx` + `exits-expandable-search.css` + `expandable-search-global-default.ts`
+- Sort toggle: `src/components/exits/ExitsSortToggle.tsx` + `exits-sort-toggle.css` + `sort-toggle-global-default.ts`
+- Top Bar Extension: `PersonalTopBarExtension.tsx` + `personal-top-bar-extension.css` + `personal-top-bar-extension-global-default.ts` (`ext personal-topbar extension silk-stationary global-default` · RULE 28) · contract `personal-top-bar-contract.ts` · silk cover `PersonalTopBarSilkCover.tsx`
+- User Button morph: `ExitsUserButton.tsx` + `exits-user-button.css` + `user-button-global-default.ts` (`ext user-button morph top-end global-default` · RULE 29) · Personal via `AccountMenu variant="home"`
+- Toast: `ToastProvider.tsx` + `exits-toast.css` + `toast-global-default.ts` (`ext toast animate-ui semantic global-default` · RULE 30) · API `useExitsToast` · Animate UI `@animate-ui/react/primitives/base-ui/toast`
+- Clean List: `src/components/exits/ExitsCleanList.tsx` + `exits-clean-list.css` + `clean-list-global-default.ts`
+- Responsive Records: `src/design-system/locks/responsive-records-global-default.ts` (`ext responsive-records auto global-default`) + `useResponsiveDataLayout` / `responsive-data-view.ts`
+- Action sheet: `src/components/exits/ExitsActionSheet.tsx` + `exits-action-sheet.css` + `action-sheet-global-default.ts`
+- More button / record actions: `ExitsMoreButton` + `ExitsRecordMoreActions` + `more-button-global-default.ts` (`ext more-button soft-primary pill global-default`) · Studio `StudioMoreActionsSection`
+- Form sheet: `src/components/exits/ExitsFormSheet.tsx` + `exits-floating-sheet.css` + `form-sheet-global-default.ts`
+- Sheet header: `exits-sheet-header.css` + `ExitsSheetCloseButton.tsx` + `sheet-header-global-default.ts` (`ext sheet-header close-inset global-default`)
+- Search sheet: `src/components/exits/ExitsSearchSheet.tsx` + `exits-floating-sheet.css` + `search-sheet-global-default.ts`
+- Quick Actions: `src/components/exits/ExitsQuickActions.tsx` + `exits-quick-actions.css` + `quick-actions-global-default.ts` (`ext quick-actions vibrant-solid global-default`) · Studio `StudioQuickActionsPlayground`
+- Count Badge: `CountChip.tsx` (`CountBadge`) + `count-badge-foundation.css` + `count-badge-global-default.ts` (`ext count-badge circle-pill global-default`)
+- Large currency input: `src/components/exits/ExitsLargeCurrencyInput.tsx` + `exits-large-currency-field.css` + `large-currency-input-global-default.ts`
+- Quantity & Weight Input: `ExitsQuantityWeightInput` + `exits-quantity-weight-input.css` + `ExitsProductSelectionSheet` + `exits-product-selection-sheet.css` + `quantity-weight-input-global-default.ts` (`ext quantity-weight-input enter-stepper global-default` · RULE 31) · host `ProductSelectionSheetHost` · Studio `StudioQuantityWeightPlayground`
+- Financial amount display: `src/components/exits/MoneyDisplay.tsx` + `financial-amount-display-global-default.ts` + `.exs-money--list`
+- Utang account row: `src/features/personal/utang/UtangAccountCard.tsx` + `personal-utang-hub.css`
+- Utang record sheet: `src/features/personal/utang/PersonalUtangRecordSheet.tsx` + `usePersonalUtangRecordForm.ts` + `utang-record-workspace.ts` + `personal-utang-record-sheet.css`
+- Edit contact sheet: `src/features/personal/EditLocalContactDialog.tsx` + `useEditLocalContactForm.ts` + `EditLocalContactFormFields.tsx` + `edit-local-contact-sheet.css`
+- **Confirmation dialog (LOCKED):** `ExitsConfirmDialog` (`components/exits/ExitsConfirmDialog.tsx` + `exits-confirm-dialog.css` + `ExitsConfirmDialogSupport.tsx`) is the only confirmation surface. Centered modal · max **360px** · **16px** side clearance · **24px** radius and padding · **60px** icon · **28px** glyph · title **20px/600** · description **14px** (stronger secondary contrast; static `asChild` `<p>`, no text caret) · **16px** section gap · support panel **12px** radius with leading **ShieldCheck** via `ExitsConfirmDialogSupport` when preserving history · **horizontal equal-width** footer (**Cancel** start · **confirm** end) at **40px** / **8px** gap — **never** stacked on standard mobile (320–430px); stack **only** below **280px** for extreme narrow a11y · Cancel **Outline Neutral** · confirm **Solid** semantic (danger / warning / success / primary). Variants: danger / warning / success / info. Enter **220ms** scale 0.96→1 · exit **180ms** · reduced motion · destructive focus on Cancel. **No** page-specific confirmation chrome or footer layout. Studio: `StudioConfirmDialogSection` mounts all four variants live.
+- Local contact delete eligibility: `src/features/personal/local-contact-delete-eligibility.ts` · flag `PERSONAL_CONTACT_DELETE_API_SUPPORTED` in `personal-utang-client.ts` · server `SoftDeletePersonalContact` / `POST .../soft-delete` / `POST .../restore` / `GET .../contacts/deleted`. Migration `20261130140000_AddPersonalContactSoftDelete` — applied on shared Local Validation PostgreSQL `:15533` (additive; see `exits-workflow.mdc`).
+- Connect with people: `AddExitsPersonSheet.tsx` + `people-connect-sheet.css` · segmented `QrScanOrEnter` (`entryChooser="segmented"`) · embedded `LiveQrCameraScanner`
+- Date stack: `src/components/exits/date/` (`ExitsDatePicker` · `ExitsTimePicker` · `ExitsDateRangePicker` · `ExitsDateTimePicker` · `ExitsCalendar` · `ExitsTimeWheel` · `ExitsPickerCloseButton` · `exits-date-field.css`)
+- Enterprise table: `src/components/exits/enterprise-table/`
+- Studio: `src/design-studio/design-studio/`

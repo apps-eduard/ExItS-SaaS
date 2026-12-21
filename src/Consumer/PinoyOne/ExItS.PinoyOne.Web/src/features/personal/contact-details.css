@@ -1,0 +1,321 @@
+/**
+ * Contact Details — shared Local / Connected layout (2030).
+ * Same 12px chrome inset as Utang contextual pages (Top Bar + body alignment).
+ */
+
+.contact-details-page,
+.personal-crystal-screen:has(.contact-details-page) {
+  --personal-chrome-inline: 12px;
+  --contact-details-inline: var(--personal-chrome-inline, 12px);
+}
+
+.personal-shell .personal-shell__body:has(.contact-details-page) {
+  padding-inline: max(0px, env(safe-area-inset-left))
+    max(0px, env(safe-area-inset-right));
+}
+
+.contact-details-page {
+  --utang-receivable: var(--exs-ct-teal-vibrant-solid-bg, var(--exs-success-foreground, #24813c));
+  --utang-payable: var(--exs-ct-rose-vibrant-solid-bg, var(--exs-danger, #cc2e32));
+
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem; /* 20px between major sections */
+  padding-block: 0.15rem 0.5rem;
+  padding-inline: var(--contact-details-inline, 12px) !important;
+}
+
+.contact-details__profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+  padding-block: 0.1rem 0;
+}
+
+.contact-details__name {
+  margin: 0;
+  font-size: 1.25rem; /* 20px */
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.contact-details__type {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem; /* 12px */
+  line-height: 1.3;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.contact-details__type-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.contact-details__type-dot[data-tone="success"] {
+  background: var(--exs-success, #22c55e);
+}
+
+.contact-details__type-dot[data-tone="info"] {
+  background: var(--exs-info, #0ea5e9);
+}
+
+.contact-details__type-dot[data-tone="warning"] {
+  background: var(--exs-warning, var(--exits-warning, #ff5722));
+}
+
+.contact-details__type-dot[data-tone="neutral"] {
+  background: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.contact-details__qa.exits-quick-actions {
+  margin-block: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+  width: 100%;
+}
+
+.contact-details__section-title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem; /* 16px */
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.contact-details__finance-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.contact-details__finance-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 90%, transparent);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--exs-card, var(--card)) 88%, transparent);
+}
+
+.contact-details__finance-label {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.contact-details__finance-amount {
+  margin: 0;
+  font-size: 1.125rem; /* 18px */
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.contact-details__finance-amount[data-tone="receivable"] {
+  color: var(--exs-success-foreground, var(--exs-success, #24813c));
+}
+
+.contact-details__finance-amount[data-tone="payable"] {
+  color: var(--exs-danger, #cc2e32);
+}
+
+.contact-details__finance-net {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+  min-width: 0;
+}
+
+.contact-details__finance-net-label {
+  margin: 0;
+  font-size: 0.8125rem; /* 13px */
+  font-weight: 500;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--exs-muted-foreground, var(--muted-foreground)) 88%, var(--exs-foreground, var(--foreground)));
+}
+
+.contact-details__finance-net-amount {
+  margin: 0;
+  font-size: 1rem; /* 16px */
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  flex-shrink: 0;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.contact-details__finance-net-amount[data-tone="positive"] {
+  color: var(--exs-success-foreground, var(--exs-success, #24813c));
+}
+
+.contact-details__finance-net-amount[data-tone="negative"] {
+  color: var(--exs-danger, #cc2e32);
+}
+
+.contact-details__finance-net-amount[data-tone="neutral"] {
+  color: color-mix(in srgb, var(--exs-muted-foreground, var(--muted-foreground)) 55%, var(--exs-foreground, var(--foreground)));
+}
+
+.contact-details__info-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-details__info-item {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-details__info-item > .contact-details__info-row--action {
+  display: flex;
+}
+
+.contact-details__info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 88%, transparent);
+}
+
+.contact-details__info-row:last-child {
+  border-bottom: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 88%, transparent);
+}
+
+.contact-details__info-row--action {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: inherit;
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.contact-details__info-row--action:hover {
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 42%, transparent);
+}
+
+.contact-details__info-row--action:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--exs-state-focus-ring, color-mix(in srgb, var(--exs-ring) 48%, transparent));
+  border-radius: var(--exs-radius-container, 0.75rem);
+}
+
+.contact-details__info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 72%, transparent);
+  color: color-mix(in srgb, var(--exs-foreground, var(--foreground)) 76%, var(--exs-muted-foreground, var(--muted-foreground)));
+}
+
+.contact-details__info-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.contact-details__info-label {
+  margin: 0;
+  font-size: 0.75rem; /* 12px */
+  font-weight: 500;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--exs-muted-foreground, var(--muted-foreground)) 82%, var(--exs-foreground, var(--foreground)));
+}
+
+.contact-details__info-value {
+  margin: 0;
+  font-size: 0.875rem; /* 14px */
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--exs-foreground, var(--foreground));
+  word-break: break-word;
+}
+
+.contact-details__info-value[data-empty="true"] {
+  color: color-mix(in srgb, var(--exs-muted-foreground, var(--muted-foreground)) 68%, var(--exs-foreground, var(--foreground)));
+}
+
+.contact-details__info-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.contact-details__info-copy-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 92%, transparent);
+  border-radius: var(--exs-radius-button, 0.6875rem);
+  background: color-mix(in srgb, var(--exs-card, var(--card)) 90%, transparent);
+  color: color-mix(in srgb, var(--exs-foreground, var(--foreground)) 84%, var(--exs-muted-foreground, var(--muted-foreground)));
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.contact-details__info-copy-btn:hover {
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 55%, transparent);
+}
+
+.contact-details__info-copy-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--exs-state-focus-ring, color-mix(in srgb, var(--exs-ring) 48%, transparent));
+}
+
+.contact-details__utang-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-details__utang-empty.exits-empty-state {
+  margin-top: 0.15rem;
+}
+
+.contact-details__utang-footer {
+  margin-top: 0.55rem;
+}
+
+.contact-details__prefs {
+  margin-top: 0.15rem;
+}

@@ -1,0 +1,34 @@
+/*
+ * Personal main-card header (LOCKED).
+ * One icon + label design/size for every Personal main card.
+ * Identity color: `--personal-main-card-header-chip` on each section.
+ * Change tokens here / in personal-main-card-header-global-default.ts only.
+ * Command: ext personal main-card-header icon-round label
+ */
+
+:root {
+  --personal-main-card-header-icon-size: 2rem;
+  --personal-main-card-header-icon-radius: 999px;
+  --personal-main-card-header-icon-mark: 1.05rem;
+  --personal-main-card-header-label-size: 1.05rem;
+  --personal-main-card-header-label-weight: 700;
+  --personal-main-card-header-label-line-height: 1.2;
+  --personal-main-card-header-label-letter-spacing: -0.01em;
+  --personal-main-card-header-gap: 0.55rem;
+  --personal-main-card-header-dark-ink: #f1f5f9;
+  --personal-main-card-header-light-label-black-pct: 28%;
+}
+
+/* Per-card identity chips (retain color; design shared). */
+
+.utang-money-page .utang-money-glass--owe.utang-money-glass--plain {
+  --personal-main-card-header-chip: var(--exits-primary);
+}
+
+.utang-hub-accounts {
+  --personal-main-card-header-chip: var(--personal-tracker-accent, #0ea5e9);
+}
+
+/* Shared title row */
+
+/* Shared rounded filled icon disc — same light + dark (chip stays bright). */

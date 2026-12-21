@@ -1,0 +1,20 @@
+---
+description: shadcn component usage in the ExItS-Shadcn worktree
+globs:
+  - src/components/shadcn/**
+  - src/design-studio/**
+---
+
+> Pinoy One Web copy (Stage B4). Paths are relative to `src/Consumer/PinoyOne/ExItS.PinoyOne.Web/`. This rule governs the Consumer application only; Business and Admin keep their own standards.
+
+# shadcn components
+
+Animate UI first · Radix foundation: **`exits-radix-animate-default.mdc`**. Audit map: `docs/design/exits-2030-radix-animate-component-audit.md`.
+
+- Location: `src/components/shadcn/` (not `components/ui` — that remains legacy ExItS).
+- Utils: `@/lib/utils` → existing `cn`.
+- Before adding/changing an interactive primitive: check installed `@animate-ui/react` Radix exports, then wire through this folder. Feature screens import wrappers only. Do not mix Base UI.
+- Add components with the shadcn CLI into `components/shadcn` only; fix alias resolution if the CLI writes a literal `@/` folder.
+- Size ladder: Button 28/32/40/48/56 (MD=40 Field) · Icons 14/16/18/20/24 · Input/Select MD=40. Action presets: `exits-button-action-presets.ts`.
+- Shell building blocks: Sidebar patterns, Breadcrumb, Sheet, Tooltip, Tabs, Dropdown Menu, Dialog — compose in Design Studio before product adoption.
+- Details: `docs/design/exits-shadcn-foundation.md`, `docs/design/exits-2030-radix-animate-component-audit.md`.

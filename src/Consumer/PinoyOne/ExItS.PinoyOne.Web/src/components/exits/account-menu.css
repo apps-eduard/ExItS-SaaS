@@ -1,0 +1,165 @@
+/**
+ * Shared AccountMenu — Animate UI Dropdown Menu.
+ * Home variant: Premium Balanced Top Bar (avatar 36px + chevron).
+ */
+
+.exits-account-menu-trigger {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem; /* 4px avatar → chevron */
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--exs-foreground, var(--foreground));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exits-account-menu-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 45%, transparent);
+}
+
+.exits-account-menu-trigger--home {
+  gap: 0.25rem;
+  padding-inline: 0.15rem;
+}
+
+.exits-account-menu-trigger--compact {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.exits-account-menu-trigger--default {
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border: 1px solid var(--exs-border, var(--border));
+  background: var(--exs-card, var(--card));
+}
+
+.exits-account-menu-trigger--default:hover,
+.exits-account-menu-trigger--open {
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 55%, transparent);
+}
+
+.exits-account-menu-trigger__avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 1px solid var(--exs-border, var(--border));
+  background: var(--exs-primary, var(--primary));
+  color: var(--exs-primary-foreground, var(--primary-foreground));
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.exits-account-menu-trigger--home .exits-account-menu-trigger__avatar {
+  width: 2.25rem; /* 36px */
+  height: 2.25rem;
+  font-size: 0.8125rem;
+}
+
+.exits-account-menu-trigger__chevron {
+  width: 0.75rem; /* 12px */
+  height: 0.75rem;
+  flex-shrink: 0;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+  transition: transform var(--exs-motion-normal, 180ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+.exits-account-menu-trigger[data-state="open"] .exits-account-menu-trigger__chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-account-menu-trigger__chevron {
+    transition: none;
+  }
+}
+
+.exits-account-menu-trigger__name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.exits-account-menu {
+  z-index: 60;
+  width: min(250px, calc(100vw - 24px));
+  min-width: min(250px, calc(100vw - 24px));
+  padding: 6px;
+  border-radius: 14px;
+}
+
+.exits-account-menu--home {
+  width: min(250px, calc(100vw - 24px));
+}
+
+.exits-account-menu__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.65rem;
+  font-weight: 400;
+}
+
+.exits-account-menu__header-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem; /* 40px */
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 1px solid var(--exs-border, var(--border));
+  background: var(--exs-primary, var(--primary));
+  color: var(--exs-primary-foreground, var(--primary-foreground));
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.exits-account-menu__header-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.exits-account-menu__header-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem; /* 14px */
+  font-weight: 600;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.exits-account-menu__header-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem; /* 12px */
+  font-weight: 500;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.exits-account-menu__item {
+  min-height: 44px;
+  gap: 0.75rem; /* 12px icon → label */
+  padding-block: 0.55rem;
+  font-size: 0.875rem; /* 14px */
+}
+
+.exits-account-menu__item--danger {
+  /* Destructive variant owns color — no full-width red fill at rest */
+}

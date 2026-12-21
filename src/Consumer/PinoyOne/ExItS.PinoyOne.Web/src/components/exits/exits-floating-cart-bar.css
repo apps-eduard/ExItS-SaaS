@@ -1,0 +1,215 @@
+/**
+ * Floating Cart Bar — scroll-minimize Soft / Solid Primary Pill.
+ * Command: `ext floating-cart-bar scroll-minimize soft-pill global-default`
+ */
+
+.exits-floating-cart-bar-host {
+  position: absolute;
+  z-index: 45;
+  inset-inline: 0;
+  bottom: calc(
+    var(--exits-floating-cart-bottom, 12px) + env(safe-area-inset-bottom, 0px)
+  );
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  padding-inline: var(--exits-floating-cart-inline-inset, 12px);
+}
+
+.exits-floating-cart-bar-host[data-inline="true"] {
+  position: relative;
+  inset: auto;
+  bottom: auto;
+  z-index: 0;
+  width: 100%;
+  padding-inline: 0;
+}
+
+.exits-floating-cart-bar {
+  pointer-events: auto;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  height: var(--exits-floating-cart-expanded-h, 64px);
+  min-height: var(--exits-floating-cart-expanded-h, 64px);
+  margin: 0;
+  padding: 0.5rem 0.65rem 0.5rem 0.85rem;
+  border: 1px solid var(--exs-border, var(--border));
+  border-radius: var(--exits-floating-cart-soft-radius, 12px);
+  background: var(--exs-card, var(--card));
+  color: var(--exs-foreground, var(--foreground));
+  box-shadow: var(--exs-elev-subtle, 0 1px 2px rgb(0 0 0 / 0.06));
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    height var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    min-height var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    max-width var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    padding var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    border-radius var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    background-color var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    border-color var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    color var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    box-shadow var(--exs-motion-dock, 240ms) var(--exs-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+}
+
+.exits-floating-cart-bar:focus-visible {
+  outline: 2px solid var(--exs-ring, var(--exits-primary));
+  outline-offset: 2px;
+}
+
+/* Shrunk — content-sized Solid Primary Pill, centered by host */
+.exits-floating-cart-bar[data-minimized="true"] {
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  height: var(--exits-floating-cart-shrunk-h, 44px);
+  min-height: var(--exits-floating-cart-shrunk-h, 44px);
+  gap: 0.45rem;
+  padding: 0 0.85rem 0 0.7rem;
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--exs-primary-solid, var(--exs-primary, var(--primary)));
+  color: var(--exs-primary-foreground, #ffffff);
+  box-shadow: var(--exs-elev-subtle, 0 1px 2px rgb(0 0 0 / 0.08));
+}
+
+.exits-floating-cart-bar__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.exits-floating-cart-bar__icon-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--exs-radius-button, 0.75rem);
+  background: color-mix(
+    in srgb,
+    var(--exs-primary, var(--exits-primary)) 12%,
+    var(--exs-card, var(--card))
+  );
+  color: var(--exs-primary-ink, var(--exs-primary));
+}
+
+.exits-floating-cart-bar[data-minimized="true"] .exits-floating-cart-bar__icon-wrap {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+}
+
+.exits-floating-cart-bar__icon-wrap .exits-count-badge,
+.exits-floating-cart-bar__icon-wrap [data-slot="count-badge"] {
+  position: absolute;
+  top: -0.35rem;
+  inset-inline-end: -0.4rem;
+}
+
+.exits-floating-cart-bar[data-minimized="true"] .exits-floating-cart-bar__icon-wrap .exits-count-badge,
+.exits-floating-cart-bar[data-minimized="true"]
+  .exits-floating-cart-bar__icon-wrap
+  [data-slot="count-badge"] {
+  position: static;
+  inset: auto;
+  margin-inline-start: 0.15rem;
+}
+
+.exits-floating-cart-bar__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.05rem;
+  text-align: start;
+}
+
+.exits-floating-cart-bar__count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.exits-floating-cart-bar__total {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.exits-floating-cart-bar[data-minimized="true"] .exits-floating-cart-bar__copy {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.exits-floating-cart-bar[data-minimized="true"] .exits-floating-cart-bar__count {
+  display: none;
+}
+
+.exits-floating-cart-bar[data-minimized="true"] .exits-floating-cart-bar__total,
+.exits-floating-cart-bar[data-minimized="true"] .exits-floating-cart-bar__total.exs-money {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.exits-floating-cart-bar__action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border-radius: var(--exs-radius-button, 0.75rem);
+  background: var(--exs-primary-solid, var(--exs-primary, var(--primary)));
+  color: var(--exs-primary-foreground, #ffffff);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.exits-floating-cart-bar[data-minimized="true"] .exits-floating-cart-bar__action {
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+}
+
+.exits-floating-cart-bar[data-minimized="true"] .exits-floating-cart-bar__action-label {
+  display: none;
+}
+
+.exits-floating-cart-bar__action-arrow {
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exits-floating-cart-bar {
+    transition: none;
+  }
+}
+
+/* Page scroll-end clearance when the bar can appear (always expanded height). */
+.exits-floating-cart-clearance {
+  flex: 0 0 auto;
+  width: 100%;
+  height: var(--exits-floating-cart-clearance, 5.5rem);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  pointer-events: none;
+}

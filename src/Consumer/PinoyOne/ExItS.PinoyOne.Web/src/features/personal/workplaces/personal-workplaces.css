@@ -1,0 +1,132 @@
+/**
+ * Workplaces — layout / section chrome only (Personal scoped).
+ * Buttons, Clean List, Card Title Icon, CountBadge, StatusIndicator from shared foundations.
+ */
+
+.workplaces-page {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.workplaces-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.workplaces-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.workplaces-section__heading {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--exits-card-title-icon-gap, 0.75rem);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+}
+
+.workplaces-section__heading-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workplaces-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.workplaces-row__main {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.workplaces-row__name {
+  margin: 0;
+  font-size: 0.875rem; /* 14 */
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--exits-text));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workplaces-row__meta {
+  margin: 0;
+  font-size: 0.75rem; /* 12 */
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--exs-muted-foreground, var(--exits-text-muted));
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workplaces-row__status {
+  display: inline-flex;
+}
+
+.workplaces-row__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.workplaces-row__reset {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block-start: 0.35rem;
+}
+
+/* Pending empty: compact Soft Primary circle 64 */
+.workplaces-pending-empty.exits-empty-state--clean {
+  min-height: 0;
+  padding: 0.85rem 0.5rem 0.65rem;
+  gap: 0.4rem;
+}
+
+.workplaces-pending-empty .exits-empty-state__icon-circle {
+  width: 4rem; /* 64 */
+  height: 4rem;
+  margin-bottom: 0.1rem;
+  background: color-mix(in srgb, var(--exits-primary, var(--exs-primary)) 14%, transparent);
+  color: var(--exits-primary, var(--exs-primary-solid, var(--exs-primary)));
+}
+
+.workplaces-pending-empty .exits-empty-state__icon-circle > svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.workplaces-pending-empty .exits-empty-state__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.workplaces-pending-cta {
+  display: flex;
+  justify-content: center;
+  padding-block: 0.15rem 0.25rem;
+}

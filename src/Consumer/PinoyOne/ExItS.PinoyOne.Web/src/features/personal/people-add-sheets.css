@@ -1,0 +1,97 @@
+/**
+ * People Add — Form Sheet + Search Sheet presentation (Personal-scoped).
+ */
+
+.people-add-form-sheet__content,
+.people-add-search-sheet__content {
+  min-width: 0;
+}
+
+.people-add-form-sheet__avatar {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.15rem;
+}
+
+.people-add-form-sheet__fields {
+  padding-bottom: 0.15rem;
+}
+
+.people-add-search-sheet__intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.people-add-search-sheet__intro-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, #14b8a6 18%, transparent);
+  color: #0f766e;
+}
+
+[data-theme="dark"] .people-add-search-sheet__intro-icon,
+[data-exs-theme="dark"] .people-add-search-sheet__intro-icon {
+  background: color-mix(in srgb, #2dd4bf 22%, transparent);
+  color: #5eead4;
+}
+
+.people-add-search-sheet__intro-title {
+  font-size: 0.875rem; /* 14px */
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.people-add-search-sheet__intro-body {
+  margin-top: 0.2rem;
+  font-size: 0.75rem; /* 12px */
+  line-height: 1.4;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.people-add-search-sheet__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.85rem 0.15rem;
+  border-top: 1px solid color-mix(in srgb, var(--exs-border, var(--border)) 88%, transparent);
+}
+
+.people-add-search-sheet__result-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.people-add-search-sheet__result-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.people-add-search-sheet__result-id,
+.people-add-search-sheet__result-meta {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.people-add-search-sheet__result-clear {
+  flex-basis: 100%;
+}
+
+.people-add-search-sheet__actions {
+  padding-top: 0.15rem;
+}

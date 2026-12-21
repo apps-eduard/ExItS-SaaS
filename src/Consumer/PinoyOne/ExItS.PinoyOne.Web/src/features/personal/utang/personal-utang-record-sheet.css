@@ -1,0 +1,66 @@
+.personal-utang-record-sheet.exits-floating-sheet__panel {
+  max-height: min(92dvh, 720px);
+}
+
+.personal-utang-record-sheet__hero {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.25rem 0 0.35rem;
+}
+
+.personal-utang-record-sheet__hero-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.personal-utang-record-sheet__hero-name {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.personal-utang-record-sheet__hero-direction {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.personal-utang-record-sheet__hero-direction[data-direction="lent"] {
+  color: var(--exs-success-foreground, var(--exs-success, #24813c));
+}
+
+.personal-utang-record-sheet__hero-direction[data-direction="borrowed"] {
+  color: var(--exs-danger, #cc2e32);
+}
+
+.personal-utang-record-sheet__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.personal-utang-record-sheet__footer-btn {
+  min-width: 0;
+}
+
+.personal-utang-record-sheet__date-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  min-width: 0;
+}
+
+@media (min-width: 480px) {
+  .personal-utang-record-sheet__date-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

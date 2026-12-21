@@ -1,0 +1,28 @@
+/**
+ * ExItS More button — Soft Primary circular trigger (LOCKED).
+ * Visual 32×32 · Pill · 44×44 touch via ::before · no elevation.
+ */
+
+.exits-more-button {
+  position: relative;
+  flex-shrink: 0;
+  box-shadow: none !important;
+}
+
+/* Expand hit area to 44×44 without changing visual size. */
+.exits-more-button::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+}
+
+.exits-more-button__icon {
+  width: 1.125rem; /* 18px */
+  height: 1.125rem;
+  flex-shrink: 0;
+}

@@ -1,0 +1,17 @@
+---
+description: Verification expectations for the shadcn worktree
+globs:
+  - **/*.{ts,tsx}
+  - **/*.test.*
+---
+
+> Pinoy One Web copy (Stage B4). Paths are relative to `src/Consumer/PinoyOne/ExItS.PinoyOne.Web/`. This rule governs the Consumer application only; Business and Admin keep their own standards.
+
+# Testing
+
+- Run typecheck and relevant Vitest for touched areas.
+- Keep production builds green; `/ui-standards/shadcn` must be DEV-gated.
+- Design Studio e2e: `playwright.shadcn.config.ts` against :2030 — viewports 375–1440, theme/palette, mobile dock/drawer, screenshots 390/1280 light+dark.
+- Record baseline failures separately from new regressions.
+- Never claim authenticated flows passed without real verification against the running APIs.
+- Do not weaken or delete tests to make migration work pass.

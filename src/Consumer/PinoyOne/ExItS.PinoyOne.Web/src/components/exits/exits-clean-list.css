@@ -1,0 +1,239 @@
+/**
+ * ExItS 2030 — Clean List foundation (LOCKED).
+ * Command: `ext clean-list transparent dividers global-default`
+ *
+ * Transparent rows · subtle dividers · no card chrome / elevation / nested scroll.
+ * `data-presentation="clean"` is the default. `card` is reserved (not styled yet).
+ */
+
+.exits-clean-list {
+  --exits-clean-list-inline: var(--exits-clean-list-inline-override, 1rem);
+  --exits-clean-list-row-pad-y: 0.75rem; /* 12px */
+  --exits-clean-list-row-gap: 0.75rem;
+  --exits-clean-list-summary-to-list-gap: 0.75rem; /* 12px */
+  --exits-clean-list-title-size: 0.875rem; /* 14px */
+  --exits-clean-list-title-weight: 600;
+  --exits-clean-list-meta-size: 0.75rem; /* 12px */
+  --exits-clean-list-meta-weight: 500;
+  --exits-clean-list-avatar: 2.75rem; /* 44px */
+  --exits-clean-list-summary-icon: 1.75rem; /* 28px */
+  --exits-clean-list-summary-icon-glyph: 1rem; /* 16px */
+  --exits-clean-list-summary-icon-gap: 0.5rem; /* 8px */
+  --exits-clean-list-summary-count-size: 1rem; /* 16px */
+  --exits-clean-list-summary-count-weight: 600;
+  /* Theme-aware hairline — light/dark via --exs-border (see CLEAN_LIST_GLOBAL_DIVIDER). */
+  --exits-clean-list-divider: color-mix(
+    in srgb,
+    var(--exs-border, var(--border)) 72%,
+    transparent
+  );
+  --exits-clean-list-divider-dark: color-mix(
+    in srgb,
+    var(--exs-border, var(--border)) 55%,
+    var(--exs-muted-foreground, var(--muted-foreground)) 45%
+  );
+
+  box-sizing: border-box;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding-block: 0.15rem 0.35rem;
+  padding-inline: var(--exits-clean-list-inline);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Cancel shell gutters when Clean List owns the inline inset (People Directory pattern). */
+.personal-shell .personal-shell__body:has(.exits-clean-list--own-inline) {
+  padding-inline: max(0px, env(safe-area-inset-left))
+    max(0px, env(safe-area-inset-right));
+}
+
+.exits-clean-list__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.1rem 0;
+}
+
+.exits-clean-list__summary-main {
+  display: flex;
+  align-items: center;
+  gap: var(--exits-clean-list-summary-icon-gap, 0.5rem);
+  min-width: 0;
+}
+
+.exits-clean-list__summary-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--exits-clean-list-summary-icon, 1.75rem);
+  height: var(--exits-clean-list-summary-icon, 1.75rem);
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  /* Dynamic Primary Soft — never hardcoded blue */
+  background: var(--exs-primary-soft, var(--exs-accent));
+  color: var(--exs-primary-ink, var(--exs-primary));
+}
+
+.exits-clean-list__summary-icon > svg {
+  width: var(--exits-clean-list-summary-icon-glyph, 1rem);
+  height: var(--exits-clean-list-summary-icon-glyph, 1rem);
+}
+
+.exits-clean-list__summary-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+}
+
+.exits-clean-list__summary-count {
+  margin: 0;
+  font-size: var(--exits-clean-list-summary-count-size, 1rem);
+  font-weight: var(--exits-clean-list-summary-count-weight, 600);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--exs-foreground, var(--foreground));
+  font-variant-numeric: tabular-nums;
+}
+
+.exits-clean-list__summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.85rem;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.exits-clean-list__rows {
+  margin: var(--exits-clean-list-summary-to-list-gap) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+  /* Subtle top edge so a single-row list still reads as divided from summary. */
+  border-top: 1px solid var(--exits-clean-list-divider);
+}
+
+/* When the list is the first child (no summary), drop the top gap. */
+.exits-clean-list > .exits-clean-list__rows:first-child {
+  margin-top: 0;
+}
+
+.exits-clean-list__row-item {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+
+.exits-clean-list__row-item + .exits-clean-list__row-item {
+  border-top: 1px solid var(--exits-clean-list-divider);
+}
+
+[data-theme="dark"] .exits-clean-list,
+[data-exs-theme="dark"] .exits-clean-list {
+  --exits-clean-list-divider: var(--exits-clean-list-divider-dark);
+}
+
+.exits-clean-list__row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--exits-clean-list-row-gap);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding-block: var(--exits-clean-list-row-pad-y);
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exits-clean-list__row--interactive {
+  cursor: pointer;
+}
+
+.exits-clean-list__row--interactive:hover {
+  background: color-mix(in srgb, var(--exs-foreground) 4%, transparent);
+}
+
+.exits-clean-list__row--interactive:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--exs-ring, var(--ring)) 45%, transparent);
+}
+
+.exits-clean-list__avatar {
+  width: var(--exits-clean-list-avatar) !important;
+  height: var(--exits-clean-list-avatar) !important;
+  flex-shrink: 0;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+}
+
+.exits-clean-list__main {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+}
+
+.exits-clean-list__title {
+  margin: 0;
+  /* Locked 14px / 600 — beat inherited compact / personal-page text shrink. */
+  font-size: var(--exits-clean-list-title-size) !important;
+  font-weight: var(--exits-clean-list-title-weight) !important;
+  line-height: 1.25 !important;
+  color: var(--exs-foreground, var(--foreground));
+  overflow-wrap: anywhere;
+}
+
+.exits-clean-list__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  /* Locked 12px / 500 secondary — beat inherited compact text shrink. */
+  font-size: var(--exits-clean-list-meta-size) !important;
+  font-weight: var(--exits-clean-list-meta-weight) !important;
+  line-height: 1.25 !important;
+  color: var(--exs-muted-foreground, var(--muted-foreground)) !important;
+}
+
+.exits-clean-list__trailing {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+/* Reserved: future Card List presentation — keep attribute only; no Card styles yet. */
+.exits-clean-list[data-presentation="card"] {
+  /* Prefer Clean List until Card List ships. */
+}

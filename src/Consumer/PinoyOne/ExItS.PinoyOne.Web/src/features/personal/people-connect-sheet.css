@@ -1,0 +1,82 @@
+/**
+ * Connect with people — ExitsFormSheet + segmented connection methods.
+ */
+
+.people-connect-sheet__content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.people-connect-sheet__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  padding: 0.15rem 0.35rem 0;
+}
+
+.people-connect-sheet__intro-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  color: var(--exs-primary, var(--primary));
+  background: color-mix(in srgb, var(--exs-primary, var(--primary)) 14%, transparent);
+}
+
+.people-connect-sheet__intro-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--exs-foreground, var(--foreground));
+}
+
+.people-connect-sheet__intro-body {
+  margin: 0;
+  max-width: 22rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.people-connect-sheet__tabs {
+  width: 100%;
+  min-width: 0;
+}
+
+.people-connect-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1.1rem 0.85rem;
+  text-align: center;
+  border: 1px dashed color-mix(in srgb, var(--exs-border, var(--border)) 88%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--exs-muted, var(--muted)) 35%, transparent);
+}
+
+.people-connect-upload__icon {
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.people-connect-upload__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--exs-muted-foreground, var(--muted-foreground));
+}
+
+.people-connect-scan-embed [data-testid="live-qr-preview"] {
+  border-radius: 1.5rem;
+}
+
+.exits-floating-sheet__panel.people-connect-sheet {
+  max-width: min(100% - 1.5rem, 28rem);
+}

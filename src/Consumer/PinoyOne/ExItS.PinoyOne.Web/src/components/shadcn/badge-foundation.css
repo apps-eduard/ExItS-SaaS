@@ -1,0 +1,136 @@
+/**
+ * Badge Foundation — locked dimensions + semantic appearances.
+ * Command: `ext badge foundation global-default`
+ *
+ * Soft (default) · Solid (Accent + white) · Outline
+ * XS 20 / 10 / 600 / px-6 · SM 24 / 12 / 600 / px-10 · MD 28 / 13 / 600 / px-12
+ * Transparent 1px border on Soft/Solid for Outline parity · elevation none
+ */
+
+[data-slot="badge"] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--exs-radius-badge, 999px);
+  box-shadow: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Size ladder — identical geometry across soft / solid / outline */
+[data-slot="badge"][data-size="xs"] {
+  height: 20px;
+  min-height: 20px;
+  max-height: 20px;
+  padding-block: 0;
+  padding-inline: 6px;
+  font-size: 10px;
+  gap: 4px;
+}
+
+[data-slot="badge"][data-size="sm"],
+[data-slot="badge"]:not([data-size]) {
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+  padding-block: 0;
+  padding-inline: 10px;
+  font-size: 12px;
+  gap: 4px;
+}
+
+[data-slot="badge"][data-size="md"] {
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+  padding-block: 0;
+  padding-inline: 12px;
+  font-size: 13px;
+  gap: 5px;
+}
+
+[data-slot="badge"][data-size="xs"] > svg,
+[data-slot="badge"][data-size="xs"] > [data-slot="badge-icon"] {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  display: block;
+}
+
+[data-slot="badge"][data-size="sm"] > svg,
+[data-slot="badge"]:not([data-size]) > svg,
+[data-slot="badge"][data-size="sm"] > [data-slot="badge-icon"],
+[data-slot="badge"]:not([data-size]) > [data-slot="badge-icon"] {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  display: block;
+}
+
+[data-slot="badge"][data-size="md"] > svg,
+[data-slot="badge"][data-size="md"] > [data-slot="badge-icon"] {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: block;
+}
+
+[data-slot="badge"] > svg {
+  pointer-events: none;
+  display: block;
+}
+
+/*
+ * Soft: tinted surface + readable ink · no visible border
+ * Solid: Accent + white · transparent border
+ * Outline: transparent + tone border
+ */
+[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone][data-appearance="soft"],
+html[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone][data-appearance="soft"],
+[data-slot="badge"][data-tone][data-appearance="soft"] {
+  background: var(--exs-tone-bg);
+  color: var(--exs-tone-foreground);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone][data-appearance="solid"],
+html[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone][data-appearance="solid"],
+[data-slot="badge"][data-tone][data-appearance="solid"] {
+  background: var(--exs-tone-accent);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone][data-appearance="outline"],
+html[data-exits-design-system="shadcn"] [data-slot="badge"][data-tone][data-appearance="outline"],
+[data-slot="badge"][data-tone][data-appearance="outline"] {
+  background: transparent;
+  color: var(--exs-tone-foreground);
+  border-color: var(--exs-tone-border);
+  box-shadow: none;
+}
+
+.exits-badge-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+}
