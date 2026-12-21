@@ -233,6 +233,15 @@
   min-width: 0;
 }
 
+/* Two full-width row actions. Utility grid classes lose to the unlayered inline-flex above, which
+   pushes the first button past the start edge. */
+.exits-clean-list__trailing.exits-clean-list__trailing--pair {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
 /* Reserved: future Card List presentation — keep attribute only; no Card styles yet. */
 .exits-clean-list[data-presentation="card"] {
   /* Prefer Clean List until Card List ships. */

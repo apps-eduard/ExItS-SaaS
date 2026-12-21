@@ -92,6 +92,22 @@
   align-items: center;
 }
 
+/* Beat shared `.exits-clean-list__trailing { display: inline-flex }` for the password step. */
+.workplaces-page .workplaces-pending-accept.exits-clean-list__trailing {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.workplaces-pending-accept__pair {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
 .workplaces-row__reset {
   display: flex;
   width: 100%;
