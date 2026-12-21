@@ -4,8 +4,8 @@ Entry point for ChatGPT and Cursor. Read this file first, then only the document
 
 **Last verified:** 2026-12-21
 **Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
-**Current phase:** Stage B2 — Corrective implementation R1–R6 complete (Platform 102 / POS 148 aligned; BackupRestore 14/14; shared POS rollback cascade eliminated; residual non-schema failures documented)
-**Next authorized phase:** B3 only after owner review of B2 R1–R6 results, soft-delete uniqueness / remaining conflicts, and A2-D10. Do not start application extraction, B3, or B7 from this file alone.
+**Current phase:** Stage B2 — Final corrective closure complete (Platform 102 / POS 148; BackupRestore 14/14; full regression 5230 passed / 1 failed / 0 skipped / 0 unexecuted of 5231)
+**Next authorized phase:** B3 only after owner review of the B2 final closure, the online-payment entitlement decision, the recorded policy questions, and A2-D10. Do not start application extraction, B3, or B7 from this file alone.
 
 ## Identity and objectives
 
@@ -100,12 +100,14 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - `org-ehg-isolation.test.ts` has **pre-existing failures** on `main` (`.org-ehg` in `globals.css`; EHG imports outside ui-standards). Not resolved.
 - 2030 worktree is dirty. Stage B0/B1 Agent 1 did not modify 2030.
 - Live Local Validation Platform schema has 102 applied migrations, including two Personal migrations present on 2030 and absent from `main`. B2 compared unique IDs: POS is aligned at 148 on `main`, 2030, and LV.
-- B2 POS INT reproduced **321** failures on disposable Testcontainers. Shared-collection rollback remains a confirmed cascade. Failures are not waived.
+- B2 final closure (2026-12-21): full isolated regression **5230 passed / 1 failed / 0 skipped / 0 unexecuted** of 5231 discovered. The remaining failure is `BranchInventory02CH1ProofIntegrationTests.MICA_FULL_API_E2E_…` (`pos.payment_method.not_entitled`: online GCash blocked at branch checkout while Coming Soon). Owner payment-policy decision required; the test is not weakened.
+- B2 policy questions awaiting the owner are listed in the [B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#policy-questions-for-the-owner).
+- A runtime profile upload remains in git history at `183201772` (untracked in `d9df2ee7c`; history not rewritten).
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
 - Portfolio is not Production-ready. Historical phase closeouts remain as previously recorded.
 - Local Validation Admin default remains documented as **8095**; the running container was observed on **8090**. Do not change ports without authorization.
 - Port **5177** is currently served by Docker `react-pos`. Stage B0/B1 did not change runtime bindings.
-- Full `ExItS.slnx` Release tests on 2026-12-20 (Stage A1): **370 failed**, 4846 passed, 5216 total. Stage B2 re-ran the recorded groups on isolated infrastructure and did not fix or waive them.
+- Full `ExItS.slnx` Release tests on 2026-12-20 (Stage A1): **370 failed**, 4846 passed, 5216 total. Superseded by the B2 final closure above.
 - Historical P19 / user-creation-flow wording about multi-employer staff logins is reconciled in B0 docs. Current runtime still blocks inviting or accepting a person who is already staff of another organization.
 - Agent 2 B1 Consumer checkpoint was validated: timestamp `2026-12-20T14:10:02+03:00`, 2030 HEAD `aef2d3b69`, recovery checkpoint `c30bbe170`. Isolated recovery tests were reported 43/43 passed. Runtime was not re-walked.
 - 2030 dirty tree still includes uncommitted Personal reminder-sheet, cart, and sidenav work. The recoverable snapshot is external. Do not clean 2030 to match it.
@@ -129,7 +131,9 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B0/B1 hash record | `eb0d1b8a8` |
 | Stage B2 investigation HEAD inspected | `e3a89e43d` |
 | Stage B2 documentation | `9550cf195` |
-| Stage B2 corrective implementation (R1–R6) | Current R1–R6 commits on `origin/main` |
+| Stage B2 corrective implementation (R1–R6) | `2313637da`, `057d2d8ed` |
+| Stage B2 git privacy cleanup (P1) | `d9df2ee7c` |
+| Stage B2 final corrective closure | `b958173e1`, `2b334b648`, `d2bd3d046`, `b4117bad4`, `cf9373e62` ([B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#final-corrective-closure-2026-12-21)) |
 
 ## Canonical documents
 

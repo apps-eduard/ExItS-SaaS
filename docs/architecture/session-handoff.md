@@ -4,6 +4,16 @@
 
 Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
 
+## Stage B2 final corrective closure handoff (2026-12-21)
+
+- Base `main` `d9df2ee7c` (P1 git hygiene: runtime profile upload untracked; residual history at `183201772`).
+- Full isolated regression with unique-identity coverage: **5230 passed / 1 failed / 0 skipped / 0 unexecuted** of 5231. BackupRestore 14/14. Platform migrations 102, POS 148.
+- Product fixes: plan `MaxAreas = 0` persistence (`b958173e1`); connected purchase-order selling-price pricing (`2b334b648`). Test commits `d2bd3d046`, `b4117bad4`, `cf9373e62`.
+- Tests realigned with current contracts (branch scope, credit approval actor, storefront customer, ingredient opening stock, Pro/Pro+ paid checkout, Production secrets via `UseSetting`, single-employer policy, contact soft-delete use cases, product-wide trial isolation).
+- Remaining failure: `BranchInventory02CH1ProofIntegrationTests.MICA_FULL_API_E2E_…` (`pos.payment_method.not_entitled`) — owner payment-policy decision (R-148).
+- Policy questions: [B2 report](../reports/STAGE-B2-database-schema-and-api-reconciliation.md#policy-questions-for-the-owner).
+- Protected 2030 and LV databases untouched. Do not start B3 or B7 without owner authorization and A2-D10.
+
 ## Stage B2 R1–R6 handoff (2026-12-21)
 
 - Workstream: Stage B2 corrective implementation R1–R6 on `main` (from checkpoint `9550cf195`).

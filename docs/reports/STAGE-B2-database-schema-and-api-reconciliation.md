@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Investigation, contract freeze, and remediation plan recorded. Schema reconciliation remains blocked. B3 not started. |
-| Date | 2026-12-20 |
+| Status | Investigation, contract freeze, remediation, R1–R6 corrective implementation, and final regression closure recorded. 5230 / 5231 tests pass; one test awaits an owner payment-policy decision. B3 not started. |
+| Date | 2026-12-20 (investigation); 2026-12-21 (R1–R6 and final closure) |
 | Workstream | Stage B — B2 investigation, planning, and isolated verification only |
 | Authorization | Owner accepted B0/B1 and authorized B2 investigation, reconciliation planning, contract baselining, and isolated verification |
 | Inspected `main` | `e3a89e43d` |
@@ -38,6 +38,8 @@ Published Platform and POS routes, auth, DTO ownership, and consumers are invent
 
 Isolated Testcontainers only. LV 15533/15534 were not used as test targets.
 
+The table below is the 2026-12-20 investigation baseline. Current results are in [Final corrective closure](#final-corrective-closure-2026-12-21).
+
 | Suite | Result |
 |---|---|
 | Architecture | 11 failed / 211 passed / 222 |
@@ -66,6 +68,72 @@ NU1903: SSH.NET 2024.2.0 via Testcontainers.PostgreSql 4.6.0 → Testcontainers 
 
 Personal migration reconciliation; soft-delete uniqueness; A2-D05 Consumer DB; A2-D09 clean init vs extract; A2-D10 cookies; A2-D11 Consumer API host; later assertion updates; multiple employers.
 
+## Final corrective closure (2026-12-21)
+
+Base `main` `d9df2ee7c` (P1 git hygiene). Disposable Testcontainers PostgreSQL 18 only. LV 15533/15534 and protected 2030 were not touched.
+
+### Regression method
+
+- Release build of `ExItS.slnx`: 0 errors, 112 warnings (non-incremental). NU1903 SSH.NET and NU1510 remain; no package was upgraded.
+- Ten single-pass test projects, then Platform and POS integration in non-overlapping 6-class batches with unique TRX files and a 5-minute hang timeout.
+- Coverage verified by unique test identity against `dotnet test --list-tests` for every project.
+- Platform integration batch 11 was rerun as the same 6-class batch after the trial-isolation fix below. All other batches are the original run.
+
+### Totals
+
+| Project | Discovered | Passed | Failed |
+|---|---|---|---|
+| Architecture | 228 | 228 | 0 |
+| Platform unit | 1445 | 1445 | 0 |
+| POS unit | 2383 | 2383 | 0 |
+| POS ApiClient | 70 | 70 | 0 |
+| BNPL unit | 70 | 70 | 0 |
+| Loan unit | 13 | 13 | 0 |
+| Pawn unit | 5 | 5 | 0 |
+| Deployment | 40 | 40 | 0 |
+| LocalValidation Supervisor | 3 | 3 | 0 |
+| BackupRestore | 14 | 14 | 0 |
+| Platform INT | 426 | 426 | 0 |
+| POS INT | 534 | 533 | 1 |
+| **Total** | **5231** | **5230** | **1** |
+
+Skipped 0. Unexecuted 0. No identity ran twice. Discovery itself lists 9 theory rows whose display names repeat (7 Platform unit, 2 POS unit); both instances of each executed and passed.
+
+Migration IDs: Platform **102**, POS **148**. Historical-schema and rollback tests pass unchanged in strength.
+
+### Root causes fixed
+
+- `fix(platform)`: plan `MaxAreas = 0` was persisted as the column default 1 and mapped back as 1. EF now uses sentinel `-1` and the mapper keeps 0.
+- `fix(pos)`: connected purchase-order pricing did not pass the supplier selling price to `ConnectedB2bPricingResolver`.
+- Test alignment with current authoritative contracts: branch-scoped inventory headers and expiration tracking; ingredient opening stock through `opening-stock`; approved `CustomerCreditPolicy` with an approving actor before utang; storefront `platformBusinessCustomerId`; ManualGCash reference required at confirmation, not placement; `ORD-` order numbers; inventory list expiry projection; Pro/Pro+ paid subscription checkout (no trials); Production secrets supplied with `UseSetting` before the startup guard; required utang notes; linked-customer `allowDeliveryBeyondNormalDistance`; Growth/Starter entitlements.
+- Employment tests now verify the current single-employer-per-product policy: a second organization is rejected with `ProductAffiliationConflict`, then accepted after the first staff identity is terminated.
+- Contact soft-delete: `PersonalContactSoftDeleteUseCaseTests` (2 tests) verifies delete, email reuse, restore conflict, valid restore, and owner isolation through application use cases. The existing active-email index is preserved.
+- Test isolation: `MvpPlanAndSubscriptionDisplayIntegrationTests` now uses a product-wide trial definition instead of a plan-bound trial left by another class in the shared database.
+
+### Commits
+
+`b958173e1` fix(platform) MaxAreas; `2b334b648` fix(pos) connected PO pricing; `d2bd3d046` test(platform); `b4117bad4` test(pos) architecture and unit; `cf9373e62` test(pos) integration.
+
+### Remaining failure
+
+`BranchInventory02CH1ProofIntegrationTests.MICA_FULL_API_E2E_transfers_sales_reservations_consume_and_audits_clean` returns 400 `pos.payment_method.not_entitled`. Online GCash checkout at a branch is blocked while online methods are Coming Soon (`PaymentCapabilityPolicy.IsCheckoutMethodAllowedByEntitlement`), so the branch electronic-reservation proof cannot run. The test was not weakened. Owner decision required.
+
+### Policy questions for the owner
+
+1. Online GCash / Card at branch checkout: keep blocked (retire or re-scope the 02C-H1 electronic-reservation proof) or entitle for tests. Branchless checkout skips this gate, which P29 payment suites currently rely on.
+2. Enabling inventory tracking on an already-tracked product silently ignores `OpeningQuantity`.
+3. A sale without a branch deducts organization stock but not the primary-branch balance.
+4. A suspended (not terminated) staff identity still blocks a new-employer invite; only termination releases it.
+5. Purchase-order cancel responses return sub-microsecond timestamps that differ from the stored PostgreSQL value.
+6. Pro/Pro+ `DefaultTrialDays` are first written as 14 and then corrected to 0 during plan seeding.
+7. The Testing customer-order branch directory publishes no operating hours, so scheduled pickup fails closed outside tests that supply hours.
+8. Soft-delete uniqueness: soft delete archives the contact, so `ux_personal_contacts_owner_active_email` (`status = 'Active'`) frees the email for reuse and restore fails with `PersonalContactEmailConflict` while another active contact holds it. Confirm as final.
+9. Multiple employers per product remain unapproved.
+
+### Historical exposure
+
+A runtime profile upload remains in history at commit `183201772`. It was untracked in `d9df2ee7c`. History was not rewritten.
+
 ## Ready for B3
 
-No. B2 R1–R6 corrective implementation is complete (Platform 102 / POS 148 aligned, BackupRestore 14/14, POS rollback cascade eliminated, verified outdated assertions corrected), and Agent 2's B2.1 database governance handoff (`C:\Users\speed\Desktop\ExItS-B2-Handoff\database-governance.md`) is recorded. B3 remains blocked pending owner decision on **A2-D10** (cookie isolation), soft-delete uniqueness policy, and triage of remaining non-schema test failures (`StartTrial`, commercial timestamp idempotency, `ConnectedCatalogSharingPricingTests`, P1/P2 multi-employer tests, and residual POS INT 400/409/production-config failures).
+No. B2 regression is closed at 5230 / 5231 with full coverage. B3 still requires owner decisions on **A2-D10** (cookie isolation), the online-payment entitlement question above, and acceptance of the recorded policy questions.

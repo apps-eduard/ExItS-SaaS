@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [B2 report](../reports/STAGE-B2-database-schema-and-api-reconciliation.md) | [Schema comparison](stage-b2-schema-comparison.md)
 
-**Status:** Corrective plan only. B2 did not change application source, tests, schemas, or dependencies.
+**Status:** R1–R6 and the final corrective closure are complete (2026-12-21). Full regression: 5230 passed / 1 failed / 0 skipped / 0 unexecuted of 5231. Sections 2 and the Unresolved list keep the original investigation findings with their resolution.
 **Do not weaken tests.** Owner approval is required before any later code or schema work.
 
 Confirmed findings are runtime- or source-verified in B2. Hypotheses are labeled.
@@ -16,7 +16,7 @@ Confirmed findings are runtime- or source-verified in B2. Hypotheses are labeled
 | R3 | Align H2/H3 historical-schema tests with schema-compatible SQL seeds | **Completed (2026-12-21)** — `HistoricalPosProductSeed` covers product/sale/order; H2/H3 pass |
 | R4 | Update BackupRestore and P29 POS seeds for `products.scope` and discount reconciliation | **Completed (2026-12-21)** — `ExItS.BackupRestore.Tests` 14/14 passed |
 | R5 | Reconcile verified outdated assertions with current runtime contracts | **Completed (2026-12-21)** — verified assertions updated; single-employer and product conflicts preserved/documented |
-| R6 | Complete isolated solution regression after R1–R5 | **Completed (2026-12-21)** — 85 observed failures across executed R6 suites (down from 370/5216); zero cascade failures |
+| R6 | Complete isolated solution regression after R1–R5 | **Completed (2026-12-21)** — final batched run with unique-identity coverage: 5230 passed / 1 failed / 0 skipped / 0 unexecuted of 5231. Remaining failure needs an owner payment-policy decision (see P6) |
 | R7 | NU1903 SSH.NET via Testcontainers 4.6.0 | Advisory only; no upgrade in B2 | Separate authorized dependency WP |
 | R8 | EHG isolation failures | Pre-existing; not a schema issue | Separate UI isolation WP |
 | R9 | Cookie isolation design | A2-D10 | B3 only after owner decision |
@@ -56,19 +56,29 @@ Confirmed findings are runtime- or source-verified in B2. Hypotheses are labeled
 
 | ID | Finding | Class |
 |---|---|---|
-| P1 | Same contact email cannot create staff in two orgs | Authorization-policy conflict with outdated multi-employer tests. Keep current single-employer runtime |
-| P2 | Suspend orgA/orgB staff test NREs after second invite is blocked | Follow-on of P1 |
-| P3 | POS Production security test requires Local Validation connection on port 15534 | Environment configuration of the test host |
-| P4 | Customer-order scheduled pickup Testing snapshot omitted OperatingHours | Hypothesis from earlier isolated probe; confirm after R2 |
-| P5 | A1 `ck_customer_orders_payment_confirmation` 23514 during rollback/reapply | Confirmed in A1; re-check after shared-schema cascade is fixed |
+| P1 | Same contact email cannot create staff in two orgs | **Resolved in tests** — tests now verify rejection (`ProductAffiliationConflict`) and acceptance after termination. Single-employer runtime unchanged |
+| P2 | Suspend orgA/orgB staff test NREs after second invite is blocked | **Resolved in tests** — follow-on of P1 |
+| P3 | POS Production security test requires Local Validation connection on port 15534 | **Resolved** — Production test hosts supply secrets through `UseSetting` before the startup guard; no LV connection |
+| P4 | Customer-order scheduled pickup Testing snapshot omitted OperatingHours | **Confirmed** — Testing directory publishes no hours; tests supply a scheduled-pickup directory. Product behavior is an owner question |
+| P5 | A1 `ck_customer_orders_payment_confirmation` 23514 during rollback/reapply | **Resolved** — eliminated with the R2 rollback isolation |
+| P6 | Online GCash/Card blocked at branch checkout while Coming Soon | **Open — owner decision.** Blocks `BranchInventory02CH1ProofIntegrationTests.MICA_FULL_API_E2E_…`; test not weakened |
 
 ### Unresolved
 
-- Runtime proof that `main` Platform `MigrateAsync` against extra LV history IDs is safe.
-- Remaining POS INT 400/403/409/404 signatures after the shared-collection cascade; some may be independent outdated setup.
-- Subscription display/retire tests fail `StartTrial` `IsSuccess` without a captured error code.
-- CreateProduct 500 inner exception body was not captured from the API log in B2; the cascade timing is confirmed.
-- Full B2 POS INT reproduced A1 totals: **321 failed / 212 passed / 533**. Platform INT reproduced **14 / 406 / 420**.
+- ~~Runtime proof that `main` Platform `MigrateAsync` against extra LV history IDs is safe.~~ Resolved by R1 (102 IDs) and the 2030-compatible idempotent startup check.
+- ~~Remaining POS INT 400/403/409/404 signatures.~~ Resolved by aligning tests with current branch, credit-approval, storefront, ingredient, and subscription contracts; one P6 failure remains.
+- ~~Subscription display/retire tests fail `StartTrial`.~~ Root cause: the shared database supplied a plan-bound trial definition from another class. The test now selects a product-wide trial.
+- ~~CreateProduct 500 cascade.~~ Eliminated with R2.
+- Investigation baseline (2026-12-20): POS INT 321 / 212 / 533; Platform INT 14 / 406 / 420. Final (2026-12-21): POS INT 1 / 533 / 534; Platform INT 0 / 426 / 426.
+
+### Product fixes during final closure
+
+- `MaxAreas = 0` was persisted as the column default 1 and read back as 1 (EF sentinel and mapper fixed).
+- Connected purchase-order pricing now passes the supplier selling price to `ConnectedB2bPricingResolver`.
+
+### Policy questions recorded, not changed
+
+Online payment at branch checkout (P6); enable-tracking ignores `OpeningQuantity` on already-tracked products; branchless sales do not deduct the primary-branch balance; suspended staff still block a new-employer invite; purchase-order cancel timestamp precision; Pro/Pro+ `DefaultTrialDays` written as 14 then corrected to 0; Testing customer-order directory has no operating hours; soft-delete uniqueness confirmation; multiple employers.
 
 ## 3. Acceptance tests for later authorized work
 
