@@ -106,6 +106,7 @@ internal static class OrganizationBranchDeviceEntityMapper
         record.AcceptScheduledOrdersWhileClosed = branch.AcceptScheduledOrdersWhileClosed;
         record.MinPreparationLeadMinutes = branch.MinPreparationLeadMinutes;
         record.MaxAdvanceScheduleDays = branch.MaxAdvanceScheduleDays;
+        record.IsPrimary = branch.IsPrimary;
         record.AreaId = branch.AreaId?.Value;
         record.Status = branch.Status.ToString();
         record.SuspendedAtUtc = branch.SuspendedAtUtc;

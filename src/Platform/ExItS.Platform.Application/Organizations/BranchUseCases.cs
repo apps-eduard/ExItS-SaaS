@@ -716,10 +716,41 @@ public sealed class SetPrimaryBranch(
     IPlatformUnitOfWork unitOfWork,
     IClock clock)
 {
+    /// <summary>
+    /// Runs under the organization lock in one transaction, so concurrent changes are applied one
+    /// after another against the committed primary. The previous primary is demoted and saved before
+    /// the target is promoted because <c>ux_organization_branches_one_primary</c> is checked per
+    /// statement.
+    /// </summary>
     public async Task<ApplicationResult<OrganizationBranchDto>> ExecuteAsync(
         PlatformOrganizationId organizationId,
         OrganizationBranchId branchId,
         CancellationToken cancellationToken = default)
+    {
+        ApplicationResult<OrganizationBranchDto>? result = null;
+        try
+        {
+            await unitOfWork.ExecuteWithOrganizationLockAsync(
+                    organizationId.Value,
+                    async ct => result = await SetUnderLockAsync(organizationId, branchId, ct).ConfigureAwait(false),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (PersistenceConflictException ex)
+        {
+            return ApplicationResult<OrganizationBranchDto>.Failure(ex.ErrorCode, ex.Message);
+        }
+
+        return result
+               ?? ApplicationResult<OrganizationBranchDto>.Failure(
+                   ApplicationErrorCodes.DomainViolation,
+                   "Primary branch change did not complete.");
+    }
+
+    private async Task<ApplicationResult<OrganizationBranchDto>> SetUnderLockAsync(
+        PlatformOrganizationId organizationId,
+        OrganizationBranchId branchId,
+        CancellationToken cancellationToken)
     {
         var target = await branches.GetByIdAsync(branchId, cancellationToken).ConfigureAwait(false);
         if (target is null || target.OrganizationId != organizationId)
@@ -754,6 +785,7 @@ public sealed class SetPrimaryBranch(
         if (currentPrimary is not null)
         {
             await branches.UpdateAsync(currentPrimary, cancellationToken).ConfigureAwait(false);
+            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         await branches.UpdateAsync(target, cancellationToken).ConfigureAwait(false);

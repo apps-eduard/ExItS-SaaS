@@ -17,4 +17,4 @@ Architecture policy (Animate UI first, owners, double-animation ban): **`exits-r
 - Prefer transform/opacity. No blur stacks or bounce-heavy motion.
 - Honor `useReducedMotion()` / `prefers-reduced-motion` (Design Studio reduced-motion preview).
 - Keep keyboard, focus restore, and existing component APIs.
-- Docs: `docs/design/exits-2030-radix-animate-component-audit.md`, `docs/design/exits-premium-ui-references.md`
+- Docs: `docs/design/exits-2030-radix-animate-component-audit.md` (motion and animation owners), `docs/design/exits-2030-shared-ui-dependency-map.md`
