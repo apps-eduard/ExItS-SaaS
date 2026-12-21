@@ -115,7 +115,7 @@ Branch `feat/b5-pos-web` from `52aaea41f`:
 | `2c52b8c71` | `test(architecture)`: retired Blazor path guards allow the React package |
 | `f4aaab090` | `chore(pos-web)`: Business-scoped Cursor UI rule |
 
-The documentation commit follows these and is recorded in the session handoff.
+Documentation: `a78fdeab2` (`docs(b5)`), followed by a hash-record commit.
 
 ## Rollback
 

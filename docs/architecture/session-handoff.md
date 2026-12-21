@@ -11,6 +11,7 @@ Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page
 - Pinoy One handoff uses `VITE_PINOY_ONE_ORIGIN` (dev `http://one.exits.localhost:2130`) and the existing web-handoff ticket contract; it ensures a Personal account profile first.
 - Isolated Business sessions need `ExItSApplicationHosts__Business__0=pos.exits.localhost` on **both** the Platform and POS APIs (R-170). Fast-local and Local Validation launchers were not changed.
 - Authenticated E2E ran on a disposable stack (PostgreSQL 25561, Platform 6388, POS 6390, Web 2031), all torn down. LV databases 15533/15534, 2030 and 5178 untouched.
+- Commits: `60e475333` (package), `3120f7692` (Playwright), `2c52b8c71` (architecture guards), `f4aaab090` (Cursor rule), `a78fdeab2` (docs).
 - Next: owner review, integration with B4, then B6 only if authorized.
 
 ## Stage B3 session isolation and B2 payment closure handoff (2026-12-21)

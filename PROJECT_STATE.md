@@ -145,6 +145,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B2.1 database governance (Agent 2 patches 01, 03, docs 04) | `2a3627b39`, `e2eb0ac84`, `948aae8e5` |
 | Stage B3 documentation | `25c15390d` |
 | Stage B5 Business POS Web (branch `feat/b5-pos-web`, not merged) | `60e475333`, `3120f7692`, `2c52b8c71`, `f4aaab090` ([B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md)) |
+| Stage B5 documentation | `a78fdeab2` |
 
 ## Canonical documents
 
