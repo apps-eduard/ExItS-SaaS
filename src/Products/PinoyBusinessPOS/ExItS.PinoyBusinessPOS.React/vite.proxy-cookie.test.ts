@@ -10,6 +10,13 @@ describe("vite proxy cookie rewrite", () => {
     );
   });
 
+  it("renames __Host- application cookies when Secure is stripped so HTTP origins keep them", () => {
+    const raw = "__Host-ExItS.Business.Session=business.token; path=/; secure; samesite=lax; httponly";
+    expect(stripSecureFlagFromSetCookie(raw)).toBe(
+      ".ExItS.Business.Session=business.token; path=/; samesite=lax; httponly",
+    );
+  });
+
   it("leaves non-Secure cookies unchanged", () => {
     const raw = ".ExItS.Platform.Auth=token; path=/; samesite=lax; httponly";
     expect(stripSecureFlagFromSetCookie(raw)).toBe(raw);

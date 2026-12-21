@@ -1,4 +1,5 @@
 import type { ProxyOptions } from "vite";
+import { preserveIsolatedApplicationHost, resolveIsolatedAppHosts } from "./vite.application-host";
 import { rewriteProxiedSetCookieHeaders } from "./vite.proxy-cookie";
 
 export const POS_API_PROXY_PREFIX = "/pos-api";
@@ -51,6 +52,7 @@ export function createPosApiProxy(): Record<string, ProxyOptions> {
       secure: false,
       cookieDomainRewrite: "",
       configure: (proxy) => {
+        proxy.on("proxyReq", preserveIsolatedApplicationHost(resolveIsolatedAppHosts()));
         proxy.on("proxyRes", rewriteProxiedSetCookieHeaders);
       },
       rewrite: rewritePosApiProxyPath,

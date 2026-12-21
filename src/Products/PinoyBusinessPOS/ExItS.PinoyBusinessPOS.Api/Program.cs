@@ -664,10 +664,13 @@ builder.Services.AddScoped<ExItS.PinoyBusinessPOS.Application.Reporting.Operatio
 builder.Services.AddScoped<ExItS.PinoyBusinessPOS.Application.Reporting.ProfitabilityReportService>();
 builder.Services.AddScoped<ExItS.PinoyBusinessPOS.Application.Reporting.ProductProfitabilityReportService>();
 builder.Services.AddScoped<ExItS.PinoyBusinessPOS.Application.Inventory.InventoryCostResolver>();
+builder.Services.Configure<PosApplicationHostOptions>(
+    builder.Configuration.GetSection(PosApplicationHostOptions.SectionName));
 
 var app = builder.Build();
 
 app.UsePosForwardedHeaders();
+app.UseMiddleware<PlatformApplicationSessionCookieBoundaryMiddleware>();
 app.UsePosSecurity();
 app.UseMiddleware<PosPlatformBearerMiddleware>();
 app.UseMiddleware<PosCommercialAccessMiddleware>();

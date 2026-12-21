@@ -24,6 +24,7 @@ export default defineConfig({
     include: [
       "src/**/*.test.ts",
       "src/**/*.test.tsx",
+      "vite.application-host.test.ts",
       "vite.platform-api-proxy.test.ts",
       "vite.pos-api-proxy.test.ts",
       "vite.proxy-cookie.test.ts",

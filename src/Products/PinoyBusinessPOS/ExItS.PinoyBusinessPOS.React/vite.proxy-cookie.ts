@@ -7,7 +7,8 @@ import type { IncomingMessage } from "node:http";
  * Vite DEV/preview proxies strip Secure so local HTTP origins can retain the cookie.
  */
 export function stripSecureFlagFromSetCookie(raw: string): string {
-  return raw.replace(/;\s*Secure/gi, "");
+  // `__Host-` cookies are rejected without Secure; the APIs also accept the `.ExItS.*` application name.
+  return raw.replace(/;\s*Secure/gi, "").replace(/^__Host-ExItS\./, ".ExItS.");
 }
 
 export function rewriteProxiedSetCookieHeaders(proxyRes: IncomingMessage): void {

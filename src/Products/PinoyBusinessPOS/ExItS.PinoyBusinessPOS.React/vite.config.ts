@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
+import { resolveIsolatedAppHosts } from "./vite.application-host";
 import { createPlatformApiProxy } from "./vite.platform-api-proxy";
 import { createPosApiProxy } from "./vite.pos-api-proxy";
 import { blockServiceWorkerScriptsInDev } from "./vite.block-sw-in-dev";
@@ -169,6 +170,7 @@ export default defineConfig(({ mode }) => ({
       ...(process.env.POS_DEV_PUBLIC_HOST
         ? [process.env.POS_DEV_PUBLIC_HOST.trim()].filter(Boolean)
         : []),
+      ...resolveIsolatedAppHosts(),
     ],
     proxy: {
       ...createPlatformApiProxy(),
@@ -187,6 +189,7 @@ export default defineConfig(({ mode }) => ({
       ...(process.env.POS_DEV_PUBLIC_HOST
         ? [process.env.POS_DEV_PUBLIC_HOST.trim()].filter(Boolean)
         : []),
+      ...resolveIsolatedAppHosts(),
     ],
     proxy: {
       ...createPlatformApiProxy(),
