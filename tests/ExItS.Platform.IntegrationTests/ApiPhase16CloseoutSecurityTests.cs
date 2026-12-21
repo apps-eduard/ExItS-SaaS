@@ -181,7 +181,8 @@ public sealed class ApiPhase16CloseoutSecurityTests(PostgreSqlFixture fixture) :
                 creditorUserIdentityId = ownerId,
                 debtorContactId = contactId,
                 currencyCode = "PHP",
-                initialLoanAmount = 150m
+                initialLoanAmount = 150m,
+                initialLoanNotes = "Test loan purpose"
             });
         var relationshipId = (await (await _client.SendAsync(relationshipRequest)).Content
             .ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
@@ -355,7 +356,8 @@ public sealed class ApiPhase16CloseoutSecurityTests(PostgreSqlFixture fixture) :
                 creditorUserIdentityId = lenderId,
                 debtorContactId = contactId,
                 currencyCode = "PHP",
-                initialLoanAmount = 40m
+                initialLoanAmount = 40m,
+                initialLoanNotes = "Test loan purpose"
             });
         var relationshipId = (await (await _client.SendAsync(relationshipRequest)).Content
             .ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
@@ -434,7 +436,8 @@ public sealed class ApiPhase16CloseoutSecurityTests(PostgreSqlFixture fixture) :
                 creditorUserIdentityId = lenderId,
                 debtorContactId = contactId,
                 currencyCode = "PHP",
-                initialLoanAmount = 5555m
+                initialLoanAmount = 5555m,
+                initialLoanNotes = "Test loan purpose"
             });
         var relationshipId = (await (await _client.SendAsync(relationshipRequest)).Content
             .ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
@@ -573,7 +576,8 @@ public sealed class ApiPhase16CloseoutSecurityTests(PostgreSqlFixture fixture) :
                 creditorUserIdentityId = userId,
                 debtorContactId = contactId,
                 currencyCode = "PHP",
-                initialLoanAmount = 80m
+                initialLoanAmount = 80m,
+                initialLoanNotes = "Test loan purpose"
             });
         var relationshipId = (await (await _client.SendAsync(relRequest)).Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("id").GetGuid();

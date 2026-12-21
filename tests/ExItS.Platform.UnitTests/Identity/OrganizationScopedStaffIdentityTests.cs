@@ -145,7 +145,7 @@ public sealed class OrganizationScopedStaffIdentityTests
     }
 
     [Fact]
-    public async Task Same_contact_email_can_create_staff_in_two_organizations()
+    public async Task Same_contact_email_is_rejected_by_second_organization_until_first_staff_is_terminated()
     {
         var harness = await StaffInviteHarness.CreateAsync(createOrgB: true);
         const string contact = "shared.staff@example.com";
@@ -162,8 +162,26 @@ public sealed class OrganizationScopedStaffIdentityTests
         var acceptA = await harness.AcceptInvitation.ExecuteAsync(inviteA.Value!.AcceptToken!, StaffPassword);
         Assert.True(acceptA.IsSuccess, acceptA.ErrorMessage);
 
-        var inviteB = await harness.CreateInvitation.ExecuteAsync(
+        var rejectedB = await harness.CreateInvitation.ExecuteAsync(
             harness.OrgB!.Id,
+            contact,
+            OrganizationRole.OrganizationMember,
+            harness.Owner.Id,
+            OrganizationRole.OrganizationOwner,
+            actorHasPlatformManageMemberships: false);
+        Assert.False(rejectedB.IsSuccess);
+        Assert.Equal(ApplicationErrorCodes.ProductAffiliationConflict, rejectedB.ErrorCode);
+        Assert.Equal(
+            "This person is already staff of another organization and cannot be invited as staff.",
+            rejectedB.ErrorMessage);
+        Assert.Single(await harness.Users.ListByNormalizedContactEmailAsync(PlatformUser.NormalizeEmail(contact)));
+
+        var staffA = (await harness.Users.GetByIdAsync(PlatformUserId.From(acceptA.Value!.UserId)))!;
+        staffA.Deactivate(T0.AddMinutes(1), "employment ended at org A");
+        await harness.Users.UpdateAsync(staffA);
+
+        var inviteB = await harness.CreateInvitation.ExecuteAsync(
+            harness.OrgB.Id,
             contact,
             OrganizationRole.OrganizationMember,
             harness.Owner.Id,
@@ -174,13 +192,13 @@ public sealed class OrganizationScopedStaffIdentityTests
         var acceptB = await harness.AcceptInvitation.ExecuteAsync(inviteB.Value!.AcceptToken!, StaffPassword);
         Assert.True(acceptB.IsSuccess, acceptB.ErrorMessage);
 
-        Assert.NotEqual(acceptA.Value!.UserId, acceptB.Value!.UserId);
+        Assert.NotEqual(acceptA.Value.UserId, acceptB.Value!.UserId);
         Assert.NotEqual(acceptA.Value.StaffLogin, acceptB.Value.StaffLogin);
 
         var listed = await harness.Users.ListByNormalizedContactEmailAsync(PlatformUser.NormalizeEmail(contact));
         Assert.Equal(2, listed.Count);
-        Assert.Contains(listed, u => u.HomeOrganizationId == harness.OrgA.Id);
-        Assert.Contains(listed, u => u.HomeOrganizationId == harness.OrgB.Id);
+        Assert.Contains(listed, u => u.HomeOrganizationId == harness.OrgA.Id && u.Status == AccountStatus.Deactivated);
+        Assert.Contains(listed, u => u.HomeOrganizationId == harness.OrgB.Id && u.Status == AccountStatus.Active);
     }
 
     [Fact]
@@ -243,7 +261,7 @@ public sealed class OrganizationScopedStaffIdentityTests
     }
 
     [Fact]
-    public async Task Suspend_or_deactivate_orgA_staff_does_not_affect_personal_or_orgB_staff()
+    public async Task Linked_personal_is_single_employer_and_terminating_orgA_staff_isolates_personal_and_allows_orgB()
     {
         var harness = await StaffInviteHarness.CreateAsync(createOrgB: true);
         const string contact = "multi.identity@example.com";
@@ -261,22 +279,23 @@ public sealed class OrganizationScopedStaffIdentityTests
             harness.Owner.Id,
             OrganizationRole.OrganizationOwner,
             actorHasPlatformManageMemberships: false);
-        var staffA = (await harness.AcceptInvitation.ExecuteForAuthenticatedPersonalAsync(
+        Assert.True(inviteA.IsSuccess, inviteA.ErrorMessage);
+        var acceptA = await harness.AcceptInvitation.ExecuteForAuthenticatedPersonalAsync(
             personal.Id,
             inviteA.Value!.AcceptToken!,
-            StaffPassword + "A")).Value!;
+            StaffPassword + "A");
+        Assert.True(acceptA.IsSuccess, acceptA.ErrorMessage);
+        var staffA = acceptA.Value!;
 
-        var inviteB = await harness.CreateInvitation.ExecuteAsync(
+        var rejectedB = await harness.CreateInvitation.ExecuteAsync(
             harness.OrgB!.Id,
             contact,
             OrganizationRole.OrganizationMember,
             harness.Owner.Id,
             OrganizationRole.OrganizationOwner,
             actorHasPlatformManageMemberships: false);
-        var staffB = (await harness.AcceptInvitation.ExecuteForAuthenticatedPersonalAsync(
-            personal.Id,
-            inviteB.Value!.AcceptToken!,
-            StaffPassword + "B")).Value!;
+        Assert.False(rejectedB.IsSuccess);
+        Assert.Equal(ApplicationErrorCodes.ProductAffiliationConflict, rejectedB.ErrorCode);
 
         var orgAUser = (await harness.Users.GetByIdAsync(PlatformUserId.From(staffA.UserId)))!;
         orgAUser.Suspend(T0.AddMinutes(1), "org A only");
@@ -284,15 +303,34 @@ public sealed class OrganizationScopedStaffIdentityTests
 
         Assert.Equal(AccountStatus.Suspended, (await harness.Users.GetByIdAsync(orgAUser.Id))!.Status);
         Assert.Equal(AccountStatus.Active, (await harness.Users.GetByIdAsync(personal.Id))!.Status);
-        Assert.Equal(AccountStatus.Active, (await harness.Users.GetByIdAsync(PlatformUserId.From(staffB.UserId)))!.Status);
 
         orgAUser = (await harness.Users.GetByIdAsync(orgAUser.Id))!;
-        orgAUser.Deactivate(T0.AddMinutes(2), "disable org A staff");
+        orgAUser.Deactivate(T0.AddMinutes(2), "employment ended at org A");
         await harness.Users.UpdateAsync(orgAUser);
 
         Assert.Equal(AccountStatus.Deactivated, (await harness.Users.GetByIdAsync(orgAUser.Id))!.Status);
         Assert.Equal(AccountStatus.Active, (await harness.Users.GetByIdAsync(personal.Id))!.Status);
-        Assert.Equal(AccountStatus.Active, (await harness.Users.GetByIdAsync(PlatformUserId.From(staffB.UserId)))!.Status);
+
+        var inviteB = await harness.CreateInvitation.ExecuteAsync(
+            harness.OrgB.Id,
+            contact,
+            OrganizationRole.OrganizationMember,
+            harness.Owner.Id,
+            OrganizationRole.OrganizationOwner,
+            actorHasPlatformManageMemberships: false);
+        Assert.True(inviteB.IsSuccess, inviteB.ErrorMessage);
+        var acceptB = await harness.AcceptInvitation.ExecuteForAuthenticatedPersonalAsync(
+            personal.Id,
+            inviteB.Value!.AcceptToken!,
+            StaffPassword + "B");
+        Assert.True(acceptB.IsSuccess, acceptB.ErrorMessage);
+
+        var staffB = (await harness.Users.GetByIdAsync(PlatformUserId.From(acceptB.Value!.UserId)))!;
+        Assert.Equal(harness.OrgB.Id, staffB.HomeOrganizationId);
+        Assert.Equal(AccountStatus.Active, staffB.Status);
+        Assert.Equal(personal.Id, staffB.LinkedPersonalUserId);
+        Assert.Equal(AccountStatus.Deactivated, (await harness.Users.GetByIdAsync(orgAUser.Id))!.Status);
+        Assert.Equal(AccountStatus.Active, (await harness.Users.GetByIdAsync(personal.Id))!.Status);
     }
 
     [Fact]

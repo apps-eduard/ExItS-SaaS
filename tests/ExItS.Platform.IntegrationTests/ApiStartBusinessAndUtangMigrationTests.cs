@@ -167,7 +167,8 @@ public sealed class ApiStartBusinessAndUtangMigrationTests(PostgreSqlFixture fix
                 creditorUserIdentityId = userId,
                 debtorContactId = contactId,
                 currencyCode = "PHP",
-                initialLoanAmount = 750m
+                initialLoanAmount = 750m,
+                initialLoanNotes = "Test loan purpose"
             });
         var relResponse = await _client.SendAsync(relRequest);
         Assert.Equal(HttpStatusCode.Created, relResponse.StatusCode);
@@ -343,7 +344,8 @@ public sealed class ApiStartBusinessAndUtangMigrationTests(PostgreSqlFixture fix
                 creditorUserIdentityId = userId,
                 debtorContactId = contactId,
                 currencyCode = "PHP",
-                initialLoanAmount = 100m
+                initialLoanAmount = 100m,
+                initialLoanNotes = "Test loan purpose"
             });
         var relationshipId = (await (await _client.SendAsync(relRequest)).Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("id").GetGuid();
@@ -422,7 +424,8 @@ public sealed class ApiStartBusinessAndUtangMigrationTests(PostgreSqlFixture fix
                 creditorUserIdentityId = lenderId,
                 debtorContactId = contactId,
                 currencyCode = "PHP",
-                initialLoanAmount = 200m
+                initialLoanAmount = 200m,
+                initialLoanNotes = "Test loan purpose"
             });
         var relationshipId = (await (await _client.SendAsync(relRequest)).Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("id").GetGuid();
@@ -437,7 +440,8 @@ public sealed class ApiStartBusinessAndUtangMigrationTests(PostgreSqlFixture fix
                 creditorUserIdentityId = lenderId,
                 debtorUserIdentityId = borrowerId,
                 currencyCode = "PHP",
-                initialLoanAmount = 50m
+                initialLoanAmount = 50m,
+                initialLoanNotes = "Test loan purpose"
             });
         var userRelResponse = await _client.SendAsync(userRel);
         Assert.Equal(HttpStatusCode.Created, userRelResponse.StatusCode);

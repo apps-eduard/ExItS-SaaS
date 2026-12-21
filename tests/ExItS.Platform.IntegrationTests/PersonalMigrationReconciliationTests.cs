@@ -93,7 +93,7 @@ public sealed class PersonalMigrationReconciliationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Startup_against_2030_compatible_102_history_is_idempotent()
+    public async Task Current_102_migration_set_is_idempotent_when_applied_twice()
     {
         var first = await MigrateLatestAsync();
         var second = await MigrateLatestAsync();

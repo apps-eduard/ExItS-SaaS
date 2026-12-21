@@ -219,7 +219,8 @@ public sealed class ApiOrganizationStaffCustomerSeparationTests(PostgreSqlFixtur
                 creditorUserIdentityId = personalUserId,
                 debtorContactId = contactId,
                 currencyCode = "PHP",
-                initialLoanAmount = 99m
+                initialLoanAmount = 99m,
+                initialLoanNotes = "Test loan purpose"
             });
         var relationshipResponse = await _client.SendAsync(relationshipRequest);
         Assert.Equal(HttpStatusCode.Created, relationshipResponse.StatusCode);
@@ -600,8 +601,16 @@ public sealed class ApiOrganizationStaffCustomerSeparationTests(PostgreSqlFixtur
         Assert.Equal(HttpStatusCode.OK, successResponse.StatusCode);
         var body = await successResponse.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(
-            new[] { "linkedCustomerAppUserId", "organizationId", "personalUserId", "platformBusinessCustomerId" },
+            new[]
+            {
+                "allowDeliveryBeyondNormalDistance",
+                "linkedCustomerAppUserId",
+                "organizationId",
+                "personalUserId",
+                "platformBusinessCustomerId"
+            },
             body.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+        Assert.False(body.GetProperty("allowDeliveryBeyondNormalDistance").GetBoolean());
         Assert.Equal(organizationId, body.GetProperty("organizationId").GetGuid());
         Assert.Equal(customerId, body.GetProperty("platformBusinessCustomerId").GetGuid());
         Assert.False(body.TryGetProperty("posCustomerId", out _));

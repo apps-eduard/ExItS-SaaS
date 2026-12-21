@@ -124,7 +124,14 @@ public sealed class OrganizationBranchAndPosDeviceTests
             "PlanChangeUseCases.cs");
         var source = File.ReadAllText(path);
         Assert.Contains("class UpgradeOrganizationSubscription", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("IOrganizationBranchRepository", source, StringComparison.Ordinal);
+        var upgradeStart = source.IndexOf("public sealed class UpgradeOrganizationSubscription", StringComparison.Ordinal);
+        var upgradeEnd = source.IndexOf("public sealed class ", upgradeStart + 1, StringComparison.Ordinal);
+        var upgrade = upgradeEnd > upgradeStart ? source[upgradeStart..upgradeEnd] : source[upgradeStart..];
+        Assert.DoesNotContain("IOrganizationBranchRepository", upgrade, StringComparison.Ordinal);
+
+        // Plan preview / downgrade only count existing branches for limit warnings; nothing writes branches.
+        Assert.DoesNotContain("_branches.AddAsync", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("_branches.UpdateAsync", source, StringComparison.Ordinal);
         Assert.DoesNotContain("CreateBranch", source, StringComparison.Ordinal);
         Assert.DoesNotContain("SetFulfillmentCapabilities", source, StringComparison.Ordinal);
         Assert.DoesNotContain("PickupEnabled = true", source, StringComparison.Ordinal);

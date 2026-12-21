@@ -62,10 +62,12 @@ public sealed class MvpPlanAndSubscriptionDisplayIntegrationTests(PostgreSqlFixt
             "View Credit",
             FeatureValueType.Boolean);
 
-        var existing = await trials.ListByProductAsync(ProductCode.Create(productCode));
-        if (existing.Count > 0)
+        // Shared DB may hold plan-bound trials from other tests; only a product-wide trial fits every plan here.
+        var existing = (await trials.ListByProductAsync(ProductCode.Create(productCode)))
+            .FirstOrDefault(t => t.PlanId is null);
+        if (existing is not null)
         {
-            return existing[0].Id;
+            return existing.Id;
         }
 
         var grants = new[] { FeatureGrantSpec.Boolean(FeatureCode.Create(FeatureCode.CustomerCreditView), true) };
