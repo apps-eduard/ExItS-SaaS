@@ -4,6 +4,15 @@
 
 Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
 
+## Stage B5 Pinoy Business POS application handoff (2026-12-21)
+
+- Base `main` `52aaea41f`. Branch `feat/b5-pos-web` in worktree `C:\Users\speed\Desktop\ExItS-B5-POS`; pushed to `origin/feat/b5-pos-web` only, not merged. Agent 2 owns the B4 Consumer package in parallel.
+- New package `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`; dev URL `http://pos.exits.localhost:2031`. Design: [B5](stage-b5-pinoy-business-pos-application.md). Report: [B5 report](../reports/STAGE-B5-pinoy-business-pos-application.md).
+- Pinoy One handoff uses `VITE_PINOY_ONE_ORIGIN` (dev `http://one.exits.localhost:2130`) and the existing web-handoff ticket contract; it ensures a Personal account profile first.
+- Isolated Business sessions need `ExItSApplicationHosts__Business__0=pos.exits.localhost` on **both** the Platform and POS APIs (R-170). Fast-local and Local Validation launchers were not changed.
+- Authenticated E2E ran on a disposable stack (PostgreSQL 25561, Platform 6388, POS 6390, Web 2031), all torn down. LV databases 15533/15534, 2030 and 5178 untouched.
+- Next: owner review, integration with B4, then B6 only if authorized.
+
 ## Stage B3 session isolation and B2 payment closure handoff (2026-12-21)
 
 - Base `main` `7352d950f`. Owner authorized the B2 payment closure, B3 (A2-D10) and governance integration.

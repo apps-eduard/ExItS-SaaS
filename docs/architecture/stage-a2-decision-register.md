@@ -87,3 +87,13 @@ Owner authorized B2 investigation, reconciliation planning, contract baselining,
 | B3-D03 | Combined-client compatibility | Implemented boundary | Unconfigured hosts stay `legacy` with `.ExItS.Platform.Auth`; legacy hosts never store isolated tokens in the legacy cookie. |
 | B3-D04 | External OAuth callback origin | Deferred | Single public callback origin remains; per-application callbacks are required before isolated-host social sign-in. |
 | B3-D05 | Database governance handoff | Integrated (test/rule/docs only) | Agent 2 patches 01, 03 and docs 04 integrated; runtime patch 02 not applied. |
+
+## B5 overlay (2026-12-21)
+
+| ID | Topic | Class | Statement |
+|---|---|---|---|
+| B5-D01 | B5 authorization | Owner authorized / implemented on branch | Independent Business POS package `ExItS.PinoyBusinessPOS.Web` on `pos.exits.localhost:2031`, in parallel with B4. Branch `feat/b5-pos-web`; not merged. |
+| B5-D02 | Consumer removal | Implemented | Consumer routes, modules, CSS and Personal manifest are removed from the Business import graph, not hidden. Guards and a bundle check enforce it. |
+| B5-D03 | Pinoy One handoff | Implemented on existing contracts | Configurable `VITE_PINOY_ONE_ORIGIN`; web-handoff ticket only; Personal account profile ensured before the ticket. |
+| B5-D04 | Business host configuration | Recorded requirement | Both APIs must list the Business host in `ExItSApplicationHosts` (R-170). Launchers unchanged. |
+| B5-D05 | Business UI | Implemented boundary | Package-scoped Cursor rule; no redesign, no new UI library, no shared Business visual package yet. |
