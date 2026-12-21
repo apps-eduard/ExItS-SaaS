@@ -6,7 +6,8 @@ public sealed class OrgWebAdminArchitectureTests
     public void Organization_web_blazor_project_is_removed()
     {
         var root = FindRepositoryRoot();
-        Assert.False(Directory.Exists(Path.Combine(
+        // Stage B5 reuses this path for the React Business POS app; no .NET or Blazor project may return here.
+        Assert.Empty(DotNetSourceFiles(Path.Combine(
             root, "src", "Products", "PinoyBusinessPOS", "ExItS.PinoyBusinessPOS.Web")));
         Assert.False(File.Exists(Path.Combine(
             root, "src", "Products", "PinoyBusinessPOS", "ExItS.PinoyBusinessPOS.Web",
@@ -96,6 +97,21 @@ public sealed class OrgWebAdminArchitectureTests
         var slnx = File.ReadAllText(Path.Combine(root, "ExItS.slnx"));
         Assert.DoesNotContain("ExItS.DesignSystem.csproj", slnx, StringComparison.Ordinal);
         Assert.DoesNotContain("ExItS.DesignSystem.Tests.csproj", slnx, StringComparison.Ordinal);
+    }
+
+    internal static string[] DotNetSourceFiles(string directory)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return [];
+        }
+
+        string[] extensions = [".csproj", ".cs", ".razor", ".cshtml", ".sln", ".slnx"];
+        var separator = Path.DirectorySeparatorChar;
+        return Directory.GetFiles(directory, "*", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{separator}node_modules{separator}", StringComparison.Ordinal))
+            .Where(file => extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
+            .ToArray();
     }
 
     private static string FindRepositoryRoot()

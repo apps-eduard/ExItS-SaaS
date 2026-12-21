@@ -46,7 +46,8 @@ public sealed class PlatformAdminBlazorRetirementArchitectureTests
         Assert.DoesNotContain("8090", platformLaunch, StringComparison.Ordinal);
         Assert.DoesNotContain("8094", platformLaunch, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(FindRepoRoot(), "src", "Platform", "ExItS.Personal.Web")));
-        Assert.False(Directory.Exists(Path.Combine(FindRepoRoot(), "src", "Products", "PinoyBusinessPOS", "ExItS.PinoyBusinessPOS.Web")));
+        Assert.Empty(OrgWebAdminArchitectureTests.DotNetSourceFiles(
+            Path.Combine(FindRepoRoot(), "src", "Products", "PinoyBusinessPOS", "ExItS.PinoyBusinessPOS.Web")));
         Assert.False(File.Exists(Path.Combine(FindRepoRoot(), "src", "Shared", "ExItS.Web.UI", "ExItSWebForwardedHeaders.cs")));
     }
 

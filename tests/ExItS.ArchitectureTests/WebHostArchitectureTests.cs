@@ -9,7 +9,8 @@ public sealed class WebHostArchitectureTests
         Assert.False(Directory.Exists(Path.Combine(root, "src", "Platform", "ExItS.Personal.Web")));
         Assert.False(Directory.Exists(Path.Combine(root, "src", "Shared", "ExItS.Web.UI")));
         Assert.False(Directory.Exists(Path.Combine(root, "src", "Platform", "ExItS.Platform.Admin")));
-        Assert.False(Directory.Exists(Path.Combine(root, "src", "Products", "PinoyBusinessPOS", "ExItS.PinoyBusinessPOS.Web")));
+        Assert.Empty(OrgWebAdminArchitectureTests.DotNetSourceFiles(
+            Path.Combine(root, "src", "Products", "PinoyBusinessPOS", "ExItS.PinoyBusinessPOS.Web")));
         Assert.False(Directory.Exists(Path.Combine(root, "src", "Shared", "ExItS.DesignSystem")));
         Assert.False(Directory.Exists(Path.Combine(root, "tests", "ExItS.Personal.Web.Tests")));
         Assert.False(File.Exists(Path.Combine(root, "deploy", "docker", "Dockerfile.personal-web")));
