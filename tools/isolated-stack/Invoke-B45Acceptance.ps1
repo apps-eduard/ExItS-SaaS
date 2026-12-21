@@ -7,10 +7,14 @@
   tools/Start-IsolatedApplicationStack.ps1 and tools/isolated-stack/b45-fixtures.mjs.
   Secrets are passed through environment variables only and are never printed.
   -CrossApp also runs the Pinoy One tests; Pinoy One must already be serving on 2130.
+  -DeviceEnforcement runs the R-174 device-authorization spec instead. Pass 'enabled' when the POS API
+  was started with -EnforceDeviceAuthorization and 'disabled' for the default Web/PWA policy.
 #>
 param(
   [string]$Grep = '',
   [switch]$CrossApp,
+  [ValidateSet('', 'enabled', 'disabled')]
+  [string]$DeviceEnforcement = '',
   [string]$StateDirectory = ''
 )
 
@@ -38,8 +42,16 @@ if ($CrossApp) {
   Remove-Item Env:B45_PINOY_ONE_ORIGIN -ErrorAction SilentlyContinue
 }
 
+$spec = 'e2e/b45-business-acceptance.spec.ts'
+if ($DeviceEnforcement) {
+  $spec = 'e2e/b45-device-enforcement.spec.ts'
+  $env:B45_DEVICE_ENFORCEMENT = $DeviceEnforcement
+  $env:B45_INSTALLATION_DEVICE_ID = $fx.installationDeviceId
+  $env:B45_ADMIN = 'olivia.mendoza'
+}
+
 Set-Location (Join-Path $repoRoot 'src\Products\PinoyBusinessPOS\ExItS.PinoyBusinessPOS.Web')
-$playwrightArgs = @('playwright', 'test', 'e2e/b45-business-acceptance.spec.ts', '--workers=1', '--reporter=list', '--output=e2e/artifacts/b45')
+$playwrightArgs = @('playwright', 'test', $spec, '--workers=1', '--reporter=list', '--output=e2e/artifacts/b45')
 if ($Grep) { $playwrightArgs += @('--grep', $Grep) }
 npx @playwrightArgs
 exit $LASTEXITCODE
