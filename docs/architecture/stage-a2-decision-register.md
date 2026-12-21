@@ -97,3 +97,14 @@ Owner authorized B2 investigation, reconciliation planning, contract baselining,
 | B5-D03 | Pinoy One handoff | Implemented on existing contracts | Configurable `VITE_PINOY_ONE_ORIGIN`; web-handoff ticket only; Personal account profile ensured before the ticket. |
 | B5-D04 | Business host configuration | Recorded requirement | Both APIs must list the Business host in `ExItSApplicationHosts` (R-170). Launchers unchanged. |
 | B5-D05 | Business UI | Implemented boundary | Package-scoped Cursor rule; no redesign, no new UI library, no shared Business visual package yet. |
+
+## B4+B5 integration overlay (2026-12-21)
+
+| ID | Topic | Class | Statement |
+|---|---|---|---|
+| B45-D01 | Integration branch | Owner authorized / implemented on branch | B4 Pinoy One (`src/Consumer/PinoyOne/ExItS.PinoyOne.Web`, 2130) and B5 Business (2031) merged on `integration/b4-b5` with Consumer corrections from `fix/b4-consumer-integration`. Not merged to `main`; that needs owner approval. |
+| B45-D02 | Staff login prefill | Implemented | Business sign-in reads `?login=` only when it matches a generated staff login (`<local>@ORG######`) and only prefills it. The password is always required. |
+| B45-D03 | Cross-application handoff | Verified on existing contracts | Business→Pinoy One (`targetApp=personal`) and Pinoy One→Business (`targetApp=organization`) use single-use web-handoff tickets redeemed at each app's `/session/establish`; replay is refused and each app keeps its own cookie. No contract change. |
+| B45-D04 | Business host configuration (R-170) | Implemented for isolated development | `tools/Start-IsolatedApplicationStack.ps1` lists Consumer, Business and Admin hosts on both APIs. Local Validation and fast-local launchers stay legacy. Cutover configuration remains open. |
+| B45-D05 | Device authorization on isolated hosts | Recorded requirement (R-174) | Web/PWA policy (enforcement off) is unchanged. Enabling enforcement for isolated Business hosts needs cookie forwarding or token use first. |
+| B45-D06 | Acceptance evidence | Implemented | Real-browser acceptance runs both real apps against a disposable stack; no route mocks and no mocked destination application. Local Validation is never used. |

@@ -29,6 +29,8 @@
 
 Router path literals: baseline 224, Web 179. The 45 removed paths are all Consumer, Personal, buyer or pre-organization checkout routes (Personal home, Utang, Todo, People, My QR, workplaces, rewards, notifications, start-business, ownership transfers, linked merchants and merchant shop, buyer order detail, `/store`, `/connect`, `/subscription-checkout`). One path was added: `/no-business`. Every B1 Business row (auth and staff, roles, branches, devices, shifts, registers, Sell, cart, checkout and payments, catalog, inventory, warehouse, purchasing, suppliers, returns, quotations, expenses, seller orders, customers and Business Credit, reports, subscriptions and billing return, Operations) keeps its routes and modules.
 
+> **Correction (B4+B5 integration, 2026-12-21).** An AST count that also resolves route paths written as constants gives baseline 243 route entries / 224 unique paths and Web 190 entries / **181** unique paths. 45 paths were removed (unchanged) and **2** were added: `/no-business` and the constant-defined `/staff/invitations/accept`. The constant `/personal/invitations/accept` remains as a redirect. The original 179 missed the two constant-defined paths. Seller orders (`orders`, `orders/:orderId`) are intact. See the [integration report](STAGE-B4-B5-integration.md).
+
 Behavior fixes needed for the standalone app:
 
 - The Pinoy One handoff ensures an active Personal account profile before requesting a ticket. The combined client's in-SPA switch did this. Without it the Platform returned `application.auth.web_handoff_unauthorized`.

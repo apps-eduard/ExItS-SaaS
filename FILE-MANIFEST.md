@@ -32,12 +32,15 @@ src/Platform/ExItS.Platform.Infrastructure/ (PlatformDbContext, catalog + organi
 src/Platform/ExItS.Platform.Api/ (`/` + `/health` + `/health/ready` + catalog + organizations + subscriptions + payments + entitlements + identity/access + authorization + audit + admin read APIs + `GET /api/v1/platform/operations/system-health` + org/public-identity + `/api/v1/qr/resolve` + POS device registration-tokens + Platform/merchant GlobalProduct image endpoints; `PlatformAuthz`; Production security pipeline; phase marker `P10-WP08-phase-10-closeout`)
 src/Platform/ExItS.Platform.Admin.Web/ (canonical React + TypeScript + Vite Platform Admin; Local Validation service admin-web on :8095; Blazor Platform Admin removed)
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/ (canonical React client for Personal, Organization, and POS)
-src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/ (Stage B5, branch `feat/b5-pos-web`: independent Business-only Pinoy Business POS React app on `pos.exits.localhost:2031`)
+src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/ (Stage B5, integrated on `integration/b4-b5`: independent Business-only Pinoy Business POS React app on `pos.exits.localhost:2031`)
+src/Consumer/PinoyOne/ExItS.PinoyOne.Web/ (Stage B4, integrated on `integration/b4-b5`: independent Pinoy One Consumer React app on `one.exits.localhost:2130`; not in `ExItS.slnx`)
 src/Shared/ExItS.DesignSystem/ — removed with Organization Web Blazor; no retained runtime consumer
 src/Shared/ExItS.BackupRestore/ (PostgreSQL logical backup/restore helpers: manifests, SHA-256, retention, AES-GCM protect, restore validation)
 src/Shared/ExItS.Deployment/ (pilot/deployment config validation, backup gates, readiness, rollback advisor, Commercial MVP closeout board — P9-WP05/P9-WP06; phase marker `P10-WP08-phase-10-closeout`)
 tools/ExItS.BackupRestore.Cli/ (non-interactive backup/verify/restore/encrypt/retention CLI)
 tools/ExItS.Deployment.Cli/ (validate-config / backup-gate / readiness / smoke-catalog CLI)
+tools/Start-IsolatedApplicationStack.ps1 (B4+B5 disposable isolated-host stack: PostgreSQL 25571, Mailpit 25572/25573, Platform 6488, POS 6490, Business Web 2031; refuses protected ports)
+tools/isolated-stack/ (B4+B5 fixtures `b45-fixtures.mjs` and acceptance runner `Invoke-B45Acceptance.ps1`)
 ops/backup/ (PowerShell operators scripts + disabled schedule notes + config.example.env)
 ops/deploy/ (pilot deploy orchestration, smoke, pre-deploy backup, env templates)
 deploy/docker/ (packaging + local-validation + production compose, Dockerfiles, nginx; local-validation Admin is React admin-web on 8095)
@@ -49,7 +52,7 @@ src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.ApiClient/ (+ Platform acce
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.LocalStore/ (Microsoft.Data.Sqlite schema v9 + generic encrypted offline_operations outbox + BlockedByAccess reclaim + encrypted customer/credit/repayment projections + selective connected-supplier linked products and local PO drafts + product usage/sell-unit offline cache; never a full supplier catalog; **not** part of server backup sets)
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/ (canonical React Organization, Personal, and POS client; Organization Web Blazor removed; Local Validation :5177)
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/ (React Mobile Client host; Gate C/D shell + IMPL-02A product chrome + IMPL-03A same-origin cookie Sign In; not workspace/PIN/Capacitor/selling)
-src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/ — the former Blazor Organization Web was removed. Stage B5 (branch `feat/b5-pos-web`) reuses this path for the independent React + Vite Pinoy Business POS application (Business-only, `pos.exits.localhost:2031`; no Consumer modules, CSS or routes)
+src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/ — the former Blazor Organization Web was removed. Stage B5 (integrated on `integration/b4-b5`) reuses this path for the independent React + Vite Pinoy Business POS application (Business-only, `pos.exits.localhost:2031`; no Consumer modules, CSS or routes)
 src/Products/PinoyPawnManager/ExItS.PinoyPawnManager.Domain/ (PPM-01 scaffold; product identity only — no pawn entities)
 src/Products/PinoyPawnManager/ExItS.PinoyPawnManager.Application/ (PPM-01 scaffold; no use cases)
 src/Products/PinoyPawnManager/ExItS.PinoyPawnManager.Infrastructure/ (PPM-01 scaffold; no DbContext/migrations)
@@ -192,6 +195,9 @@ docs/reports/P29-WP13-concurrency-and-postgresql-execution-plan-validation.md
 docs/reports/P29-WP13-explain-plan-snippets.md
 docs/reports/P29-WP14-postgresql-backup-restore-and-recovery-validation.md
 docs/runbooks/postgresql-backup-and-restore.md
+docs/runbooks/b4-b5-integration.md
+docs/runbooks/pinoy-one-launch.md
+docs/runbooks/pinoy-one-rollback.md
 docs/reports/P29-performance-baseline.md
 docs/engineering/data-integrity-query-performance-and-database-hardening.md
 docs/engineering/connected-exits-suppliers.md
@@ -237,6 +243,10 @@ docs/architecture/stage-b2-schema-comparison.md
 docs/architecture/stage-b2-api-contract-inventory.md
 docs/architecture/stage-b2-remediation-plan.md
 docs/architecture/stage-b3-session-and-authentication-isolation.md
+docs/architecture/stage-b4-pinoy-one-consumer-application.md
+docs/architecture/stage-b4-pinoy-one-feature-parity.md
+docs/architecture/stage-b4-pinoy-one-integration-notes.md
+docs/architecture/stage-b4-pinoy-one-performance.md
 docs/architecture/stage-b5-pinoy-business-pos-application.md
 docs/architecture/DATABASE_ARCHITECTURE_STANDARD.md
 docs/architecture/session-handoff.md
@@ -247,7 +257,9 @@ docs/reports/STAGE-A2-enterprise-architecture-and-migration-design.md
 docs/reports/STAGE-B0-B1-architecture-authorization-and-business-baseline.md
 docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md
 docs/reports/STAGE-B3-session-and-authentication-isolation.md
+docs/reports/STAGE-B4-pinoy-one-consumer-application.md
 docs/reports/STAGE-B5-pinoy-business-pos-application.md
+docs/reports/STAGE-B4-B5-integration.md
 docs/specs/identity/public-user-id-and-qr.md
 docs/decisions/ADR-022-separated-antdesign-web-hosts-and-unified-auth.md
 docs/reports/P24-WP01-current-state-and-architecture-contract.md

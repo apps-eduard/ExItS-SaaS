@@ -217,7 +217,8 @@ Current verified ports above remain in force. Proposed ports below are **plannin
 | Port | Class | Assignment |
 |---|---|---|
 | **2030** | Current, protected | Current Personal implementation; proposed Consumer destination |
-| **2031** | Implemented on `feat/b5-pos-web` (not on `main`) | Pinoy Business POS Web, `http://pos.exits.localhost:2031` (section 11) |
+| **2031** | Implemented on `integration/b4-b5` (not on `main`) | Pinoy Business POS Web, `http://pos.exits.localhost:2031` (section 11) |
+| **2130** | Implemented on `integration/b4-b5` (not on `main`) | Pinoy One Web, `http://one.exits.localhost:2130` (section 12). Does not replace 2030 |
 | **2032** | Proposed | Pinoy Buy Now Pay Later |
 | **2033** | Proposed | Pinoy Loan Manager |
 | **2034** | Proposed | Pinoy Pawn Manager |
@@ -239,13 +240,13 @@ Ports do not isolate sessions. Application isolation needs distinct **host names
 | `ExItSApplicationHosts:Consumer:0` / `Business:0` / `Admin:0` | Platform API and POS API configuration (env `ExItSApplicationHosts__Consumer__0`, …) | Exact host names, no port or wildcard |
 | `EXITS_ISOLATED_APP_HOSTS` | POS React and Admin Web Vite process | Comma-separated `*.localhost` names matching the API list |
 
-- Leave both unset for **2030**, **5178**, **5177**, **5195** and Local Validation. Every host then stays legacy and keeps `.ExItS.Platform.Auth`. No current launcher sets them.
+- Leave both unset for **2030**, **5178**, **5177**, **5195** and Local Validation. Every host then stays legacy and keeps `.ExItS.Platform.Auth`. Only the disposable `tools/Start-IsolatedApplicationStack.ps1` sets them (section 13); Local Validation and fast-local launchers do not.
 - `*.localhost` resolves to loopback in Chromium-based browsers, so `consumer.<name>.localhost:<port>`, `business.<name>.localhost:<port>` and `admin.<name>.localhost:<port>` give three cookie jars on one machine.
 - B3 browser verification used temporary spare ports (UI **6230**, Platform API **6288**) and a disposable PostgreSQL container on **25541**, all stopped afterwards. These are not reserved ports.
 
 ---
 
-## 11. Pinoy Business POS Web on 2031 (Stage B5, branch `feat/b5-pos-web`)
+## 11. Pinoy Business POS Web on 2031 (Stage B5, branch `integration/b4-b5`)
 
 Package: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`. Design: [B5](architecture/stage-b5-pinoy-business-pos-application.md).
 
@@ -265,6 +266,26 @@ npm run dev   # http://pos.exits.localhost:2031
 - Isolated Business sessions need `ExItSApplicationHosts__Business__0=pos.exits.localhost` on **both** the Platform API and the POS API (R-170).
 - Mocked Playwright preview uses **4231**. B5 authenticated E2E used temporary ports (PostgreSQL **25561**, Platform **6388**, POS **6390**), all torn down. These are not reserved ports.
 - 2031 does not replace 5178 or 2030 and is not part of `Start-LocalValidation.ps1`.
+- Sign-in accepts `?login=<generated staff login>` (for example from a staff invitation) and only prefills the field. It never signs in by itself.
+
+---
+
+## 12. Pinoy One Web on 2130 (Stage B4, branch `integration/b4-b5`)
+
+Package: `src/Consumer/PinoyOne/ExItS.PinoyOne.Web`. Design: [B4](architecture/stage-b4-pinoy-one-consumer-application.md). Launch: [Pinoy One launch runbook](runbooks/pinoy-one-launch.md).
+
+- Development `http://one.exits.localhost:2130`, preview **4130**. The Vite proxy uses `/platform-api` and `/pos-api` prefixes and the same `EXITS_PLATFORM_API_PROXY_TARGET`, `EXITS_POS_API_PROXY_TARGET` and `EXITS_ISOLATED_APP_HOSTS` settings as section 11.
+- `VITE_PINOY_BUSINESS_ORIGIN` (for example `http://pos.exits.localhost:2031`) enables Switch to Business.
+- 2130 is a separate package. It never replaces the protected 2030 worktree and is not part of `Start-LocalValidation.ps1`.
+
+---
+
+## 13. Disposable isolated stack for B4+B5 (temporary ports)
+
+`tools/Start-IsolatedApplicationStack.ps1` starts a throwaway PostgreSQL (**25571**), Mailpit (**25572** SMTP, **25573** UI), Platform API (**6488**) and POS API (**6490**) with `ExItSApplicationHosts` for `one`, `pos` and `admin.exits.localhost` on **both** APIs, plus Business Web on 2031. Pinoy One runs from its own package on 2130 against the same APIs. Fixtures and the real-browser acceptance suite are in `tools/isolated-stack/`. Procedure, limits and teardown: [B4+B5 integration runbook](runbooks/b4-b5-integration.md).
+
+- The script refuses protected ports and never touches Local Validation containers, volumes or databases.
+- These ports are temporary, not reserved. Remove the two `exits-isolated-stack-*` containers and `.tmp-isolated-stack/` after verification.
 
 ---
 
@@ -281,6 +302,7 @@ npm run dev   # http://pos.exits.localhost:2031
 | Current Personal UI | **2030** (protected) |
 | Existing POS + legacy Personal UI | **5178** |
 | Proposed 2032–2035 | Not verified as running |
-| 2031 | B5 Web package dev server on `feat/b5-pos-web`; runs only when started |
+| 2031 | B5 Web package dev server on `integration/b4-b5`; runs only when started |
+| 2130 | B4 Pinoy One dev server on `integration/b4-b5`; runs only when started |
 | LV React UI | **5177** |
 | LV Personal Web 8094 | **Not in current stack catalog** (docs that still list it are outdated) |

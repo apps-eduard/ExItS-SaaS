@@ -5,7 +5,8 @@ Entry point for ChatGPT and Cursor. Read this file first, then only the document
 **Last verified:** 2026-12-21
 **Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
 **Current phase:** Stage B3 — Session and authentication isolation complete (A2-D10). B2 closed, including the payment closure (R-148). Platform 102 / POS 148 migrations. Full regression 5313 passed / 0 failed / 0 skipped / 0 unexecuted of 5313.
-**Next authorized phase:** None. B4 (Consumer UI extraction, Agent 2) and B5 (POS UI separation, Agent 1) were authorized in parallel. B5 is implemented on branch `feat/b5-pos-web` and is not merged into `main` ([B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md)). Do not start B6, B7, or database separation from this file alone.
+**Integration:** B4 (Pinoy One, Agent 2) and B5 (Pinoy Business POS Web, Agent 1) are integrated on branch `integration/b4-b5` with Business and Consumer corrections and real cross-application acceptance on a disposable isolated stack. Not merged into `main` ([B4+B5 integration report](docs/reports/STAGE-B4-B5-integration.md)).
+**Next authorized phase:** None. Merging `integration/b4-b5` into `main` needs owner approval. Do not start B6, B7, or database separation from this file alone.
 
 ## Identity and objectives
 
@@ -26,7 +27,8 @@ Today the browser clients are:
 | Client | Package | Current role |
 |---|---|---|
 | Combined React PWA | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` | Personal, Organization, and POS in one Vite app |
-| Pinoy Business POS Web (B5, branch `feat/b5-pos-web`) | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` | Business-only POS app on `pos.exits.localhost:2031`; not yet on `main` |
+| Pinoy One Web (B4, branch `integration/b4-b5`) | `src/Consumer/PinoyOne/ExItS.PinoyOne.Web` | Consumer app on `one.exits.localhost:2130`; not yet on `main` |
+| Pinoy Business POS Web (B5, branch `integration/b4-b5`) | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` | Business-only POS app on `pos.exits.localhost:2031`; not yet on `main` |
 | Platform Admin React | `src/Platform/ExItS.Platform.Admin.Web` | Platform administration |
 | APIs | Platform API + POS API | Separate databases. Live LV names: `exits_platform` and `exits_pos` |
 
@@ -63,13 +65,14 @@ Canonical registry: [docs/development-environments.md](docs/development-environm
 | **8091 / 8092** | Current | Local Validation APIs |
 | **8095** | Documented default | Local Validation Admin in compose/scripts |
 | **8090** | Observed 2026-12-20 | Running Local Validation Admin container host mapping; not changed in Stage B0/B1 |
-| **2031** | Implemented on `feat/b5-pos-web` (not on `main`) | Pinoy Business POS Web, `http://pos.exits.localhost:2031` (`npm run dev` in the Web package) |
+| **2031** | Implemented on `integration/b4-b5` (not on `main`) | Pinoy Business POS Web, `http://pos.exits.localhost:2031` (`npm run dev` in the Web package) |
+| **2130** | Implemented on `integration/b4-b5` (not on `main`) | Pinoy One Web development server, `http://one.exits.localhost:2130`. Does not replace 2030 |
 | **2032** | Proposed | Pinoy Buy Now Pay Later |
 | **2033** | Proposed | Pinoy Loan Manager |
 | **2034** | Proposed | Pinoy Pawn Manager |
 | **2035** | Proposed | Pinoy Service Pro |
 
-2032–2035 are not running apps. 2031 runs only when started from the B5 package. Do not change ports without authorization.
+2032–2035 are not running apps. 2031 and 2130 run only when started from their packages. The B4+B5 disposable stack uses temporary ports (PostgreSQL 25571, Mailpit 25572/25573, Platform 6488, POS 6490) through `tools/Start-IsolatedApplicationStack.ps1`; they are not reserved. Do not change ports without authorization.
 
 Cookie scope is not isolated by port. Stage B3 isolates Consumer, Business and Platform Admin sessions by **host** and server-side session binding when `ExItSApplicationHosts` is configured; unconfigured hosts (2030, 5178, 5177, 5195, Local Validation) keep the legacy `.ExItS.Platform.Auth` cookie. See [B3 design](docs/architecture/stage-b3-session-and-authentication-isolation.md).
 
@@ -81,7 +84,7 @@ Cookie scope is not isolated by port. Stage B3 isolates Consumer, Business and P
 
 **Still pending:** dedicated Consumer database; Platform identity database without Personal operational tables; clean initialization versus test-data extraction; Consumer API host; deployment separation and production host names; per-application external OAuth callback origins (R-153); public `/store` ownership; staff invitation accept origin after the split; Business design-foundation package; multiple employers per product; deferred B2 policy items (R-149, R-150, suspended staff invite, PO cancel precision, Pro `DefaultTrialDays`, Testing directory hours).
 
-**Still pending after B3:** B4 and later Stage B subphases; independent Consumer and POS apps; Business visual direction; future product implementation order.
+**Still pending after B4+B5 integration:** merge of `integration/b4-b5` into `main`; production hosts and cutover configuration (R-155, R-170, R-174); B6 and later Stage B subphases; retirement of the combined client (B8); Business visual direction; future product implementation order.
 
 ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product-separation.md). Historical ADRs remain in [docs/decisions/README.md](docs/decisions/README.md).
 
@@ -95,7 +98,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Stage 1 / 1.1 / 1.2 visual isolation remains authoritative on `main`.
 - Soft Glass, Hybrid Glass, and EHG are legacy references.
 - Current employment runtime remains single active staff employer per product. Multiple employers is a pending business decision.
-- Do not start B4 or later stages from B3 documentation alone.
+- Do not start B6 or later stages from B4/B5 documentation alone.
 - Do not apply migrations to existing databases to close schema drift.
 - Authentication, session, cookie and proxy changes follow [application session isolation](.cursor/rules/exits-application-session-isolation.mdc). Schema changes follow the `exits-database-*` rules and the [database architecture standard](docs/architecture/DATABASE_ARCHITECTURE_STANDARD.md).
 
@@ -108,6 +111,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Deferred B2 policy items (runtime unchanged) are listed in the [B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#payment-closure-2026-12-21).
 - B3 isolation is opt-in by host configuration. No current launcher or Local Validation stack configures `ExItSApplicationHosts`, so current clients keep the combined legacy session (R-155). External OAuth still uses one callback origin (R-153).
 - B5 (2026-12-21, `feat/b5-pos-web`): independent Business POS package; authenticated E2E 5/5 against disposable services; unit and mocked Playwright failures match the combined-client baseline. Isolated Business sessions need `ExItSApplicationHosts` on **both** the Platform and POS APIs (R-170). See [B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md).
+- B4+B5 integration (2026-12-21, `integration/b4-b5`): real-browser acceptance with no mocked application. Business Web unit failures (69 in 26 files) are identical at the B5 head and are inherited. Open items: set-primary not persisted (R-173, inherited Platform defect), device authorization does not forward isolated-host cookies (R-174, cutover), Local Validation login queues instead of returning 429 (R-177, dev only). See [integration report](docs/reports/STAGE-B4-B5-integration.md).
 - A runtime profile upload remains in git history at `183201772` (untracked in `d9df2ee7c`; history not rewritten).
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
 - Portfolio is not Production-ready. Historical phase closeouts remain as previously recorded.
@@ -149,6 +153,10 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 
 ## Canonical documents
 
+- [Stage B4+B5 integration report](docs/reports/STAGE-B4-B5-integration.md)
+- [B4+B5 integration and rollback runbook](docs/runbooks/b4-b5-integration.md)
+- [Stage B4 Pinoy One Consumer application](docs/architecture/stage-b4-pinoy-one-consumer-application.md)
+- [Stage B4 report](docs/reports/STAGE-B4-pinoy-one-consumer-application.md)
 - [Stage B5 Pinoy Business POS application](docs/architecture/stage-b5-pinoy-business-pos-application.md)
 - [Stage B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md)
 - [Stage B3 session and authentication isolation](docs/architecture/stage-b3-session-and-authentication-isolation.md)
