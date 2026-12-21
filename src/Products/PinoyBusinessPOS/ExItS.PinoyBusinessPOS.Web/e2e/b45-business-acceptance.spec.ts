@@ -67,6 +67,7 @@ function apiRequest(
   return new Promise((resolve, reject) => {
     const req = http.request(
       {
+        timeout: 20_000,
         method,
         hostname: target.hostname,
         port: target.port,
@@ -92,6 +93,7 @@ function apiRequest(
       },
     );
     req.on("error", reject);
+    req.on("timeout", () => req.destroy(new Error(`${method} ${host}${target.pathname} timed out after 20 s`)));
     if (payload) req.write(payload);
     req.end();
   });
@@ -115,9 +117,28 @@ async function apiLogin(username: string, password: string, host: string) {
 }
 
 /** Owner reads branch stock through the real POS API (Business session + product bearer). */
-async function ownerAvailableStock(): Promise<number> {
-  const rollup = await ownerPosGet(`/api/v1/pos/inventory/${PRODUCT_ID}/stock-rollup`);
-  return (rollup as { organizationAvailableQuantity: number }).organizationAvailableQuantity;
+type StockMovement = { sourceType: string; sourceId: string; movementType: string; quantityEffect: number };
+
+/**
+ * The stack is shared with the Consumer agent, so net stock can move concurrently.
+ * Judge this sale by its own ledger entry instead of the product total.
+ */
+async function expectSaleDeductedOne(page: Page) {
+  await expect(page).toHaveURL(/\/sales\/[0-9a-f-]{36}\/summary/);
+  const saleId = /\/sales\/([0-9a-f-]{36})\/summary/.exec(page.url())![1];
+  await expect
+    .poll(
+      async () => {
+        const result = (await ownerPosGet(`/api/v1/pos/inventory/${PRODUCT_ID}/movements?page=1&pageSize=50`)) as {
+          items?: StockMovement[];
+        };
+        return (result.items ?? [])
+          .filter((m) => m.sourceType === "Sale" && m.sourceId === saleId)
+          .map((m) => `${m.movementType} ${m.quantityEffect}`);
+      },
+      { timeout: 30000 },
+    )
+    .toEqual(["SaleDeduction -1"]);
 }
 
 async function ownerPosGet(path: string): Promise<unknown> {
@@ -295,7 +316,6 @@ test.describe.serial("B4+B5 Business acceptance", () => {
   });
 
   test("cashier cash sale deducts inventory", async ({ page }) => {
-    const before = await ownerAvailableStock();
     await openSellAsCashier(page);
     await startCheckoutForOneItem(page);
     await page.getByTestId("checkout-cash-received").fill("50");
@@ -303,11 +323,10 @@ test.describe.serial("B4+B5 Business acceptance", () => {
     await page.getByTestId("checkout-confirm").click();
     await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId("summary-sale-number")).not.toHaveText("");
-    await expect.poll(ownerAvailableStock, { timeout: 30000 }).toBe(before - 1);
+    await expectSaleDeductedOne(page);
   });
 
   test("manual GCash requires a reference; online/provider channels are not offered", async ({ page }) => {
-    const before = await ownerAvailableStock();
     await openSellAsCashier(page);
     await startCheckoutForOneItem(page);
     const cards = page.getByTestId("checkout-payment-cards");
@@ -319,7 +338,7 @@ test.describe.serial("B4+B5 Business acceptance", () => {
     await page.getByTestId("checkout-gcash-reference").fill("GC-B45-0001");
     await page.getByTestId("checkout-confirm").click();
     await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 30000 });
-    await expect.poll(ownerAvailableStock, { timeout: 30000 }).toBe(before - 1);
+    await expectSaleDeductedOne(page);
   });
 
   test("a Consumer session never authorizes Business pages in the browser", async ({ page, context }) => {
