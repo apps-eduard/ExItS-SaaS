@@ -1,0 +1,15 @@
+---
+description: ExItS EF Core migration and snapshot governance. Use when creating, editing, or testing migrations or model snapshots.
+globs: src/**/Persistence/Migrations/**/*.cs,src/**/*DbContext.cs,tests/**/*Migration*Tests.cs
+alwaysApply: false
+---
+
+# Database migrations
+
+- Migration IDs are unique and ordered per database. `HasPendingModelChanges()` must stay false.
+- Indexes EF can model (columns, filters) belong in the model, not only in `migrationBuilder.Sql`.
+- Expression indexes EF cannot model (for example `LEAST`/`GREATEST` keys) are SQL-managed: matching Up/Down SQL, an entry in the guard's SQL-managed registry, and a behavioral test. Absence from the snapshot is then expected, not a defect.
+- Every model index must exist after migration. Fix drift with a migration; do not edit the guard to hide it.
+- Prove fresh apply, rollback, and re-apply on disposable Testcontainers PostgreSQL. Never target 15533/15534, unknown, or production databases.
+- No `Migrate()` on production startup paths. No invented backfill values for additive nullable columns.
+- Avoid permanent hardcoded migration or table counts in new guards.

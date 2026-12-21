@@ -1,0 +1,14 @@
+---
+description: ExItS money precision, idempotency, soft delete, and tenant integrity. Use when changing ledgers, financial writes, soft delete, or unique keys.
+globs: src/**/Persistence/**/*.cs,src/**/Domain/**/Personal*.cs,src/**/Application/**/*Idempot*.cs
+alwaysApply: false
+---
+
+# Database integrity
+
+- Every `numeric` column has explicit precision. Personal ledger money: `numeric(18,4)` with `currency_code char(3)`. POS money: scale 2; quantity: scale 3.
+- Every `idempotency_key` column is covered by a unique index (usually owner or organization plus key).
+- On soft-deletable tables, unique indexes must exclude deleted rows through `is_deleted` or a coupled status. Contacts: soft delete sets `Archived`; restore re-checks conflicts.
+- Case-insensitive uniqueness needs a database expression index; an application pre-check alone is not a constraint.
+- Tenant and owner filters belong in the query, not only in post-load checks.
+- Ledger history is append-only. One transaction never spans databases.

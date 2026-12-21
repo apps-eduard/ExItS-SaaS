@@ -1,0 +1,13 @@
+---
+description: ExItS query shape, pagination, and index evidence. Use when writing repository queries, list endpoints, or dashboards.
+globs: src/**/Persistence/Repositories/**/*.cs,src/**/*UseCases.cs,src/**/*Endpoints.cs
+alwaysApply: false
+---
+
+# Database performance
+
+- No per-row queries inside loops on dashboards, summaries, or reports. Aggregate in the database and project only needed columns.
+- List queries filter by owner, recipient, or organization and sort by a unique key (add `id` as the tiebreaker).
+- New list endpoints page with a keyset cursor. Existing unpaged endpoints keep their contract; paging is opt-in.
+- Add an index only with `EXPLAIN (ANALYZE, BUFFERS)` evidence from synthetic data on a disposable database.
+- Use `AsNoTracking` for reads. Measure on disposable databases only; make no production capacity claims.

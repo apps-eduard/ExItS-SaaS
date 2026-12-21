@@ -1,0 +1,14 @@
+---
+description: ExItS database ownership and schema boundaries. Use when adding tables, DbContext mappings, foreign keys, or cross-product references.
+globs: src/**/Persistence/**/*.cs,src/**/*DbContext.cs
+alwaysApply: false
+---
+
+# Database architecture
+
+- Platform database owns schemas `platform` and `catalog`: identity, organizations, plans, entitlements, and (until A2-D05) Personal `personal_*` tables.
+- Each product database owns only its own schema (POS: `pos`). No `personal_*` or Platform identity tables in a product database.
+- No cross-database foreign keys. Cross-product references are opaque IDs checked by the application.
+- Personal tables may reference organizations only through reviewed links (`personal_organization_connection_blocks`, `personal_utang_migration_batches`). New links need an owner decision.
+- Keep Personal/Owner, Organization staff, and Platform Admin identities separate. Keep the single-employer staff policy.
+- Guards: `PlatformDatabaseGovernanceGuardTests`, `PosDatabaseGovernanceGuardTests`. Do not edit their allowlists without review.

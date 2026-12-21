@@ -33,4 +33,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\ExItS.Platform.IntegrationTests\DatabaseGovernance\DatabaseGovernanceCatalog.cs" Link="DatabaseGovernance\DatabaseGovernanceCatalog.cs" />
+  </ItemGroup>
+
 </Project>
