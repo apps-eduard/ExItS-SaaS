@@ -170,7 +170,7 @@ async function routeSales(
       if (server.postMode === "drop-after-record") {
         return route.abort("connectionreset");
       }
-      return json(route, 200, saleDto(body.saleId, sale)).catch(() => undefined);
+      return json(route, earlier ? 200 : 201, saleDto(body.saleId, sale)).catch(() => undefined);
     }
     if (request.method() === "GET" && /\/sales\/[0-9a-f-]+$/i.test(pathname)) {
       const saleId = pathname.split("/").pop() ?? "";
@@ -587,8 +587,11 @@ test.describe("B6.1.1 late completion never touches another cart", () => {
     await expectCartUntouched(page, "40.00");
     expect(server.posts).toHaveLength(1);
     expect([...server.recorded.values()][0]!.total).toBe(75);
-    // The sale was recorded and the journal agrees; nothing is left to replay.
-    await expect.poll(async () => (await readAttempts(page)).length).toBe(0);
+    // B6.1.4 (R-204): the sale was recorded and no active submission remains; the record moves to
+    // `awaiting_decision` so an abandoned recorded sale still protects an identical rebuilt cart.
+    await expect
+      .poll(async () => (await readAttempts(page)).map((row) => row.state))
+      .toEqual(["awaiting_decision"]);
   });
 
   test("a lost response reconciled after the cashier left leaves cart B unchanged", async ({
@@ -612,7 +615,9 @@ test.describe("B6.1.1 late completion never touches another cart", () => {
     await expectCartUntouched(page, "40.00");
     expect(server.posts).toHaveLength(1);
     expect(server.recorded.size).toBe(1);
-    await expect.poll(async () => (await readAttempts(page)).length).toBe(0);
+    await expect
+      .poll(async () => (await readAttempts(page)).map((row) => row.state))
+      .toEqual(["awaiting_decision"]);
   });
 
   test("an identical cart built as a separate transaction is not cleared by the earlier one", async ({

@@ -30,16 +30,20 @@ import {
   listPaymentMethods,
 } from "@/api/pos/pos-payment-methods-client";
 import {
-  checkoutSale,
+  checkoutSaleWithOutcome,
   GCASH_REFERENCE_MAX_LENGTH,
   getSale,
   quoteSale,
   type CheckoutSaleRequest,
+  type CheckoutSaleSubmissionResult,
   type CommercialDiscountIntentRequest,
   type PosSaleDto,
   type PosSaleQuoteDto,
   type SalePriceOverrideIntentRequest,
 } from "@/api/pos/pos-sales-client";
+import { getPosAccessToken } from "@/api/platform/pos-access-token";
+import { PosPreDispatchAbortError } from "@/api/pos/pos-http";
+import { isOpenCashierShift } from "@/api/pos/pos-shifts-client";
 import {
   DEFAULT_CHECKOUT_METHOD_CODES,
   filterCheckoutUiChoices,
@@ -104,6 +108,7 @@ import { organizationWebAllowsOfflineQueueing } from "@/runtime/organization-web
 import { createSecureMutationId } from "@/lib/secure-mutation-id";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
 import { useSession } from "@/session/SessionProvider";
+import { getActiveSessionEpoch } from "@/session/session-expiry";
 import { beginCheckoutSubmission } from "@/pwa/apply-pwa-update";
 import {
   checkoutAttemptScopeKey,
@@ -129,6 +134,20 @@ type DiscountMethod = CommercialDiscountIntentRequest["method"];
 type UiPaymentChoice = CheckoutUiPaymentChoice;
 
 type AppliedDiscount = CommercialDiscountIntentRequest & { localId: string };
+
+class PreDispatchShiftClosedError extends Error {
+  constructor() {
+    super("Checkout aborted before dispatch because no open shift matched the bound checkout.");
+    this.name = "PreDispatchShiftClosedError";
+  }
+}
+
+class PreDispatchShiftVerificationError extends Error {
+  constructor(readonly causeError: unknown) {
+    super("Checkout aborted before dispatch because shift verification failed.");
+    this.name = "PreDispatchShiftVerificationError";
+  }
+}
 
 function allocateSecureId(): string | null {
   const generated = createSecureMutationId();
@@ -170,7 +189,7 @@ export function CheckoutCashPage() {
   const { identity: sellerDocumentIdentityPreview, isLoading: sellerIdentityLoading } =
     useBusinessDocumentIdentity(boundWorkspace?.organizationId);
   const cart = useSessionCart();
-  const { readiness, currentShift, refresh } = useShiftContext();
+  const { readiness, currentShift, refresh, verifyActiveShift } = useShiftContext();
   const sellReadiness = useSellOfflineReadiness();
   const { refreshCounts } = useOfflineSync();
   const online = sellReadiness.online;
@@ -241,7 +260,7 @@ export function CheckoutCashPage() {
     };
   }, [boundWorkspace]);
 
-  const { session } = useSession();
+  const { session, status: sessionStatus, sessionEpoch } = useSession();
   const sessionUserId = session?.userId ?? null;
   const recoveryScope = useMemo<CheckoutAttemptScope | null>(() => {
     if (!sessionUserId || !workspaceScope) {
@@ -262,6 +281,7 @@ export function CheckoutCashPage() {
   );
   const recovery = useCheckoutRecovery({
     scope: recoveryScope,
+    sessionKey: sessionEpoch,
     online,
     lookup: workspaceScope ? lookupSale : null,
     settlement: {
@@ -306,6 +326,25 @@ export function CheckoutCashPage() {
   const shiftId = sellReadiness.shiftId;
   const apiPaymentMethod = toApiPaymentMethod(paymentChoice);
 
+  const liveCheckoutBindingRef = useRef({
+    sessionStatus,
+    sessionEpoch,
+    userId: sessionUserId,
+    organizationId: workspaceScope?.organizationId ?? null,
+    branchId: workspaceScope?.branchId ?? null,
+    shiftGateReady,
+    shiftId: shiftId ?? null,
+  });
+  liveCheckoutBindingRef.current = {
+    sessionStatus,
+    sessionEpoch,
+    userId: sessionUserId,
+    organizationId: workspaceScope?.organizationId ?? null,
+    branchId: workspaceScope?.branchId ?? null,
+    shiftGateReady,
+    shiftId: shiftId ?? null,
+  };
+
   const discountIntents = useMemo(
     () =>
       appliedDiscounts.map((item) => {
@@ -346,6 +385,28 @@ export function CheckoutCashPage() {
       ),
     [cart.lines],
   );
+
+  const prevLinesEmptyRef = useRef(cart.lines.length === 0);
+  useEffect(() => {
+    const wasEmpty = prevLinesEmptyRef.current;
+    prevLinesEmptyRef.current = cart.lines.length === 0;
+    if (!recoveryScope || cart.lines.length === 0) {
+      return;
+    }
+    if (
+      recovery.view.status === "recorded" &&
+      recovery.view.confirmation !== "required" &&
+      cart.saleLink(recovery.view.saleId)?.status !== "acknowledged" &&
+      saleMatchesCartLines(recovery.view.sale, cart.lines)
+    ) {
+      cart.flagRecordedSale(recovery.view.sale, checkoutAttemptScopeKey(recoveryScope));
+      recovery.setView({ ...recovery.view, confirmation: "required" });
+      return;
+    }
+    if (wasEmpty && recovery.view.status === "none") {
+      void recovery.checkNow();
+    }
+  }, [cart, cartSignature, recovery, recoveryScope]);
 
   /** Offline keeps Cash only: no provider reference, no live credit decision, no server money math. */
   const offlineDiscountBlocked = !online && discountIntents.length > 0;
@@ -513,18 +574,17 @@ export function CheckoutCashPage() {
     const journal = recovery.journal;
     const originKey = checkoutAttemptScopeKey(origin);
     const inOrigin = () => cart.identity().scopeKey === originKey;
-    const keepRecord = async () => {
-      // A submission this tab was sending stays open for its scope, without a live lease.
-      await journal.markUnknown(saleId, { owned: true }).catch(() => null);
+    const holdRecord = async () => {
+      await journal.markAwaitingDecision(saleId, origin).catch(() => null);
     };
     if (!inOrigin()) {
-      await keepRecord();
+      await holdRecord();
       return "elsewhere";
     }
     recovery.forget(saleId);
     await invalidatePosStockQueries(queryClient);
     if (!inOrigin()) {
-      await keepRecord();
+      await holdRecord();
       return "elsewhere";
     }
     const removeRecord = async () => {
@@ -582,14 +642,13 @@ export function CheckoutCashPage() {
         "info",
       );
     }
+    await holdRecord();
     if (mayBeThisCart) {
-      await keepRecord();
       return "held";
     }
     if (lines.length === 0) {
       return "undecided";
     }
-    await removeRecord();
     return "informed";
   }
 
@@ -1161,13 +1220,49 @@ export function CheckoutCashPage() {
     const activeShiftId = shiftId;
     const attemptScope = recoveryScope;
     const journal = recovery.journal;
+    const originSessionEpoch = getActiveSessionEpoch();
+    const originAccessToken = getPosAccessToken();
+    if (
+      sessionStatus !== "authenticated" ||
+      !sessionUserId ||
+      originSessionEpoch !== sessionEpoch ||
+      !scope ||
+      !activeShiftId ||
+      !attemptScope
+    ) {
+      setSubmitError(t("checkout.errorSession"));
+      submittingRef.current = false;
+      setSaving(false);
+      return;
+    }
     // The cart and quotation this confirmation is for. Completion is checked against the live
     // cart, never against this render: the cashier may have left and started another cart.
     const submittedCart = cart.identity();
     const submittedQuotationId = pendingQuotationIdRef.current;
     const submittedTerms = termsRef.current;
-    /** After any wait, this confirmation speaks only while its user, organization and branch are in use. */
-    const inSubmittedScope = () => cart.identity().scopeKey === submittedCart.scopeKey;
+    const isOriginSessionAndScopeLive = () => {
+      const live = liveCheckoutBindingRef.current;
+      return (
+        live.sessionStatus === "authenticated" &&
+        live.sessionEpoch === originSessionEpoch &&
+        getActiveSessionEpoch() === originSessionEpoch &&
+        getPosAccessToken() === originAccessToken &&
+        live.userId === sessionUserId &&
+        live.organizationId === scope.organizationId &&
+        live.branchId === scope.branchId &&
+        cart.identity().scopeKey === submittedCart.scopeKey
+      );
+    };
+    const isOriginCheckoutReady = () => {
+      const live = liveCheckoutBindingRef.current;
+      return (
+        isOriginSessionAndScopeLive() &&
+        live.shiftGateReady &&
+        live.shiftId === activeShiftId
+      );
+    };
+    /** After any wait, this confirmation speaks only while its exact session, user, org and branch are in use. */
+    const inSubmittedScope = () => isOriginSessionAndScopeLive();
     const showView = (view: CheckoutRecoveryView) => {
       if (inSubmittedScope()) {
         recovery.setView(view);
@@ -1178,6 +1273,7 @@ export function CheckoutCashPage() {
         setSubmitError(message);
       }
     };
+    const scopedLookupSale = (id: string) => getSale(scope, id);
 
     // This cart was already sent under a sale id whose outcome is unknown: ask the server first.
     // It is never sent again under a new id while that sale may exist.
@@ -1186,7 +1282,7 @@ export function CheckoutCashPage() {
       let proceed = false;
       try {
         recovery.setView({ status: "checking", saleId: unresolvedSaleId });
-        const outcome = await lookupCheckoutSale(lookupSale, unresolvedSaleId);
+        const outcome = await lookupCheckoutSale(scopedLookupSale, unresolvedSaleId);
         if (outcome.kind === "recorded") {
           await settleRecordedSale(unresolvedSaleId, outcome.sale, attemptScope);
         } else if (outcome.kind === "not_recorded") {
@@ -1293,23 +1389,121 @@ export function CheckoutCashPage() {
       };
     };
 
-    const submitClaimedSale = async (saleId: string): Promise<PosSaleDto> => {
-      await refresh();
-      return checkoutSale(scope, buildSaleRequest(saleId));
+    let requestDispatched = false;
+
+    const submitClaimedSale = async (saleId: string): Promise<CheckoutSaleSubmissionResult> => {
+      if (!isOriginCheckoutReady()) {
+        throw new PosPreDispatchAbortError(
+          "Checkout context changed before shift verification.",
+        );
+      }
+      if (verifyActiveShift) {
+        const shiftCheck = await verifyActiveShift({
+          organizationId: scope.organizationId,
+          branchId: scope.branchId,
+          expectedSessionEpoch: originSessionEpoch,
+          expectedAccessToken: originAccessToken,
+        });
+        if (!isOriginSessionAndScopeLive() || shiftCheck.kind === "stale") {
+          throw new PosPreDispatchAbortError(
+            "Checkout session or workspace changed during shift verification.",
+          );
+        }
+        if (shiftCheck.kind === "failed") {
+          if (shiftCheck.error instanceof PosPreDispatchAbortError) {
+            throw shiftCheck.error;
+          }
+          throw new PreDispatchShiftVerificationError(shiftCheck.error);
+        }
+        if (
+          shiftCheck.kind === "unavailable" ||
+          !shiftCheck.shift ||
+          !isOpenCashierShift(shiftCheck.shift) ||
+          shiftCheck.shift.shiftId !== activeShiftId ||
+          shiftCheck.shift.organizationId !== scope.organizationId
+        ) {
+          throw new PreDispatchShiftClosedError();
+        }
+      } else {
+        await refresh();
+        if (!isOriginCheckoutReady()) {
+          throw new PosPreDispatchAbortError(
+            "Checkout context changed during shift refresh.",
+          );
+        }
+      }
+      if (!isOriginCheckoutReady()) {
+        throw new PosPreDispatchAbortError(
+          "Checkout context changed before sale request preparation.",
+        );
+      }
+      const saleRequest = buildSaleRequest(saleId);
+      return checkoutSaleWithOutcome(scope, saleRequest, {
+        guard: {
+          expectedSessionEpoch: originSessionEpoch,
+          expectedAccessToken: originAccessToken,
+          beforeDispatch: () => {
+            if (!isOriginCheckoutReady()) {
+              throw new PosPreDispatchAbortError(
+                "Checkout context changed immediately before dispatch.",
+              );
+            }
+          },
+          onDispatch: () => {
+            requestDispatched = true;
+          },
+        },
+      });
+    };
+
+    const handleUnsentClaimAbort = async (error: unknown, saleId: string) => {
+      const released = await journal
+        .releaseUnsent(saleId, attemptScope, { owned: true })
+        .catch(() => ({ kind: "gone" as const }));
+      if (released.kind === "released") {
+        recovery.forget(saleId);
+      }
+      cart.noteSaleRejected(saleId, submittedCart, {
+        terms: submittedTerms,
+        keepReserved: released.kind === "retained",
+      });
+      if (!isOriginSessionAndScopeLive()) {
+        return;
+      }
+      if (error instanceof PreDispatchShiftClosedError) {
+        showError(t("checkout.errorNoShift"));
+        return;
+      }
+      if (error instanceof PreDispatchShiftVerificationError) {
+        showError(describeCheckoutSaleError(error.causeError, t));
+        return;
+      }
+      if (error instanceof PosPreDispatchAbortError) {
+        if (!liveCheckoutBindingRef.current.shiftGateReady || liveCheckoutBindingRef.current.shiftId !== activeShiftId) {
+          showError(t("checkout.errorNoShift"));
+        }
+        return;
+      }
+      showError(describeCheckoutSaleError(error, t));
     };
 
     const handleSubmitFailure = async (error: unknown, saleId: string) => {
       const failure = classifyCheckoutFailure(error, saleId);
       if (failure.kind === "rejected") {
-        await journal.markNotRecorded(saleId, { owned: true }).catch(() => null);
-        cart.noteSaleNotRecorded(saleId, submittedCart.scopeKey);
+        const released = await journal
+          .releaseRejected(saleId, attemptScope, { owned: true })
+          .catch(() => ({ kind: "retained" as const }));
+        cart.noteSaleRejected(saleId, submittedCart, {
+          terms: submittedTerms,
+          keepReserved: released.kind === "retained",
+        });
         showError(describeCheckoutSaleError(error, t));
         return;
       }
       if (failure.kind === "recorded_elsewhere") {
         // The reserved sale id already holds an earlier request; what it recorded is settled by
         // the same rules as any recorded sale.
-        const earlier = await lookupCheckoutSale(lookupSale, failure.saleId);
+        const earlier = await lookupCheckoutSale(scopedLookupSale, failure.saleId);
         if (earlier.kind === "recorded") {
           await settleRecordedSale(failure.saleId, earlier.sale, attemptScope);
           return;
@@ -1324,7 +1518,7 @@ export function CheckoutCashPage() {
       const unknown = await journal.markUnknown(saleId, { owned: true }).catch(() => null);
       void requestPersistentStorageIfJustified({ hasUnresolvedCheckout: true });
       showError(t("checkout.confirmingTransaction"));
-      const outcome = await lookupCheckoutSale(lookupSale, saleId);
+      const outcome = await lookupCheckoutSale(scopedLookupSale, saleId);
       // Later changes apply only to the record this submission left behind.
       const observed = unknown?.kind === "updated" ? { observed: unknown.attempt } : null;
       switch (outcome.kind) {
@@ -1360,9 +1554,43 @@ export function CheckoutCashPage() {
         submittedCart.instanceId,
       );
       const run = await journal.runExclusive(attemptScope, async (holdsLock) => {
-        // Another cashier, organization or branch took over while this confirmation waited.
-        if (!inSubmittedScope()) {
+        // Another cashier, session, organization, branch or shift took over while waiting.
+        if (!isOriginCheckoutReady()) {
           return;
+        }
+        const decisionHolds = await journal.listDecisionHolds(attemptScope);
+        for (const hold of decisionHolds) {
+          if (!isOriginCheckoutReady()) {
+            return;
+          }
+          if (cart.saleLink(hold.saleId)?.status === "acknowledged") {
+            continue;
+          }
+          const holdOutcome = await lookupCheckoutSale(scopedLookupSale, hold.saleId);
+          if (!isOriginCheckoutReady()) {
+            return;
+          }
+          if (holdOutcome.kind === "not_recorded") {
+            await journal.complete(hold.saleId, attemptScope, { observed: hold }).catch(() => undefined);
+            continue;
+          }
+          if (holdOutcome.kind !== "recorded") {
+            showView(viewForOutcome(hold.saleId, holdOutcome));
+            showError(t("checkout.transactionStatusUnknown"));
+            return;
+          }
+          const liveLines = cart.currentLines();
+          const holdLink = cart.saleLink(hold.saleId);
+          if (
+            cart.ownsSale(hold.saleId, submittedTerms) ||
+            (liveLines.length > 0 &&
+              holdLink?.status !== "acknowledged" &&
+              ((holdLink?.sends.length ?? 0) > 0 ||
+                saleMatchesCartLines(holdOutcome.sale, liveLines)))
+          ) {
+            await settleRecordedSale(hold.saleId, holdOutcome.sale, attemptScope);
+            return;
+          }
         }
         const plan = await prepareCheckoutSubmission({
           journal,
@@ -1375,7 +1603,7 @@ export function CheckoutCashPage() {
             cartFingerprint,
           },
           newSaleId,
-          lookup: lookupSale,
+          lookup: scopedLookupSale,
           exclusive: holdsLock,
           // The attempt this window showed the cashier must still be the open one.
           expectSaleId: recovery.observedSaleId() ?? undefined,
@@ -1414,25 +1642,36 @@ export function CheckoutCashPage() {
           showError(t("checkout.transactionStatusUnknown"));
           return;
         }
-        if (!inSubmittedScope()) {
-          // Claimed for a scope no longer in use: release it unsent; it stays reusable there.
-          await journal.markNotRecorded(plan.attempt.saleId, { owned: true }).catch(() => null);
+        if (!isOriginCheckoutReady()) {
+          // Claimed for a session/scope/shift no longer active: release unsent safely.
+          await journal.releaseUnsent(plan.attempt.saleId, attemptScope, { owned: true }).catch(() => null);
           return;
         }
         const saleId = plan.attempt.saleId;
         attemptSaleIdRef.current = saleId;
         cart.noteSaleSent(saleId, submittedCart, {
           terms: submittedTerms,
-          // An id first reserved by another cart: what it recorded is never this cart's.
+          // An id first reserved by another cart: what it recorded is never this cart's unless
+          // HTTP 201 Created proves this submission created the sale fresh on the server.
           inherited: saleId !== newSaleId,
           quotationId: submittedQuotationId,
         });
         const endSubmission = beginCheckoutSubmission();
         try {
-          const sale = await submitClaimedSale(saleId);
-          await settleRecordedSale(sale.saleId, sale, attemptScope);
+          const submission = await submitClaimedSale(saleId);
+          if (submission.outcome === "created") {
+            cart.noteSaleCreated(submission.sale.saleId, submittedCart, {
+              terms: submittedTerms,
+              quotationId: submittedQuotationId,
+            });
+          }
+          await settleRecordedSale(submission.sale.saleId, submission.sale, attemptScope);
         } catch (error) {
-          await handleSubmitFailure(error, saleId);
+          if (!requestDispatched || error instanceof PosPreDispatchAbortError) {
+            await handleUnsentClaimAbort(error, saleId);
+          } else {
+            await handleSubmitFailure(error, saleId);
+          }
         } finally {
           endSubmission();
         }

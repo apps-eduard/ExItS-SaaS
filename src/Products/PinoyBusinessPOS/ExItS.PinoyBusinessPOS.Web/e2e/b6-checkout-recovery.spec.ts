@@ -121,7 +121,10 @@ async function routeSales(page: Page, server: SalesServer) {
     if (request.method() === "POST" && pathname.endsWith("/sales")) {
       const body = request.postDataJSON() as { saleId: string; amountTendered?: number };
       server.posts.push(body.saleId);
-      server.recorded.set(body.saleId, { amountTendered: body.amountTendered ?? 25 });
+      const alreadyRecorded = server.recorded.has(body.saleId);
+      if (!alreadyRecorded) {
+        server.recorded.set(body.saleId, { amountTendered: body.amountTendered ?? 25 });
+      }
       if (server.postMode === "drop-after-record") {
         return route.abort("connectionreset");
       }
@@ -130,9 +133,11 @@ async function routeSales(page: Page, server: SalesServer) {
           server.releaseHeld = resolve;
         });
       }
-      return json(route, 200, saleDto(body.saleId, body.amountTendered ?? 25)).catch(
-        () => undefined,
-      );
+      return json(
+        route,
+        alreadyRecorded ? 200 : 201,
+        saleDto(body.saleId, body.amountTendered ?? 25),
+      ).catch(() => undefined);
     }
     if (request.method() === "GET" && /\/sales\/[0-9a-f-]+$/i.test(pathname)) {
       const saleId = pathname.split("/").pop() ?? "";

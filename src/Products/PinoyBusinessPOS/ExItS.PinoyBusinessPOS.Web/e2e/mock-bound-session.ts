@@ -452,16 +452,20 @@ export async function signInAndBindCashier(page: Page) {
   const readinessDevice = page.getByTestId("sell-readiness-device");
   const readinessShift = page.getByTestId("sell-readiness-shift");
   const startSelling = page.getByTestId("workspace-destination-start_selling");
-  const chooser = page.getByRole("heading", { name: "Choose workspace" });
   await Promise.race([
     sellFloor.waitFor({ state: "visible", timeout: 15000 }),
     readinessDevice.waitFor({ state: "visible", timeout: 15000 }),
     readinessShift.waitFor({ state: "visible", timeout: 15000 }),
     startSelling.waitFor({ state: "visible", timeout: 15000 }),
-    chooser.waitFor({ state: "visible", timeout: 15000 }),
     page.getByTestId("offline-pin-setup-page").waitFor({ state: "visible", timeout: 15000 }),
   ]);
   await completeOfflinePinSetupIfNeeded(page);
+  await Promise.race([
+    sellFloor.waitFor({ state: "visible", timeout: 15000 }),
+    readinessDevice.waitFor({ state: "visible", timeout: 15000 }),
+    readinessShift.waitFor({ state: "visible", timeout: 15000 }),
+    startSelling.waitFor({ state: "visible", timeout: 15000 }),
+  ]);
   if (await startSelling.isVisible().catch(() => false)) {
     await startSelling.click();
   }

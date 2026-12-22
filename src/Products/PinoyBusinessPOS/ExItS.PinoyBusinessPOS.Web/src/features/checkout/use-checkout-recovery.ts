@@ -104,6 +104,7 @@ export type CheckoutRecoverySettlement = {
  */
 export function useCheckoutRecovery(input: {
   scope: CheckoutAttemptScope | null;
+  sessionKey?: number | string;
   online: boolean;
   lookup: ((saleId: string) => Promise<PosSaleDto>) | null;
   journal?: CheckoutRecoveryJournal;
@@ -111,13 +112,15 @@ export function useCheckoutRecovery(input: {
 }) {
   const journal = useMemo(() => input.journal ?? getCheckoutRecoveryJournal(), [input.journal]);
   const [view, setView] = useState<CheckoutRecoveryView>({ status: "none" });
-  const { scope, online, lookup } = input;
+  const { scope, sessionKey, online, lookup } = input;
   const settlementRef = useRef(input.settlement);
   settlementRef.current = input.settlement;
   const scopeKey = scope ? `${scope.userId}|${scope.organizationId}|${scope.branchId}` : null;
-  /** The scope rendered now; a run asked for another scope applies nothing. */
+  /** The scope and session epoch rendered now; a stale run applies nothing. */
   const liveScopeKeyRef = useRef(scopeKey);
   liveScopeKeyRef.current = scopeKey;
+  const liveSessionKeyRef = useRef(sessionKey);
+  liveSessionKeyRef.current = sessionKey;
   const runRef = useRef(0);
   /** The attempt this window last read (any state); the confirm button must still find it. */
   const observedSaleIdRef = useRef<string | null>(null);
@@ -135,7 +138,11 @@ export function useCheckoutRecovery(input: {
   const reconcile = useCallback(async (): Promise<void> => {
     const run = ++runRef.current;
     const runScopeKey = scopeKey;
-    const current = () => run === runRef.current && liveScopeKeyRef.current === runScopeKey;
+    const runSessionKey = sessionKey;
+    const current = () =>
+      run === runRef.current &&
+      liveScopeKeyRef.current === runScopeKey &&
+      liveSessionKeyRef.current === runSessionKey;
     const show = (next: CheckoutRecoveryView) => {
       if (current()) {
         setView(next);
@@ -148,13 +155,13 @@ export function useCheckoutRecovery(input: {
       }
     };
     /** One completion path for every recorded answer; without a page, only the notice. */
-    const settleRecorded = async (saleId: string, sale: PosSaleDto) => {
+    const settleRecorded = async (saleId: string, sale: PosSaleDto): Promise<unknown> => {
       const settlement = settlementRef.current;
       if (settlement && scope) {
-        await settlement.recorded(saleId, sale, scope);
-      } else {
-        show({ status: "recorded", saleId, sale });
+        return settlement.recorded(saleId, sale, scope);
       }
+      show({ status: "recorded", saleId, sale });
+      return "informed";
     };
     const notRecorded = (saleId: string) => {
       if (scope) {
@@ -184,8 +191,61 @@ export function useCheckoutRecovery(input: {
       show(viewForOutcome(saleId, outcome));
       return true;
     };
-    if (refsScopeKeyRef.current !== scopeKey) {
-      refsScopeKeyRef.current = scopeKey;
+    const reconcileDecisionHolds = async (): Promise<boolean> => {
+      if (!scope) {
+        return false;
+      }
+      let holds: CheckoutAttemptRecord[];
+      try {
+        holds = await journal.listDecisionHolds(scope);
+      } catch {
+        return false;
+      }
+      if (!current() || holds.length === 0) {
+        return false;
+      }
+      void requestPersistentStorageIfJustified({ hasUnresolvedCheckout: true });
+      if (!online || !lookup) {
+        show({ status: "unknown", saleId: holds[0]!.saleId, reason: "offline" });
+        return true;
+      }
+      let informationalSale: { saleId: string; sale: PosSaleDto } | null = null;
+      for (const hold of holds) {
+        show({ status: "checking", saleId: hold.saleId });
+        const outcome = await lookupCheckoutSale(lookup, hold.saleId);
+        if (!current()) {
+          return true;
+        }
+        if (outcome.kind === "not_recorded") {
+          await journal.complete(hold.saleId, scope, { observed: hold }).catch(() => undefined);
+          continue;
+        }
+        if (outcome.kind !== "recorded") {
+          show(viewForOutcome(hold.saleId, outcome));
+          return true;
+        }
+        const settled = await settleRecorded(hold.saleId, outcome.sale);
+        if (!current()) {
+          return true;
+        }
+        if (settled === "finished" || settled === "held") {
+          return true;
+        }
+        informationalSale ??= { saleId: hold.saleId, sale: outcome.sale };
+      }
+      if (informationalSale) {
+        show({
+          status: "recorded",
+          saleId: informationalSale.saleId,
+          sale: informationalSale.sale,
+        });
+        return true;
+      }
+      return false;
+    };
+    const runContextKey = `${scopeKey ?? ""}|${String(sessionKey ?? "")}`;
+    if (refsScopeKeyRef.current !== runContextKey) {
+      refsScopeKeyRef.current = runContextKey;
       observedSaleIdRef.current = null;
       resolvedElsewhereRef.current = null;
     }
@@ -240,7 +300,7 @@ export function useCheckoutRecovery(input: {
         if (attempt) {
           notRecorded(attempt.saleId);
         }
-        if (!(await reconcileCartSale()) && current()) {
+        if (!(await reconcileCartSale()) && !(await reconcileDecisionHolds()) && current()) {
           show({ status: "none" });
         }
         return;
@@ -261,9 +321,12 @@ export function useCheckoutRecovery(input: {
         return;
       }
       if (outcome.kind === "recorded" && settlementRef.current) {
-        // The page removes the record once the cart is finished or ruled out, not before.
+        // The page removes or transitions the record; a bare settlement stub falls back to complete.
         observe(null);
-        await settleRecorded(attempt.saleId, outcome.sale);
+        const settledResult = await settleRecorded(attempt.saleId, outcome.sale);
+        if (settledResult === undefined) {
+          await journal.complete(attempt.saleId, scope, { observed: attempt }).catch(() => undefined);
+        }
         return;
       }
       let moved: "applied" | "gone" | "changed" = "applied";
@@ -308,7 +371,7 @@ export function useCheckoutRecovery(input: {
     }
     show({ status: "busy" });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scopeKey tracks scope content
-  }, [journal, lookup, online, scopeKey, showResolvedElsewhere]);
+  }, [journal, lookup, online, scopeKey, sessionKey, showResolvedElsewhere]);
 
   useEffect(() => {
     void reconcile();

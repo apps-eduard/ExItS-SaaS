@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PosWorkspaceScope } from "@/api/pos/pos-http";
-import { posRequest } from "@/api/pos/pos-http";
+import { posRequest, posRequestWithStatus } from "@/api/pos/pos-http";
 import {
   buildPosMutationIdempotencyHeaders,
   OFFLINE_OPERATION_TYPES,
@@ -451,7 +451,63 @@ export function buildCheckoutSalePayload(body: CheckoutSaleRequest): Record<stri
     payload.priceOverrides = priceOverrides;
   }
 
+  if (validated.quotationId) {
+    payload.quotationId = validated.quotationId;
+  }
+
   return payload;
+}
+
+export type CheckoutSaleHttpOutcome = "created" | "replayed";
+
+export type CheckoutSaleSubmissionResult = {
+  sale: PosSaleDto;
+  status: number;
+  outcome: CheckoutSaleHttpOutcome;
+};
+
+export type CheckoutSaleDispatchGuard = {
+  expectedSessionEpoch?: number;
+  expectedAccessToken?: string | null;
+  beforeDispatch?: () => void;
+  onDispatch?: () => void;
+};
+
+export async function checkoutSaleWithOutcome(
+  workspace: PosWorkspaceScope,
+  body: CheckoutSaleRequest,
+  options?: {
+    signal?: AbortSignal;
+    guard?: CheckoutSaleDispatchGuard;
+  },
+): Promise<CheckoutSaleSubmissionResult> {
+  const validated = checkoutSaleRequestSchema.parse(body);
+  const payload = buildCheckoutSalePayload(validated);
+  const payloadJson = JSON.stringify(payload);
+  options?.guard?.beforeDispatch?.();
+  const headers = await buildPosMutationIdempotencyHeaders(
+    validated.saleId,
+    payloadJson,
+    OFFLINE_OPERATION_TYPES.SaleCheckout,
+  );
+
+  const response = await posRequestWithStatus<unknown>({
+    method: "POST",
+    workspace,
+    signal: options?.signal,
+    path: SALES_PATH,
+    body: payload,
+    headers,
+    expectedSessionEpoch: options?.guard?.expectedSessionEpoch,
+    expectedAccessToken: options?.guard?.expectedAccessToken,
+    beforeDispatch: options?.guard?.beforeDispatch,
+    onDispatch: options?.guard?.onDispatch,
+  });
+  return {
+    sale: parseSale(response.data),
+    status: response.status,
+    outcome: response.status === 201 ? "created" : "replayed",
+  };
 }
 
 /**
@@ -468,24 +524,8 @@ export async function checkoutSale(
   body: CheckoutSaleRequest,
   signal?: AbortSignal,
 ): Promise<PosSaleDto> {
-  const validated = checkoutSaleRequestSchema.parse(body);
-  const payload = buildCheckoutSalePayload(validated);
-  const payloadJson = JSON.stringify(payload);
-  const headers = await buildPosMutationIdempotencyHeaders(
-    validated.saleId,
-    payloadJson,
-    OFFLINE_OPERATION_TYPES.SaleCheckout,
-  );
-
-  const raw = await posRequest<unknown>({
-    method: "POST",
-    workspace,
-    signal,
-    path: SALES_PATH,
-    body: payload,
-    headers,
-  });
-  return parseSale(raw);
+  const result = await checkoutSaleWithOutcome(workspace, body, { signal });
+  return result.sale;
 }
 
 /**

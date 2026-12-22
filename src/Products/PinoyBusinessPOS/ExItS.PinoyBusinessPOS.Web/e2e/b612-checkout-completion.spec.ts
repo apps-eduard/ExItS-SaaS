@@ -160,7 +160,7 @@ async function routeSales(page: Page, server: SalesServer) {
       if (server.postMode === "drop-after-record") {
         return route.abort("connectionreset");
       }
-      return json(route, 200, saleDto(body.saleId, sale)).catch(() => undefined);
+      return json(route, earlier ? 200 : 201, saleDto(body.saleId, sale)).catch(() => undefined);
     }
     if (request.method() === "GET" && /\/sales\/[0-9a-f-]+$/i.test(pathname)) {
       const saleId = pathname.split("/").pop() ?? "";
@@ -408,7 +408,8 @@ test.describe("B6.1.2 a recovered sale finishes its own cart and is never sold t
     await openCheckout(tabA, COKE3);
     await loseResponse(tabA, server, "network");
 
-    // Tab B (another cart) reads the earlier sale and removes the journal entry.
+    // B6.1.4 (R-204): Tab B (another cart) sees the informational notice without wiping out the
+    // hold (`awaiting_decision`), and once Tab A finishes its owned sale the entry is removed.
     server.lookupBehaviour = "server";
     const tabB = await context.newPage();
     await prepareCashier(tabB, server);
@@ -418,10 +419,13 @@ test.describe("B6.1.2 a recovered sale finishes its own cart and is never sold t
       "data-recovery-status",
       "recorded",
     );
-    await expect.poll(async () => (await readAttempts(tabB)).length).toBe(0);
+    await expect
+      .poll(async () => (await readAttempts(tabB)).map((row) => row.state))
+      .toEqual(["awaiting_decision"]);
 
     await tabA.getByTestId("checkout-confirm").click();
     await expect(tabA.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 15000 });
+    await expect.poll(async () => (await readAttempts(tabB)).length).toBe(0);
     expect(server.recorded.size).toBe(1);
     expect(server.stockOut).toHaveLength(1);
     // Tab B's cart is a separate, different purchase and still sells normally.
@@ -644,6 +648,12 @@ async function signInInPlace(page: Page, login: string) {
     page.getByTestId("offline-pin-setup-page").waitFor({ state: "visible", timeout: 15000 }),
   ]);
   await completeOfflinePinSetupIfNeeded(page);
+  await Promise.race([
+    page.getByTestId("sell-floor").waitFor({ state: "visible", timeout: 15000 }),
+    page.getByTestId("sell-readiness-device").waitFor({ state: "visible", timeout: 15000 }),
+    page.getByTestId("sell-readiness-shift").waitFor({ state: "visible", timeout: 15000 }),
+    startSelling.waitFor({ state: "visible", timeout: 15000 }),
+  ]);
   if (await startSelling.isVisible().catch(() => false)) {
     await startSelling.click();
   }

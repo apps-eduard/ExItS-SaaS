@@ -1,5 +1,5 @@
 import { PlatformAntiforgeryDefaults } from "@/api/platform/antiforgery";
-import { maybeNotifyAuthenticationLost } from "@/session/session-expiry";
+import { captureSessionEpoch, maybeNotifyAuthenticationLost } from "@/session/session-expiry";
 
 export const PLATFORM_API_BASE_PATH = "/platform-api";
 
@@ -120,6 +120,7 @@ type AntiforgeryBootstrap = {
 
 type PlatformRequestState = {
   csrfRetried: boolean;
+  requestSessionEpoch: number;
 };
 
 let inMemoryAntiforgeryToken: string | null = null;
@@ -358,6 +359,7 @@ async function executePlatformRequest<T>(
       detail: problem.detail,
       path: options.path,
       skipSessionExpiry: options.skipSessionExpiry,
+      requestSessionEpoch: state.requestSessionEpoch,
     });
     if (
       !state.csrfRetried &&
@@ -381,5 +383,8 @@ async function executePlatformRequest<T>(
 }
 
 export async function platformRequest<T>(options: PlatformRequestOptions): Promise<T> {
-  return executePlatformRequest<T>(options, { csrfRetried: false });
+  return executePlatformRequest<T>(options, {
+    csrfRetried: false,
+    requestSessionEpoch: captureSessionEpoch(),
+  });
 }

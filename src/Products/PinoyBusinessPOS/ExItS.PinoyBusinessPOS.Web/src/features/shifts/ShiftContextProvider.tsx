@@ -21,6 +21,12 @@ import {
 } from "@/features/shifts/checkout-readiness";
 import { useOptionalWorkspace } from "@/workspace/WorkspaceProvider";
 
+export type ShiftVerificationOutcome =
+  | { kind: "ok"; shift: PosCashierShiftDto | null; organizationId: string; branchId: string }
+  | { kind: "stale" }
+  | { kind: "unavailable" }
+  | { kind: "failed"; error: unknown };
+
 type ShiftContextValue = {
   currentShift: PosCashierShiftDto | null;
   loading: boolean;
@@ -29,6 +35,12 @@ type ShiftContextValue = {
   hasOpenShift: boolean;
   readiness: CheckoutShiftReadiness;
   refresh: () => Promise<void>;
+  verifyActiveShift?: (options: {
+    organizationId: string;
+    branchId: string;
+    expectedSessionEpoch?: number;
+    expectedAccessToken?: string | null;
+  }) => Promise<ShiftVerificationOutcome>;
 };
 
 const ShiftContext = createContext<ShiftContextValue | null>(null);
@@ -92,6 +104,64 @@ export function ShiftContextProvider({ children }: { children: ReactNode }) {
     }
   }, [allowView, branchId, organizationId]);
 
+  const verifyActiveShift = useCallback(
+    async (options: {
+      organizationId: string;
+      branchId: string;
+      expectedSessionEpoch?: number;
+      expectedAccessToken?: string | null;
+    }): Promise<ShiftVerificationOutcome> => {
+      if (
+        !allowView ||
+        !organizationId ||
+        !branchId ||
+        organizationId !== options.organizationId ||
+        branchId !== options.branchId
+      ) {
+        return { kind: "unavailable" };
+      }
+      const generation = refreshGenerationRef.current;
+      try {
+        const shift = await getCurrentCashierShift(
+          {
+            organizationId: options.organizationId,
+            branchId: options.branchId,
+          },
+          undefined,
+          {
+            expectedSessionEpoch: options.expectedSessionEpoch,
+            expectedAccessToken: options.expectedAccessToken,
+          },
+        );
+        if (generation !== refreshGenerationRef.current) {
+          return { kind: "stale" };
+        }
+        setCurrentShift(shift);
+        setErrorMessage(null);
+        setDenied(false);
+        return {
+          kind: "ok",
+          shift,
+          organizationId: options.organizationId,
+          branchId: options.branchId,
+        };
+      } catch (error) {
+        if (generation !== refreshGenerationRef.current) {
+          return { kind: "stale" };
+        }
+        if (error instanceof PosApiError && (error.status === 403 || error.status === 401)) {
+          setCurrentShift(null);
+          setDenied(true);
+          setErrorMessage(error.message);
+        } else {
+          setErrorMessage(error instanceof Error ? error.message : "Could not load shift.");
+        }
+        return { kind: "failed", error };
+      }
+    },
+    [allowView, branchId, organizationId],
+  );
+
   useEffect(() => {
     void refresh();
     return () => {
@@ -131,8 +201,9 @@ export function ShiftContextProvider({ children }: { children: ReactNode }) {
       hasOpenShift: Boolean(currentShift && isOpenCashierShift(currentShift)),
       readiness,
       refresh,
+      verifyActiveShift,
     }),
-    [currentShift, denied, errorMessage, loading, readiness, refresh],
+    [currentShift, denied, errorMessage, loading, readiness, refresh, verifyActiveShift],
   );
 
   return <ShiftContext.Provider value={value}>{children}</ShiftContext.Provider>;

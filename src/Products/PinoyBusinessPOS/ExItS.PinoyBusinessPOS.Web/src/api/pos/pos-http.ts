@@ -1,6 +1,10 @@
 import { getPosAccessToken } from "@/api/platform/pos-access-token";
 import { createCorrelationId } from "@/api/platform/platform-http";
-import { maybeNotifyAuthenticationLost } from "@/session/session-expiry";
+import {
+  captureSessionEpoch,
+  getActiveSessionEpoch,
+  maybeNotifyAuthenticationLost,
+} from "@/session/session-expiry";
 import { getDurableInstallationDeviceId } from "@/workspace/browser-installation-identity";
 
 export const POS_API_BASE_PATH = "/pos-api";
@@ -91,6 +95,20 @@ export type PosWorkspaceScope = {
   branchId?: string | null;
 };
 
+export class PosPreDispatchAbortError extends Error {
+  readonly abortedBeforeSend = true as const;
+
+  constructor(message = "POS request aborted before dispatch because session or workspace context changed.") {
+    super(message);
+    this.name = "PosPreDispatchAbortError";
+  }
+}
+
+export type PosHttpResponse<T> = {
+  data: T;
+  status: number;
+};
+
 export type PosRequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   path: string;
@@ -101,12 +119,24 @@ export type PosRequestOptions = {
   workspace: PosWorkspaceScope;
   /** Extra headers (e.g. Idempotency-Key / X-Pos-Payload-Hash for mutations). */
   headers?: Record<string, string>;
+  /**
+   * When provided, pins the request to the originating session's access token and refuses to
+   * borrow another session's token if credentials changed before `fetch()` is dispatched.
+   */
+  expectedAccessToken?: string | null;
+  /** When provided, verifies the originating session epoch is still active immediately before `fetch()`. */
+  expectedSessionEpoch?: number;
+  /** Synchronous pre-dispatch hook invoked immediately before `fetch()` (after all async preparation). */
+  beforeDispatch?: () => void;
+  /** Invoked synchronously once pre-dispatch validation passed and `fetch()` is about to run. */
+  onDispatch?: () => void;
 };
 
 function buildPosHeaders(
   workspace: PosWorkspaceScope,
   requestCorrelationId: string,
   accept: string,
+  accessToken: string | null,
 ): Headers {
   const headers = new Headers({
     Accept: accept,
@@ -118,7 +148,6 @@ function buildPosHeaders(
     headers.set("X-Pos-Branch-Id", workspace.branchId);
   }
 
-  const accessToken = getPosAccessToken();
   if (accessToken) {
     headers.set("Authorization", `Bearer ${accessToken}`);
   }
@@ -135,6 +164,7 @@ async function throwIfNotOk(
   response: Response,
   requestCorrelationId: string,
   path: string,
+  authContext: { requestSessionEpoch: number; sentAccessToken: string | null },
 ): Promise<void> {
   if (response.ok) {
     return;
@@ -148,7 +178,13 @@ async function throwIfNotOk(
   maybeNotifyAuthenticationLost({
     status: response.status,
     errorCode: problem.errorCode,
+    detail: problem.detail,
     path,
+    requestSessionEpoch: authContext.requestSessionEpoch,
+    isCurrentCredential:
+      authContext.sentAccessToken === null
+        ? true
+        : getPosAccessToken() === authContext.sentAccessToken,
   });
   if (import.meta.env.DEV) {
     console.warn("[pos-api]", response.status, path, problem.errorCode ?? problem.detail ?? "");
@@ -156,12 +192,43 @@ async function throwIfNotOk(
   throw new PosApiError(response.status, problem, requestCorrelationId);
 }
 
-export async function posRequest<T>(options: PosRequestOptions): Promise<T> {
+function resolveDispatchAuthContext(options: PosRequestOptions): {
+  requestSessionEpoch: number;
+  sentAccessToken: string | null;
+} {
+  if (
+    options.expectedSessionEpoch !== undefined &&
+    getActiveSessionEpoch() !== options.expectedSessionEpoch
+  ) {
+    throw new PosPreDispatchAbortError();
+  }
+  const liveToken = getPosAccessToken();
+  if (options.expectedAccessToken !== undefined && liveToken !== options.expectedAccessToken) {
+    throw new PosPreDispatchAbortError();
+  }
+  options.beforeDispatch?.();
+  options.onDispatch?.();
+  return {
+    requestSessionEpoch: options.expectedSessionEpoch ?? captureSessionEpoch(),
+    sentAccessToken:
+      options.expectedAccessToken !== undefined ? options.expectedAccessToken : liveToken,
+  };
+}
+
+export async function posRequestWithStatus<T>(
+  options: PosRequestOptions,
+): Promise<PosHttpResponse<T>> {
   assertRelativePosBase(POS_API_BASE_PATH);
 
   const method = options.method ?? "GET";
   const requestCorrelationId = createCorrelationId();
-  const headers = buildPosHeaders(options.workspace, requestCorrelationId, "application/json");
+  const authContext = resolveDispatchAuthContext(options);
+  const headers = buildPosHeaders(
+    options.workspace,
+    requestCorrelationId,
+    "application/json",
+    authContext.sentAccessToken,
+  );
 
   if (options.headers) {
     for (const [key, value] of Object.entries(options.headers)) {
@@ -187,13 +254,18 @@ export async function posRequest<T>(options: PosRequestOptions): Promise<T> {
     signal: options.signal,
   });
 
-  await throwIfNotOk(response, requestCorrelationId, options.path);
+  await throwIfNotOk(response, requestCorrelationId, options.path, authContext);
 
   if (response.status === 204) {
-    return undefined as T;
+    return { data: undefined as T, status: response.status };
   }
 
-  return (await response.json()) as T;
+  return { data: (await response.json()) as T, status: response.status };
+}
+
+export async function posRequest<T>(options: PosRequestOptions): Promise<T> {
+  const result = await posRequestWithStatus<T>(options);
+  return result.data;
 }
 
 export async function posRequestBlob(options: PosRequestOptions): Promise<Blob> {
@@ -201,7 +273,13 @@ export async function posRequestBlob(options: PosRequestOptions): Promise<Blob> 
 
   const method = options.method ?? "GET";
   const requestCorrelationId = createCorrelationId();
-  const headers = buildPosHeaders(options.workspace, requestCorrelationId, "*/*");
+  const authContext = resolveDispatchAuthContext(options);
+  const headers = buildPosHeaders(
+    options.workspace,
+    requestCorrelationId,
+    "*/*",
+    authContext.sentAccessToken,
+  );
 
   const response = await fetch(`${POS_API_BASE_PATH}${options.path}`, {
     method,
@@ -210,6 +288,6 @@ export async function posRequestBlob(options: PosRequestOptions): Promise<Blob> 
     signal: options.signal,
   });
 
-  await throwIfNotOk(response, requestCorrelationId, options.path);
+  await throwIfNotOk(response, requestCorrelationId, options.path, authContext);
   return response.blob();
 }

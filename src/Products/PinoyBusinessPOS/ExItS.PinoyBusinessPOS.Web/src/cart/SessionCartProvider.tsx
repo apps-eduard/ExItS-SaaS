@@ -85,6 +85,25 @@ type SessionCartContextValue = {
   /** This cart (as it was at `at`) was sent to the server under `saleId`. */
   noteSaleSent: (saleId: string, at: SessionCartIdentity, details: CartSaleSendDetails) => void;
   /**
+   * The server definitively rejected a submission (`at`, `terms`) without recording `saleId`, or
+   * the request was aborted before dispatch. Removes that send from `sends` so a historical
+   * rejected revision never blocks ownership of a later valid purchase.
+   */
+  noteSaleRejected: (
+    saleId: string,
+    at: SessionCartIdentity,
+    options: { terms: string; keepReserved: boolean },
+  ) => void;
+  /**
+   * Authoritative HTTP 201 Created proof that `at` + `details.terms` created `saleId` on the
+   * server (not an HTTP 200 idempotent replay of an earlier submission).
+   */
+  noteSaleCreated: (
+    saleId: string,
+    at: SessionCartIdentity,
+    details: { terms: string; quotationId: string | null },
+  ) => void;
+  /**
    * The server confirmed that `saleId` is not recorded; the id stays this cart's to reuse. Applied
    * only to a link of `scopeKey`, the scope the answer was asked for.
    */
@@ -279,6 +298,69 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
         scopeKey: at.scopeKey,
         sends: [...(existing?.sends ?? []), { revision: at.revision, terms: details.terms }],
         inherited: existing ? existing.inherited : details.inherited,
+        quotationId: details.quotationId ?? existing?.quotationId ?? null,
+        status: "sent",
+        sale: null,
+      });
+    },
+    [writeSaleLink],
+  );
+
+  const noteSaleRejected = useCallback(
+    (
+      saleId: string,
+      at: SessionCartIdentity,
+      options: { terms: string; keepReserved: boolean },
+    ) => {
+      if (at.instanceId !== identityRef.current.instanceId) {
+        return;
+      }
+      const link = saleLinksRef.current.get(saleId);
+      if (!link || link.scopeKey !== at.scopeKey) {
+        return;
+      }
+      const nextSends = [...link.sends];
+      let matchIdx = -1;
+      for (let idx = nextSends.length - 1; idx >= 0; idx -= 1) {
+        if (nextSends[idx]!.revision === at.revision && nextSends[idx]!.terms === options.terms) {
+          matchIdx = idx;
+          break;
+        }
+      }
+      if (matchIdx >= 0) {
+        nextSends.splice(matchIdx, 1);
+      }
+      if (nextSends.length === 0 && !options.keepReserved) {
+        const next = new Map(saleLinksRef.current);
+        next.delete(saleId);
+        saleLinksRef.current = next;
+        setSaleLinksVersion((version) => version + 1);
+        return;
+      }
+      writeSaleLink({
+        ...link,
+        sends: nextSends,
+        status: link.status === "recorded" ? "recorded" : "not_recorded",
+      });
+    },
+    [writeSaleLink],
+  );
+
+  const noteSaleCreated = useCallback(
+    (
+      saleId: string,
+      at: SessionCartIdentity,
+      details: { terms: string; quotationId: string | null },
+    ) => {
+      if (at.instanceId !== identityRef.current.instanceId) {
+        return;
+      }
+      const existing = saleLinksRef.current.get(saleId);
+      writeSaleLink({
+        saleId,
+        scopeKey: at.scopeKey,
+        sends: [{ revision: at.revision, terms: details.terms }],
+        inherited: false,
         quotationId: details.quotationId ?? existing?.quotationId ?? null,
         status: "sent",
         sale: null,
@@ -561,6 +643,8 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
       clearIfCurrent,
       bindScope,
       noteSaleSent,
+      noteSaleRejected,
+      noteSaleCreated,
       noteSaleNotRecorded,
       flagRecordedSale,
       acknowledgeSale,
@@ -586,7 +670,9 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
       currentLines,
       flagRecordedSale,
       identity,
+      noteSaleCreated,
       noteSaleNotRecorded,
+      noteSaleRejected,
       noteSaleSent,
       ownsSale,
       reservedSaleId,

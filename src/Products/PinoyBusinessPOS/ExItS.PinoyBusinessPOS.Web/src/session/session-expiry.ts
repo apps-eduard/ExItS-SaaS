@@ -20,6 +20,8 @@ type AuthenticationLostHandler = () => void;
 
 let authenticationLostHandler: AuthenticationLostHandler | null = null;
 let authenticationLostNotified = false;
+let currentSessionEpoch = 1;
+let currentEpochAuthenticated = true;
 
 const AUTH_ERROR_CODES = {
   loginFailed: "application.auth.login_failed",
@@ -51,6 +53,32 @@ export function setAuthenticationLostHandler(handler: AuthenticationLostHandler 
 
 export function resetAuthenticationLostLatch(): void {
   authenticationLostNotified = false;
+  currentEpochAuthenticated = true;
+}
+
+/** Monotonic epoch identifying the active authenticated session when a request starts. */
+export function captureSessionEpoch(): number {
+  return currentSessionEpoch;
+}
+
+/** Active authenticated session epoch, or `null` when signed out / expired. */
+export function getActiveSessionEpoch(): number | null {
+  return currentEpochAuthenticated ? currentSessionEpoch : null;
+}
+
+/** Starts a fresh authenticated session epoch and re-arms the 401 expiry latch for it. */
+export function advanceAuthenticatedSessionEpoch(): number {
+  currentSessionEpoch += 1;
+  currentEpochAuthenticated = true;
+  authenticationLostNotified = false;
+  return currentSessionEpoch;
+}
+
+/** Invalidates the previous session epoch so delayed 401s from it cannot expire a later session. */
+export function invalidateSessionEpoch(): number {
+  currentSessionEpoch += 1;
+  currentEpochAuthenticated = false;
+  return currentSessionEpoch;
 }
 
 export function isAntiforgeryErrorCode(errorCode: string | undefined): boolean {
@@ -144,8 +172,22 @@ export function maybeNotifyAuthenticationLost(options: {
   detail?: string;
   path?: string;
   skipSessionExpiry?: boolean;
+  requestSessionEpoch?: number;
+  isCurrentCredential?: boolean;
 }): void {
   if (options.skipSessionExpiry) {
+    return;
+  }
+  if (!currentEpochAuthenticated) {
+    return;
+  }
+  if (
+    options.requestSessionEpoch !== undefined &&
+    options.requestSessionEpoch !== currentSessionEpoch
+  ) {
+    return;
+  }
+  if (options.isCurrentCredential === false) {
     return;
   }
   if (shouldSuppressAuthenticationLostForPath(options.path)) {

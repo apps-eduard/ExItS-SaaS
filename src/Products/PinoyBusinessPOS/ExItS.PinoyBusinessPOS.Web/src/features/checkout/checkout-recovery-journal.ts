@@ -18,17 +18,40 @@ const BY_SCOPE_INDEX = "byScope";
 /** How long a tab's claim protects an in-flight submission if the tab dies without releasing it. */
 export const CHECKOUT_RECOVERY_LEASE_MS = 120_000;
 
+/** Bounded retention for confirmed-recorded decision holds so stale orphans do not accumulate forever. */
+export const CHECKOUT_DECISION_HOLD_TTL_MS = 24 * 60 * 60 * 1000;
+export const CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE = 5;
+
 /**
  * `submitting`: the request may be on the wire. `unknown`: the request was sent and the outcome is
  * not known. `not_recorded`: the server confirmed the sale id is not recorded; the id stays reserved
  * for the next submission in this scope so a late commit of the earlier request cannot duplicate it.
  * `unverified`: the server answered but this session may not read the sale; the id stays reserved
- * and may only be sent again, never replaced.
+ * and may only be sent again, never replaced. `awaiting_decision`: the server confirmed the sale is
+ * recorded, and the record stays until an owning cart finishes it or the cashier explicitly
+ * acknowledges a separate purchase (`Sell as a separate sale`).
  */
-export type CheckoutAttemptState = "submitting" | "unknown" | "not_recorded" | "unverified";
+export type CheckoutAttemptState =
+  | "submitting"
+  | "unknown"
+  | "not_recorded"
+  | "unverified"
+  | "awaiting_decision";
 
 function isReusable(state: CheckoutAttemptState): boolean {
   return state === "not_recorded" || state === "unverified";
+}
+
+function isDecisionHoldState(state: CheckoutAttemptState): boolean {
+  return state === "awaiting_decision";
+}
+
+function isDecisionHoldExpired(record: CheckoutAttemptRecord, nowMs: number): boolean {
+  if (!isDecisionHoldState(record.state)) {
+    return false;
+  }
+  const updatedMs = Date.parse(record.updatedAt);
+  return Number.isFinite(updatedMs) && nowMs - updatedMs > CHECKOUT_DECISION_HOLD_TTL_MS;
 }
 
 export type CheckoutAttemptScope = {
@@ -75,6 +98,10 @@ export type CheckoutAttemptRecord = CheckoutAttemptScope &
      * reserved id. Absent on records written before B6.1; read as `cartFingerprint`.
      */
     submittedFingerprint?: string;
+    /** Set once any submission under this sale id entered an ambiguous outcome. */
+    everAmbiguous?: true;
+    /** Prior reusable state before an in-progress claim, so an unsent abort can restore it. */
+    priorReusableState?: "not_recorded" | "unverified";
   };
 
 /** Revision of a record, with records from before B6.1 counting as revision 0. */
@@ -128,7 +155,11 @@ export type CheckoutTransitionResult =
   | { kind: "gone" }
   | { kind: "changed"; attempt: CheckoutAttemptRecord };
 
-/** Result of `complete`. `changed`: a different scope's or a newer record; it was kept. */
+export type CheckoutReleaseResult =
+  | { kind: "released" }
+  | { kind: "retained"; attempt: CheckoutAttemptRecord }
+  | { kind: "gone" }
+  | { kind: "changed"; attempt: CheckoutAttemptRecord };
 export type CheckoutCompletionResult =
   | { kind: "removed" }
   | { kind: "gone" }
@@ -309,20 +340,54 @@ export class CheckoutRecoveryJournal {
     return db.transaction(ATTEMPTS_STORE, "readwrite", { durability: "strict" });
   }
 
-  /** Attempts in this scope, oldest first. */
+  /** Attempts in this scope, oldest first (excluding expired decision holds). */
   async listAttempts(scope: CheckoutAttemptScope): Promise<CheckoutAttemptRecord[]> {
     const db = await this.open();
+    const nowMs = this.now();
     const rows = await db.getAllFromIndex(
       ATTEMPTS_STORE,
       BY_SCOPE_INDEX,
       checkoutAttemptScopeKey(scope),
     );
-    return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return rows
+      .filter((row) => !isDecisionHoldExpired(row, nowMs))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
+  /** Active submission attempt in this scope (excludes confirmed `awaiting_decision` holds). */
   async findActiveAttempt(scope: CheckoutAttemptScope): Promise<CheckoutAttemptRecord | null> {
     const rows = await this.listAttempts(scope);
-    return rows[0] ?? null;
+    return rows.find((row) => !isDecisionHoldState(row.state)) ?? null;
+  }
+
+  /**
+   * Confirmed-recorded sales in this scope awaiting an explicit cashier decision or owning-cart
+   * completion, newest first. Prunes expired holds opportunistically.
+   */
+  async listDecisionHolds(scope: CheckoutAttemptScope): Promise<CheckoutAttemptRecord[]> {
+    const db = await this.open();
+    const scopeKey = checkoutAttemptScopeKey(scope);
+    const nowMs = this.now();
+    try {
+      const tx = this.writeTx(db);
+      const store = tx.objectStore(ATTEMPTS_STORE);
+      const rows = await store.index(BY_SCOPE_INDEX).getAll(scopeKey);
+      const liveHolds: CheckoutAttemptRecord[] = [];
+      for (const row of rows) {
+        if (!isDecisionHoldState(row.state)) {
+          continue;
+        }
+        if (isDecisionHoldExpired(row, nowMs)) {
+          await store.delete(row.saleId);
+        } else {
+          liveHolds.push(row);
+        }
+      }
+      await tx.done;
+      return liveHolds.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    } catch (error) {
+      throw classifyStorageError(error);
+    }
   }
 
   /** True while another tab holds an unexpired submission lease on this attempt. */
@@ -364,7 +429,13 @@ export class CheckoutRecoveryJournal {
       const existing = (await store.index(BY_SCOPE_INDEX).getAll(scopeKey)).sort((a, b) =>
         a.createdAt.localeCompare(b.createdAt),
       );
-      const current = existing[0];
+      for (const row of existing) {
+        if (isDecisionHoldExpired(row, nowMs)) {
+          await store.delete(row.saleId);
+        }
+      }
+      const activeRows = existing.filter((row) => !isDecisionHoldState(row.state));
+      const current = activeRows[0];
       let result: CheckoutClaimResult;
       if (
         options.expectSaleId !== undefined &&
@@ -384,6 +455,7 @@ export class CheckoutRecoveryJournal {
                 leaseExpiresAt: null,
                 updatedAt: nowIso,
                 revision: attemptRevision(current) + 1,
+                everAmbiguous: true,
               }
             : current;
         if (unknown !== current) {
@@ -392,6 +464,8 @@ export class CheckoutRecoveryJournal {
         result = { kind: "needs_reconciliation", attempt: unknown };
       } else if (current) {
         // Reuse the reserved id. Its original identity is kept; only the submitted cart follows.
+        const priorReusableState: "not_recorded" | "unverified" =
+          current.state === "unverified" ? "unverified" : "not_recorded";
         const record: CheckoutAttemptRecord = {
           ...current,
           state: "submitting",
@@ -400,6 +474,7 @@ export class CheckoutRecoveryJournal {
           leaseExpiresAt: nowMs + CHECKOUT_RECOVERY_LEASE_MS,
           revision: attemptRevision(current) + 1,
           submittedFingerprint: summary.cartFingerprint,
+          priorReusableState,
         };
         await store.put(record);
         result = { kind: "claimed", attempt: record, reused: true };
@@ -480,13 +555,18 @@ export class CheckoutRecoveryJournal {
     guard: CheckoutTransitionGuard = {},
   ): Promise<CheckoutTransitionResult> {
     const at = new Date(this.now()).toISOString();
-    return this.update(saleId, guard, (record) => ({
-      ...record,
-      state: "unknown",
-      leaseOwner: null,
-      leaseExpiresAt: null,
-      updatedAt: at,
-    }));
+    return this.update(saleId, guard, (record) => {
+      const { priorReusableState: _unused, ...rest } = record;
+      void _unused;
+      return {
+        ...rest,
+        state: "unknown",
+        leaseOwner: null,
+        leaseExpiresAt: null,
+        updatedAt: at,
+        everAmbiguous: true,
+      };
+    });
   }
 
   /** The server confirmed this sale id is not recorded. The id stays reserved for this scope. */
@@ -495,14 +575,18 @@ export class CheckoutRecoveryJournal {
     guard: CheckoutTransitionGuard = {},
   ): Promise<CheckoutTransitionResult> {
     const at = new Date(this.now()).toISOString();
-    return this.update(saleId, guard, (record) => ({
-      ...record,
-      state: "not_recorded",
-      leaseOwner: null,
-      leaseExpiresAt: null,
-      updatedAt: at,
-      lastCheckedAt: at,
-    }));
+    return this.update(saleId, guard, (record) => {
+      const { priorReusableState: _unused, ...rest } = record;
+      void _unused;
+      return {
+        ...rest,
+        state: "not_recorded",
+        leaseOwner: null,
+        leaseExpiresAt: null,
+        updatedAt: at,
+        lastCheckedAt: at,
+      };
+    });
   }
 
   /** The server answered but this session may not read sales. The id may only be sent again. */
@@ -511,14 +595,204 @@ export class CheckoutRecoveryJournal {
     guard: CheckoutTransitionGuard = {},
   ): Promise<CheckoutTransitionResult> {
     const at = new Date(this.now()).toISOString();
-    return this.update(saleId, guard, (record) => ({
-      ...record,
-      state: "unverified",
-      leaseOwner: null,
-      leaseExpiresAt: null,
-      updatedAt: at,
-      lastCheckedAt: at,
-    }));
+    return this.update(saleId, guard, (record) => {
+      const { priorReusableState: _unused, ...rest } = record;
+      void _unused;
+      return {
+        ...rest,
+        state: "unverified",
+        leaseOwner: null,
+        leaseExpiresAt: null,
+        updatedAt: at,
+        lastCheckedAt: at,
+        everAmbiguous: true,
+      };
+    });
+  }
+
+  /**
+   * Release a claim whose request was aborted BEFORE `fetch()` was dispatched.
+   * Restores a reused attempt to its prior reusable state, or deletes a brand-new unsent claim.
+   */
+  async releaseUnsent(
+    saleId: string,
+    scope: CheckoutAttemptScope,
+    guard: CheckoutTransitionGuard = { owned: true },
+  ): Promise<CheckoutReleaseResult> {
+    const db = await this.open();
+    const nowIso = new Date(this.now()).toISOString();
+    try {
+      const tx = this.writeTx(db);
+      const store = tx.objectStore(ATTEMPTS_STORE);
+      const record = await store.get(saleId);
+      let result: CheckoutReleaseResult;
+      if (!record) {
+        result = { kind: "gone" };
+      } else if (record.scopeKey !== checkoutAttemptScopeKey(scope)) {
+        result = { kind: "changed", attempt: record };
+      } else {
+        const canReleaseOwnedSubmitting =
+          record.state === "submitting" && record.leaseOwner === this.tabId;
+        const canReleaseUnambiguousNotRecorded =
+          record.state === "not_recorded" &&
+          !record.everAmbiguous &&
+          !record.priorReusableState;
+        const notOwned =
+          guard.owned === true &&
+          !canReleaseOwnedSubmitting &&
+          !canReleaseUnambiguousNotRecorded;
+        if (notOwned) {
+          result = { kind: "changed", attempt: record };
+        } else if (record.priorReusableState || record.everAmbiguous) {
+          const restoredState = record.priorReusableState ?? "not_recorded";
+          const { priorReusableState: _unused, ...rest } = record;
+          void _unused;
+          const next: CheckoutAttemptRecord = {
+            ...rest,
+            state: restoredState,
+            leaseOwner: null,
+            leaseExpiresAt: null,
+            updatedAt: nowIso,
+            revision: attemptRevision(record) + 1,
+          };
+          await store.put(next);
+          result = { kind: "retained", attempt: next };
+        } else {
+          await store.delete(saleId);
+          result = { kind: "released" };
+        }
+      }
+      await tx.done;
+      return result;
+    } catch (error) {
+      throw classifyStorageError(error);
+    }
+  }
+
+  /**
+   * Handle a definitive server rejection (e.g. 400/401/403/409 stock or concurrency/422).
+   * If this sale id EVER had an earlier ambiguous outcome (such as a temporary 404 after a lost
+   * response), it stays reserved (`not_recorded`) so an ambiguous id is never released prematurely;
+   * otherwise the definitively rejected claim is removed cleanly.
+   */
+  async releaseRejected(
+    saleId: string,
+    scope: CheckoutAttemptScope,
+    guard: CheckoutTransitionGuard = { owned: true },
+  ): Promise<CheckoutReleaseResult> {
+    const db = await this.open();
+    const nowIso = new Date(this.now()).toISOString();
+    try {
+      const tx = this.writeTx(db);
+      const store = tx.objectStore(ATTEMPTS_STORE);
+      const record = await store.get(saleId);
+      let result: CheckoutReleaseResult;
+      if (!record) {
+        result = { kind: "gone" };
+      } else if (record.scopeKey !== checkoutAttemptScopeKey(scope)) {
+        result = { kind: "changed", attempt: record };
+      } else {
+        const notOwned =
+          guard.owned === true &&
+          (record.state !== "submitting" || record.leaseOwner !== this.tabId);
+        if (notOwned) {
+          result = { kind: "changed", attempt: record };
+        } else if (record.everAmbiguous) {
+          const { priorReusableState: _unused, ...rest } = record;
+          void _unused;
+          const next: CheckoutAttemptRecord = {
+            ...rest,
+            state: "not_recorded",
+            leaseOwner: null,
+            leaseExpiresAt: null,
+            updatedAt: nowIso,
+            lastCheckedAt: nowIso,
+            revision: attemptRevision(record) + 1,
+            everAmbiguous: true,
+          };
+          await store.put(next);
+          result = { kind: "retained", attempt: next };
+        } else {
+          await store.delete(saleId);
+          result = { kind: "released" };
+        }
+      }
+      await tx.done;
+      return result;
+    } catch (error) {
+      throw classifyStorageError(error);
+    }
+  }
+
+  /**
+   * Transition a confirmed-recorded sale into `awaiting_decision` so an informational notice in
+   * another tab never wipes out a held cart's protection, while allowing different carts to check
+   * out freely. Bounds per-scope decision holds by TTL and count.
+   */
+  async markAwaitingDecision(
+    saleId: string,
+    scope: CheckoutAttemptScope,
+    guard: CheckoutTransitionGuard = {},
+  ): Promise<CheckoutTransitionResult> {
+    const db = await this.open();
+    const scopeKey = checkoutAttemptScopeKey(scope);
+    const nowMs = this.now();
+    const nowIso = new Date(nowMs).toISOString();
+    try {
+      const tx = this.writeTx(db);
+      const store = tx.objectStore(ATTEMPTS_STORE);
+      const record = await store.get(saleId);
+      let result: CheckoutTransitionResult;
+      if (!record) {
+        result = { kind: "gone" };
+      } else if (record.scopeKey !== scopeKey) {
+        result = { kind: "changed", attempt: record };
+      } else {
+        const stale =
+          guard.observed !== undefined &&
+          (attemptRevision(record) !== attemptRevision(guard.observed) ||
+            record.state !== guard.observed.state);
+        const submittingElsewhere =
+          guard.owned !== true && record.state === "submitting" && this.leaseIsLiveElsewhere(record);
+        if (stale || submittingElsewhere) {
+          result = { kind: "changed", attempt: record };
+        } else {
+          const { priorReusableState: _unused, ...rest } = record;
+          void _unused;
+          const next: CheckoutAttemptRecord = {
+            ...rest,
+            state: "awaiting_decision",
+            leaseOwner: null,
+            leaseExpiresAt: null,
+            updatedAt: nowIso,
+            lastCheckedAt: nowIso,
+            revision: attemptRevision(record) + 1,
+          };
+          await store.put(next);
+
+          const scopeRows = await store.index(BY_SCOPE_INDEX).getAll(scopeKey);
+          const holds = scopeRows
+            .filter((row) => isDecisionHoldState(row.state))
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+          for (let idx = 0; idx < holds.length; idx += 1) {
+            const candidate = holds[idx]!;
+            if (
+              isDecisionHoldExpired(candidate, nowMs) ||
+              idx >= CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE
+            ) {
+              if (candidate.saleId !== saleId) {
+                await store.delete(candidate.saleId);
+              }
+            }
+          }
+          result = { kind: "updated", attempt: next };
+        }
+      }
+      await tx.done;
+      return result;
+    } catch (error) {
+      throw classifyStorageError(error);
+    }
   }
 
   /** Record a status check that could not reach a conclusion. */
