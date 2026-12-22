@@ -145,7 +145,7 @@ Baseline `2f6092c13`. Each defect was reproduced with failing tests before the f
 | Messages | Unresolved and resolved-elsewhere messages promised "this cart has not been charged" | "Payment status is unknown. Check the transaction before charging again." No message claims paid, unpaid, charged or not charged without the server's answer; recorded states repeat only the server's sale number and amount. The original sale id is kept and never replaced |
 | Journal | `complete(saleId)` deleted any scope's record or a newer attempt; a slow read for a previous account could become the current reference | `complete(saleId, scope, {observed, owned})` with the same guards as other transitions; recovery references reset on scope change and are written only by the current run |
 
-No backend, API contract, database, migration or dependency change. No automatic replay, no offline checkout. B3 session isolation and B6 storage boundaries unchanged.
+No backend, API contract, database, migration or dependency change. No automatic replay, no offline checkout. B3 session isolation and B6 storage boundaries unchanged. Commits on `integration/b6-storage`: fix `3a331766c`, docs `46d3fc65a`.
 
 | Check | Result |
 |---|---|
