@@ -330,6 +330,50 @@ test.describe.serial("B4+B5 Business acceptance", () => {
     await expectSaleDeductedOne(page);
   });
 
+  test("B6: a lost checkout response is reconciled with the real POS API and never charged twice", async ({ page }) => {
+    await openSellAsCashier(page);
+    await startCheckoutForOneItem(page);
+    await page.getByTestId("checkout-cash-received").fill("50");
+    const posts: string[] = [];
+    await page.route("**/pos-api/api/v1/pos/sales", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      posts.push((route.request().postDataJSON() as { saleId: string }).saleId);
+      // The real POS API records the sale; the browser never receives the answer.
+      // Node cannot resolve *.localhost on every OS, so the request goes to loopback with the original Host.
+      const original = new URL(route.request().url());
+      const loopback = new URL(original.href);
+      loopback.hostname = "127.0.0.1";
+      const recorded = await route.fetch({
+        url: loopback.href,
+        headers: { ...route.request().headers(), host: original.host },
+      });
+      expect(recorded.ok(), `sale recorded (${recorded.status()})`).toBe(true);
+      await route.abort("connectionreset");
+    });
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 60000 });
+    expect(posts).toHaveLength(1);
+    expect(page.url()).toContain(posts[0]);
+    await expectSaleDeductedOne(page);
+    const unresolved = await page.evaluate(async () => {
+      const listed = await indexedDB.databases();
+      if (!listed.some((db) => db.name === "exits-pos-checkout-recovery")) return 0;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("exits-pos-checkout-recovery");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const count = await new Promise<number>((resolve, reject) => {
+        const request = db.transaction("attempts").objectStore("attempts").count();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return count;
+    });
+    expect(unresolved).toBe(0);
+  });
+
   test("manual GCash requires a reference; online/provider channels are not offered", async ({ page }) => {
     await openSellAsCashier(page);
     await startCheckoutForOneItem(page);

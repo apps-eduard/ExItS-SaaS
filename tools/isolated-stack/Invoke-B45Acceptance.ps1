@@ -48,6 +48,7 @@ if ($CrossApp -or $B6Storage) {
 $spec = 'e2e/b45-business-acceptance.spec.ts'
 if ($B6Storage) {
   $spec = 'e2e/b6-cross-app-storage.spec.ts'
+  $env:B6_UPGRADE_REBUILD = '1'
 } elseif ($DeviceEnforcement) {
   $spec = 'e2e/b45-device-enforcement.spec.ts'
   $env:B45_DEVICE_ENFORCEMENT = $DeviceEnforcement

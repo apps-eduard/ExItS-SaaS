@@ -4,11 +4,14 @@
  *   POS_WEB_E2E_BASE_URL   http://pos.exits.localhost:2031   (POS `vite preview`)
  *   B45_PINOY_ONE_ORIGIN   http://one.exits.localhost:2130   (Pinoy One `vite preview`)
  *   B45_PASSWORD / B45_OWNER
- * Signing out of, refreshing or clearing one application must leave the other application's
+ * Optional: B6_UPGRADE_REBUILD=1 rebuilds the served POS `dist` to publish a real service-worker update.
+ * Signing out of, refreshing, upgrading or clearing one application must leave the other application's
  * service worker, caches, IndexedDB, local storage and session untouched.
  * Never point it at Local Validation (5177 / 8091) or a shared database.
  */
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { execSync } from "node:child_process";
+import path from "node:path";
 import { completeOfflinePinSetupIfNeeded } from "./mock-bound-session";
 
 const env = (name: string) => process.env[name]?.trim() ?? "";
@@ -180,12 +183,62 @@ test.describe.serial("B6 cross-application storage isolation", () => {
     ).toBe(true);
 
     await page.getByTestId("org-shell-connection-button").first().click();
+    const reloaded = page.waitForEvent("load", { timeout: 60000 });
     await page.getByTestId("org-shell-connection-button-refresh").click();
-    await page.waitForLoadState("load");
+    await reloaded;
     await waitForServiceWorker(page);
     await signOutViaApi(page);
     await clearSiteData(context, page, POS_ORIGIN);
     expect(await cookieValue(context, POS_ORIGIN, BUSINESS_SESSION_COOKIE)).toBeNull();
+
+    await page.goto(`${PINOY_ONE_ORIGIN}/`);
+    expectPreserved(await snapshotOrigin(page), oneBefore);
+    expect(await page.evaluate((key) => window.localStorage.getItem(key), MARKER_KEY)).toBe("kept");
+    expect(await cookieValue(context, PINOY_ONE_ORIGIN, CONSUMER_SESSION_COOKIE)).toBe(
+      consumerBefore,
+    );
+    expect(await sessionStatus(page)).toBe(200);
+  });
+
+  test("a Business app upgrade leaves Pinoy One intact", async ({ page, context }) => {
+    test.skip(
+      env("B6_UPGRADE_REBUILD") !== "1",
+      "B6_UPGRADE_REBUILD=1 rebuilds the served POS dist to publish a new service worker",
+    );
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await signInToPinoyOne(page);
+    await plantMarker(page);
+    const oneBefore = await snapshotOrigin(page);
+    const consumerBefore = await cookieValue(context, PINOY_ONE_ORIGIN, CONSUMER_SESSION_COOKIE);
+
+    await signInToBusiness(page);
+    execSync("npx vite build", {
+      cwd: path.resolve(import.meta.dirname, ".."),
+      env: { ...process.env, VITE_POS_BUILD_SHA: `b6-upgrade-${Date.now()}` },
+      stdio: "ignore",
+      timeout: 180_000,
+    });
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      await registration?.update();
+    });
+    const dialog = page.getByTestId("pwa-update-dialog");
+    await expect(dialog).toBeVisible({ timeout: 60000 });
+    const reloaded = page.waitForEvent("load", { timeout: 60000 });
+    await dialog.getByRole("button").click();
+    await reloaded;
+    await waitForServiceWorker(page);
+    const posAfter = await snapshotOrigin(page);
+    expect(posAfter.registrations).toHaveLength(1);
+    expect(
+      posAfter.caches.every((name) => name.startsWith("exits-pos-") || name === "pos-static-fonts"),
+    ).toBe(true);
+    expect(
+      await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        return registration?.waiting === null && Boolean(registration?.active);
+      }),
+    ).toBe(true);
 
     await page.goto(`${PINOY_ONE_ORIGIN}/`);
     expectPreserved(await snapshotOrigin(page), oneBefore);
