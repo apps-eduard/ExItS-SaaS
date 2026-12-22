@@ -38,3 +38,17 @@ The **Sale reference** shown on the card is the first characters of the sale id.
 ## App updates
 
 An update waits while a checkout request is in flight: the update dialog stays hidden and **Refresh from server** is disabled until the request settles. Refresh from server clears only the POS app copy (POS worker and POS caches). It keeps offline data, checkout recovery records and other applications' data.
+
+## Verification
+
+- Unit and guard tests: `npx vitest run src/features/checkout src/storage src/pwa src/offline` in the Business Web package.
+- Mocked browser tests (production build, service worker on): `npx playwright test e2e/b6-pwa-isolation.spec.ts e2e/b6-checkout-recovery.spec.ts`.
+- Real APIs on the disposable stack ([B4+B5 runbook](b4-b5-integration.md)): `Invoke-B45Acceptance.ps1 -Grep "B6: a lost checkout"` (lost response against the real POS API) and `Invoke-B45Acceptance.ps1 -B6Storage` (cross-application storage, sign-out, site-data clear and upgrade).
+
+## Rollback
+
+B6 is on `integration/b6-storage`, not on `main`. If it is merged and must be undone before deployment, revert the B6 merge commits with revert commits; never reset or rewrite history.
+
+- Business: the recovery database `exits-pos-checkout-recovery` is additive. Older builds never open it, and it can stay on devices. Resolve any open recovery card with the server before rolling back a terminal. The pre-B6 `workbox-*` caches that B6 removed are rebuilt by the older worker on its next install.
+- Pinoy One: B6 moved its legacy keys into the `pinoy-one.` namespace and removed the legacy copies. A rollback to B4 code shows default preferences and an empty cart on devices that already migrated (R-184). No server data is affected.
+- No database, migration or API contract changed, so there is no server rollback.

@@ -4,6 +4,14 @@
 
 Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
 
+## B6 storage isolation handoff (2026-12-22)
+
+- Owner authorized B6 implementation, verification, documentation and feature-branch pushes; not the `main` merge. Coordination files are in `C:\Users\speed\Desktop\ExItS-B6-Handoff\`.
+- **Agent 1 (Business):** `feat/b6-pos-storage` (`a06c2446c`, `44d659dfa`, `f3dc14816`): exact PWA cache ownership, scoped cleanup, storage inventory and health, fail-closed offline database versioning, crash-safe online checkout.
+- **Agent 2 (Consumer):** `feat/b6-consumer-storage` (`972c53914`, `690b5b774`, `ee4ef5a1a`, `1daecbcce`): `pinoy-one.` storage namespace, account isolation, Pinoy One PWA ownership.
+- **Integration:** `integration/b6-storage` (merges `43885a343`, `c76632f01`; acceptance `90c3cdcd7`). Not merged into `main`. Evidence in the [B6 report](../reports/STAGE-B6-storage-isolation.md).
+- **Next:** owner acceptance and an authorized `main` merge. B7 and B8 are not authorized.
+
 ## B4+B5 main merge and architecture checkpoint (2026-12-22)
 
 - Owner authorized the merge. `main` was fast-forwarded `52aaea41f..fae14864f` (the verified `integration/b4-b5` head) and pushed normally. No feature branch or worktree was deleted.

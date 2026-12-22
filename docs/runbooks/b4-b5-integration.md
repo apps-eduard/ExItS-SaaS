@@ -105,6 +105,15 @@ With enforcement on, the registered device checks out; an unregistered and a rev
 unregistered browser still checks out. In both modes Consumer and Platform Admin sessions are refused
 on the Business host.
 
+### B6 storage acceptance
+
+```powershell
+.\tools\isolated-stack\Invoke-B45Acceptance.ps1 -B6Storage                 # cross-app storage, sign-out, clear, upgrade
+.\tools\isolated-stack\Invoke-B45Acceptance.ps1 -Grep "B6: a lost checkout" # lost checkout response, real POS API
+```
+
+`-B6Storage` needs both apps as production previews with service workers (POS on 2031 and 4231, Pinoy One on 2130; see [development environments](../development-environments.md) section 13). It rebuilds the served POS `dist` once to publish a real update. On this stack, confirm the Platform API connects only to the disposable container (R-179): its established connections must all go to 25571.
+
 Login is limited to 200 per 15-minute fixed window per IP in Local Validation mode. An exhausted
 budget returns 429 with `Retry-After` at once (R-177); agents sharing 127.0.0.1 share that budget.
 

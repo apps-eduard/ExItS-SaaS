@@ -46,7 +46,7 @@ Ports 2032–2035 are proposed allocations, not running services.
 
 ## Proposed Stage B–D path
 
-1. Stage B: separate Pinoy One from Business POS without losing either feature set. B0–B3 are complete. B5 is implemented on a branch. B6–B8 are not started.
+1. Stage B: separate Pinoy One from Business POS without losing either feature set. B0–B5 are complete on `main`. B6 (storage, PWA and checkout recovery isolation) is implemented on `integration/b6-storage` and awaits owner acceptance. B7–B8 are not started.
 
 **Business ownership after B5:** POS owns seller orders, operational inventory, pricing and Business Credit. Pinoy One owns shopping and the public store landing. The Business app links to Pinoy One only through the web-handoff ticket.
 2. Stage C: independent UI standards for Consumer and Business.

@@ -293,6 +293,11 @@ Package: `src/Consumer/PinoyOne/ExItS.PinoyOne.Web`. Design: [B4](architecture/s
 - POS device enforcement stays off (Web/PWA policy) unless `pos` is started with `-EnforceDeviceAuthorization`.
 - Start Platform once per stack. A restart re-runs the Local Validation `Full` seed, which revokes the fixture owner's membership.
 - These ports are temporary, not reserved. Remove the two `exits-isolated-stack-*` containers and `.tmp-isolated-stack/` after verification.
+- B6 storage acceptance (`Invoke-B45Acceptance.ps1 -B6Storage`) needs production previews with service workers instead of dev servers: POS `npx vite preview --host 127.0.0.1 --port 2031 --strictPort` and Pinoy One `npx vite preview --host 127.0.0.1 --port 2130 --strictPort`, each with the proxy variables of sections 11 and 12, plus a POS preview on 4231 so Playwright reuses it. Build with `VITE_PINOY_ONE_ORIGIN` / `VITE_PINOY_BUSINESS_ORIGIN` set when the handoff tests run too. The upgrade test rebuilds the served POS `dist`.
+
+### Browser storage isolation (B6, `integration/b6-storage`)
+
+Each app owns only its named service worker, caches, IndexedDB databases and storage keys ([ownership table](architecture/application-ownership-and-dependency-boundaries.md#browser-storage-ownership-b6-integrationb6-storage)). Clearing site data, signing out or upgrading one app does not touch the other. Browsers may still evict storage under pressure; persistence is requested only when justified and is never guaranteed.
 
 ---
 

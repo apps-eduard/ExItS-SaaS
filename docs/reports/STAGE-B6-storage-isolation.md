@@ -1,13 +1,14 @@
 # Stage B6 report — Storage isolation and transaction recovery
 
-[Project state](../../PROJECT_STATE.md) | [B6 POS design](../architecture/stage-b6-pos-storage-isolation.md) | [Checkout recovery runbook](../runbooks/b6-checkout-recovery.md) | [B5 report](STAGE-B5-pinoy-business-pos-application.md)
+[Project state](../../PROJECT_STATE.md) | [B6 POS design](../architecture/stage-b6-pos-storage-isolation.md) | [B6 Pinoy One storage and PWA](../../src/Consumer/PinoyOne/ExItS.PinoyOne.Web/docs/b6-consumer-storage-and-pwa.md) | [Checkout recovery runbook](../runbooks/b6-checkout-recovery.md) | [B5 report](STAGE-B5-pinoy-business-pos-application.md)
 
 | Field | Value |
 |---|---|
-| Status | Business POS part implemented on `feat/b6-pos-storage`; integration with the Consumer part pending |
+| Status | Implemented and verified on `integration/b6-storage`; **not merged into `main`**; awaiting owner acceptance |
 | Date | 2026-12-22 |
 | Baseline | `main` `b2f4a8fc4` |
-| Worktree | `C:\Users\speed\Desktop\ExItS-B6-POS` |
+| Worktrees | Business `C:\Users\speed\Desktop\ExItS-B6-POS`, Consumer (Agent 2) `C:\Users\speed\Desktop\ExItS-B6-PinoyOne`, integration `C:\Users\speed\Desktop\ExItS-B6-Integration` |
+| Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `integration/b6-storage` |
 | Authorization | Owner authorized B6 implementation, verification, documentation and feature-branch pushes. B7, B8, production deployment and `main` merge are not authorized |
 
 ## Business POS — delivered
@@ -62,12 +63,64 @@ Playwright B6 cases: manifest identity and POS-only caches; Refresh from server 
 - Vitest: the baseline run had 74 failures; 4 were proxy tests that failed only because Vite proxy variables leaked into that shell. The remaining failures (message parity 7, BranchManagementDetailPage 7, PurchaseOrderCreatePage.connected 14 and others) are unchanged. `rmap-20-reports` › terminology boundary times out at 5 s on unchanged `main` as well when run alone.
 - Playwright: `pwa.spec` (3), `pwa-update.spec` (2) and `rmap-11-checkout-sale.spec` (4) fail identically on a clean `main` build at `b2f4a8fc4`. They expect older copy and layout (a "Sign in" heading, a status banner, a disclaimer on the summary page).
 
+## Pinoy One (Agent 2) — delivered
+
+Summarized from Agent 2's handoff; design in the package's [B6 storage and PWA document](../../src/Consumer/PinoyOne/ExItS.PinoyOne.Web/docs/b6-consumer-storage-and-pwa.md).
+
+- Every key is declared once under `pinoy-one.` with a device, account, session or intent scope and accessed through one registry that never throws on denied or full storage. `guard:boundaries` rejects direct Web Storage access elsewhere. Legacy Pinoy One keys move once into the namespace; Business keys are never touched.
+- Sign-out, expiry or an account change cancels queries and clears the query cache, antiforgery and buyer tokens and session/intent storage; tabs re-check over `pinoy-one.session.v1`.
+- Worker `/sw.js`, scope `/`, manifest id `/?app=pinoy-one`, `cacheId` `pinoy-one`; API, auth and session requests are network-only; `cleanupOutdatedCaches` off; cleanup touches only Pinoy One's worker and caches.
+- No app-owned IndexedDB, no offline mutation and no financial replay (PERS-WEB-ONLINE-ONLY-01).
+
 ## Integration
 
-Pending Agent 2 (`feat/b6-consumer-storage`, `CONSUMER_READY.md`). The integrated cross-app acceptance and the canonical register updates are recorded here when `integration/b6-storage` is assembled.
+`integration/b6-storage` was created from `origin/main` `b2f4a8fc4`. `feat/b6-pos-storage` (merge `43885a343`) and `feat/b6-consumer-storage` (merge `c76632f01`) merged without conflicts. The Consumer branch touches only `src/Consumer/PinoyOne/ExItS.PinoyOne.Web/`; the Business branch touches only the Business Web package, its tooling and docs. No backend file changed.
+
+| Check (integration head) | Result |
+|---|---|
+| Release build `ExItS.slnx` | 0 errors, 105 existing warnings |
+| ArchitectureTests | 232 / 232 |
+| Business: clean install, typecheck, build, `test:pwa`, `verify:bundle` | Pass (JS 8230.9 KiB, CSS 1006.0 KiB, 31 files) |
+| Pinoy One: clean install, typecheck, `test:pwa`, `guard:boundaries`, `guard:bundle` | Pass (bundle OVER lines are the proposed budgets, as at baseline) |
+| Business Vitest | 3200 tests: 3129 passed, 70 failed (27 files, all inherited), 1 skipped |
+| Pinoy One Vitest | 1562 tests: 1543 passed, 19 failed (all on Agent 2's inherited list), 0 skipped |
+| Pinoy One Playwright | Mocked 17 passed, 13 live skipped; PWA 14 / 14 |
+
+`UiStandardsPage` (Business) timed out once while both suites ran in parallel and passes alone. The full .NET regression was not rerun because no backend file changed; `main`'s 5379 / 5379 applies.
+
+### Cross-application acceptance (disposable stack)
+
+Fresh disposable stack (PostgreSQL 25571, Mailpit 25572/25573, Platform 6488, POS 6490), fixtures from `b45-fixtures.mjs`. Both apps ran as production previews with service workers: POS on `pos.exits.localhost:2031`, Pinoy One on `one.exits.localhost:2130`. The Platform API's only established database connections were to 25571 (`exits_platform_isolated`), which covers R-179 for this run. The POS API's disposable-database guard accepted the stack.
+
+| Suite | Result |
+|---|---|
+| `-B6Storage`: Business refresh, sign-out and site-data clear leave Pinoy One intact | Pass |
+| `-B6Storage`: a real Business service-worker upgrade (rebuilt `dist`, update dialog, reload) leaves Pinoy One intact | Pass |
+| `-B6Storage`: Pinoy One sign-out and site-data clear leave the Business app intact | Pass |
+| Live lost response: the real POS API records the sale, the response is dropped, the app reconciles by reading it | Pass: one POST, one `SaleDeduction -1`, empty journal |
+| B4+B5 Business acceptance (regression) | 7 / 7 |
+| B4+B5 cross-application handoff (regression) | 2 / 2; seller fulfilment skipped (no pending Pinoy One order) |
+
+"Intact" means the same service-worker registrations, and a superset of caches, IndexedDB databases and localStorage keys, including a planted marker key and database, with the same session cookie and `auth/me` 200.
 
 ## Risks
 
-- Browsers may evict storage. An evicted journal loses the local reminder of an unresolved sale; the server record and idempotency remain authoritative.
-- Web Locks are absent in some older browsers; the lease fallback can make a second tab wait up to 120 s.
-- The inherited stale Playwright specs above still need their own fix.
+| ID | Risk | Status |
+|---|---|---|
+| R-180 | Browser storage eviction removes the local recovery reminder; the server stays authoritative | Open |
+| R-181 | Without Web Locks a second tab can wait up to 120 s after a crash | Open |
+| R-182 | Inherited stale Business Playwright specs and load-sensitive Vitest timeouts | Open (inherited) |
+| R-183 | Legacy combined client still runs Workbox's same-origin cache sweep on its own origins | Open until B8 |
+| R-184 | Pinoy One key migration removes legacy copies, so a rollback to B4 resets preferences and carts | Open |
+
+Decisions: B6-P01…B6-P08, B6-C01, B6-C02 and B6-I01 in the [decision register](../architecture/stage-a2-decision-register.md#b6-storage-isolation-overlay-2026-12-22).
+
+## Not done
+
+- No merge into `main`, no deployment, no production cutover, no B7 database extraction and no B8 retirement.
+- The legacy combined client (5178/5177) and protected 2030 are unchanged.
+- The stale inherited specs (R-182) were not fixed or weakened.
+
+## Next step
+
+Owner review of `integration/b6-storage`. If accepted, the owner authorizes the merge into `main`; B7 and B8 need their own authorization.

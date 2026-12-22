@@ -79,9 +79,18 @@ Offline POS operations remain product-owned. A future Consumer split must not mo
 | Future products (2032–2035) | Their own API/DB plus Platform entitlements | Direct reads of POS or sibling product tables |
 | Platform Admin (5195) | Platform API | Product operational UI |
 
-No Stage A1–B3 source split was performed. B4 and B5 created the Consumer and Business packages; both are on `main` since 2026-12-22. They share the Platform and POS APIs and databases; database separation (B7) and offline isolation (B6) are pending, and the legacy combined client stays as the rollback path. Pinoy One guards (`npm run guard:boundaries`, `npm run guard:bundle`) and Business guards (`src/architecture/pos-web-boundaries.guard.test.ts`, `npm run verify:bundle`) enforce their boundaries. Neither app imports from the other (shared code was copied into each package); they meet only through Platform and POS API contracts and the single-use web-handoff ticket (Business→Pinoy One `targetApp=personal`, Pinoy One→Business `targetApp=organization`, redeemed at each app's `/session/establish`). Published contracts: [stage-b2-api-contract-inventory.md](stage-b2-api-contract-inventory.md).
+No Stage A1–B3 source split was performed. B4 and B5 created the Consumer and Business packages; both are on `main` since 2026-12-22. They share the Platform and POS APIs and databases; database separation (B7) is pending, and the legacy combined client stays as the rollback path. B6 browser-storage isolation is implemented on `integration/b6-storage` (not merged into `main`); see the browser storage ownership section below. Pinoy One guards (`npm run guard:boundaries`, `npm run guard:bundle`) and Business guards (`src/architecture/pos-web-boundaries.guard.test.ts`, `npm run verify:bundle`) enforce their boundaries. Neither app imports from the other (shared code was copied into each package); they meet only through Platform and POS API contracts and the single-use web-handoff ticket (Business→Pinoy One `targetApp=personal`, Pinoy One→Business `targetApp=organization`, redeemed at each app's `/session/establish`). Published contracts: [stage-b2-api-contract-inventory.md](stage-b2-api-contract-inventory.md).
 
 POS business credit, seller orders, and POS offline outbox remain POS-owned. Personal Finance remains Consumer-owned.
+
+### Browser storage ownership (B6, `integration/b6-storage`)
+
+| Owner | Service worker | Caches | IndexedDB | Web Storage |
+|---|---|---|---|---|
+| Pinoy Business POS Web (2031) | `/sw.js`, scope `/`, manifest id `/` | `exits-pos-precache-v2-<origin>/`, `exits-pos-runtime-<origin>/`, `pos-static-fonts` | `exits-offline-Organization-*`, `exits-pos-checkout-recovery` | `exits.pos-client.*`, `exits.pos.*`, listed legacy keys |
+| Pinoy One Web (2130) | `/sw.js`, scope `/`, manifest id `/?app=pinoy-one` | `pinoy-one-*` | none app-owned (Workbox expiration only) | `pinoy-one.*` |
+
+Each app deletes or unregisters only what it owns, verified by exact name, scope and script. Neither runs Workbox's same-origin `cleanupOutdatedCaches` sweep. Details: [B6 POS design](stage-b6-pos-storage-isolation.md), [B6 Pinoy One storage and PWA](../../src/Consumer/PinoyOne/ExItS.PinoyOne.Web/docs/b6-consumer-storage-and-pwa.md).
 
 ## Cross-application rules
 

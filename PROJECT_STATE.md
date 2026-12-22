@@ -4,9 +4,9 @@ Entry point for ChatGPT and Cursor. Read this file first, then only the document
 
 **Last verified:** 2026-12-22
 **Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
-**Current phase:** Stage B4+B5 complete and **merged into `main`** (2026-12-22, owner-authorized fast-forward to `fae14864f`). B0–B3 complete. Platform 102 / POS 148 migrations (unchanged by B4/B5). Full regression 5379 passed / 0 failed / 0 skipped / 0 unexecuted of 5379.
+**Current phase:** Stage B4+B5 complete and **merged into `main`** (2026-12-22, owner-authorized fast-forward to `fae14864f`). Stage B6 implemented and verified on `integration/b6-storage` (not merged). B0–B3 complete. Platform 102 / POS 148 migrations (unchanged by B4/B5). Full regression 5379 passed / 0 failed / 0 skipped / 0 unexecuted of 5379.
 **Architecture checkpoint:** independent Consumer (Pinoy One, dev port 2130) and Business (Pinoy Business POS Web, dev port 2031) applications are implemented on `main` and accepted against real APIs ([B4+B5 report](docs/reports/STAGE-B4-B5-integration.md)). The protected legacy Consumer on 2030 and the legacy combined clients on 5178 and 5177 remain in service. Database separation is pending. Production cutover has **not** occurred.
-**Next planned phase:** B6 — PWA, IndexedDB and offline isolation ([roadmap](docs/architecture/stage-a-to-e-migration-roadmap.md)). It is **not authorized**; do not start B6, B7 or database separation without explicit owner authorization.
+**B6 (storage, PWA and checkout recovery isolation):** owner-authorized; implemented and verified on `integration/b6-storage` (2026-12-22) and **not merged into `main`** ([B6 report](docs/reports/STAGE-B6-storage-isolation.md)). Merging into `main` needs owner acceptance. B7 (database separation) and B8 (retirement) are **not authorized**.
 
 ### Resume here (new session)
 
@@ -19,7 +19,8 @@ Entry point for ChatGPT and Cursor. Read this file first, then only the document
    - Protected legacy Consumer: 2030, in the separate `ExItS-Shadcn` worktree. Never modify it.
 3. The two new apps never import each other. They meet only through the Platform and POS APIs and single-use web-handoff tickets. Their session isolation follows B3 (`ExItSApplicationHosts`), used today only by the disposable isolated stack.
 4. Real cross-application testing uses the disposable stack in the [B4+B5 runbook](docs/runbooks/b4-b5-integration.md). Never use Local Validation or shared databases for it.
-5. Still pending: database separation (B7, optional), offline isolation (B6), production hosts and cutover (R-153, R-155, R-170, and device enforcement R-174), and retirement of the combined clients (B8).
+5. Still pending: owner acceptance and `main` merge of B6 (`integration/b6-storage`), database separation (B7, optional), production hosts and cutover (R-153, R-155, R-170, and device enforcement R-174), and retirement of the combined clients (B8).
+6. B6 browser storage: each independent app owns only its named service worker, caches, IndexedDB and keys ([ownership](docs/architecture/application-ownership-and-dependency-boundaries.md#browser-storage-ownership-b6-integrationb6-storage)). Business online checkout is crash-safe and reconciles ambiguous outcomes with the server ([recovery runbook](docs/runbooks/b6-checkout-recovery.md)).
 
 ## Identity and objectives
 
@@ -101,7 +102,9 @@ Cookie scope is not isolated by port. Stage B3 isolates Consumer, Business and P
 
 **Approved and implemented in B4+B5 (merged 2026-12-22):** independent Pinoy One and Pinoy Business POS Web packages; staff `?login=` prefill; cross-application handoff on existing contracts; verified disposable database for isolated testing (R-176); device authorization on isolated hosts (R-174); primary branch persistence (R-173); sign-in 429 without queueing (R-177); ExItS Premium playground retired.
 
-**Still pending after B4+B5:** B6 authorization; production hosts and cutover configuration (R-155, R-170; production enablement of device enforcement, R-174); B6 and later Stage B subphases; retirement of the combined client (B8); Business visual direction; future product implementation order.
+**Implemented in B6 (`integration/b6-storage`, not merged; decisions B6-P01…B6-P08, B6-C01, B6-C02, B6-I01):** exact per-app service worker and cache ownership without Workbox's same-origin sweep; ownership-verified cleanup; Business storage inventory, health and justified persistence; fail-closed offline database versioning; crash-safe Business online checkout with server reconciliation, cross-tab locks and update deferral; Pinoy One `pinoy-one.` storage namespace and account isolation.
+
+**Still pending after B4+B5:** B6 acceptance and `main` merge; production hosts and cutover configuration (R-155, R-170; production enablement of device enforcement, R-174); B7 and B8; retirement of the combined client (B8); Business visual direction; future product implementation order.
 
 ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product-separation.md). Historical ADRs remain in [docs/decisions/README.md](docs/decisions/README.md).
 
@@ -115,7 +118,8 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Stage 1 / 1.1 / 1.2 visual isolation remains authoritative on `main`.
 - Soft Glass, Hybrid Glass, and EHG are legacy references.
 - Current employment runtime remains single active staff employer per product. Multiple employers is a pending business decision.
-- Do not start B6 or later stages from B4/B5 documentation alone. B6 is the next planned phase but needs explicit owner authorization.
+- Do not merge B6 into `main`, or start B7 or B8, without explicit owner authorization. B6 lives on `integration/b6-storage`.
+- Never describe browser storage as permanent. Checkout recovery never replays a sale automatically and never invents an outcome.
 - Keep the legacy combined client (`ExItS.PinoyBusinessPOS.React`, 5178/5177) and protected 2030 runnable until B8 acceptance; they are the rollback path for the new apps.
 - Do not apply migrations to existing databases to close schema drift.
 - Authentication, session, cookie and proxy changes follow [application session isolation](.cursor/rules/exits-application-session-isolation.mdc). Schema changes follow the `exits-database-*` rules and the [database architecture standard](docs/architecture/DATABASE_ARCHITECTURE_STANDARD.md).
@@ -138,6 +142,12 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
   - **Acceptance:** cross-application acceptance on a fresh stack with merged code: Business 7/7, cross-app 3/3, Pinoy One live 6/6.
   - **Follow-ups:** the Platform API has no equivalent disposable-database guard, and restarting Platform on the isolated stack revokes the seeded owner's fixture membership; start a fresh stack instead (runbook).
 - B4+B5 main merge (2026-12-22): `main` was fast-forwarded from `52aaea41f` to `fae14864f` (39 commits, no merge commit, no conflicts). It adds no deployment, CI, compose or migration changes. Application code is identical to `bbf9756dc`, so the 5379/5379 regression stands. Checks on `main`: Release build 0 errors, 112 warnings; ArchitectureTests 232/232; both frontends pass clean install, typecheck, build and their boundary and bundle guards. Inherited Vitest failures are unchanged: Business 69 in 26 files, Pinoy One 19 in 12 files. The fast-local services on 5288 and 5290 hot-reloaded the merged code under `dotnet watch` and stayed healthy.
+- B6 storage isolation (2026-12-22, `integration/b6-storage`, not merged into `main`): Business `feat/b6-pos-storage` and Consumer `feat/b6-consumer-storage` merged cleanly onto `main` `b2f4a8fc4`. No backend, migration, API contract or dependency change.
+  - **Builds and guards:** Release build 0 errors (105 existing warnings); ArchitectureTests 232/232. Both packages pass clean install, typecheck, build, `test:pwa` and their bundle and boundary guards.
+  - **Vitest:** Business 3200 tests, 3129 passed, 70 failed (27 files, all inherited), 1 skipped. Pinoy One 1562 tests, 1543 passed, 19 failed (all inherited). `UiStandardsPage` and `rmap-20-reports` time out only under load and pass alone.
+  - **Playwright:** Business B6 mocked 10/10 on a production build with the service worker on. Pinoy One mocked 17 passed / 13 live skipped and PWA 14/14. Business inherited `pwa`, `pwa-update` and `rmap-11` failures (9) are identical on `main` (R-182).
+  - **Disposable stack:** B6 cross-app 3/3 (refresh, sign-out, upgrade and site-data clear of one app leave the other's worker, caches, IndexedDB, storage and session intact). Live lost-response checkout 1/1: one POST, one stock deduction, empty journal. B4+B5 Business 7/7 and cross-app handoff 2/2 regression (order fulfilment skipped, no pending order). Platform's only database connections were to the disposable container (R-179).
+  - **New risks:** R-180 storage eviction, R-181 lease fallback, R-182 stale inherited specs, R-183 legacy client cache sweep, R-184 Pinoy One key migration on rollback. See [B6 report](docs/reports/STAGE-B6-storage-isolation.md).
 - ExItS Premium retirement (2026-12-21, now on `main`): the obsolete standalone Premium design playground (`src/ExItS.Premium`, 209 tracked files, port 5180) had no project, import, launcher, CI, deployment or runtime dependants and was removed; it is recoverable from `1fd074ebd`. New guard `SourceTreeStructureArchitectureTests` limits `src/` to Platform, Consumer, Products and Shared. Release build 0 errors (102 unique warnings, unchanged); ArchitectureTests 232/232; Pinoy One, Business POS Web and Platform Admin typecheck and build pass with their guards. No backend runtime code changed.
 - A runtime profile upload remains in git history at `183201772` (untracked in `d9df2ee7c`; history not rewritten).
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
@@ -183,9 +193,16 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | ExItS Premium playground retirement and `src/` structure guard (`integration/b4-b5`) | `1cc9c3dc7` (playground recoverable from `1fd074ebd`) |
 | B4+B5 final corrective pass (`integration/b4-b5`) | R-176 `747b36816`, R-174 `799984a79` and `a2a5dd057`, Agent 2 merge `bbf9756dc` (R-173 `b6573320e`, R-177 `7253f31a1`, Consumer rule `78f54d75f`), docs `6ad65a681` |
 | **B4+B5 merged into `main`** (fast-forward, 2026-12-22) | `fae14864f` (previous `main` `52aaea41f`) |
+| Stage B6 Business POS (`feat/b6-pos-storage`) | `a06c2446c`, `44d659dfa`, `f3dc14816` |
+| Stage B6 Pinoy One (`feat/b6-consumer-storage`, Agent 2) | `972c53914`, `690b5b774`, `ee4ef5a1a`, `1daecbcce` |
+| Stage B6 integration (`integration/b6-storage`, not merged into `main`) | merges `43885a343` (Business), `c76632f01` (Consumer); acceptance `90c3cdcd7` |
 
 ## Canonical documents
 
+- [Stage B6 report](docs/reports/STAGE-B6-storage-isolation.md)
+- [Stage B6 Business POS storage isolation](docs/architecture/stage-b6-pos-storage-isolation.md)
+- [B6 Pinoy One storage and PWA](src/Consumer/PinoyOne/ExItS.PinoyOne.Web/docs/b6-consumer-storage-and-pwa.md)
+- [B6 checkout recovery runbook](docs/runbooks/b6-checkout-recovery.md)
 - [Stage B4+B5 integration report](docs/reports/STAGE-B4-B5-integration.md)
 - [B4+B5 integration and rollback runbook](docs/runbooks/b4-b5-integration.md)
 - [Stage B4 Pinoy One Consumer application](docs/architecture/stage-b4-pinoy-one-consumer-application.md)
