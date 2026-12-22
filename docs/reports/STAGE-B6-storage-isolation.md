@@ -113,7 +113,7 @@ An independent review reproduced three defects in the B6 checkout recovery. Each
 | 2 | Tab A confirmed and removed the journal entry; tab B's delayed 403/429 then prepared a fresh sale id while reporting a reuse | Revision-guarded journal transitions (`observed`, `owned`), `claim({expectSaleId})`, `resolved_elsewhere` plan and view, bounded reconcile rounds; a retry never becomes a fresh sale id |
 | 3 | Check again returned early for an unverified attempt without asking the server | Genuine lookup whenever online and permitted; 401, 403, unexpected 404, 408, 429, 5xx and network failures classified; unresolved identity kept |
 
-No backend, API contract, database, migration or dependency change. Online-only checkout, business policies and the 409 contract are unchanged. No automatic replay.
+No backend, API contract, database, migration or dependency change. Online-only checkout, business policies and the 409 contract are unchanged. No automatic replay. Commits on `integration/b6-storage`: fix `b1c782a2d`, docs `f24915750`.
 
 Verification:
 
