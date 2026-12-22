@@ -17,10 +17,10 @@ Command: `ext appearance theme personal-shell global-default`
 
 ## Authoritative store
 
-- Production: `exits.pos-client.ui-preferences.v1` via `ui-preferences.ts` + `PreferencesProvider` / `usePreferences`.
+- Production: `pinoy-one.ui-preferences.v1` via `ui-preferences.ts` + `PreferencesProvider` / `usePreferences`.
 - Independent shapes: `buttonShape` · `fieldShape` · `badgeShape` (Standard / Soft / Pill).
 - Legacy `controlShape` remains a POS/Org adapter (`data-control-shape` → Button radius only). Do **not** merge Button/Field/Badge into one Personal control.
-- Studio preview: `exits.design-studio.v1` — never overwrite production Preferences.
+- Studio preview: `pinoy-one.design-studio.v1` — never overwrite production Preferences.
 
 ## Personal Appearance UI
 

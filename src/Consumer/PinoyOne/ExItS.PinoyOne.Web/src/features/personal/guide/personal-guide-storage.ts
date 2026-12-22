@@ -2,8 +2,14 @@ import {
   PERSONAL_GUIDE_FEATURE_CODES,
   PERSONAL_GUIDE_SCHEMA_VERSION,
 } from "@/features/personal/guide/personal-guide-features";
+import {
+  consumerStorage,
+  consumerStorageKey,
+  readConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 
-export const PERSONAL_GUIDE_STORAGE_PREFIX = "exits.personal.guide.v1:";
+export const PERSONAL_GUIDE_STORAGE_PREFIX = consumerStorageKey("guide");
 
 export type PersonalGuideProgress = {
   version: number;
@@ -68,11 +74,11 @@ export function parsePersonalGuideProgress(raw: unknown): PersonalGuideProgress 
 }
 
 export function loadPersonalGuideProgress(accountKey: string | null | undefined): PersonalGuideProgress {
-  if (!accountKey || typeof window === "undefined" || typeof window.localStorage === "undefined") {
+  if (!accountKey || typeof window === "undefined" || !consumerStorage("local")) {
     return { ...EMPTY_PERSONAL_GUIDE_PROGRESS };
   }
   try {
-    const raw = window.localStorage.getItem(personalGuideStorageKey(accountKey));
+    const raw = readConsumerItem("local", personalGuideStorageKey(accountKey));
     if (!raw) {
       return { ...EMPTY_PERSONAL_GUIDE_PROGRESS };
     }
@@ -86,7 +92,7 @@ export function savePersonalGuideProgress(
   accountKey: string | null | undefined,
   progress: PersonalGuideProgress,
 ): void {
-  if (!accountKey || typeof window === "undefined" || typeof window.localStorage === "undefined") {
+  if (!accountKey || typeof window === "undefined" || !consumerStorage("local")) {
     return;
   }
   try {
@@ -96,7 +102,7 @@ export function savePersonalGuideProgress(
       homeCardDismissed: progress.homeCardDismissed === true,
       hideGuideAfterSessionId: progress.hideGuideAfterSessionId?.trim() || null,
     };
-    window.localStorage.setItem(personalGuideStorageKey(accountKey), JSON.stringify(payload));
+    writeConsumerItem("local", personalGuideStorageKey(accountKey), JSON.stringify(payload));
   } catch {
     // Quota / private mode — fail soft.
   }

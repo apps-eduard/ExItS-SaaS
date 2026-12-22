@@ -67,20 +67,19 @@ export default defineConfig(({ mode }) => ({
       registerType: "prompt",
       injectRegister: false,
       filename: "sw.js",
-      includeAssets: [
-        "icon-192.png",
-        "icon-512.png",
-        "icon-192-maskable.png",
-        "icon-512-maskable.png",
-      ],
+      // Icons are precached once by globPatterns; listing them again duplicates precache entries.
+      includeManifestIcons: false,
       manifest: createPwaManifest(),
       devOptions: {
         enabled: false,
       },
       workbox: {
         cacheId: PWA_CACHE_PREFIX,
+        // Workbox's outdated-cache sweep deletes any same-origin "-precache-" cache under this scope,
+        // including other applications' caches. Activation already prunes stale Pinoy One entries.
+        cleanupOutdatedCaches: false,
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest,woff,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
         // Pinoy One is online-only. Chunks that only load on demand stay out of the install precache.
         globIgnores: PWA_ON_DEMAND_ASSET_GLOBS,
         navigateFallback: "index.html",

@@ -8,8 +8,13 @@ import {
   STUDIO_SHAPE_DEFAULTS,
   type StudioShape,
 } from "@/design-system/personal/studio-shapes";
+import {
+  consumerStorageKey,
+  readConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 
-export const UI_PREFERENCES_STORAGE_KEY = "exits.pos-client.ui-preferences.v1";
+export const UI_PREFERENCES_STORAGE_KEY = consumerStorageKey("uiPreferences");
 
 export const themePreferenceSchema = z.enum(["system", "light", "dark"]);
 export const localePreferenceSchema = z.enum(["en", "fil-PH", "ceb-PH", "ilo-PH", "hil-PH"]);
@@ -233,7 +238,7 @@ export function readUiPreferences(): UiPreferences {
   if (typeof window === "undefined") {
     return defaultUiPreferences;
   }
-  const raw = window.localStorage.getItem(UI_PREFERENCES_STORAGE_KEY);
+  const raw = readConsumerItem("local", UI_PREFERENCES_STORAGE_KEY);
   const parsed = parseUiPreferences(raw);
   if (raw) {
     try {
@@ -254,7 +259,8 @@ export function readUiPreferences(): UiPreferences {
 
 export function writeUiPreferences(preferences: UiPreferences): void {
   const toStore: UiPreferences = { ...preferences, density: DESIGN_SYSTEM_DENSITY };
-  window.localStorage.setItem(UI_PREFERENCES_STORAGE_KEY, JSON.stringify(toStore));
+  // Denied or full storage keeps the choice for this visit only.
+  writeConsumerItem("local", UI_PREFERENCES_STORAGE_KEY, JSON.stringify(toStore));
 }
 
 export function resolveThemePreference(theme: ThemePreference): "light" | "dark" {

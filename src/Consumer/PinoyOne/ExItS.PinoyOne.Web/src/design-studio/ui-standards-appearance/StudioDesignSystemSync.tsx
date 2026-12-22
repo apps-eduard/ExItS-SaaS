@@ -7,7 +7,7 @@ import {
 import { buildStudioShapeCssVars } from "@/design-system/personal/studio-shapes";
 
 /**
- * Applies Studio Appearance (`exits.design-studio.v1`) to the document for
+ * Applies Studio Appearance (`pinoy-one.design-studio.v1`) to the document for
  * Shadcn 2030 surfaces. Restores production Preferences on unmount.
  * Does not write production UI preference storage.
  */

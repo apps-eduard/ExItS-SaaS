@@ -30,9 +30,10 @@ import {
   INPUT_FOCUS_MOTION_PRESETS,
   type InputFocusMotion,
 } from "@/components/shadcn/input-focus-motion";
+import { consumerStorageKey, readConsumerItem, writeConsumerItem } from "@/storage/consumer-storage";
 
 /** Studio-only persistence — does not write production UI preferences. */
-export const DESIGN_STUDIO_STORAGE_KEY = "exits.design-studio.v1";
+export const DESIGN_STUDIO_STORAGE_KEY = consumerStorageKey("designStudio");
 
 function isFieldFocusMotion(value: unknown): value is InputFocusMotion {
   return (
@@ -134,7 +135,7 @@ function readStored(): StoredStudioState {
     return DEFAULTS;
   }
   try {
-    const raw = window.localStorage.getItem(DESIGN_STUDIO_STORAGE_KEY);
+    const raw = readConsumerItem("local", DESIGN_STUDIO_STORAGE_KEY);
     if (!raw) {
       return DEFAULTS;
     }
@@ -203,7 +204,7 @@ export function DesignStudioControlsProvider({
   );
 
   useEffect(() => {
-    window.localStorage.setItem(DESIGN_STUDIO_STORAGE_KEY, JSON.stringify(state));
+    writeConsumerItem("local", DESIGN_STUDIO_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
 
   useEffect(() => {

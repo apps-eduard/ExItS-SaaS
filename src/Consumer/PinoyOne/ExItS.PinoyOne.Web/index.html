@@ -27,7 +27,9 @@
     <!-- Apply stored Appearance prefs before paint to reduce theme/primary flash -->
     <script>
       try {
-        var raw = localStorage.getItem("exits.pos-client.ui-preferences.v1");
+        var raw =
+          localStorage.getItem("pinoy-one.ui-preferences.v1") ||
+          localStorage.getItem("exits.pos-client.ui-preferences.v1");
         if (raw) {
           var p = JSON.parse(raw);
           var d = document.documentElement;

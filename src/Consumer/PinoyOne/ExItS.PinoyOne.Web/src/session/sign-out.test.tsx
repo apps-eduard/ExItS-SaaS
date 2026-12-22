@@ -184,7 +184,7 @@ describe("sign out", () => {
     });
     expect(screen.getByTestId("session-status")).toHaveTextContent("unauthenticated");
     expect(getBuyerAccessToken()).toBeNull();
-    expect(window.localStorage.getItem("exits.pos-client.pending-remote-logout.v1")).toContain(
+    expect(window.localStorage.getItem("pinoy-one.session.pending-remote-logout.v1")).toContain(
       "markedAtUtc",
     );
   });

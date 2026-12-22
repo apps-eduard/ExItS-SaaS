@@ -23,7 +23,7 @@ Parent architecture: `exits-shadcn-shared-ui.mdc` (always apply). Interactive fo
 4. **One source of truth.** Improving a shared component must automatically improve every Studio demo that mounts it.
 5. **Same tokens.** Studio previews use `--exs-*`, motion presets, design-system size/density defaults, and shape tokens — not hard-coded one-off styles that diverge from the component. Do not wire previews to removed global size/density preferences.
 6. **Test for real.** Exercise behavior, appearance, keyboard access, and reduced motion against the live component in Studio.
-7. **DEV isolation.** Studio routes, fixtures, and demos stay out of production Personal Home / ExitsTable migration paths. Studio Appearance (`exits.design-studio.v1`) must not overwrite production UI Preferences.
+7. **DEV isolation.** Studio routes, fixtures, and demos stay out of production Personal Home / ExitsTable migration paths. Studio Appearance (`pinoy-one.design-studio.v1`) must not overwrite production UI Preferences.
 8. **Preview ≠ production defaults.** Changing a Studio control must not silently rewrite shared design-system defaults or user preferences.
 
 ## Component families (apply when adding or updating Studio demos)

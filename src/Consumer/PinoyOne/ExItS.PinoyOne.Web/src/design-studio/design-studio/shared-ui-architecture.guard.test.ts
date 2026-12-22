@@ -244,7 +244,7 @@ describe("ExItS 2030 shared UI architecture", () => {
 
   it("isolates Studio Appearance from production UI preferences storage", () => {
     expect(studioControls).toContain("Studio-only persistence");
-    expect(studioControls).toContain("exits.design-studio.v1");
+    expect(studioControls).toContain('consumerStorageKey("designStudio")');
     expect(studioControls).not.toContain("exits.ui-preferences");
   });
 });

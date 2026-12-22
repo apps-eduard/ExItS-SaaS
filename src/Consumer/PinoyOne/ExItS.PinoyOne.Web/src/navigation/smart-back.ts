@@ -1,3 +1,9 @@
+import {
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 /**
  * Global Smart Back — shared return-context for POS detail/edit drill-downs.
  * Prefer explicit in-app returnTo; never trust external/open-redirect values.
@@ -9,7 +15,7 @@ export type SmartBackLocationState = {
   smartBack?: true;
 };
 
-const STORAGE_PREFIX = "exits.smartBack.returnTo:";
+const STORAGE_PREFIX = consumerStorageKey("smartBack");
 
 /** Auth / workspace / binding flows must never become return destinations. */
 const BLOCKED_RETURN_PREFIXES = [
@@ -113,7 +119,7 @@ export function rememberSmartBackReturnTo(
     return;
   }
   try {
-    sessionStorage.setItem(storageKeyForDestination(destinationPath), returnTo);
+    writeConsumerItem("session", storageKeyForDestination(destinationPath), returnTo);
   } catch {
     // Ignore quota / private mode; location state still works.
   }
@@ -121,7 +127,7 @@ export function rememberSmartBackReturnTo(
 
 export function clearSmartBackReturnTo(destinationPath: string): void {
   try {
-    sessionStorage.removeItem(storageKeyForDestination(destinationPath));
+    removeConsumerItem("session", storageKeyForDestination(destinationPath));
   } catch {
     // Ignore.
   }
@@ -129,7 +135,7 @@ export function clearSmartBackReturnTo(destinationPath: string): void {
 
 function readStoredReturnTo(destinationPath: string): string | null {
   try {
-    const stored = sessionStorage.getItem(storageKeyForDestination(destinationPath));
+    const stored = readConsumerItem("session", storageKeyForDestination(destinationPath));
     return isSafeAppReturnPath(stored, { currentLocation: destinationPath }) ? stored : null;
   } catch {
     return null;

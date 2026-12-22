@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:pwa": "playwright test -c playwright.pwa.config.ts",
     "test:pwa": "npm run build && node scripts/validate-pwa.mjs",
     "guard:boundaries": "node scripts/check-consumer-boundaries.mjs",
     "guard:bundle": "node scripts/check-consumer-bundle.mjs"

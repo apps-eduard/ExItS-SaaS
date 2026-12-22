@@ -70,7 +70,7 @@ describe("personal connect URL", () => {
       publicUserId: "EX-4827-1936",
       continuePath: "/connect/EX-4827-1936",
     });
-    expect(window.localStorage.getItem("exits.personal.connectIntent")).not.toMatch(
+    expect(window.localStorage.getItem("pinoy-one.connect-intent.v1")).not.toMatch(
       /@|token|session/i,
     );
     expect(continuationAfterActivation()).toBe("/connect/EX-4827-1936");
@@ -82,7 +82,7 @@ describe("personal connect URL", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     window.localStorage.setItem(
-      "exits.personal.connectIntent",
+      "pinoy-one.connect-intent.v1",
       JSON.stringify({
         publicUserId: "EX-4827-1936",
         continuePath: "/connect/EX-4827-1936",
@@ -90,10 +90,10 @@ describe("personal connect URL", () => {
       }),
     );
     expect(peekPersonalConnectIntent()).toBeNull();
-    expect(window.localStorage.getItem("exits.personal.connectIntent")).toBeNull();
+    expect(window.localStorage.getItem("pinoy-one.connect-intent.v1")).toBeNull();
 
     window.localStorage.setItem(
-      "exits.personal.connectIntent",
+      "pinoy-one.connect-intent.v1",
       JSON.stringify({
         publicUserId: "not-an-id",
         continuePath: "/personal",
@@ -102,7 +102,7 @@ describe("personal connect URL", () => {
       }),
     );
     expect(peekPersonalConnectIntent()).toBeNull();
-    expect(window.localStorage.getItem("exits.personal.connectIntent")).toBeNull();
+    expect(window.localStorage.getItem("pinoy-one.connect-intent.v1")).toBeNull();
 
     rememberPersonalConnectIntent("EX-4827-1936");
     expect(resolveAuthContinuePath(null)).toBeNull();

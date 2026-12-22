@@ -32,6 +32,7 @@ import {
   writePendingSubscriptionCheckout,
 } from "@/features/subscription-checkout/pending-subscription-checkout";
 import { useI18n } from "@/i18n/I18nProvider";
+import { consumerStorageKey, readConsumerItem, writeConsumerItem } from "@/storage/consumer-storage";
 
 async function loadCheckoutPayment(paymentId: string, signal: AbortSignal) {
   const loaded = await getPersonalSubscriptionPayment(paymentId, signal);
@@ -48,12 +49,12 @@ async function loadCheckoutPayment(paymentId: string, signal: AbortSignal) {
 const hostedCheckoutResumeWindowMs = 60_000;
 
 function hostedCheckoutResumeKey(paymentId: string): string {
-  return `exits.hostedCheckout.resume.${paymentId}`;
+  return consumerStorageKey("hostedCheckoutResume", paymentId);
 }
 
 function recentlyResumedHostedCheckout(paymentId: string): boolean {
   try {
-    const raw = sessionStorage.getItem(hostedCheckoutResumeKey(paymentId));
+    const raw = readConsumerItem("session", hostedCheckoutResumeKey(paymentId));
     const at = Number(raw);
     return Number.isFinite(at) && Date.now() - at < hostedCheckoutResumeWindowMs;
   } catch {
@@ -63,7 +64,7 @@ function recentlyResumedHostedCheckout(paymentId: string): boolean {
 
 function markHostedCheckoutResumed(paymentId: string): void {
   try {
-    sessionStorage.setItem(hostedCheckoutResumeKey(paymentId), String(Date.now()));
+    writeConsumerItem("session", hostedCheckoutResumeKey(paymentId), String(Date.now()));
   } catch {
     // Private mode can block storage. The button still opens checkout.
   }

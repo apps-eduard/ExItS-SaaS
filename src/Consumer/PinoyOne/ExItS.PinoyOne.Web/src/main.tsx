@@ -4,9 +4,11 @@ import { App } from "@/app/App";
 import { readConsumerBuildLabel } from "@/diagnostics/consumer-build-info";
 import { recoverDevelopmentOriginFromStaleServiceWorker } from "@/pwa/dev-service-worker-guard";
 import { startPersonalInstallCapture } from "@/pwa/personal-install-prompt";
+import { migrateLegacyConsumerStorage } from "@/storage/consumer-storage";
 import "@/styles/consumer.css";
 
 async function bootstrap() {
+  migrateLegacyConsumerStorage();
   startPersonalInstallCapture();
   const recovery = await recoverDevelopmentOriginFromStaleServiceWorker();
   if (recovery.willReload) {

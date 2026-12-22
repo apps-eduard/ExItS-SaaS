@@ -1,9 +1,15 @@
+import {
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 /**
  * Marks an unpaid PayNow subscription checkout so onboarding resume / auto-nav
  * cannot override the payment flow until Paid (+ user continues).
  * Pre-org payments may omit organizationId until Start Business.
  */
-export const PENDING_SUBSCRIPTION_CHECKOUT_STORAGE_KEY = "exits.pendingSubscriptionCheckout";
+export const PENDING_SUBSCRIPTION_CHECKOUT_STORAGE_KEY = consumerStorageKey("pendingSubscriptionCheckout");
 
 export type PendingSubscriptionCheckout = {
   paymentId: string;
@@ -14,7 +20,7 @@ export type PendingSubscriptionCheckout = {
 
 export function readPendingSubscriptionCheckout(): PendingSubscriptionCheckout | null {
   try {
-    const raw = sessionStorage.getItem(PENDING_SUBSCRIPTION_CHECKOUT_STORAGE_KEY);
+    const raw = readConsumerItem("session", PENDING_SUBSCRIPTION_CHECKOUT_STORAGE_KEY);
     if (!raw) {
       return null;
     }
@@ -34,7 +40,8 @@ export function readPendingSubscriptionCheckout(): PendingSubscriptionCheckout |
 }
 
 export function writePendingSubscriptionCheckout(pending: PendingSubscriptionCheckout): void {
-  sessionStorage.setItem(
+  writeConsumerItem(
+    "session",
     PENDING_SUBSCRIPTION_CHECKOUT_STORAGE_KEY,
     JSON.stringify({
       paymentId: pending.paymentId.trim(),
@@ -46,7 +53,7 @@ export function writePendingSubscriptionCheckout(pending: PendingSubscriptionChe
 }
 
 export function clearPendingSubscriptionCheckout(): void {
-  sessionStorage.removeItem(PENDING_SUBSCRIPTION_CHECKOUT_STORAGE_KEY);
+  removeConsumerItem("session", PENDING_SUBSCRIPTION_CHECKOUT_STORAGE_KEY);
 }
 
 export function hasPendingSubscriptionCheckout(): boolean {

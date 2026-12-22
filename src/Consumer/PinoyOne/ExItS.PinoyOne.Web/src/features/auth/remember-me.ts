@@ -1,30 +1,23 @@
-const REMEMBER_ME_KEY = "exits.pos-client.auth.remember-me.v1";
-const REMEMBERED_USERNAME_KEY = "exits.pos-client.auth.remembered-username.v1";
+import {
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
+
+const REMEMBER_ME_KEY = consumerStorageKey("rememberMe");
+const REMEMBERED_USERNAME_KEY = consumerStorageKey("rememberedUsername");
 
 export function readRememberMePreference(): boolean {
-  if (typeof window === "undefined" || typeof window.localStorage === "undefined") {
-    return false;
-  }
-  try {
-    return window.localStorage.getItem(REMEMBER_ME_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readConsumerItem("local", REMEMBER_ME_KEY) === "1";
 }
 
 export function writeRememberMePreference(enabled: boolean): void {
-  if (typeof window === "undefined" || typeof window.localStorage === "undefined") {
-    return;
-  }
-  try {
-    if (enabled) {
-      window.localStorage.setItem(REMEMBER_ME_KEY, "1");
-    } else {
-      window.localStorage.removeItem(REMEMBER_ME_KEY);
-      window.localStorage.removeItem(REMEMBERED_USERNAME_KEY);
-    }
-  } catch {
-    // ignore
+  if (enabled) {
+    writeConsumerItem("local", REMEMBER_ME_KEY, "1");
+  } else {
+    removeConsumerItem("local", REMEMBER_ME_KEY);
+    removeConsumerItem("local", REMEMBERED_USERNAME_KEY);
   }
 }
 
@@ -32,24 +25,13 @@ export function readRememberedUsername(): string {
   if (!readRememberMePreference()) {
     return "";
   }
-  if (typeof window === "undefined" || typeof window.localStorage === "undefined") {
-    return "";
-  }
-  try {
-    return window.localStorage.getItem(REMEMBERED_USERNAME_KEY)?.trim() ?? "";
-  } catch {
-    return "";
-  }
+  return readConsumerItem("local", REMEMBERED_USERNAME_KEY)?.trim() ?? "";
 }
 
 export function persistRememberedUsername(username: string, remember: boolean): void {
   writeRememberMePreference(remember);
-  if (!remember || typeof window === "undefined" || typeof window.localStorage === "undefined") {
+  if (!remember) {
     return;
   }
-  try {
-    window.localStorage.setItem(REMEMBERED_USERNAME_KEY, username.trim());
-  } catch {
-    // ignore
-  }
+  writeConsumerItem("local", REMEMBERED_USERNAME_KEY, username.trim());
 }

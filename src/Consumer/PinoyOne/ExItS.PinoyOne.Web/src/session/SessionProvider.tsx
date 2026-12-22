@@ -33,9 +33,18 @@ import {
   markPendingRemoteLogout,
 } from "@/session/remote-logout-retry";
 import {
+  announceConsumerSessionChange,
+  listenForConsumerSessionChanges,
+} from "@/session/session-broadcast";
+import {
   resetAuthenticationLostLatch,
   setAuthenticationLostHandler,
 } from "@/session/session-expiry";
+import {
+  adoptConsumerSessionAccount,
+  clearConsumerSignedOutState,
+  hasConsumerSessionAccount,
+} from "@/storage/consumer-storage";
 
 /**
  * Pinoy One sessions are online-only (PERS-WEB-ONLINE-ONLY-01). There is no offline grant,
@@ -64,10 +73,20 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-function clearClientSessionArtifacts(queryClient: { clear: () => void }): void {
+type SessionQueryClient = { clear: () => void; cancelQueries: () => Promise<void> };
+
+/** In-flight requests are cancelled first so a late response cannot refill the cleared cache. */
+function clearClientSessionArtifacts(queryClient: SessionQueryClient): void {
+  void queryClient.cancelQueries().catch(() => undefined);
   queryClient.clear();
   clearPlatformAntiforgeryToken();
   clearBuyerAccessToken();
+}
+
+/** Leaving an account: also drop this tab's private storage and pre-sign-in intents. */
+function clearSignedOutClientState(queryClient: SessionQueryClient): void {
+  clearClientSessionArtifacts(queryClient);
+  clearConsumerSignedOutState();
 }
 
 type BootstrapSessionResult = {
@@ -121,11 +140,41 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOutLock = useRef(false);
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [session, setSession] = useState<BrowserSessionSnapshot | null>(null);
+  /** Account shown in this tab; null while signed out. */
+  const accountRef = useRef<string | null>(null);
+
+  /**
+   * Applies a resolved session. A different account (signed in from another tab or a handoff)
+   * never inherits the previous account's cached data or tab storage.
+   */
+  const applyResolvedSession = useCallback(
+    (resolved: BootstrapSessionResult, source: "bootstrap" | "refresh") => {
+      const userId = resolved.status === "authenticated" ? resolved.session?.userId?.trim() : "";
+      if (userId) {
+        const changed = adoptConsumerSessionAccount(userId);
+        if (changed || (accountRef.current !== null && accountRef.current !== userId)) {
+          clearClientSessionArtifacts(queryClient);
+        }
+        accountRef.current = userId;
+      } else if (resolved.status === "authenticated") {
+        // Sessions without a user id cannot be partitioned; keep the current cache.
+      } else if (accountRef.current !== null || hasConsumerSessionAccount()) {
+        clearSignedOutClientState(queryClient);
+        accountRef.current = null;
+      } else if (source === "refresh") {
+        clearClientSessionArtifacts(queryClient);
+      }
+      setSession(resolved.session);
+      setStatus(resolved.status);
+    },
+    [queryClient],
+  );
 
   const markSessionExpired = useCallback(() => {
     setSession(null);
     setStatus("expired");
-    clearClientSessionArtifacts(queryClient);
+    accountRef.current = null;
+    clearSignedOutClientState(queryClient);
     clearGlobalClientErrorOverlay();
   }, [queryClient]);
 
@@ -143,13 +192,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (cancelled) {
         return;
       }
-      setSession(resolved.session);
-      setStatus(resolved.status);
+      applyResolvedSession(resolved, "bootstrap");
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyResolvedSession]);
 
   const signIn = useCallback(
     async (usernameOrEmail: string, password: string): Promise<SignInResult> => {
@@ -161,6 +209,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       signInLock.current = true;
       try {
+        void queryClient.cancelQueries().catch(() => undefined);
         queryClient.clear();
         clearBuyerAccessToken();
         clearPendingRemoteLogout();
@@ -169,9 +218,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!result.ok) {
           return result;
         }
+        const userId = result.session.userId?.trim() ?? "";
+        if (userId) {
+          adoptConsumerSessionAccount(userId);
+        }
+        accountRef.current = userId || null;
         await refreshPlatformAntiforgeryToken();
         setSession(result.session);
         setStatus("authenticated");
+        announceConsumerSessionChange("signed-in");
         return { ok: true };
       } catch (error) {
         return { ok: false, failure: buildAuthLoginFailure(error) };
@@ -188,7 +243,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     signOutLock.current = true;
     try {
-      clearClientSessionArtifacts(queryClient);
+      clearSignedOutClientState(queryClient);
+      accountRef.current = null;
       setSession(null);
       setStatus("unauthenticated");
       try {
@@ -198,6 +254,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } catch {
         markPendingRemoteLogout();
         return { ok: true, reason: "logged_out", remoteLogoutPending: true, nextRoute: "/sign-in" };
+      } finally {
+        announceConsumerSessionChange("signed-out");
       }
     } finally {
       signOutLock.current = false;
@@ -206,13 +264,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const refreshSession = useCallback(async () => {
     const resolved = await resolveBootstrapSession();
-    setSession(resolved.session);
-    setStatus(resolved.status);
-    if (resolved.status === "unauthenticated" || resolved.status === "expired") {
-      clearClientSessionArtifacts(queryClient);
-    }
+    applyResolvedSession(resolved, "refresh");
     return resolved.status;
-  }, [queryClient]);
+  }, [applyResolvedSession]);
+
+  useEffect(
+    () =>
+      listenForConsumerSessionChanges(() => {
+        void refreshSession();
+      }),
+    [refreshSession],
+  );
 
   const value = useMemo(
     () => ({ status, session, signIn, signOut, refreshSession }),

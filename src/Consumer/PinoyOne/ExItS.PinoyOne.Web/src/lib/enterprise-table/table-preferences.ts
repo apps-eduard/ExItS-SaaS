@@ -4,6 +4,12 @@ import type {
   ColumnSizingState,
   VisibilityState,
 } from "@tanstack/react-table";
+import {
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 
 export type EnterpriseTableLayoutPrefs = {
   columnVisibility?: VisibilityState;
@@ -12,12 +18,12 @@ export type EnterpriseTableLayoutPrefs = {
   columnPinning?: ColumnPinningState;
 };
 
-const PREFIX = "exits-ent-table-layout:";
+const PREFIX = consumerStorageKey("tableLayout");
 
 export function readEnterpriseTablePrefs(tableId: string): EnterpriseTableLayoutPrefs | null {
   if (typeof window === "undefined" || !tableId) return null;
   try {
-    const raw = window.localStorage.getItem(PREFIX + tableId);
+    const raw = readConsumerItem("local", PREFIX + tableId);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as EnterpriseTableLayoutPrefs;
     return parsed && typeof parsed === "object" ? parsed : null;
@@ -32,7 +38,7 @@ export function writeEnterpriseTablePrefs(
 ): void {
   if (typeof window === "undefined" || !tableId) return;
   try {
-    window.localStorage.setItem(PREFIX + tableId, JSON.stringify(prefs));
+    writeConsumerItem("local", PREFIX + tableId, JSON.stringify(prefs));
   } catch {
     /* ignore quota / private mode */
   }
@@ -41,7 +47,7 @@ export function writeEnterpriseTablePrefs(
 export function clearEnterpriseTablePrefs(tableId: string): void {
   if (typeof window === "undefined" || !tableId) return;
   try {
-    window.localStorage.removeItem(PREFIX + tableId);
+    removeConsumerItem("local", PREFIX + tableId);
   } catch {
     /* ignore */
   }

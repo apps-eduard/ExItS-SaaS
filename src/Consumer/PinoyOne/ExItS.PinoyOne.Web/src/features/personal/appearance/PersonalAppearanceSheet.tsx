@@ -79,7 +79,7 @@ function PreferencesSection({
 
 /**
  * Production Personal Appearance Preferences — persists to
- * `exits.pos-client.ui-preferences.v1` via PreferencesProvider.
+ * `pinoy-one.ui-preferences.v1` via PreferencesProvider.
  * Independent Button / Field / Badge shapes (not a single control-shape).
  */
 export function PersonalAppearanceSheet({ open, onOpenChange }: Props) {

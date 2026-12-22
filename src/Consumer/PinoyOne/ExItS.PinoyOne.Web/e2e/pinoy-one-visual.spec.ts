@@ -47,7 +47,7 @@ async function setTheme(page: Page, theme: "light" | "dark") {
     root.dataset.theme = mode;
     root.dataset.exsTheme = mode;
     root.classList.toggle("dark", mode === "dark");
-    for (const key of ["exits.pos-client.ui-preferences.v1", "exits.ui-preferences.v1"]) {
+    for (const key of ["pinoy-one.ui-preferences.v1", "exits.pos-client.ui-preferences.v1"]) {
       try {
         const raw = localStorage.getItem(key);
         const prefs = raw ? JSON.parse(raw) : {};

@@ -41,8 +41,8 @@ describe("browser session transport", () => {
       sessionId: "s1",
       sessionToken: "must-not-be-stored",
     });
-    window.localStorage.setItem("exits.pos-client.ui-preferences.v1", JSON.stringify(snapshot));
-    window.sessionStorage.setItem("exits.pos-client.ui-preferences.v1", JSON.stringify(snapshot));
+    window.localStorage.setItem("pinoy-one.ui-preferences.v1", JSON.stringify(snapshot));
+    window.sessionStorage.setItem("pinoy-one.ui-preferences.v1", JSON.stringify(snapshot));
     expect(() => assertBrowserStorageHasNoSessionToken(window.localStorage)).not.toThrow();
     expect(() => assertBrowserStorageHasNoSessionToken(window.sessionStorage)).not.toThrow();
     expect(() => assertBrowserStorageHasNoBearerToken(window.localStorage)).not.toThrow();

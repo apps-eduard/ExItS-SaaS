@@ -1,3 +1,9 @@
+import {
+  consumerStorage,
+  consumerStorageKey,
+  readConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 /**
  * Organization document & printing settings (Standard Documents).
  * Presentation visibility only — never mutates transaction/canonical data.
@@ -31,7 +37,7 @@ export type DocumentFooterSettings = {
   showBusinessContact: boolean;
   showPageNumber: boolean;
   /**
-   * @deprecated Prefer sales.showSalesDisclaimer. Kept for migration of older localStorage.
+   * @deprecated Prefer sales.showSalesDisclaimer. Kept for migration of older stored settings.
    */
   showDocumentDisclaimer: boolean;
 };
@@ -186,7 +192,7 @@ export const DEFAULT_DOCUMENT_SETTINGS: OrganizationDocumentSettings = {
 };
 
 /** Org-scoped key: switching organizations must not leak settings. */
-const STORAGE_PREFIX = "exits.pos.document-settings.v1:";
+const STORAGE_PREFIX = consumerStorageKey("receiptDocumentSettings");
 
 export function organizationDocumentSettingsStorageKey(organizationId: string): string {
   return `${STORAGE_PREFIX}${organizationId.trim()}`;
@@ -276,11 +282,11 @@ function mergeSettings(raw: unknown): OrganizationDocumentSettings {
 export function readOrganizationDocumentSettings(
   organizationId: string,
 ): OrganizationDocumentSettings {
-  if (typeof localStorage === "undefined" || !organizationId.trim()) {
+  if (!consumerStorage("local") || !organizationId.trim()) {
     return structuredClone(DEFAULT_DOCUMENT_SETTINGS);
   }
   try {
-    const raw = localStorage.getItem(storageKey(organizationId));
+    const raw = readConsumerItem("local", storageKey(organizationId));
     if (!raw) {
       return structuredClone(DEFAULT_DOCUMENT_SETTINGS);
     }
@@ -296,8 +302,8 @@ export function writeOrganizationDocumentSettings(
 ): OrganizationDocumentSettings {
   const next = mergeSettings(settings);
   next.footer.showDocumentDisclaimer = next.sales.showSalesDisclaimer;
-  if (typeof localStorage !== "undefined" && organizationId.trim()) {
-    localStorage.setItem(storageKey(organizationId), JSON.stringify(next));
+  if (consumerStorage("local") !== null && organizationId.trim()) {
+    writeConsumerItem("local", storageKey(organizationId), JSON.stringify(next));
   }
   return next;
 }

@@ -38,7 +38,7 @@ describe("Personal appearance · theme · shell contract", () => {
     expect(prefs).toContain("fieldShape:");
     expect(prefs).toContain("badgeShape:");
     expect(prefs).toContain("applyComponentShapes");
-    expect(prefs).toContain('UI_PREFERENCES_STORAGE_KEY = "exits.pos-client.ui-preferences.v1"');
+    expect(prefs).toContain('UI_PREFERENCES_STORAGE_KEY = consumerStorageKey("uiPreferences")');
   });
 
   it("Personal filter Tabs omit filled-pill; Home To-do keeps approved filled-pill preset", () => {

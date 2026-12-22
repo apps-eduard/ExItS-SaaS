@@ -1,4 +1,5 @@
 import { createSecureMutationId } from "@/lib/secure-mutation-id";
+import { consumerStorageKey, safeConsumerStorage } from "@/storage/consumer-storage";
 
 export type CheckoutPlaceIntentStatus = "ready" | "submitting" | "uncertain" | "confirmed";
 
@@ -10,7 +11,7 @@ export type CheckoutPlaceIntentRecord = {
   updatedAtUtc: string;
 };
 
-const STORAGE_PREFIX = "exits.personal.checkout-place-intent.v1:";
+const STORAGE_PREFIX = consumerStorageKey("checkoutPlaceIntent");
 
 export function checkoutPlaceIntentStorageKey(sellerOrganizationId: string): string {
   return `${STORAGE_PREFIX}${sellerOrganizationId}`;
@@ -59,7 +60,7 @@ export function buildCheckoutIntentFingerprint(input: {
 
 export function readCheckoutPlaceIntent(
   sellerOrganizationId: string,
-  storage: Pick<Storage, "getItem"> = sessionStorage,
+  storage: Pick<Storage, "getItem"> = safeConsumerStorage("session"),
 ): CheckoutPlaceIntentRecord | null {
   try {
     const raw = storage.getItem(checkoutPlaceIntentStorageKey(sellerOrganizationId));
@@ -81,7 +82,7 @@ export function readCheckoutPlaceIntent(
 
 export function writeCheckoutPlaceIntent(
   record: CheckoutPlaceIntentRecord,
-  storage: Pick<Storage, "setItem"> = sessionStorage,
+  storage: Pick<Storage, "setItem"> = safeConsumerStorage("session"),
 ): void {
   storage.setItem(
     checkoutPlaceIntentStorageKey(record.sellerOrganizationId),
@@ -91,7 +92,7 @@ export function writeCheckoutPlaceIntent(
 
 export function clearCheckoutPlaceIntent(
   sellerOrganizationId: string,
-  storage: Pick<Storage, "removeItem"> = sessionStorage,
+  storage: Pick<Storage, "removeItem"> = safeConsumerStorage("session"),
 ): void {
   storage.removeItem(checkoutPlaceIntentStorageKey(sellerOrganizationId));
 }
@@ -105,7 +106,7 @@ export function ensureCheckoutClientOrderId(input: {
   intentFingerprint: string;
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
 }): { ok: true; clientOrderId: string; reused: boolean } | { ok: false; reason: string } {
-  const storage = input.storage ?? sessionStorage;
+  const storage = input.storage ?? safeConsumerStorage("session");
   const existing = readCheckoutPlaceIntent(input.sellerOrganizationId, storage);
   if (
     existing
@@ -136,7 +137,7 @@ export function ensureCheckoutClientOrderId(input: {
 export function markCheckoutPlaceIntentStatus(
   sellerOrganizationId: string,
   status: CheckoutPlaceIntentStatus,
-  storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> = sessionStorage,
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> = safeConsumerStorage("session"),
 ): void {
   const existing = readCheckoutPlaceIntent(sellerOrganizationId, storage);
   if (!existing) return;

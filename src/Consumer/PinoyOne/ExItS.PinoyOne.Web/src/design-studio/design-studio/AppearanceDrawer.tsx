@@ -81,7 +81,7 @@ function PreferencesSection({
 
 /**
  * Appearance Preferences — shared ExitsMotionSheet (mobile bottom / desktop side).
- * Studio preview persistence (`exits.design-studio.v1`) — does not overwrite production Preferences.
+ * Studio preview persistence (`pinoy-one.design-studio.v1`) — does not overwrite production Preferences.
  */
 export function AppearanceDrawer({ open, onOpenChange }: Props) {
   const controls = useDesignStudioControls();

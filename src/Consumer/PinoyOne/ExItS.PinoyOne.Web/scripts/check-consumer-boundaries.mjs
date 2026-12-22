@@ -96,6 +96,48 @@ export const FORBIDDEN_ROUTE_PATHS = [
   "ui-standards",
 ];
 
+/**
+ * Stage B6 browser storage ownership, checked in production source (tests may stage foreign
+ * data on purpose). Pinoy One keeps no browser database, never asks for persistent storage and
+ * never names Business storage.
+ */
+export const FORBIDDEN_STORAGE_CODE = [
+  { pattern: /\bindexedDB\b/, reason: "IndexedDB access (Pinoy One keeps no browser database)" },
+  {
+    pattern: /navigator\.storage\.persist\s*\(/,
+    reason: "persistent storage request (no durable Consumer data needs it)",
+  },
+  {
+    pattern: /\b(?:localStorage|sessionStorage)\.clear\s*\(/,
+    reason: "clearing the whole origin's storage (remove Pinoy One keys only)",
+  },
+  {
+    pattern: /\.getRegistrations\s*\(|\bcaches\.(?:keys|delete)\s*\(/,
+    reason: "service worker or Cache Storage cleanup outside src/pwa/pwa-ownership.ts",
+    allow: ["src/pwa/pwa-ownership.ts"],
+  },
+  {
+    pattern:
+      /\b(?:localStorage|sessionStorage)\s*[.)\]]|typeof\s+(?:window\.)?(?:localStorage|sessionStorage)\b|\b(?:globalThis|window)\.(?:localStorage|sessionStorage)\b/,
+    reason:
+      "direct Web Storage access; use src/storage/consumer-storage.ts so denied or full storage cannot break Pinoy One",
+    allow: ["src/storage/consumer-storage.ts"],
+  },
+];
+
+/** Business storage names (POS IndexedDB, seller outbox, cashier and device state). */
+export const FORBIDDEN_STORAGE_LITERAL =
+  /^(?:exits\.pos-client\.|exits\.pos\.|exits-offline-|exits-pos[:.]|pinoy-business[.:]|pos-offline|.*(?:outbox|cashier-queue))/i;
+
+/** Pinoy One storage keys are declared once, in the registry. */
+export const STORAGE_REGISTRY_FILE = "src/storage/consumer-storage.ts";
+const LEGACY_CONSUMER_KEY_LITERAL =
+  /^(?:exits\.(?:personal|pwa|smartBack|preferences|notifications|acquisition|pendingSubscriptionCheckout|merchant-shop|design-studio|hostedCheckout)[.:]|exits-ent-table-layout:)/;
+
+function stringLiterals(text) {
+  return [...text.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((m) => m[2]);
+}
+
 const SOURCE_EXT = /\.(?:ts|tsx|mts|mjs|js|jsx)$/;
 
 function walk(dir, predicate, acc = []) {
@@ -141,6 +183,26 @@ export function checkConsumerBoundaries(appRoot) {
 
   for (const file of walk(src, (p) => SOURCE_EXT.test(p))) {
     const text = fs.readFileSync(file, "utf8");
+    const relFile = rel(file);
+    const isTest = /\.test\.[tj]sx?$/.test(file) || relFile.startsWith("src/test/");
+    if (!isTest) {
+      for (const rule of FORBIDDEN_STORAGE_CODE) {
+        if (rule.pattern.test(text) && !(rule.allow ?? []).includes(relFile)) {
+          violations.push(`${relFile}: ${rule.reason}`);
+        }
+      }
+      if (relFile !== STORAGE_REGISTRY_FILE) {
+        for (const literal of stringLiterals(text)) {
+          if (FORBIDDEN_STORAGE_LITERAL.test(literal)) {
+            violations.push(`${relFile}: Business storage name "${literal}"`);
+          } else if (LEGACY_CONSUMER_KEY_LITERAL.test(literal)) {
+            violations.push(
+              `${relFile}: storage key "${literal}" outside the pinoy-one registry (${STORAGE_REGISTRY_FILE})`,
+            );
+          }
+        }
+      }
+    }
     for (const spec of importSpecifiers(text)) {
       for (const rule of FORBIDDEN_IMPORTS) {
         if (rule.pattern.test(spec)) {

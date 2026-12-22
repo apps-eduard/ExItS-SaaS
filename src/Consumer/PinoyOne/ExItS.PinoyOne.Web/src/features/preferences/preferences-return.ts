@@ -1,8 +1,14 @@
+import {
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 export type PreferencesLocationState = {
   returnTo?: string;
 };
 
-const PREFERENCES_RETURN_STORAGE_KEY = "exits.preferences.returnTo";
+const PREFERENCES_RETURN_STORAGE_KEY = consumerStorageKey("preferencesReturn");
 
 /** True when a nav destination opens the preferences drawer. */
 export function isPreferencesDestination(to: string): boolean {
@@ -56,7 +62,7 @@ export function capturePreferencesReturnFrom(
 
 function readStoredReturnTo(): string | null {
   try {
-    const stored = sessionStorage.getItem(PREFERENCES_RETURN_STORAGE_KEY);
+    const stored = readConsumerItem("session", PREFERENCES_RETURN_STORAGE_KEY);
     return isSafePreferencesReturnPath(stored) ? stored : null;
   } catch {
     return null;
@@ -68,7 +74,7 @@ export function rememberPreferencesReturnTo(path: string): void {
     return;
   }
   try {
-    sessionStorage.setItem(PREFERENCES_RETURN_STORAGE_KEY, path);
+    writeConsumerItem("session", PREFERENCES_RETURN_STORAGE_KEY, path);
   } catch {
     // Ignore quota / private-mode failures; location state still works.
   }
@@ -76,7 +82,7 @@ export function rememberPreferencesReturnTo(path: string): void {
 
 export function clearPreferencesReturnTo(): void {
   try {
-    sessionStorage.removeItem(PREFERENCES_RETURN_STORAGE_KEY);
+    removeConsumerItem("session", PREFERENCES_RETURN_STORAGE_KEY);
   } catch {
     // Ignore storage failures.
   }

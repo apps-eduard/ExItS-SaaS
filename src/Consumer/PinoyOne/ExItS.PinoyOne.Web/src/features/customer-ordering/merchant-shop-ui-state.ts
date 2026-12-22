@@ -1,3 +1,10 @@
+import {
+  consumerStorage,
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 /**
  * Preserve Merchant Shop catalog UI (search · category · scroll) across Cart navigation.
  * Session-scoped per seller organization — never invent cart line data.
@@ -9,7 +16,7 @@ export type MerchantShopUiState = {
   scrollY: number;
 };
 
-const KEY_PREFIX = "exits.merchant-shop.ui.v1:";
+const KEY_PREFIX = consumerStorageKey("merchantShopUi");
 
 function storageKey(organizationId: string): string {
   return `${KEY_PREFIX}${organizationId}`;
@@ -19,9 +26,9 @@ export function writeMerchantShopUiState(
   organizationId: string,
   state: MerchantShopUiState,
 ): void {
-  if (!organizationId || typeof sessionStorage === "undefined") return;
+  if (!organizationId || !consumerStorage("session")) return;
   try {
-    sessionStorage.setItem(storageKey(organizationId), JSON.stringify(state));
+    writeConsumerItem("session", storageKey(organizationId), JSON.stringify(state));
   } catch {
     /* quota / private mode — ignore */
   }
@@ -30,9 +37,9 @@ export function writeMerchantShopUiState(
 export function readMerchantShopUiState(
   organizationId: string,
 ): MerchantShopUiState | null {
-  if (!organizationId || typeof sessionStorage === "undefined") return null;
+  if (!organizationId || !consumerStorage("session")) return null;
   try {
-    const raw = sessionStorage.getItem(storageKey(organizationId));
+    const raw = readConsumerItem("session", storageKey(organizationId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<MerchantShopUiState>;
     return {
@@ -52,9 +59,9 @@ export function readMerchantShopUiState(
 }
 
 export function clearMerchantShopUiState(organizationId: string): void {
-  if (!organizationId || typeof sessionStorage === "undefined") return;
+  if (!organizationId || !consumerStorage("session")) return;
   try {
-    sessionStorage.removeItem(storageKey(organizationId));
+    removeConsumerItem("session", storageKey(organizationId));
   } catch {
     /* ignore */
   }
