@@ -216,17 +216,20 @@ Current verified ports above remain in force. Proposed ports below are **plannin
 
 | Port | Class | Assignment |
 |---|---|---|
-| **2030** | Current, protected | Current Personal implementation; proposed Consumer destination |
-| **2031** | Implemented on `integration/b4-b5` (not on `main`) | Pinoy Business POS Web, `http://pos.exits.localhost:2031` (section 11) |
-| **2130** | Implemented on `integration/b4-b5` (not on `main`) | Pinoy One Web, `http://one.exits.localhost:2130` (section 12). Does not replace 2030 |
+| **2030** | Current, protected | Protected legacy Consumer (current Personal implementation, `ExItS-Shadcn` worktree). Never modified by B4/B5 |
+| **2031** | Implemented on `main` | Independent Pinoy Business POS Web, `http://pos.exits.localhost:2031` (section 11) |
+| **2130** | Implemented on `main`, temporary development port | Independent Pinoy One Web, `http://one.exits.localhost:2130` (section 12). Does not replace 2030 |
 | **2032** | Proposed | Pinoy Buy Now Pay Later |
 | **2033** | Proposed | Pinoy Loan Manager |
 | **2034** | Proposed | Pinoy Pawn Manager |
 | **2035** | Proposed | Pinoy Service Pro |
 | **5195** | Current | Fast-local Platform Admin |
-| **5178** | Current | Existing POS and legacy Personal migration source |
-| **5177** | Current | Local Validation / preview combined React client |
-| 5180 | Retired | Former ExItS Premium design playground (`src/ExItS.Premium`), removed on `integration/b4-b5`. No assignment |
+| **5178** | Current, legacy combined client | Existing POS and legacy Personal (`ExItS.PinoyBusinessPOS.React`, fast-local); rollback path until B8 |
+| **5177** | Current, legacy combined client | Local Validation / preview combined React client (Docker `react-pos`) |
+| 5180 | Retired | Former ExItS Premium design playground (`src/ExItS.Premium`), removed with B4+B5 (on `main` since 2026-12-22). No assignment |
+
+Production cutover has not occurred. No production host serves 2130 or 2031 content, and the
+Platform and POS databases are still shared by all clients (database separation pending).
 
 Do not start planned product UIs on 2032–2035 merely because a port is reserved. Do not change 2030 or 5178 without explicit authorization.
 
@@ -247,7 +250,7 @@ Ports do not isolate sessions. Application isolation needs distinct **host names
 
 ---
 
-## 11. Pinoy Business POS Web on 2031 (Stage B5, branch `integration/b4-b5`)
+## 11. Pinoy Business POS Web on 2031 (Stage B5, on `main`)
 
 Package: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`. Design: [B5](architecture/stage-b5-pinoy-business-pos-application.md).
 
@@ -271,7 +274,7 @@ npm run dev   # http://pos.exits.localhost:2031
 
 ---
 
-## 12. Pinoy One Web on 2130 (Stage B4, branch `integration/b4-b5`)
+## 12. Pinoy One Web on 2130 (Stage B4, on `main`, temporary development port)
 
 Package: `src/Consumer/PinoyOne/ExItS.PinoyOne.Web`. Design: [B4](architecture/stage-b4-pinoy-one-consumer-application.md). Launch: [Pinoy One launch runbook](runbooks/pinoy-one-launch.md).
 
@@ -306,7 +309,7 @@ Package: `src/Consumer/PinoyOne/ExItS.PinoyOne.Web`. Design: [B4](architecture/s
 | Current Personal UI | **2030** (protected) |
 | Existing POS + legacy Personal UI | **5178** |
 | Proposed 2032–2035 | Not verified as running |
-| 2031 | B5 Web package dev server on `integration/b4-b5`; runs only when started |
-| 2130 | B4 Pinoy One dev server on `integration/b4-b5`; runs only when started |
+| 2031 | B5 Web package dev server on `main`; runs only when started |
+| 2130 | B4 Pinoy One dev server on `main` (temporary development port); runs only when started |
 | LV React UI | **5177** |
 | LV Personal Web 8094 | **Not in current stack catalog** (docs that still list it are outdated) |

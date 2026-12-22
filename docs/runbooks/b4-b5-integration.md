@@ -1,8 +1,9 @@
 # B4+B5 integration and rollback runbook
 
-Pinoy One (B4, Consumer) and Pinoy Business POS Web (B5, Business) are integrated on
-`integration/b4-b5`. This runbook covers the disposable verification stack, the real-browser
-acceptance suite and rollback. It does not authorize a merge to `main`, a deployment, B6 or B7.
+Pinoy One (B4, Consumer) and Pinoy Business POS Web (B5, Business) were integrated on
+`integration/b4-b5` and merged into `main` on 2026-12-22. This runbook covers the disposable
+verification stack, the real-browser acceptance suite and rollback. It does not authorize a
+deployment, production cutover, B6 or B7.
 
 ## Branch model
 
@@ -13,7 +14,8 @@ acceptance suite and rollback. It does not authorize a merge to `main`, a deploy
 | `fix/b4-consumer-integration` | Consumer corrections found during integration |
 | `integration/b4-b5` | Both packages, Business corrections, shared docs and test infrastructure |
 
-Nothing on `main` depends on these branches. Merge to `main` needs owner approval.
+`integration/b4-b5` was merged into `main` on 2026-12-22 by owner-authorized fast-forward to
+`fae14864f` (previous `main` `52aaea41f`). The branches and their worktrees are kept unchanged.
 
 ## Disposable isolated stack
 
@@ -118,16 +120,17 @@ This removes the two disposable containers. Delete `.tmp-isolated-stack/` afterw
 
 ## Rollback
 
-Before a merge to `main`, rollback means not merging `integration/b4-b5`. The B4 and B5
-feature branches remain available unchanged.
+B4+B5 is on `main` (fast-forward `52aaea41f..fae14864f`); nothing has been deployed. To roll back
+before any deployment:
 
-After a merge to `main` and before any deployment:
-
-1. Create revert commits on a branch for the integration merge commits. Do not rewrite history.
-2. Confirm the revert removes only the two packages, the integration tooling under `tools/`,
-   the B4/B5 documents and the three architecture-test adjustments.
-3. Run `ExItS.ArchitectureTests` and push through normal review.
+1. Create revert commits on a branch for the commits to undo. Do not reset or rewrite history.
+2. Choose the scope deliberately. The range also carries the R-173, R-174, R-176 and R-177 fixes
+   and the ExItS Premium retirement. To remove only the applications, revert the B4 and B5 merge
+   commits (`272868f97`, `572336ab4`, `e0ac7f0a5`) and the integration tooling. Keep the fixes
+   unless they are the cause.
+3. Run the Release build, `ExItS.ArchitectureTests` and the affected suites, then push through
+   normal review.
 
 There is no data rollback. Neither package owns a database or a migration. Records created
 through them are ordinary Platform and POS API records. Port 2030 and the combined client on 5178
-keep working throughout, because neither stage replaced them.
+and 5177 keep working throughout, because neither stage replaced them.

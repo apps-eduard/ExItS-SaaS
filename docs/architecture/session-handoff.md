@@ -4,6 +4,23 @@
 
 Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page records Stage A and Stage B handoff facts that do not belong in every later status update.
 
+## B4+B5 main merge and architecture checkpoint (2026-12-22)
+
+- Owner authorized the merge. `main` was fast-forwarded `52aaea41f..fae14864f` (the verified `integration/b4-b5` head) and pushed normally. No feature branch or worktree was deleted.
+- **Architecture now on `main`:** `src/` has four roots: `Platform/`, `Consumer/`, `Products/` and `Shared/`.
+  - Independent Consumer: Pinoy One `src/Consumer/PinoyOne/ExItS.PinoyOne.Web`, temporary development port 2130.
+  - Independent Business: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`, port 2031.
+  - Platform Admin: `src/Platform/ExItS.Platform.Admin.Web`, port 5195.
+  - Legacy combined client: `ExItS.PinoyBusinessPOS.React`, ports 5178 and 5177. It remains the rollback path.
+  - Protected legacy Consumer: 2030, in the `ExItS-Shadcn` worktree. It was not touched.
+- **Not done:** database separation (B7, optional), offline isolation (B6), production hosts and cutover, and retirement of the combined clients (B8).
+- **Evidence:**
+  - Application code is identical to `bbf9756dc`, so the 5379/5379 regression stands.
+  - On `main`: Release build 0 errors; ArchitectureTests 232/232; both frontends pass typecheck, build and their guards.
+  - Inherited Vitest failures are unchanged: 69 Business, 19 Pinoy One.
+- Fast-local services from this worktree (5288, 5290, 5178, 5195) kept running. `dotnet watch` reloaded the merged APIs, and both stayed healthy.
+- **Next:** B6 (PWA, IndexedDB and offline isolation) is the next planned phase. It needs explicit owner authorization; do not start B6 or B7 without it.
+
 ## B4+B5 final corrective pass handoff (2026-12-21)
 
 - Branch `integration/b4-b5` from `9e7207dd4`, owner-authorized. Not merged to `main`. Coordination files are in `C:\Users\speed\Desktop\ExItS-B45-Handoff\corrective\`.
@@ -16,7 +33,7 @@ Future sessions start at [`PROJECT_STATE.md`](../../PROJECT_STATE.md). This page
   - Device enforcement on and off both pass.
   - The stack was torn down afterwards; 2030, 5178 and Local Validation were not touched.
 - **Gotcha:** start Platform once per isolated stack. A restart re-runs the Local Validation `Full` seed reconcile, which revokes the fixture owner's membership.
-- **Next:** owner review and an authorized merge of `integration/b4-b5` into `main`. Do not start B6 or B7.
+- **Next (at the time):** owner review and an authorized merge into `main`. The merge was done on 2026-12-22 (see above).
 
 ## ExItS Premium retirement and source structure handoff (2026-12-21)
 

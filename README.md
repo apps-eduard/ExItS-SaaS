@@ -14,7 +14,9 @@ ExItS is an independent multi-product portfolio. Shared commercial and identity 
 | **PinoyBusinessPOS** | Retail POS operations (catalog, sales, inventory, credit/utang, offline, mobile/web) |
 | **PinoyLoanManager** | Independent lending product (separate subscription) |
 | **PinoyPawnManager** | Independent pawn/custody product — **PPM-01 scaffold only** (no operational pawn domain yet) |
-| **React client** | Current combined Personal, Organization, and POS experiences. Recorded direction: independent Consumer app; Personal Finance stays a Consumer domain. See [`PROJECT_STATE.md`](PROJECT_STATE.md). |
+| **Pinoy One Web** | Independent Consumer application (`src/Consumer/PinoyOne/ExItS.PinoyOne.Web`, temporary development port 2130). Personal Finance is a Consumer domain. |
+| **Pinoy Business POS Web** | Independent Business-only POS application (`src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`, port 2031) |
+| **Legacy combined React client** | Combined Personal, Organization and POS (`ExItS.PinoyBusinessPOS.React`, 5178 fast-local, 5177 Local Validation). Kept as the rollback path until Stage B8. See [`PROJECT_STATE.md`](PROJECT_STATE.md). |
 
 Platform and product databases are separate authorities. There are no cross-database foreign keys or joins. Authorization and entitlements are explicit; product operational data never becomes Platform data.
 
@@ -23,8 +25,8 @@ Platform and product databases are separate authorities. There are no cross-data
 | Area | Status |
 |---|---|
 | Development | Active |
-| Current delivery focus | Historical Phase 29 remains Open / Partial Closeout. Current architecture workstream: Stage B2 schema and API reconciliation — see [`PROJECT_STATE.md`](PROJECT_STATE.md). B3 is not started. Schema reconciliation remains blocked. |
-| Current Personal | Port **2030** (`ExItS-Shadcn`) — protected. Not replaceable by 5178 legacy Personal. |
+| Current delivery focus | Historical Phase 29 remains Open / Partial Closeout. Current architecture workstream: Stage B. B0–B5 are complete: B3 session isolation, plus independent Consumer and Business apps merged into `main` on 2026-12-22. B6 (offline isolation) is the next planned phase and is not yet authorized. Database separation and production cutover are pending. See [`PROJECT_STATE.md`](PROJECT_STATE.md). |
+| Current Personal | Port **2030** (`ExItS-Shadcn`) is the protected legacy Consumer. 5178 legacy Personal must not replace it. Pinoy One on 2130 is the independent successor package. |
 | Local Validation (host apps) | Available |
 | Full Docker Local Validation | Available |
 | Development PostgreSQL backup/restore | Proven |

@@ -4,11 +4,11 @@
 
 | Field | Value |
 |---|---|
-| Status | Integrated and accepted on `integration/b4-b5`; **not merged into `main`** (needs owner approval) |
-| Date | 2026-12-21 |
+| Status | **Final: accepted and merged into `main`** (2026-12-22, fast-forward `52aaea41f..fae14864f`). Production cutover has not occurred; B6 not authorized |
+| Date | 2026-12-21 (integration and corrective pass); 2026-12-22 (main merge) |
 | Baseline | `main` `52aaea41fb0c2af82ad94278e17da3ad65312efc` |
 | Worktree | `C:\Users\speed\Desktop\ExItS-B45-Integration` (Agent 1); Agent 2 on `fix/b4-consumer-integration` in `C:\Users\speed\Desktop\ExItS-B4-PinoyOne` |
-| Authorization | Owner authorized B4+B5 integration, Business corrections and acceptance. B6/B7 and database separation not authorized |
+| Authorization | Owner authorized B4+B5 integration, Business corrections and acceptance, the final corrective pass, and the main merge. B6/B7 and database separation not authorized |
 
 ## Merged branches
 
@@ -112,6 +112,8 @@ No test was weakened, removed or allowlisted.
 | R-175 | B4 bundle budgets and catalog | Open (interim gate passes) |
 | R-176 | POS Local Validation guard pinned loopback to 15534; launcher used `127.1` | Mitigated (`747b36816`); Platform API has no equivalent guard |
 | R-177 | Local Validation login limiter queued instead of 429 | Resolved (`7253f31a1`) |
+| R-178 | Two UI generations on `main` (independent apps and legacy combined client) can drift | Open until B8 |
+| R-179 | Isolated stack: no Platform disposable-database guard; Platform restart revokes fixture membership | Open (dev tooling) |
 
 ## Final corrective pass (R-176, R-174, R-173, R-177)
 
@@ -184,6 +186,49 @@ reconcile), so acceptance ran on a fresh stack (runbook updated).
 
 The disposable stack, its containers and `.tmp-isolated-stack/` are removed after coordinated verification (see the runbook). Agent 2 released 2130 before integration runs.
 
+## Main merge and architecture checkpoint (2026-12-22)
+
+The owner authorized the merge into `main`, which was done by fast-forward.
+
+- Before the merge, `origin/main` was `52aaea41f` and `origin/integration/b4-b5` was `fae14864f`. `main` was an ancestor, 39 commits behind.
+- `main` was fast-forwarded with `--ff-only` in `C:\Users\speed\Desktop\ExItS-SaaS` and pushed normally.
+- No feature branch or worktree was deleted. Two unrelated untracked files in the main worktree were left alone.
+
+**Deployment implications.** None. The range has no deployment, CI, compose, Dockerfile or migration changes. Platform 102 and POS 148 migrations are unchanged. The Local Validation containers (5177, 8091–8095) run prebuilt images and were not rebuilt. The fast-local `dotnet watch` services on 5288 and 5290 hot-reloaded the merged code and stayed healthy; 5178 and 5195 kept running.
+
+**Final structure on `main`:**
+
+| Area | Path | Notes |
+|---|---|---|
+| Platform | `src/Platform/` | APIs, Application, Domain, Infrastructure and an independent Platform Admin (`ExItS.Platform.Admin.Web`, 5195) |
+| Consumer | `src/Consumer/PinoyOne/ExItS.PinoyOne.Web` | Independent Pinoy One, temporary development port 2130; package Cursor rules in its `.cursor/rules/`; `guard:boundaries`, `guard:bundle` |
+| Business | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` | Independent Business POS, port 2031; rule `.cursor/rules/pos-web-business-ui.mdc`; boundary guard test and `verify:bundle` |
+| Legacy combined | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` | 5178 fast-local, 5177 Local Validation; rollback path until B8 |
+| Shared | `src/Shared/` | Approved technical contracts and infrastructure |
+| Retired | `src/ExItS.Premium` | 0 tracked files; recoverable from `1fd074ebd` |
+
+Protected legacy Consumer 2030 (`ExItS-Shadcn`) was not touched.
+
+**Verification on `main` (`fae14864f`):**
+
+| Check | Result |
+|---|---|
+| Application code versus `bbf9756dc` | Identical: only seven documentation files changed in `bbf9756dc..fae14864f`. The 5379 / 5379 full regression is reused |
+| Release build `ExItS.slnx` | 0 errors, 112 warnings |
+| `ExItS.ArchitectureTests` | 232 / 232 |
+| Pinoy One `npm ci`, typecheck, `guard:boundaries`, build, `guard:bundle` | All pass |
+| Business Web `npm ci`, typecheck, build, `verify:bundle` | All pass |
+| Inherited Vitest failures | Unchanged and documented: Business 69 in 26 files, Pinoy One 19 in 12 files |
+| Documentation links (canonical docs touched by the merge) | No broken relative links |
+
+**Still not done:**
+
+- Database separation (B7, optional): the Platform and POS databases are shared by all clients.
+- Offline isolation (B6).
+- Production hosts, cookie domains and OAuth origins (R-153, R-155, R-170).
+- Production enablement of device enforcement (R-174).
+- Retirement of the combined clients (B8).
+
 ## Next step
 
-Owner review of `integration/b4-b5`, then an authorized merge into `main`. B6 only with explicit authorization.
+B6 — PWA, IndexedDB and offline isolation — is the next planned phase. It needs explicit owner authorization. Do not start B6 or B7 without it.

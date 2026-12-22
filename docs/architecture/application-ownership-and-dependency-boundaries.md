@@ -9,8 +9,8 @@
 | Application | Source | Depends on | Must not own |
 |---|---|---|---|
 | Combined Personal / Organization / POS React PWA | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` | Platform API `/platform-api`, POS API `/pos-api` | Platform Admin, other product databases |
-| Pinoy One Web (B4, `integration/b4-b5`) | `src/Consumer/PinoyOne/ExItS.PinoyOne.Web` | Platform API `/platform-api`, POS API buyer endpoints `/pos-api`, Pinoy Business origin for handoff only | Seller Business operations, Organization staff sessions, Business UI, offline POS data, any database |
-| Pinoy Business POS Web (B5, `integration/b4-b5`) | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` | Platform API `/platform-api`, POS API `/pos-api`, Pinoy One origin for handoff only | Consumer UI, CSS or modules; combined-client source; Platform Admin |
+| Pinoy One Web (B4, on `main`) | `src/Consumer/PinoyOne/ExItS.PinoyOne.Web` | Platform API `/platform-api`, POS API buyer endpoints `/pos-api`, Pinoy Business origin for handoff only | Seller Business operations, Organization staff sessions, Business UI, offline POS data, any database |
+| Pinoy Business POS Web (B5, on `main`) | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` | Platform API `/platform-api`, POS API `/pos-api`, Pinoy One origin for handoff only | Consumer UI, CSS or modules; combined-client source; Platform Admin |
 | Platform Admin React | `src/Platform/ExItS.Platform.Admin.Web` | Platform API | POS operational UI |
 | Platform API | `src/Platform/ExItS.Platform.Api` | `ExItS_Platform` | Product operational tables |
 | POS API | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Api` | `ExItS_PinoyBusinessPOS` plus Platform contracts | Platform identity store as product data |
@@ -30,7 +30,7 @@ The active top level of `src/` is exactly four folders. `ExItS.ArchitectureTests
 
 `Shared` must not hold product features, UI applications or product data. Consumer and Products do not import each other; they meet through Platform and product API contracts.
 
-The obsolete ExItS Premium playground (`src/ExItS.Premium/ExItS.Premium.Web`, package `exits-premium-web`, dev port 5180) was a standalone Personal design playground with no API calls and no dependants. It was retired on `integration/b4-b5` (2026-12-21) and remains recoverable from Git history at `1fd074ebd`. The same guard blocks its recreation. This does not affect Premium Balanced (the active Personal card style), Pinoy One's Design Studio, Business UI Standards or subscription tiers.
+The obsolete ExItS Premium playground (`src/ExItS.Premium/ExItS.Premium.Web`, package `exits-premium-web`, dev port 5180) was a standalone Personal design playground with no API calls and no dependants. It was retired on `integration/b4-b5` (2026-12-21, on `main` since 2026-12-22) and remains recoverable from Git history at `1fd074ebd`. The same guard blocks its recreation. This does not affect Premium Balanced (the active Personal card style), Pinoy One's Design Studio, Business UI Standards or subscription tiers.
 
 ## Current shared versus independent folders
 
@@ -79,7 +79,7 @@ Offline POS operations remain product-owned. A future Consumer split must not mo
 | Future products (2032–2035) | Their own API/DB plus Platform entitlements | Direct reads of POS or sibling product tables |
 | Platform Admin (5195) | Platform API | Product operational UI |
 
-No Stage A1–B3 source split was performed. B4 and B5 created the Consumer and Business packages; both are integrated on `integration/b4-b5` and not on `main`. Pinoy One guards (`npm run guard:boundaries`, `npm run guard:bundle`) and Business guards (`src/architecture/pos-web-boundaries.guard.test.ts`, `npm run verify:bundle`) enforce their boundaries. Neither app imports from the other (shared code was copied into each package); they meet only through Platform and POS API contracts and the single-use web-handoff ticket (Business→Pinoy One `targetApp=personal`, Pinoy One→Business `targetApp=organization`, redeemed at each app's `/session/establish`). Published contracts: [stage-b2-api-contract-inventory.md](stage-b2-api-contract-inventory.md).
+No Stage A1–B3 source split was performed. B4 and B5 created the Consumer and Business packages; both are on `main` since 2026-12-22. They share the Platform and POS APIs and databases; database separation (B7) and offline isolation (B6) are pending, and the legacy combined client stays as the rollback path. Pinoy One guards (`npm run guard:boundaries`, `npm run guard:bundle`) and Business guards (`src/architecture/pos-web-boundaries.guard.test.ts`, `npm run verify:bundle`) enforce their boundaries. Neither app imports from the other (shared code was copied into each package); they meet only through Platform and POS API contracts and the single-use web-handoff ticket (Business→Pinoy One `targetApp=personal`, Pinoy One→Business `targetApp=organization`, redeemed at each app's `/session/establish`). Published contracts: [stage-b2-api-contract-inventory.md](stage-b2-api-contract-inventory.md).
 
 POS business credit, seller orders, and POS offline outbox remain POS-owned. Personal Finance remains Consumer-owned.
 

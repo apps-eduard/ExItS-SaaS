@@ -92,7 +92,7 @@ Owner authorized B2 investigation, reconciliation planning, contract baselining,
 
 | ID | Topic | Class | Statement |
 |---|---|---|---|
-| B5-D01 | B5 authorization | Owner authorized / implemented on branch | Independent Business POS package `ExItS.PinoyBusinessPOS.Web` on `pos.exits.localhost:2031`, in parallel with B4. Branch `feat/b5-pos-web`; not merged. |
+| B5-D01 | B5 authorization | Owner authorized / implemented on branch | Independent Business POS package `ExItS.PinoyBusinessPOS.Web` on `pos.exits.localhost:2031`, in parallel with B4. Branch `feat/b5-pos-web`; merged into `main` through `integration/b4-b5` on 2026-12-22. |
 | B5-D02 | Consumer removal | Implemented | Consumer routes, modules, CSS and Personal manifest are removed from the Business import graph, not hidden. Guards and a bundle check enforce it. |
 | B5-D03 | Pinoy One handoff | Implemented on existing contracts | Configurable `VITE_PINOY_ONE_ORIGIN`; web-handoff ticket only; Personal account profile ensured before the ticket. |
 | B5-D04 | Business host configuration | Recorded requirement | Both APIs must list the Business host in `ExItSApplicationHosts` (R-170). Launchers unchanged. |
@@ -102,7 +102,7 @@ Owner authorized B2 investigation, reconciliation planning, contract baselining,
 
 | ID | Topic | Class | Statement |
 |---|---|---|---|
-| B45-D01 | Integration branch | Owner authorized / implemented on branch | B4 Pinoy One (`src/Consumer/PinoyOne/ExItS.PinoyOne.Web`, 2130) and B5 Business (2031) merged on `integration/b4-b5` with Consumer corrections from `fix/b4-consumer-integration`. Not merged to `main`; that needs owner approval. |
+| B45-D01 | Integration branch | Owner authorized / implemented; merged to `main` (B45-D09) | B4 Pinoy One (`src/Consumer/PinoyOne/ExItS.PinoyOne.Web`, 2130) and B5 Business (2031) merged on `integration/b4-b5` with Consumer corrections from `fix/b4-consumer-integration`. |
 | B45-D02 | Staff login prefill | Implemented | Business sign-in reads `?login=` only when it matches a generated staff login (`<local>@ORG######`) and only prefills it. The password is always required. |
 | B45-D03 | Cross-application handoff | Verified on existing contracts | Business→Pinoy One (`targetApp=personal`) and Pinoy One→Business (`targetApp=organization`) use single-use web-handoff tickets redeemed at each app's `/session/establish`; replay is refused and each app keeps its own cookie. No contract change. |
 | B45-D04 | Business host configuration (R-170) | Implemented for isolated development | `tools/Start-IsolatedApplicationStack.ps1` lists Consumer, Business and Admin hosts on both APIs. Local Validation and fast-local launchers stay legacy. Cutover configuration remains open. |
@@ -110,3 +110,4 @@ Owner authorized B2 investigation, reconciliation planning, contract baselining,
 | B45-D06 | Acceptance evidence | Implemented | Real-browser acceptance runs both real apps against a disposable stack; no route mocks and no mocked destination application. Local Validation is never used. |
 | B45-D07 | Disposable database identity (R-176) | Implemented | The isolated stack declares a development-only `DisposableDatabase` (container id, generated marker, port, database, owner). The POS API refuses it in Production or without Local Validation, refuses shared, reserved or ambiguous targets, and verifies the owner and container-bound marker in the database before startup. The Local Validation 15534 rule is unchanged and now covers every loopback spelling. |
 | B45-D08 | Platform corrections (R-173, R-177) | Implemented on `fix/b45-platform-corrections`, merged to `integration/b4-b5` | Primary branch changes persist atomically under the organization lock. Sign-in never queues: an exhausted budget returns 429 with `Retry-After`; limits are unchanged. |
+| B45-D09 | Main merge and architecture checkpoint | Owner authorized / implemented 2026-12-22 | `main` was fast-forwarded `52aaea41f..fae14864f`. The independent Consumer (2130, temporary development port) and Business (2031) apps are on `main`, and `src/` has four roots (Platform, Consumer, Products, Shared). The legacy combined clients (5178, 5177) and protected 2030 stay as the rollback path until B8. Databases are still shared; production cutover has not occurred. B6 is the next planned phase and is not authorized. |

@@ -2,17 +2,30 @@
 
 Entry point for ChatGPT and Cursor. Read this file first, then only the documents required by the current task.
 
-**Last verified:** 2026-12-21
+**Last verified:** 2026-12-22
 **Current workstream:** Stage B — Architecture migration (separate from historical Phases 1–29)
-**Current phase:** Stage B3 — Session and authentication isolation complete (A2-D10). B2 closed, including the payment closure (R-148). Platform 102 / POS 148 migrations. Full regression 5313 passed / 0 failed / 0 skipped / 0 unexecuted of 5313.
-**Integration:** B4 (Pinoy One, Agent 2) and B5 (Pinoy Business POS Web, Agent 1) are integrated on branch `integration/b4-b5` with Business and Consumer corrections and real cross-application acceptance on a disposable isolated stack. The final corrective pass closed R-173, R-174, R-176 and R-177; full regression on `integration/b4-b5` is 5379 / 5379. Not merged into `main` ([B4+B5 integration report](docs/reports/STAGE-B4-B5-integration.md)).
-**Next authorized phase:** None. Merging `integration/b4-b5` into `main` needs owner approval. Do not start B6, B7, or database separation from this file alone.
+**Current phase:** Stage B4+B5 complete and **merged into `main`** (2026-12-22, owner-authorized fast-forward to `fae14864f`). B0–B3 complete. Platform 102 / POS 148 migrations (unchanged by B4/B5). Full regression 5379 passed / 0 failed / 0 skipped / 0 unexecuted of 5379.
+**Architecture checkpoint:** independent Consumer (Pinoy One, dev port 2130) and Business (Pinoy Business POS Web, dev port 2031) applications are implemented on `main` and accepted against real APIs ([B4+B5 report](docs/reports/STAGE-B4-B5-integration.md)). The protected legacy Consumer on 2030 and the legacy combined clients on 5178 and 5177 remain in service. Database separation is pending. Production cutover has **not** occurred.
+**Next planned phase:** B6 — PWA, IndexedDB and offline isolation ([roadmap](docs/architecture/stage-a-to-e-migration-roadmap.md)). It is **not authorized**; do not start B6, B7 or database separation without explicit owner authorization.
+
+### Resume here (new session)
+
+1. `src/` has exactly four roots: `Platform/` (identity, organizations, subscriptions, entitlements, Platform API and Admin), `Consumer/` (Pinoy One), `Products/` (independent Business products) and `Shared/`. `SourceTreeStructureArchitectureTests` enforces this.
+2. Applications and ports:
+   - Pinoy One Web: `src/Consumer/PinoyOne/ExItS.PinoyOne.Web`, temporary development port 2130.
+   - Pinoy Business POS Web: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`, independent POS port 2031.
+   - Platform Admin: `src/Platform/ExItS.Platform.Admin.Web`, port 5195.
+   - Legacy combined client: `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React`, ports 5178 and 5177. It stays the rollback path.
+   - Protected legacy Consumer: 2030, in the separate `ExItS-Shadcn` worktree. Never modify it.
+3. The two new apps never import each other. They meet only through the Platform and POS APIs and single-use web-handoff tickets. Their session isolation follows B3 (`ExItSApplicationHosts`), used today only by the disposable isolated stack.
+4. Real cross-application testing uses the disposable stack in the [B4+B5 runbook](docs/runbooks/b4-b5-integration.md). Never use Local Validation or shared databases for it.
+5. Still pending: database separation (B7, optional), offline isolation (B6), production hosts and cutover (R-153, R-155, R-170, and device enforcement R-174), and retirement of the combined clients (B8).
 
 ## Identity and objectives
 
 ExItS is an independent multi-product SaaS portfolio. Platform owns identity, organizations, plans, subscriptions, entitlements, and Platform Admin. Product operational data stays in the product database.
 
-**Recorded direction (not yet implemented as separate apps):**
+**Recorded direction (Consumer and Business are now separate applications on `main`; separate databases and production cutover are not done):**
 
 - **Consumer / Pinoy One** is an independent cross-product consumer application. Personal Finance remains a Consumer domain.
 - Consumer users may be customers of multiple products and may become business owners.
@@ -26,13 +39,13 @@ Today the browser clients are:
 
 | Client | Package | Current role |
 |---|---|---|
-| Combined React PWA | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` | Personal, Organization, and POS in one Vite app |
-| Pinoy One Web (B4, branch `integration/b4-b5`) | `src/Consumer/PinoyOne/ExItS.PinoyOne.Web` | Consumer app on `one.exits.localhost:2130`; not yet on `main` |
-| Pinoy Business POS Web (B5, branch `integration/b4-b5`) | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` | Business-only POS app on `pos.exits.localhost:2031`; not yet on `main` |
+| Combined React PWA (legacy, rollback) | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React` | Personal, Organization, and POS in one Vite app (5178 fast-local, 5177 Local Validation) |
+| Pinoy One Web (B4, on `main`) | `src/Consumer/PinoyOne/ExItS.PinoyOne.Web` | Independent Consumer app on `one.exits.localhost:2130` (temporary development port) |
+| Pinoy Business POS Web (B5, on `main`) | `src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web` | Independent Business-only POS app on `pos.exits.localhost:2031` |
 | Platform Admin React | `src/Platform/ExItS.Platform.Admin.Web` | Platform administration |
 | APIs | Platform API + POS API | Separate databases. Live LV names: `exits_platform` and `exits_pos` |
 
-Source structure (`integration/b4-b5`): `src/` holds only `Platform/` (identity, organizations, subscriptions, entitlements, Platform Admin), `Consumer/` (Pinoy One), `Products/` (independent Business products) and `Shared/` (approved technical contracts and reusable infrastructure). An architecture guard enforces this. The obsolete ExItS Premium playground (`src/ExItS.Premium`, port 5180) is retired and must not be recreated ([ownership and boundaries](docs/architecture/application-ownership-and-dependency-boundaries.md#source-structure-standard)).
+Source structure (`main`): `src/` holds only `Platform/` (identity, organizations, subscriptions, entitlements, Platform Admin), `Consumer/` (Pinoy One), `Products/` (independent Business products) and `Shared/` (approved technical contracts and reusable infrastructure). An architecture guard enforces this. The obsolete ExItS Premium playground (`src/ExItS.Premium`, port 5180) is retired and must not be recreated ([ownership and boundaries](docs/architecture/application-ownership-and-dependency-boundaries.md#source-structure-standard)).
 
 Port **2030** (`ExItS-Shadcn`, `feat/exits-shadcn-ui`) is the **current Personal implementation**. It is protected. It is not an obsolete workspace. Never replace it with legacy Personal from **5178**.
 
@@ -67,8 +80,8 @@ Canonical registry: [docs/development-environments.md](docs/development-environm
 | **8091 / 8092** | Current | Local Validation APIs |
 | **8095** | Documented default | Local Validation Admin in compose/scripts |
 | **8090** | Observed 2026-12-20 | Running Local Validation Admin container host mapping; not changed in Stage B0/B1 |
-| **2031** | Implemented on `integration/b4-b5` (not on `main`) | Pinoy Business POS Web, `http://pos.exits.localhost:2031` (`npm run dev` in the Web package) |
-| **2130** | Implemented on `integration/b4-b5` (not on `main`) | Pinoy One Web development server, `http://one.exits.localhost:2130`. Does not replace 2030 |
+| **2031** | Implemented on `main` | Independent Pinoy Business POS Web, `http://pos.exits.localhost:2031` (`npm run dev` in the Web package) |
+| **2130** | Implemented on `main` (temporary development port) | Independent Pinoy One Web, `http://one.exits.localhost:2130`. Does not replace protected 2030 |
 | **2032** | Proposed | Pinoy Buy Now Pay Later |
 | **2033** | Proposed | Pinoy Loan Manager |
 | **2034** | Proposed | Pinoy Pawn Manager |
@@ -86,7 +99,9 @@ Cookie scope is not isolated by port. Stage B3 isolates Consumer, Business and P
 
 **Still pending:** dedicated Consumer database; Platform identity database without Personal operational tables; clean initialization versus test-data extraction; Consumer API host; deployment separation and production host names; per-application external OAuth callback origins (R-153); public `/store` ownership; staff invitation accept origin after the split; Business design-foundation package; multiple employers per product; deferred B2 policy items (R-149, R-150, suspended staff invite, PO cancel precision, Pro `DefaultTrialDays`, Testing directory hours).
 
-**Still pending after B4+B5 integration:** merge of `integration/b4-b5` into `main`; production hosts and cutover configuration (R-155, R-170; production enablement of device enforcement, R-174); B6 and later Stage B subphases; retirement of the combined client (B8); Business visual direction; future product implementation order.
+**Approved and implemented in B4+B5 (merged 2026-12-22):** independent Pinoy One and Pinoy Business POS Web packages; staff `?login=` prefill; cross-application handoff on existing contracts; verified disposable database for isolated testing (R-176); device authorization on isolated hosts (R-174); primary branch persistence (R-173); sign-in 429 without queueing (R-177); ExItS Premium playground retired.
+
+**Still pending after B4+B5:** B6 authorization; production hosts and cutover configuration (R-155, R-170; production enablement of device enforcement, R-174); B6 and later Stage B subphases; retirement of the combined client (B8); Business visual direction; future product implementation order.
 
 ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product-separation.md). Historical ADRs remain in [docs/decisions/README.md](docs/decisions/README.md).
 
@@ -100,7 +115,8 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Stage 1 / 1.1 / 1.2 visual isolation remains authoritative on `main`.
 - Soft Glass, Hybrid Glass, and EHG are legacy references.
 - Current employment runtime remains single active staff employer per product. Multiple employers is a pending business decision.
-- Do not start B6 or later stages from B4/B5 documentation alone.
+- Do not start B6 or later stages from B4/B5 documentation alone. B6 is the next planned phase but needs explicit owner authorization.
+- Keep the legacy combined client (`ExItS.PinoyBusinessPOS.React`, 5178/5177) and protected 2030 runnable until B8 acceptance; they are the rollback path for the new apps.
 - Do not apply migrations to existing databases to close schema drift.
 - Authentication, session, cookie and proxy changes follow [application session isolation](.cursor/rules/exits-application-session-isolation.mdc). Schema changes follow the `exits-database-*` rules and the [database architecture standard](docs/architecture/DATABASE_ARCHITECTURE_STANDARD.md).
 
@@ -111,7 +127,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 - Migration IDs are aligned: Platform **102** and POS **148** on `main`, 2030 and LV (the two 2030 Personal migrations were ported to `main` in B2 R1). LV databases were not migrated or reset.
 - B3 regression (2026-12-21): full batched regression **5313 passed / 0 failed / 0 skipped / 0 unexecuted** of 5313 discovered across 12 test projects (Platform integration 449 and POS integration 546 on Testcontainers `postgres:18`). Release build: 0 errors, 102 warnings (existing analyzer warnings and the SSH.NET NU1903 advisory; none from files changed in B2/B3). B2 final closure's single failure (`MICA_FULL_API_E2E`, R-148) was resolved by the payment closure.
 - Deferred B2 policy items (runtime unchanged) are listed in the [B2 report](docs/reports/STAGE-B2-database-schema-and-api-reconciliation.md#payment-closure-2026-12-21).
-- B3 isolation is opt-in by host configuration. No current launcher or Local Validation stack configures `ExItSApplicationHosts`, so current clients keep the combined legacy session (R-155). External OAuth still uses one callback origin (R-153).
+- B3 isolation is opt-in by host configuration. Only the disposable `tools/Start-IsolatedApplicationStack.ps1` configures `ExItSApplicationHosts`; fast-local, Local Validation, 2030, 5178 and 5177 keep the combined legacy session (R-155). External OAuth still uses one callback origin (R-153).
 - B5 (2026-12-21, `feat/b5-pos-web`): independent Business POS package; authenticated E2E 5/5 against disposable services; unit and mocked Playwright failures match the combined-client baseline. Isolated Business sessions need `ExItSApplicationHosts` on **both** the Platform and POS APIs (R-170). See [B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md).
 - B4+B5 integration (2026-12-21, `integration/b4-b5`): real-browser acceptance with no mocked application. Business 7/7, cross-application 3/3 and Pinoy One live 6/6 passed with both real apps. Business Web unit failures (69 in 26 files) are identical at the B5 head and are inherited, as are the Pinoy One Vitest failures (19, B4 baseline) and the mocked Business `auth-session` happy path. ArchitectureTests 230/230; B3 isolation suites 21/21. Open items at that time (R-173, R-174, R-176, R-177) were closed by the final corrective pass below. See [integration report](docs/reports/STAGE-B4-B5-integration.md).
 - B4+B5 final corrective pass (2026-12-21, `integration/b4-b5` at `bbf9756dc` plus docs):
@@ -121,7 +137,8 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
   - **Regression:** Release build 0 errors. Full .NET regression **5379 discovered / 5379 passed / 0 failed / 0 skipped / 0 unexecuted** (12 projects). Database governance 23/23, ArchitectureTests 232/232, B3 isolation 46/46. Both frontends build and pass their guards; Vitest failures are the inherited 69 (Business) and 19 (Pinoy One).
   - **Acceptance:** cross-application acceptance on a fresh stack with merged code: Business 7/7, cross-app 3/3, Pinoy One live 6/6.
   - **Follow-ups:** the Platform API has no equivalent disposable-database guard, and restarting Platform on the isolated stack revokes the seeded owner's fixture membership; start a fresh stack instead (runbook).
-- ExItS Premium retirement (2026-12-21, `integration/b4-b5`): the obsolete standalone Premium design playground (`src/ExItS.Premium`, 209 tracked files, port 5180) had no project, import, launcher, CI, deployment or runtime dependants and was removed; it is recoverable from `1fd074ebd`. New guard `SourceTreeStructureArchitectureTests` limits `src/` to Platform, Consumer, Products and Shared. Release build 0 errors (102 unique warnings, unchanged); ArchitectureTests 232/232; Pinoy One, Business POS Web and Platform Admin typecheck and build pass with their guards. No backend runtime code changed.
+- B4+B5 main merge (2026-12-22): `main` was fast-forwarded from `52aaea41f` to `fae14864f` (39 commits, no merge commit, no conflicts). It adds no deployment, CI, compose or migration changes. Application code is identical to `bbf9756dc`, so the 5379/5379 regression stands. Checks on `main`: Release build 0 errors, 112 warnings; ArchitectureTests 232/232; both frontends pass clean install, typecheck, build and their boundary and bundle guards. Inherited Vitest failures are unchanged: Business 69 in 26 files, Pinoy One 19 in 12 files. The fast-local services on 5288 and 5290 hot-reloaded the merged code under `dotnet watch` and stayed healthy.
+- ExItS Premium retirement (2026-12-21, now on `main`): the obsolete standalone Premium design playground (`src/ExItS.Premium`, 209 tracked files, port 5180) had no project, import, launcher, CI, deployment or runtime dependants and was removed; it is recoverable from `1fd074ebd`. New guard `SourceTreeStructureArchitectureTests` limits `src/` to Platform, Consumer, Products and Shared. Release build 0 errors (102 unique warnings, unchanged); ArchitectureTests 232/232; Pinoy One, Business POS Web and Platform Admin typecheck and build pass with their guards. No backend runtime code changed.
 - A runtime profile upload remains in git history at `183201772` (untracked in `d9df2ee7c`; history not rewritten).
 - 2030 Personal is ahead of 5178 Personal on several routes and UI libraries. 5178 has Stage 1.2 isolation and Stage 2A.1 playground work that 2030 HEAD does not.
 - Portfolio is not Production-ready. Historical phase closeouts remain as previously recorded.
@@ -158,13 +175,14 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B3 session isolation (A2-D10) | `7267e3e82`, `c4f1c6831`, `2322bf5cc`, `d63608f5b` ([B3 report](docs/reports/STAGE-B3-session-and-authentication-isolation.md)) |
 | Stage B2.1 database governance (Agent 2 patches 01, 03, docs 04) | `2a3627b39`, `e2eb0ac84`, `948aae8e5` |
 | Stage B3 documentation | `25c15390d` |
-| Stage B5 Business POS Web (branch `feat/b5-pos-web`, not merged) | `60e475333`, `3120f7692`, `2c52b8c71`, `f4aaab090` ([B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md)) |
+| Stage B5 Business POS Web (branch `feat/b5-pos-web`, merged via `integration/b4-b5`) | `60e475333`, `3120f7692`, `2c52b8c71`, `f4aaab090` ([B5 report](docs/reports/STAGE-B5-pinoy-business-pos-application.md)) |
 | Stage B5 documentation | `a78fdeab2` |
-| Stage B4+B5 integration merges (branch `integration/b4-b5`, not merged to `main`) | B5 `572336ab4`, B4 `272868f97`, Consumer corrections `e0ac7f0a5` |
+| Stage B4+B5 integration merges (branch `integration/b4-b5`) | B5 `572336ab4`, B4 `272868f97`, Consumer corrections `e0ac7f0a5` |
 | Stage B4+B5 Business correction, tooling and acceptance | `e4f4b599e`, `ec3dc06c1`, `a1171c456`, `9706eb193`, `4b30d5056`, `770e9e8d1` ([integration report](docs/reports/STAGE-B4-B5-integration.md)) |
 | Stage B4+B5 documentation | `3627a8b83`, `49531ab89`, `537808e4d` |
 | ExItS Premium playground retirement and `src/` structure guard (`integration/b4-b5`) | `1cc9c3dc7` (playground recoverable from `1fd074ebd`) |
 | B4+B5 final corrective pass (`integration/b4-b5`) | R-176 `747b36816`, R-174 `799984a79` and `a2a5dd057`, Agent 2 merge `bbf9756dc` (R-173 `b6573320e`, R-177 `7253f31a1`, Consumer rule `78f54d75f`), docs `6ad65a681` |
+| **B4+B5 merged into `main`** (fast-forward, 2026-12-22) | `fae14864f` (previous `main` `52aaea41f`) |
 
 ## Canonical documents
 

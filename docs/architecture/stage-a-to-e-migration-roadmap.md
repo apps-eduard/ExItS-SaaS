@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [Enterprise architecture](enterprise-architecture-and-portfolio.md) | [A2 design](stage-a2-enterprise-architecture-and-migration-design.md)
 
-**Status:** Stage A2 designed this roadmap. B0–B2 are complete, including the B2 corrective and payment closure. B3 (A2-D10 session isolation) is implemented on `main` (2026-12-21). B4 and B5 were authorized in parallel, implemented on their branches and integrated on `integration/b4-b5` (not merged to `main`; see the [integration report](../reports/STAGE-B4-B5-integration.md)). B6 and later stages remain **not authorized**. Live databases were not reconciled or migrated.
+**Status:** Stage A2 designed this roadmap. B0–B2 are complete, including the B2 corrective and payment closure. B3 (A2-D10 session isolation) is implemented on `main` (2026-12-21). B4 and B5 were authorized in parallel, integrated on `integration/b4-b5` and **merged into `main` on 2026-12-22** (fast-forward to `fae14864f`; see the [B4+B5 report](../reports/STAGE-B4-B5-integration.md)). **B6 is the next planned phase**; it and later stages remain **not authorized**. Production cutover has not occurred. Live databases were not reconciled or migrated.
 **Historical phases 1–29** remain the delivery numbering for Platform/POS work. Stage A–E is a separate architecture-migration workstream.
 
 Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later visual work are **paused**.
@@ -30,7 +30,7 @@ Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later 
 
 ## Stage B — Consumer consolidation and POS separation
 
-**Depends on:** accepted Stage A2 design, explicit Stage B authorization, 2030 protection. B0–B3 were authorized and are complete. B4 and B5 are implemented and integrated on `integration/b4-b5`, pending owner approval to merge. B6–B8 are not authorized.
+**Depends on:** accepted Stage A2 design, explicit Stage B authorization, 2030 protection. B0–B3 were authorized and are complete. B4 and B5 are complete and merged into `main` (2026-12-22). B6–B8 are not authorized.
 
 **Scope:** make Pinoy One an independent app from the current 2030 Personal implementation; separate Business POS from that app; keep Platform Admin separate.
 
@@ -49,7 +49,7 @@ Stage 2A.1 playground modernization is complete on `main`. Stage 2A.2 and later 
 
 **Rollback:** keep 2030 and 5178 runnable until acceptance.
 
-### Stage B subphases (B0–B3 complete; B4 and B5 integrated on a branch; B6–B8 not started)
+### Stage B subphases (B0–B5 complete on `main`; B6 next planned, not authorized; B7–B8 not started)
 
 Agent 1 owns `main` / 5178 POS reference, Platform/POS APIs, and canonical docs.
 Agent 2 owns protected 2030 Consumer analysis and, after authorization, 2030 Consumer extraction.
@@ -60,8 +60,8 @@ Agent 2 owns protected 2030 Consumer analysis and, after authorization, 2030 Con
 | B1 Baseline lock | Agent 2 on 2030; Agent 1 on 5178 | Agent 2: 2030 read/inventory. Agent 1: `main` POS/docs | B0; owner-authorized non-destructive 2030 checkpoint | Agent 2 Consumer checkpoint `c30bbe170` validated; Agent 1 POS matrix recorded; dirty 2030 preserved externally | Inventories only; no overwrite |
 | B2 Schema and API freeze | Agent 1 | Platform/POS API contracts; migration lists | B1 complete; B2 separately authorized | Complete 2026-12-21: `main` Platform 102 / POS 148 migration IDs aligned with 2030/LV; corrective fixes R1–R6; online GCash/Card Coming Soon closure (R-148) | Revert B2 corrective commits only; live databases untouched |
 | B3 Session and cookie design implementation | Agent 1 | Auth cookie policy, Vite proxy cookie rewrite, session gates | B2 owner review; owner decision A2-D10 | **Complete 2026-12-21.** Consumer, POS, and Admin sessions do not authorize each other on configured hosts; ports are not the isolation mechanism. See [B3 design](stage-b3-session-and-authentication-isolation.md) | Remove `ExItSApplicationHosts` / `EXITS_ISOLATED_APP_HOSTS` to return every host to legacy cookies, or revert B3 commits |
-| B4 Consumer UI extraction | Agent 2 | Future Pinoy One package from 2030 Personal | B1–B3 | **Implemented on `feat/b4-pinoy-one-web`, integrated on `integration/b4-b5` (not merged).** `ExItS.PinoyOne.Web` on `one.exits.localhost:2130` runs Consumer features without Business screens; 2030 itself is unchanged. See [B4 design](stage-b4-pinoy-one-consumer-application.md) | Keep combined 2030 runnable; do not merge, or revert the B4 commits |
-| B5 POS UI separation | Agent 1 | POS/Organization package toward proposed 2031 | B4 or parallel after B3 if owner allows | **Implemented 2026-12-21 on `feat/b5-pos-web`, integrated on `integration/b4-b5` (not merged).** `ExItS.PinoyBusinessPOS.Web` on `pos.exits.localhost:2031` runs Business workflows without Consumer screens; staff and owner login verified against real APIs. See [B5 design](stage-b5-pinoy-business-pos-application.md) | Do not merge, or revert the B5 commits; 5178 combined client unchanged |
+| B4 Consumer UI extraction | Agent 2 | Future Pinoy One package from 2030 Personal | B1–B3 | **Complete; merged into `main` 2026-12-22.** `ExItS.PinoyOne.Web` on `one.exits.localhost:2130` (temporary development port) runs Consumer features without Business screens; protected 2030 is unchanged. See [B4 design](stage-b4-pinoy-one-consumer-application.md) | Keep 2030 runnable; revert the B4 merge on `main` with revert commits ([runbook](../runbooks/b4-b5-integration.md#rollback)) |
+| B5 POS UI separation | Agent 1 | POS/Organization package toward proposed 2031 | B4 or parallel after B3 if owner allows | **Complete; merged into `main` 2026-12-22.** `ExItS.PinoyBusinessPOS.Web` on `pos.exits.localhost:2031` runs Business workflows without Consumer screens; staff and owner login and cross-application acceptance verified against real APIs. See [B5 design](stage-b5-pinoy-business-pos-application.md) | Revert the B5 merge on `main` with revert commits; 5178/5177 combined client unchanged |
 | B6 PWA / IndexedDB / offline isolation | Agent 2 Consumer stores; Agent 1 POS stores | Offline DB names, manifests, service workers | B4–B5 | Consumer stores cannot open POS outbox DBs and the reverse | Restore combined offline schema |
 | B7 Optional persistence split | Agent 1 | Consumer DB + Platform identity DB | Owner decisions A2-D05, A2-D06, A2-D09, A2-D11 | No Personal operational tables remain in Platform; no cross-DB FKs; backup/restore per DB | Restore pre-split dumps; do not delete volumes without approval |
 | B8 Stage B acceptance | Both agents | Docs, matrices, hashes | B4–B6; B7 only if authorized | Feature, auth, offline, and ownership gates pass; combined clients retired only after acceptance | Keep 2030/5178 until owner signs off |
