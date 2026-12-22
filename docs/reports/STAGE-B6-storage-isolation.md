@@ -188,7 +188,7 @@ No backend, API contract, database, migration or dependency change; no journal f
 
 ## B6.1.3 — Checkout recovery isolation and confirmation durability (2026-12-22)
 
-Baseline `e6404aaea` (`integration/b6-storage`). Branch `fix/b613-checkout-isolation`; `integration/b6-storage` and `main` were not changed. Each defect was reproduced with failing tests before the fix.
+Baseline `e6404aaea` (`integration/b6-storage`). Branch `fix/b613-checkout-isolation` (fix `1f82c3f72`, docs `9129579bc`); `integration/b6-storage` and `main` were not changed. Each defect was reproduced with failing tests before the fix.
 
 | # | Defect | Root cause | Correction |
 |---|---|---|---|

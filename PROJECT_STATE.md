@@ -205,7 +205,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B6 Business POS (`feat/b6-pos-storage`) | `a06c2446c`, `44d659dfa`, `f3dc14816` |
 | Stage B6 Pinoy One (`feat/b6-consumer-storage`, Agent 2) | `972c53914`, `690b5b774`, `ee4ef5a1a`, `1daecbcce` |
 | Stage B6 integration (`integration/b6-storage`, not merged into `main`) | merges `43885a343` (Business), `c76632f01` (Consumer); acceptance `90c3cdcd7`; docs `d4bdade0a`; B6.1 fix `b1c782a2d`, B6.1 docs `f24915750`; B6.1.1 fix `3a331766c`, B6.1.1 docs `46d3fc65a`; B6.1.2 fix `03d4a4328`, B6.1.2 docs `ad3c14439` |
-| B6.1.3 checkout recovery isolation (`fix/b613-checkout-isolation`, not merged) | fix `1f82c3f72` |
+| B6.1.3 checkout recovery isolation (`fix/b613-checkout-isolation`, not merged) | fix `1f82c3f72`, docs `9129579bc` |
 
 ## Canonical documents
 
