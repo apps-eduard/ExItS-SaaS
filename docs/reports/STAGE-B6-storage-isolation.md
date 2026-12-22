@@ -162,6 +162,30 @@ No backend, API contract, database, migration or dependency change. No automatic
 
 An earlier full live run failed because the preview was pointed at the delay proxy while the proxy runs only for the service-worker block. The runbook and the spec header now say to run that block on its own.
 
+## B6.1.2 — Unified checkout completion and duplicate sale prevention (2026-12-22)
+
+Baseline `27ace4e4a`. Findings from the independent audit (B6.2.1). Each defect was reproduced with failing tests before the fix.
+
+| # | Defect | Root cause | Correction |
+|---|---|---|---|
+| NEW-1 (High) | A sale recorded after a lost response, confirmed by **Check again**, left the cart; Confirm (or re-entering checkout) recorded the same cart again under a new sale id: two sales, two stock deductions | Only the direct answer and the immediate check could finish a cart. The recovery hook completed the journal record on a recorded answer but never handed the sale to the cart, and the cart had no memory of the id it was sent under, so the next Confirm claimed a fresh id | One completion path (`settleRecordedSale`) for every recorded answer. The cart remembers the sale ids it was sent under; a cart that owns the sale is finished, a cart that may be that purchase is held until the cashier confirms a separate sale, and a cart with an unresolved sale is never sent under a new id (its own sale is looked up first) |
+| NEW-3 | A single-window cashier saw "An earlier sale was handled in another window" after a successful check | The hook kept the removed attempt's sale id as `observedSaleId`; the next claim expected it and returned `changed` | References are cleared when a sale is settled (`observe(null)`, `forget`) |
+| NEW-4 | "Transaction status could not be confirmed" stayed next to the recorded outcome | The submit error was never cleared when recovery resolved | Unresolved messages are removed once the outcome is known; one outcome is shown |
+
+No backend, API contract, database, migration or dependency change; no journal field added. No automatic replay, no offline checkout. B3 session isolation and B6 storage boundaries unchanged. Contract change: the B6.1.1 real-API case "a delayed success for cart A never clears an identical cart B" now has cart B held for an explicit **Sell as a separate sale** before it is sold (cart B is still never cleared, and all sale, payment and deduction assertions are kept), because from the app's side it is the same sequence as NEW-1.
+
+| Check | Result |
+|---|---|
+| Before the fix (baseline code) | Unit `checkout-completion-b612`: the hook tests 5 of 5 failed (stale reference kept, no hand-off, cart's own sale not looked up, no `forget`); the module under test did not exist. Mocked browser `b612-checkout-completion` (production build): 16 of 17 failed, with 2 recorded sales and 2 stock deductions for one cart after every lookup failure (network, 403, 408, 429, unexpected 404, 500, 503), after leaving and re-entering and after another tab resolved the sale (with and without Web Locks); reconnect never finished the cart; a different cart was blocked by "another window"; an identical purchase after a recovered sale produced 3 sales instead of 2. Only "intentional identical purchases one after another" passed |
+| After the fix: unit `checkout-completion-b612` | 12 / 12 |
+| `src/cart`, `src/features/checkout`, `src/storage`, `src/pwa`, `src/offline` | 381 / 381 (54 files) |
+| `tsc -b`; ESLint on changed files | Clean (4 pre-existing Fast Refresh warnings in `SessionCartProvider.tsx`, identical on the baseline) |
+| Mocked browser, production build: `b6-checkout-recovery`, `b61-checkout-identity`, `b6-pwa-isolation`, `b612-checkout-completion` | 43 / 43 |
+| Full Business Vitest | 3255 passed, 70 failed (26 files), 1 skipped. The 26 files also fail on the baseline; run on the baseline they give 69 failures. The extra one (`ReceiveStockPage` in-place setup dialog) failed only under full-suite load and passes 3 of 3 alone; no cart, checkout or recovery file fails (R-182) |
+| Real APIs, disposable stack (PostgreSQL 18 on 25571), service worker blocked: B6, B6.1, B6.1.1 and three B6.1.2 cases | 6 / 6 |
+| Real APIs with the service worker on, through the delay proxy | 3 / 3, including a lost response finished once by **Check again** through the worker |
+| Persisted data after both passes (queried in PostgreSQL) | 13 sales, 13 distinct sale ids, each Completed with one `SaleDeduction -1` (13 deductions); stock 100 → 87; every sale Cash with tendered ≥ total (cash creates no provider payment attempt). Lost response + failed check + Confirm + **Check again**: 1 sale. Reload with an identical cart: held, then 2 sales after **Sell as a separate sale**. Two intentional identical purchases: 2 sales. Service-worker lost response: 1 sale |
+
 ## Risks
 
 | ID | Risk | Status |
@@ -180,8 +204,13 @@ An earlier full live run failed because the preview was pointed at the delay pro
 | R-191 | Unscoped `complete` and stale-account references | Closed in B6.1.1 |
 | R-192 | A late sale after an in-place cart edit or a scope change leaves the cart as it is | Open (deliberate) |
 | R-193 | Inherited `rmap-21` failures and an intermittent mocked sign-out case | Open (inherited) |
+| R-194 | Duplicate sale after recovery (NEW-1) | Closed in B6.1.2 |
+| R-195 | "Handled in another window" for a single-window cashier (NEW-3) | Closed in B6.1.2 |
+| R-196 | Stale "could not be confirmed" beside the outcome (NEW-4) | Closed in B6.1.2 |
+| R-197 | Cart sale links live in memory; after a reload or a new sign-in only matching items can hold a cart | Open (deliberate) |
+| R-198 | A genuinely new identical purchase rung up while an earlier identical sale was unresolved needs one extra confirmation | Open (deliberate) |
 
-Decisions: B6-P01…B6-P14, B6-C01, B6-C02 and B6-I01 in the [decision register](../architecture/stage-a2-decision-register.md#b6-storage-isolation-overlay-2026-12-22).
+Decisions: B6-P01…B6-P16, B6-C01, B6-C02 and B6-I01 in the [decision register](../architecture/stage-a2-decision-register.md#b6-storage-isolation-overlay-2026-12-22).
 
 ## Not done
 
