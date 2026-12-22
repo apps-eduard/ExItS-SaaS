@@ -13,6 +13,8 @@ type EnsureResult = { ok: true } | { ok: false; detail: string };
  * ordering probes, checkout) wait on one grant instead of each requesting their own.
  */
 let pending: Promise<EnsureResult> | null = null;
+/** Session generation the pending grant was requested for; a cleared session never shares it. */
+let pendingGeneration = -1;
 
 /**
  * Ensures a Bearer token for Personal buyer POS customer-order routes.
@@ -23,10 +25,15 @@ export async function ensurePersonalBuyerPosToken(): Promise<EnsureResult> {
   if (getBuyerAccessToken()) {
     return { ok: true };
   }
-  if (!pending) {
-    pending = requestBuyerToken().finally(() => {
-      pending = null;
+  const generation = buyerAccessTokenGeneration();
+  if (!pending || pendingGeneration !== generation) {
+    const request = requestBuyerToken().finally(() => {
+      if (pending === request) {
+        pending = null;
+      }
     });
+    pending = request;
+    pendingGeneration = generation;
   }
   return pending;
 }

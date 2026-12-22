@@ -91,4 +91,20 @@ describe("ensurePersonalBuyerPosToken", () => {
     await expect(second).resolves.toEqual({ ok: true });
     expect(getBuyerAccessToken()).toBe("two");
   });
+
+  it("never hands the previous account's in-flight grant to a caller after sign-out", async () => {
+    const before = ensurePersonalBuyerPosToken();
+    await vi.waitFor(() => expect(grants).toHaveLength(1));
+    clearBuyerAccessToken();
+
+    const after = ensurePersonalBuyerPosToken();
+    await vi.waitFor(() => expect(grants).toHaveLength(2));
+    grants[0]!(tokenGrant("previous-account"));
+    expect((await before).ok).toBe(false);
+    expect(getBuyerAccessToken()).toBeNull();
+
+    grants[1]!(tokenGrant("next-account"));
+    await expect(after).resolves.toEqual({ ok: true });
+    expect(getBuyerAccessToken()).toBe("next-account");
+  });
 });
