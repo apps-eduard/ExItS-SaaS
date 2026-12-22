@@ -84,7 +84,7 @@ describe("PersonalConnectPage", () => {
     expect(await screen.findByTestId("sign-in-landed")).toHaveTextContent(
       "/sign-in?continue=" + encodeURIComponent("/connect/EX-4827-1936"),
     );
-    expect(window.localStorage.getItem("exits.personal.connectIntent")).toContain("EX-4827-1936");
+    expect(window.localStorage.getItem("pinoy-one.connect-intent.v1")).toContain("EX-4827-1936");
     expect(requestPersonalConnection).not.toHaveBeenCalled();
   });
 
@@ -149,13 +149,13 @@ describe("PersonalConnectPage", () => {
       resolvedPublicUserId: "EX-4827-1936",
     });
     expect(await screen.findByTestId("personal-connect-sent")).toHaveTextContent("Request sent");
-    expect(window.localStorage.getItem("exits.personal.connectIntent")).toBeNull();
+    expect(window.localStorage.getItem("pinoy-one.connect-intent.v1")).toBeNull();
   });
 
   it("cancel removes the stored intent and does not create a request", async () => {
     const user = userEvent.setup();
     window.localStorage.setItem(
-      "exits.personal.connectIntent",
+      "pinoy-one.connect-intent.v1",
       JSON.stringify({
         publicUserId: "EX-4827-1936",
         continuePath: "/connect/EX-4827-1936",
@@ -166,8 +166,8 @@ describe("PersonalConnectPage", () => {
     await user.click(await screen.findByTestId("personal-connect-cancel"));
     expect(await screen.findByTestId("personal-home")).toBeInTheDocument();
     expect(requestPersonalConnection).not.toHaveBeenCalled();
-    expect(window.localStorage.getItem("exits.personal.connectIntent")).toBeNull();
-    expect(window.sessionStorage.getItem("exits.personal.connectIntent")).toBeNull();
+    expect(window.localStorage.getItem("pinoy-one.connect-intent.v1")).toBeNull();
+    expect(window.sessionStorage.getItem("pinoy-one.connect-intent.v1")).toBeNull();
   });
 
   it("shows already connected, sent, received, and blocked states without a new request", async () => {

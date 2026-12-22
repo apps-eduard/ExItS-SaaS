@@ -1,4 +1,11 @@
-const NOTIFICATIONS_RETURN_STORAGE_KEY = "exits.notifications.returnTo";
+import {
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
+
+const NOTIFICATIONS_RETURN_STORAGE_KEY = consumerStorageKey("notificationsReturn");
 
 export type NotificationsReturnContext = {
   returnTo: string;
@@ -49,7 +56,7 @@ export function rememberNotificationsReturnTo(path: string): void {
   }
   const context: NotificationsReturnContext = { returnTo: path };
   try {
-    sessionStorage.setItem(NOTIFICATIONS_RETURN_STORAGE_KEY, JSON.stringify(context));
+    writeConsumerItem("session", NOTIFICATIONS_RETURN_STORAGE_KEY, JSON.stringify(context));
   } catch {
     // Ignore quota / private-mode failures; history back still works.
   }
@@ -57,8 +64,8 @@ export function rememberNotificationsReturnTo(path: string): void {
 
 export function takeNotificationsReturnTo(): NotificationsReturnContext | null {
   try {
-    const stored = sessionStorage.getItem(NOTIFICATIONS_RETURN_STORAGE_KEY);
-    sessionStorage.removeItem(NOTIFICATIONS_RETURN_STORAGE_KEY);
+    const stored = readConsumerItem("session", NOTIFICATIONS_RETURN_STORAGE_KEY);
+    removeConsumerItem("session", NOTIFICATIONS_RETURN_STORAGE_KEY);
     if (!stored) {
       return null;
     }
@@ -82,7 +89,7 @@ export function peekNotificationsReturnTo(
     return fromState;
   }
   try {
-    const stored = sessionStorage.getItem(NOTIFICATIONS_RETURN_STORAGE_KEY);
+    const stored = readConsumerItem("session", NOTIFICATIONS_RETURN_STORAGE_KEY);
     if (!stored) {
       return null;
     }
@@ -103,8 +110,8 @@ export function resolveNotificationsReturnTo(
   const fromState = parseContext(locationState);
   let fromStorage: NotificationsReturnContext | null = null;
   try {
-    const stored = sessionStorage.getItem(NOTIFICATIONS_RETURN_STORAGE_KEY);
-    sessionStorage.removeItem(NOTIFICATIONS_RETURN_STORAGE_KEY);
+    const stored = readConsumerItem("session", NOTIFICATIONS_RETURN_STORAGE_KEY);
+    removeConsumerItem("session", NOTIFICATIONS_RETURN_STORAGE_KEY);
     if (stored) {
       try {
         fromStorage = parseContext(JSON.parse(stored));
@@ -122,7 +129,7 @@ export function resolveNotificationsReturnTo(
 /** Drop stored return path without navigating. */
 export function clearNotificationsReturnTo(): void {
   try {
-    sessionStorage.removeItem(NOTIFICATIONS_RETURN_STORAGE_KEY);
+    removeConsumerItem("session", NOTIFICATIONS_RETURN_STORAGE_KEY);
   } catch {
     // Ignore storage failures.
   }

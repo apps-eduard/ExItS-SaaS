@@ -1,4 +1,12 @@
-export const PERSONAL_INSTALL_PROMPT_STORAGE_KEY = "exits.pwa.installPrompt";
+import {
+  consumerStorage,
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
+
+export const PERSONAL_INSTALL_PROMPT_STORAGE_KEY = consumerStorageKey("installPrompt");
 export const PERSONAL_INSTALL_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 
 const ALLOWED_RECORD_KEYS = new Set(["dismissedAtUtc", "installed"]);
@@ -103,23 +111,23 @@ export function isIosSafari(win: Window = window): boolean {
 }
 
 export function readPersonalInstallPrompt(): PersonalInstallPromptRecord | null {
-  if (typeof localStorage === "undefined") {
+  if (!consumerStorage("local")) {
     return null;
   }
   try {
-    const raw = localStorage.getItem(PERSONAL_INSTALL_PROMPT_STORAGE_KEY);
+    const raw = readConsumerItem("local", PERSONAL_INSTALL_PROMPT_STORAGE_KEY);
     if (!raw) {
       return null;
     }
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      localStorage.removeItem(PERSONAL_INSTALL_PROMPT_STORAGE_KEY);
+      removeConsumerItem("local", PERSONAL_INSTALL_PROMPT_STORAGE_KEY);
       return null;
     }
     const record = parsed as Record<string, unknown>;
     for (const key of Object.keys(record)) {
       if (!ALLOWED_RECORD_KEYS.has(key)) {
-        localStorage.removeItem(PERSONAL_INSTALL_PROMPT_STORAGE_KEY);
+        removeConsumerItem("local", PERSONAL_INSTALL_PROMPT_STORAGE_KEY);
         return null;
       }
     }
@@ -134,7 +142,7 @@ export function readPersonalInstallPrompt(): PersonalInstallPromptRecord | null 
       result.dismissedAtUtc = record.dismissedAtUtc;
     }
     if (!result.installed && !result.dismissedAtUtc) {
-      localStorage.removeItem(PERSONAL_INSTALL_PROMPT_STORAGE_KEY);
+      removeConsumerItem("local", PERSONAL_INSTALL_PROMPT_STORAGE_KEY);
       return null;
     }
     return result;
@@ -208,11 +216,11 @@ export function shouldShowPersonalMoreInstall(mode: PersonalInstallMode): boolea
 }
 
 function writePersonalInstallPrompt(record: PersonalInstallPromptRecord): void {
-  if (typeof localStorage === "undefined") {
+  if (!consumerStorage("local")) {
     return;
   }
   try {
-    localStorage.setItem(PERSONAL_INSTALL_PROMPT_STORAGE_KEY, JSON.stringify(record));
+    writeConsumerItem("local", PERSONAL_INSTALL_PROMPT_STORAGE_KEY, JSON.stringify(record));
   } catch {
     // Private mode or a full store must not block Personal.
   }

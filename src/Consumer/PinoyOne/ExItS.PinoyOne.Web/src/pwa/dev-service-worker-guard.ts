@@ -1,4 +1,11 @@
-const DEV_SW_CLEARED_SESSION_KEY = "exits.pos-client.dev-sw-cleared.v1";
+import { clearPinoyOneInstallation } from "@/pwa/pwa-ownership";
+import {
+  consumerStorageKey,
+  readConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
+
+const DEV_SW_CLEARED_SESSION_KEY = consumerStorageKey("devServiceWorkerCleared");
 
 export type DevServiceWorkerRecovery = {
   recovered: boolean;
@@ -8,10 +15,10 @@ export type DevServiceWorkerRecovery = {
 };
 
 /**
- * Vite development must not remain controlled by a previously registered
- * production/preview service worker for the same origin (common on Android
- * emulator Chrome after visiting preview/build). A stale worker can serve an
- * older sign-in shell while desktop (no SW) shows the current source.
+ * Vite development must not remain controlled by a previously registered Pinoy One
+ * production/preview worker for the same origin (common on Android emulator Chrome after
+ * visiting preview/build). A stale worker can serve an older sign-in shell while desktop (no SW)
+ * shows the current source. Only Pinoy One's own worker and `pinoy-one-*` caches are removed.
  */
 export async function recoverDevelopmentOriginFromStaleServiceWorker(): Promise<DevServiceWorkerRecovery> {
   if (!import.meta.env.DEV) {
@@ -22,38 +29,17 @@ export async function recoverDevelopmentOriginFromStaleServiceWorker(): Promise<
     return { recovered: false, willReload: false, unregistered: 0, cachesCleared: 0 };
   }
 
-  const registrations = await navigator.serviceWorker.getRegistrations();
-  let unregistered = 0;
-  for (const registration of registrations) {
-    if (await registration.unregister()) {
-      unregistered += 1;
-    }
-  }
-
-  let cachesCleared = 0;
-  if ("caches" in window) {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys.map(async (key) => {
-        if (await caches.delete(key)) {
-          cachesCleared += 1;
-        }
-      }),
-    );
-  }
-
+  const { unregistered, cachesCleared } = await clearPinoyOneInstallation(window);
   const recovered = unregistered > 0 || cachesCleared > 0;
   if (!recovered) {
     return { recovered: false, willReload: false, unregistered: 0, cachesCleared: 0 };
   }
 
   // One reload per tab session so the next navigation is network/Vite-controlled.
-  try {
-    if (window.sessionStorage.getItem(DEV_SW_CLEARED_SESSION_KEY) === "1") {
-      return { recovered: true, willReload: false, unregistered, cachesCleared };
-    }
-    window.sessionStorage.setItem(DEV_SW_CLEARED_SESSION_KEY, "1");
-  } catch {
+  if (readConsumerItem("session", DEV_SW_CLEARED_SESSION_KEY) === "1") {
+    return { recovered: true, willReload: false, unregistered, cachesCleared };
+  }
+  if (!writeConsumerItem("session", DEV_SW_CLEARED_SESSION_KEY, "1").ok) {
     return { recovered: true, willReload: false, unregistered, cachesCleared };
   }
 

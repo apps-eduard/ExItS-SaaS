@@ -3,8 +3,9 @@ import {
   normalizePersonalConnectPath,
 } from "@/lib/personal-connect-url";
 import { isPublicUserId, normalizePublicUserId } from "@/lib/exits-qr/envelope";
+import { consumerStorage, consumerStorageKey } from "@/storage/consumer-storage";
 
-const STORAGE_KEY = "exits.personal.connectIntent";
+const STORAGE_KEY = consumerStorageKey("connectIntentLocal");
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 type StoredConnectIntent = {
@@ -103,17 +104,17 @@ export function rememberPersonalConnectIntent(publicUserId: string): void {
     continuePath: buildPersonalConnectPath(id),
     savedAtUtc: Date.now(),
   } satisfies StoredConnectIntent);
-  writeStore(globalThis.sessionStorage, payload);
-  writeStore(globalThis.localStorage, payload);
+  writeStore(consumerStorage("session") ?? undefined, payload);
+  writeStore(consumerStorage("local") ?? undefined, payload);
 }
 
 export function peekPersonalConnectIntent(): PersonalConnectIntent | null {
-  const sessionIntent = readValidIntent(globalThis.sessionStorage);
-  const localIntent = readValidIntent(globalThis.localStorage);
+  const sessionIntent = readValidIntent(consumerStorage("session") ?? undefined);
+  const localIntent = readValidIntent(consumerStorage("local") ?? undefined);
   return sessionIntent ?? localIntent;
 }
 
 export function clearPersonalConnectIntent(): void {
-  removeStore(globalThis.sessionStorage);
-  removeStore(globalThis.localStorage);
+  removeStore(consumerStorage("session") ?? undefined);
+  removeStore(consumerStorage("local") ?? undefined);
 }

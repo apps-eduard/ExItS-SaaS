@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { activatePwaUpdate } from "@/pwa/activate-pwa-update";
 
+const ORIGIN = "http://one.exits.localhost:2130";
+const OWN_WORKER = { scope: `${ORIGIN}/`, active: { scriptURL: `${ORIGIN}/sw.js` } };
+const OWN_CACHE = `pinoy-one-precache-v2-${ORIGIN}/`;
+
 describe("activatePwaUpdate", () => {
   it("asks the waiting copy to take over and does not clear it once it does", async () => {
     const postMessage = vi.fn();
@@ -22,13 +26,14 @@ describe("activatePwaUpdate", () => {
           addEventListener: (_name: string, listener: () => void) => {
             onChange = listener;
           },
-          getRegistrations: vi.fn().mockResolvedValue([{ unregister }]),
+          getRegistrations: vi.fn().mockResolvedValue([{ ...OWN_WORKER, unregister }]),
         },
       },
       caches: {
-        keys: vi.fn().mockResolvedValue(["workbox-precache"]),
+        keys: vi.fn().mockResolvedValue([OWN_CACHE, "pinoy-business-precache-v2"]),
         delete: vi.fn(),
       },
+      location: { origin: ORIGIN },
     } as unknown as Window;
 
     const pending = activatePwaUpdate(target);
@@ -56,18 +61,20 @@ describe("activatePwaUpdate", () => {
             installing: null,
           }),
           addEventListener: vi.fn(),
-          getRegistrations: vi.fn().mockResolvedValue([{ unregister }]),
+          getRegistrations: vi.fn().mockResolvedValue([{ ...OWN_WORKER, unregister }]),
         },
       },
       caches: {
-        keys: vi.fn().mockResolvedValue(["workbox-precache"]),
+        keys: vi.fn().mockResolvedValue([OWN_CACHE, "pinoy-business-precache-v2"]),
         delete: cacheDelete,
       },
+      location: { origin: ORIGIN },
     } as unknown as Window;
 
     await activatePwaUpdate(target);
 
     expect(unregister).toHaveBeenCalledTimes(1);
-    expect(cacheDelete).toHaveBeenCalledWith("workbox-precache");
+    expect(cacheDelete).toHaveBeenCalledTimes(1);
+    expect(cacheDelete).toHaveBeenCalledWith(OWN_CACHE);
   });
 });

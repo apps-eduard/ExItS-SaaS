@@ -39,7 +39,7 @@ describe("smart-back", () => {
   it("resolves priority: state → query → storage → fallback", () => {
     const current = "/sell/sales/sale-1/summary";
     sessionStorage.setItem(
-      `exits.smartBack.returnTo:${current.split("?")[0]}`,
+      `pinoy-one.nav.return-to.v1:${current.split("?")[0]}`,
       "/customers/business/1?filter=open",
     );
 

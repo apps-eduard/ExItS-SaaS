@@ -39,7 +39,7 @@ describe("ui preferences", () => {
   });
 
   it("uses a POS-client storage key and never stores tokens", () => {
-    expect(UI_PREFERENCES_STORAGE_KEY).toBe("exits.pos-client.ui-preferences.v1");
+    expect(UI_PREFERENCES_STORAGE_KEY).toBe("pinoy-one.ui-preferences.v1");
     expect(UI_PREFERENCES_STORAGE_KEY).not.toMatch(/token|session|auth/i);
   });
 

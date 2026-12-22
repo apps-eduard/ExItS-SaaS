@@ -1,7 +1,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
+import { consumerStorageKey, readConsumerItem, writeConsumerItem } from "@/storage/consumer-storage";
 
-const SCROLL_KEY_PREFIX = "exits.personal.scroll.v1:";
+const SCROLL_KEY_PREFIX = consumerStorageKey("scroll");
 
 function storageKey(pathname: string): string {
   return `${SCROLL_KEY_PREFIX}${pathname}`;
@@ -34,7 +35,7 @@ export function PersonalScrollRestoration({
     if (pathChanged) {
       // Persist outgoing page position before navigating away.
       try {
-        sessionStorage.setItem(storageKey(prevPath), String(el.scrollTop));
+        writeConsumerItem("session", storageKey(prevPath), String(el.scrollTop));
       } catch {
         /* private mode / quota */
       }
@@ -42,7 +43,7 @@ export function PersonalScrollRestoration({
       if (navType === "POP") {
         let restored = 0;
         try {
-          const raw = sessionStorage.getItem(storageKey(location.pathname));
+          const raw = readConsumerItem("session", storageKey(location.pathname));
           restored = raw ? Number.parseInt(raw, 10) || 0 : 0;
         } catch {
           restored = 0;
@@ -71,7 +72,7 @@ export function PersonalScrollRestoration({
       frame = requestAnimationFrame(() => {
         frame = 0;
         try {
-          sessionStorage.setItem(storageKey(location.pathname), String(el.scrollTop));
+          writeConsumerItem("session", storageKey(location.pathname), String(el.scrollTop));
         } catch {
           /* ignore */
         }

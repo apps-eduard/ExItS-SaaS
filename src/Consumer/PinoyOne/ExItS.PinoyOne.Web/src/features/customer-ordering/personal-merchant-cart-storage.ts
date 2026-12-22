@@ -1,8 +1,15 @@
 import type { PersonalMerchantCartLine, PersonalMerchantCartState } from "@/features/customer-ordering/personal-merchant-cart";
 import { EMPTY_PERSONAL_MERCHANT_CART } from "@/features/customer-ordering/personal-merchant-cart";
+import {
+  consumerStorage,
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 
 export const PERSONAL_MERCHANT_CART_SCHEMA_VERSION = 1;
-export const PERSONAL_MERCHANT_CART_STORAGE_PREFIX = "exits.personal.cart.v1:";
+export const PERSONAL_MERCHANT_CART_STORAGE_PREFIX = consumerStorageKey("cart");
 export const PERSONAL_MERCHANT_CART_MAX_LINE_QUANTITY = 999;
 export const PERSONAL_MERCHANT_CART_MAX_LINES = 100;
 
@@ -137,11 +144,11 @@ export function parsePersistedPersonalMerchantCart(raw: unknown): PersonalMercha
 }
 
 export function loadPersonalMerchantCartFromStorage(accountKey: string | null | undefined): PersonalMerchantCartState {
-  if (!accountKey || typeof window === "undefined" || typeof window.localStorage === "undefined") {
+  if (!accountKey || typeof window === "undefined" || !consumerStorage("local")) {
     return EMPTY_PERSONAL_MERCHANT_CART;
   }
   try {
-    const raw = window.localStorage.getItem(personalMerchantCartStorageKey(accountKey));
+    const raw = readConsumerItem("local", personalMerchantCartStorageKey(accountKey));
     if (!raw) {
       return EMPTY_PERSONAL_MERCHANT_CART;
     }
@@ -155,13 +162,13 @@ export function savePersonalMerchantCartToStorage(
   accountKey: string | null | undefined,
   state: PersonalMerchantCartState,
 ): void {
-  if (!accountKey || typeof window === "undefined" || typeof window.localStorage === "undefined") {
+  if (!accountKey || typeof window === "undefined" || !consumerStorage("local")) {
     return;
   }
   const key = personalMerchantCartStorageKey(accountKey);
   try {
     if (!state.sellerOrganizationId && state.lines.length === 0) {
-      window.localStorage.removeItem(key);
+      removeConsumerItem("local", key);
       return;
     }
     const payload: PersistedPersonalMerchantCart = {
@@ -170,18 +177,18 @@ export function savePersonalMerchantCartToStorage(
       organizationDisplayName: state.organizationDisplayName,
       lines: state.lines,
     };
-    window.localStorage.setItem(key, JSON.stringify(payload));
+    writeConsumerItem("local", key, JSON.stringify(payload));
   } catch {
     // Quota / private mode — fail soft; in-memory cart still works for the session.
   }
 }
 
 export function clearPersonalMerchantCartStorage(accountKey: string | null | undefined): void {
-  if (!accountKey || typeof window === "undefined" || typeof window.localStorage === "undefined") {
+  if (!accountKey || typeof window === "undefined" || !consumerStorage("local")) {
     return;
   }
   try {
-    window.localStorage.removeItem(personalMerchantCartStorageKey(accountKey));
+    removeConsumerItem("local", personalMerchantCartStorageKey(accountKey));
   } catch {
     // ignore
   }

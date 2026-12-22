@@ -94,4 +94,87 @@ describe("Pinoy One boundary guard", () => {
     expect(violations).toContain("ShadcnUiStandardsPage must be gated behind import.meta.env.DEV");
     expect(violations).toContain("package.json: forbidden dependency idb");
   });
+
+  it("allows Pinoy One storage through the registry and owned PWA cleanup", () => {
+    const root = cleanFixture();
+    write(
+      root,
+      "src/storage/consumer-storage.ts",
+      'export const legacy = ["exits.pos-client.ui-preferences.v1", "exits.personal.cart.v1:"];\n',
+    );
+    write(
+      root,
+      "src/pwa/pwa-ownership.ts",
+      "export async function c(t) { await t.navigator.serviceWorker.getRegistrations(); await t.caches.keys(); }\n",
+    );
+    write(
+      root,
+      "src/features/personal/Prefs.tsx",
+      'import { consumerStorageKey } from "@/storage/consumer-storage";\nconst k = consumerStorageKey("uiPreferences");\nconst slug = "pinoy-business-pos";\n',
+    );
+    write(
+      root,
+      "src/features/personal/Prefs.test.tsx",
+      'localStorage.setItem("exits.pos-client.offline-pin-verifier.v1", "x"); indexedDB.open("exits-offline-org-1");\n',
+    );
+    expect(checkConsumerBoundaries(root)).toEqual([]);
+  });
+
+  it("flags Business storage names, browser databases, persistence and foreign cleanup", () => {
+    const root = cleanFixture();
+    write(
+      root,
+      "src/features/personal/Storage.ts",
+      [
+        'const db = indexedDB.open("exits-offline-personal-1");',
+        'localStorage.getItem("exits.pos-client.offline-operating-grants.v1");',
+        'sessionStorage.setItem("pinoy-business.outbox.v1", "x");',
+        "void navigator.storage.persist();",
+        "localStorage.clear();",
+        "void caches.delete('anything');",
+        "void navigator.serviceWorker.getRegistrations();",
+        'const legacy = "exits.personal.cart.v1:";',
+      ].join("\n"),
+    );
+    const violations = checkConsumerBoundaries(root).join("\n");
+    const file = "src/features/personal/Storage.ts";
+    expect(violations).toContain(`${file}: IndexedDB access`);
+    expect(violations).toContain(`${file}: Business storage name "exits-offline-personal-1"`);
+    expect(violations).toContain(
+      `${file}: Business storage name "exits.pos-client.offline-operating-grants.v1"`,
+    );
+    expect(violations).toContain(`${file}: Business storage name "pinoy-business.outbox.v1"`);
+    expect(violations).toContain(`${file}: persistent storage request`);
+    expect(violations).toContain(`${file}: clearing the whole origin's storage`);
+    expect(violations).toContain(`${file}: service worker or Cache Storage cleanup outside`);
+    expect(violations).toContain(
+      `${file}: storage key "exits.personal.cart.v1:" outside the pinoy-one registry`,
+    );
+    expect(violations).toContain(`${file}: direct Web Storage access`);
+  });
+
+  it("flags every form of direct Web Storage access outside the registry", () => {
+    const root = cleanFixture();
+    const forms = [
+      'window.localStorage.getItem("pinoy-one.ui-preferences.v1");',
+      'if (typeof sessionStorage === "undefined") {}',
+      "write(globalThis.localStorage);",
+      "read(sessionStorage);",
+    ];
+    forms.forEach((line, index) =>
+      write(root, `src/features/personal/Direct${index}.ts`, `${line}\n`),
+    );
+    write(
+      root,
+      "src/features/personal/Comment.ts",
+      "// Prefs survive in localStorage across reloads.\n",
+    );
+    const violations = checkConsumerBoundaries(root);
+    for (let index = 0; index < forms.length; index += 1) {
+      expect(violations.join("\n")).toContain(
+        `src/features/personal/Direct${index}.ts: direct Web Storage access`,
+      );
+    }
+    expect(violations.join("\n")).not.toContain("Comment.ts");
+  });
 });

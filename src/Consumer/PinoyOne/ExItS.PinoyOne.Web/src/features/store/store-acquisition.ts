@@ -11,8 +11,15 @@ import {
 } from "@/features/store/business-qr-url";
 import { normalizePersonalConnectPath } from "@/lib/personal-connect-url";
 import { peekPersonalConnectIntent } from "@/features/personal/social/personal-connect-intent";
+import {
+  consumerStorage,
+  consumerStorageKey,
+  readConsumerItem,
+  removeConsumerItem,
+  writeConsumerItem,
+} from "@/storage/consumer-storage";
 
-export const STORE_ACQUISITION_STORAGE_KEY = "exits.acquisition.storeIntent";
+export const STORE_ACQUISITION_STORAGE_KEY = consumerStorageKey("storeAcquisition");
 
 export type StoreAcquisitionIntent = {
   publicOrganizationId: string;
@@ -100,7 +107,7 @@ export function rememberStoreAcquisitionIntent(
   branchId?: string | null,
 ): void {
   const normalized = normalizePublicOrganizationId(publicOrganizationId);
-  if (!normalized || typeof sessionStorage === "undefined") {
+  if (!normalized || !consumerStorage("session")) {
     return;
   }
   const branch = normalizePublicBranchId(branchId);
@@ -110,18 +117,18 @@ export function rememberStoreAcquisitionIntent(
     intendedAction: "open-store",
   };
   try {
-    sessionStorage.setItem(STORE_ACQUISITION_STORAGE_KEY, JSON.stringify(intent));
+    writeConsumerItem("session", STORE_ACQUISITION_STORAGE_KEY, JSON.stringify(intent));
   } catch {
     /* ignore quota */
   }
 }
 
 export function peekStoreAcquisitionIntent(): StoreAcquisitionIntent | null {
-  if (typeof sessionStorage === "undefined") {
+  if (!consumerStorage("session")) {
     return null;
   }
   try {
-    const raw = sessionStorage.getItem(STORE_ACQUISITION_STORAGE_KEY);
+    const raw = readConsumerItem("session", STORE_ACQUISITION_STORAGE_KEY);
     if (!raw) {
       return null;
     }
@@ -141,11 +148,11 @@ export function peekStoreAcquisitionIntent(): StoreAcquisitionIntent | null {
 }
 
 export function clearStoreAcquisitionIntent(): void {
-  if (typeof sessionStorage === "undefined") {
+  if (!consumerStorage("session")) {
     return;
   }
   try {
-    sessionStorage.removeItem(STORE_ACQUISITION_STORAGE_KEY);
+    removeConsumerItem("session", STORE_ACQUISITION_STORAGE_KEY);
   } catch {
     /* ignore */
   }

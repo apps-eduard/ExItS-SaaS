@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { activatePwaUpdate } from "@/pwa/activate-pwa-update";
 import { PwaUpdateNotice } from "@/pwa/PwaUpdateNotice";
 
-export const POS_PWA_NEED_REFRESH_EVENT = "exits-pos:pwa-need-refresh";
+export const PWA_NEED_REFRESH_EVENT = "pinoy-one:pwa-need-refresh";
 
 const UPDATE_CHECK_MS = 60_000;
 
@@ -25,7 +25,7 @@ export function PwaUpdateHost() {
     }
 
     const showUpdate = () => setUpdateReady(true);
-    window.addEventListener(POS_PWA_NEED_REFRESH_EVENT, showUpdate);
+    window.addEventListener(PWA_NEED_REFRESH_EVENT, showUpdate);
 
     void import("virtual:pwa-register")
       .then(({ registerSW }) => {
@@ -61,7 +61,7 @@ export function PwaUpdateHost() {
 
     return () => {
       cancelled = true;
-      window.removeEventListener(POS_PWA_NEED_REFRESH_EVENT, showUpdate);
+      window.removeEventListener(PWA_NEED_REFRESH_EVENT, showUpdate);
       if (pollRef.current !== null) {
         window.clearInterval(pollRef.current);
       }

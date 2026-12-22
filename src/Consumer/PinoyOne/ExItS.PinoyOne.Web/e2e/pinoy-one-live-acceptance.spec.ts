@@ -19,7 +19,7 @@ import {
  * that stack. Pinoy One runs on 2130 with B3-compatible proxies. See docs/runbooks/pinoy-one-launch.md.
  */
 const { consumer: CONSUMER, business: BUSINESS } = LIVE_ENV;
-const PREFERENCES_KEY = "exits.pos-client.ui-preferences.v1";
+const PREFERENCES_KEY = "pinoy-one.ui-preferences.v1";
 
 test.describe.configure({ mode: "serial" });
 test.skip(
