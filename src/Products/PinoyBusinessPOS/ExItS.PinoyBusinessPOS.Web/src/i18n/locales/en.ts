@@ -431,6 +431,30 @@ export const en = {
   "checkout.confirmingTransaction": "Confirming transaction?",
   "checkout.transactionStatusUnknown":
     "Transaction status could not be confirmed. Do not submit it again until its status is verified.",
+  "checkout.recovery.unavailable":
+    "This browser cannot save checkout progress, so a lost response could not be recovered. Allow site storage, then try again.",
+  "checkout.recovery.quotaExceeded":
+    "This device is out of storage for checkout progress. Free up browser storage, then try again.",
+  "checkout.recovery.busy":
+    "A sale is already being confirmed on this device. Wait for it to finish, then check again.",
+  "checkout.recovery.recordedEarlier":
+    "An earlier sale was already recorded. This cart has not been charged.",
+  "checkout.recovery.checkingTitle": "Checking an earlier sale",
+  "checkout.recovery.checkingDetail": "Confirming with the server whether it was recorded.",
+  "checkout.recovery.recordedTitle": "An earlier sale was recorded",
+  "checkout.recovery.recordedDetail":
+    "Sale {sale} was recorded for {amount}. This cart has not been charged.",
+  "checkout.recovery.unknownTitle": "An earlier sale is not confirmed yet",
+  "checkout.recovery.unknownDetail":
+    "It may have been recorded. Check again before you charge this cart. Confirming reuses the same sale reference, so it cannot be recorded twice.",
+  "checkout.recovery.unverifiedTitle": "This sign-in cannot check the earlier sale",
+  "checkout.recovery.unverifiedDetail":
+    "Confirming again reuses the same sale reference, so it cannot be recorded twice. A manager can check it in Sales.",
+  "checkout.recovery.busyTitle": "A sale is being confirmed on this device",
+  "checkout.recovery.busyDetail": "Wait for it to finish in the other window, then check again.",
+  "checkout.recovery.reference": "Sale reference {reference}",
+  "checkout.recovery.viewSale": "View sale",
+  "checkout.recovery.checkAgain": "Check again",
   "shell.connection.title": "Connection",
   "shell.connection.online": "Online",
   "shell.connection.onlineDetail": "Connected.",

@@ -15,6 +15,11 @@ import { cn } from "@/lib/cn";
 import { describeSyncSummary, useOfflineSync } from "@/offline/OfflineSyncProvider";
 import { isFullySynced } from "@/offline/types";
 import { reloadAppFromServer } from "@/pwa/reload-app-from-server";
+import {
+  isCheckoutSubmissionInFlight,
+  subscribeCheckoutSubmissionInFlight,
+} from "@/pwa/apply-pwa-update";
+import { useSyncExternalStore } from "react";
 
 export type ShellConnectionButtonProps = {
   testId?: string;
@@ -34,6 +39,11 @@ export function ShellConnectionButton({
   const queryClient = useQueryClient();
   const menu = useDismissibleOpen(false);
   const { counts, lastSuccessfulSyncAt, refreshCounts, retrySync } = useOfflineSync();
+  const checkoutInFlight = useSyncExternalStore(
+    subscribeCheckoutSubmissionInFlight,
+    isCheckoutSubmissionInFlight,
+    () => false,
+  );
   const summary = describeSyncSummary(counts);
   const title = t("shell.connectionSync.title");
   const synced = summary.kind === "synced";
@@ -200,6 +210,7 @@ export function ShellConnectionButton({
                   variant="ghost"
                   className="shell-connection-panel__action w-full justify-start gap-2"
                   data-testid={`${testId}-refresh`}
+                  disabled={checkoutInFlight}
                   onClick={() => {
                     menu.close();
                     void queryClient.invalidateQueries();

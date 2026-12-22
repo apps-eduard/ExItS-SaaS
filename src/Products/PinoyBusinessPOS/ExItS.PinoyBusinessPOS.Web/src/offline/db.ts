@@ -134,12 +134,120 @@ export function organizationScopeKey(input: {
   return `${input.userId}:${input.organizationId}:${input.branchId}:${input.installationDeviceId}`;
 }
 
+/** Every store the current code reads or writes. A rollback may open a newer database only if all exist. */
+export const OFFLINE_REQUIRED_STORES = [
+  "meta",
+  "outbox",
+  "entityMap",
+  "catalogProducts",
+  "catalogCategories",
+  "priceAuthorities",
+  "sellReadiness",
+  "customers",
+  "customerCredit",
+  "personalContacts",
+  "personalRelationships",
+  "personalEntries",
+  "personalTodos",
+] as const;
+
+/** Window events so the shell can explain a stalled or superseded local database. */
+export const OFFLINE_DB_UPGRADE_BLOCKED_EVENT = "exits-pos:offline-db-upgrade-blocked";
+export const OFFLINE_DB_VERSION_CHANGE_EVENT = "exits-pos:offline-db-version-change";
+
+/**
+ * The database on this device was upgraded by a newer app version and is missing a store this
+ * version needs. Raised instead of deleting or downgrading, so queued rows survive a rollback.
+ */
+export class OfflineDatabaseNewerThanAppError extends Error {
+  readonly code = "offline_db.newer_than_app" as const;
+
+  constructor(
+    readonly databaseName: string,
+    readonly missingStores: readonly string[],
+  ) {
+    super(`Local database ${databaseName} was created by a newer app version.`);
+    this.name = "OfflineDatabaseNewerThanAppError";
+  }
+}
+
+function dispatchOfflineDbEvent(type: string, databaseName: string): void {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") {
+    return;
+  }
+  window.dispatchEvent(new CustomEvent(type, { detail: { databaseName } }));
+}
+
+function isVersionError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    (error as { name?: unknown }).name === "VersionError"
+  );
+}
+
+/**
+ * Rollback path: an older app opens a database a newer app already upgraded. Open it at its
+ * current version without upgrading and continue only when every store this code uses exists.
+ */
+async function openNewerDatabaseForRollback(name: string): Promise<OfflineDb> {
+  const db = await openDB<OfflineDbSchema>(name, undefined, {
+    blocking() {
+      db.close();
+      forgetSharedConnection(name);
+      dispatchOfflineDbEvent(OFFLINE_DB_VERSION_CHANGE_EVENT, name);
+    },
+    terminated() {
+      forgetSharedConnection(name);
+    },
+  });
+  const missing = OFFLINE_REQUIRED_STORES.filter((store) => !db.objectStoreNames.contains(store));
+  if (missing.length > 0) {
+    db.close();
+    throw new OfflineDatabaseNewerThanAppError(name, missing);
+  }
+  return db;
+}
+
 export async function openOfflineDatabase(
   scope: OfflineScopeKind,
   scopeKey: string,
 ): Promise<OfflineDb> {
   const name = databaseName(scope, scopeKey);
-  const db = await openDB<OfflineDbSchema>(name, OFFLINE_SCHEMA_VERSION, {
+  let db: OfflineDb;
+  try {
+    db = await openCurrentOfflineDatabase(name);
+  } catch (error) {
+    if (!isVersionError(error)) {
+      throw error;
+    }
+    db = await openNewerDatabaseForRollback(name);
+  }
+
+  // Recorded so a Personal-domain write can prove it is not standing in an Organization store.
+  const stamped = await db.get("meta", OFFLINE_SCOPE_KIND_META_KEY);
+  if (stamped?.value !== scope) {
+    await db.put("meta", { key: OFFLINE_SCOPE_KIND_META_KEY, value: scope });
+  }
+  return db;
+}
+
+async function openCurrentOfflineDatabase(name: string): Promise<OfflineDb> {
+  const db: OfflineDb = await openDB<OfflineDbSchema>(name, OFFLINE_SCHEMA_VERSION, {
+    blocked() {
+      // Another tab still holds the previous version open; the upgrade waits for it.
+      dispatchOfflineDbEvent(OFFLINE_DB_UPGRADE_BLOCKED_EVENT, name);
+    },
+    blocking() {
+      // A newer tab wants to upgrade. Close so it can proceed; the next open reconnects.
+      db.close();
+      forgetSharedConnection(name);
+      dispatchOfflineDbEvent(OFFLINE_DB_VERSION_CHANGE_EVENT, name);
+    },
+    terminated() {
+      forgetSharedConnection(name);
+    },
     upgrade(db) {
       if (!db.objectStoreNames.contains("meta")) {
         db.createObjectStore("meta", { keyPath: "key" });
@@ -192,12 +300,6 @@ export async function openOfflineDatabase(
       }
     },
   });
-
-  // Recorded so a Personal-domain write can prove it is not standing in an Organization store.
-  const stamped = await db.get("meta", OFFLINE_SCOPE_KIND_META_KEY);
-  if (stamped?.value !== scope) {
-    await db.put("meta", { key: OFFLINE_SCOPE_KIND_META_KEY, value: scope });
-  }
   return db;
 }
 
@@ -216,6 +318,10 @@ export async function assertOfflineScope(db: OfflineDb, expected: OfflineScopeKi
 }
 
 const sharedConnections = new Map<string, Promise<OfflineDb>>();
+
+function forgetSharedConnection(name: string): void {
+  sharedConnections.delete(name);
+}
 
 /**
  * One connection per scope for the lifetime of the tab.

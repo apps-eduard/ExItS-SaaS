@@ -1,6 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { activatePwaUpdate } from "@/pwa/activate-pwa-update";
+import {
+  isCheckoutSubmissionInFlight,
+  subscribeCheckoutSubmissionInFlight,
+} from "@/pwa/apply-pwa-update";
 import { PwaUpdateNotice } from "@/pwa/PwaUpdateNotice";
+import {
+  readPosStorageHealth,
+  requestPersistentStorageIfJustified,
+  type PosStorageHealth,
+} from "@/storage/pos-storage-health";
 
 export const POS_PWA_NEED_REFRESH_EVENT = "exits-pos:pwa-need-refresh";
 
@@ -11,6 +20,29 @@ export function PwaUpdateHost() {
   const [updateReady, setUpdateReady] = useState(false);
   const updateRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
   const pollRef = useRef<number | null>(null);
+  // A reload aborts an in-flight checkout request, so the update waits until it settles.
+  const checkoutInFlight = useSyncExternalStore(
+    subscribeCheckoutSubmissionInFlight,
+    isCheckoutSubmissionInFlight,
+    () => false,
+  );
+  const [storageHealth, setStorageHealth] = useState<PosStorageHealth | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    // Installed terminals ask for persistent storage once; a denial leaves best-effort storage.
+    void requestPersistentStorageIfJustified({});
+    void readPosStorageHealth()
+      .then((health) => {
+        if (!cancelled) {
+          setStorageHealth(health);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,9 +103,22 @@ export function PwaUpdateHost() {
   return (
     <>
       <span hidden data-testid="pwa-update-host" data-ready={listening ? "true" : "false"} />
+      {storageHealth ? (
+        <span
+          hidden
+          data-testid="pos-storage-health"
+          data-indexed-db={storageHealth.indexedDb}
+          data-local-storage={storageHealth.localStorage}
+          data-persistence={storageHealth.persistence}
+          data-low-quota={storageHealth.lowQuota ? "true" : "false"}
+        />
+      ) : null}
       <PwaUpdateNotice
-        visible={updateReady}
+        visible={updateReady && !checkoutInFlight}
         onRefresh={async () => {
+          if (isCheckoutSubmissionInFlight()) {
+            return;
+          }
           const apply = updateRef.current;
           const activated = activatePwaUpdate();
           if (apply) {

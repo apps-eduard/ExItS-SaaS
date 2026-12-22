@@ -1,3 +1,5 @@
+import { clearPosOwnedServiceWorkerState } from "@/pwa/pos-owned-service-worker-state";
+
 const DEV_SW_CLEARED_SESSION_KEY = "exits.pos-client.dev-sw-cleared.v1";
 
 export type DevServiceWorkerRecovery = {
@@ -12,6 +14,9 @@ export type DevServiceWorkerRecovery = {
  * production/preview service worker for the same origin (common on Android
  * emulator Chrome after visiting preview/build). A stale worker can serve an
  * older sign-in shell while desktop (no SW) shows the current source.
+ *
+ * Only verified POS-owned registrations and caches are removed. Another application's worker
+ * or cache on this origin, IndexedDB and localStorage are never touched.
  */
 export async function recoverDevelopmentOriginFromStaleServiceWorker(): Promise<DevServiceWorkerRecovery> {
   if (!import.meta.env.DEV) {
@@ -22,25 +27,11 @@ export async function recoverDevelopmentOriginFromStaleServiceWorker(): Promise<
     return { recovered: false, willReload: false, unregistered: 0, cachesCleared: 0 };
   }
 
-  const registrations = await navigator.serviceWorker.getRegistrations();
-  let unregistered = 0;
-  for (const registration of registrations) {
-    if (await registration.unregister()) {
-      unregistered += 1;
-    }
-  }
-
-  let cachesCleared = 0;
-  if ("caches" in window) {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys.map(async (key) => {
-        if (await caches.delete(key)) {
-          cachesCleared += 1;
-        }
-      }),
-    );
-  }
+  const { unregistered, cachesCleared } = await clearPosOwnedServiceWorkerState({
+    location: window.location,
+    navigator,
+    caches: "caches" in window ? window.caches : undefined,
+  });
 
   const recovered = unregistered > 0 || cachesCleared > 0;
   if (!recovered) {

@@ -20,6 +20,9 @@ export type PosProblemDetails = {
   detail?: string;
   errorCode?: string;
   traceId?: string;
+  /** Idempotency conflict body (409): `conflict_payload_mismatch` and the recorded entity id. */
+  outcomeCode?: string;
+  serverReference?: string;
 };
 
 export class PosApiError extends Error {
@@ -76,6 +79,9 @@ function parseProblem(payload: unknown): PosProblemDetails {
       (extensions ? readStringField(extensions, "errorCode") : undefined) ??
       (extensions ? readStringField(extensions, "ErrorCode") : undefined),
     traceId: readStringField(record, "traceId") ?? readStringField(record, "TraceId"),
+    outcomeCode: readStringField(record, "outcomeCode") ?? readStringField(record, "OutcomeCode"),
+    serverReference:
+      readStringField(record, "serverReference") ?? readStringField(record, "ServerReference"),
   };
 }
 

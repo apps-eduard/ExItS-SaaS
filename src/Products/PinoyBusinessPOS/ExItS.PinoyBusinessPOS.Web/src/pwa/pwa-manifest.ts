@@ -1,3 +1,5 @@
+import { POS_PWA_MANIFEST_ID } from "./pos-app-identity";
+
 export const PWA_APP_NAME = "Pinoy Business POS";
 export const PWA_SHORT_NAME = "ExItS POS";
 export const PWA_START_URL = "/";
@@ -25,6 +27,8 @@ export const PWA_AUTH_PATH_PATTERN = /\/(auth|session)\//i;
 
 export function createPwaManifest() {
   return {
+    id: POS_PWA_MANIFEST_ID,
+    scope: PWA_SCOPE,
     name: PWA_APP_NAME,
     short_name: PWA_SHORT_NAME,
     description: PWA_DESCRIPTION,
