@@ -34,6 +34,7 @@ import {
   GCASH_REFERENCE_MAX_LENGTH,
   getSale,
   quoteSale,
+  type CheckoutSaleRequest,
   type CommercialDiscountIntentRequest,
   type PosSaleDto,
   type PosSaleQuoteDto,
@@ -105,10 +106,11 @@ import { useWorkspace } from "@/workspace/WorkspaceProvider";
 import { useSession } from "@/session/SessionProvider";
 import { beginCheckoutSubmission } from "@/pwa/apply-pwa-update";
 import {
-  computeCartFingerprint,
+  attemptBelongsToCart,
   type CheckoutAttemptRecord,
   type CheckoutAttemptScope,
 } from "@/features/checkout/checkout-recovery-journal";
+import { computeCheckoutTransactionFingerprint } from "@/features/checkout/checkout-transaction-identity";
 import { requestPersistentStorageIfJustified } from "@/storage/pos-storage-health";
 import {
   classifyCheckoutFailure,
@@ -992,12 +994,12 @@ export function CheckoutCashPage() {
       return;
     }
 
-    const submitClaimedSale = async (saleId: string): Promise<PosSaleDto> => {
-      await refresh();
+    /** The exact request for this cart. The transaction fingerprint is derived from it too. */
+    const buildSaleRequest = (saleId: string): CheckoutSaleRequest => {
       const documentSettings = boundWorkspace?.organizationId
         ? readOrganizationDocumentSettings(boundWorkspace.organizationId)
         : null;
-      return checkoutSale(scope, {
+      return {
         lines,
         paymentMethod: apiPaymentMethod,
         saleId,
@@ -1069,7 +1071,12 @@ export function CheckoutCashPage() {
         ...(pendingQuotationIdRef.current
           ? { quotationId: pendingQuotationIdRef.current }
           : {}),
-      });
+      };
+    };
+
+    const submitClaimedSale = async (saleId: string): Promise<PosSaleDto> => {
+      await refresh();
+      return checkoutSale(scope, buildSaleRequest(saleId));
     };
 
     const finishRecordedSale = async (sale: PosSaleDto) => {
@@ -1084,23 +1091,20 @@ export function CheckoutCashPage() {
       navigate(`/sell/sales/${sale.saleId}/summary`, { replace: true });
     };
 
-    const saleMatchesCart = (sale: PosSaleDto) =>
-      Math.abs(sale.total - amountToPay) < 0.005 && sale.lines.length === cart.lines.length;
-
     const showEarlierSale = (attempt: CheckoutAttemptRecord, sale: PosSaleDto) => {
-      recovery.setView({ status: "recorded", attempt, sale });
+      recovery.setView({ status: "recorded", saleId: attempt.saleId, sale });
       setSubmitError(t("checkout.recovery.recordedEarlier"));
     };
 
     const handleSubmitFailure = async (
       error: unknown,
       attempt: CheckoutAttemptRecord,
-      reused: boolean,
+      cartFingerprint: string,
     ) => {
       const saleId = attempt.saleId;
       const failure = classifyCheckoutFailure(error, saleId);
       if (failure.kind === "rejected") {
-        await journal.markNotRecorded(saleId).catch(() => null);
+        await journal.markNotRecorded(saleId, { owned: true }).catch(() => null);
         setSubmitError(describeCheckoutSaleError(error, t));
         return;
       }
@@ -1118,39 +1122,48 @@ export function CheckoutCashPage() {
       }
       // Ambiguous money outcome: the request may have committed before the response was lost.
       // Never resend automatically — read the sale by its id and keep that id reserved.
-      await journal.markUnknown(saleId).catch(() => null);
+      const unknown = await journal.markUnknown(saleId, { owned: true }).catch(() => null);
       void requestPersistentStorageIfJustified({ hasUnresolvedCheckout: true });
       setSubmitError(t("checkout.confirmingTransaction"));
       const outcome = await lookupCheckoutSale(lookupSale, saleId);
+      // Later changes apply only to the record this submission left behind.
+      const observed = unknown?.kind === "updated" ? { observed: unknown.attempt } : null;
       switch (outcome.kind) {
         case "recorded":
           await journal.complete(saleId).catch(() => undefined);
-          if (!reused || saleMatchesCart(outcome.sale)) {
+          // The sale is adopted by this cart only if the original transaction and the cart sent
+          // now are both exactly this cart. A reused id that began as a different cart is shown
+          // as an earlier sale and never clears or pays this one.
+          if (attemptBelongsToCart(attempt, cartFingerprint)) {
             await finishRecordedSale(outcome.sale);
           } else {
             showEarlierSale(attempt, outcome.sale);
           }
           return;
         case "not_recorded":
-          await journal.markNotRecorded(saleId).catch(() => null);
+          if (observed) {
+            await journal.markNotRecorded(saleId, observed).catch(() => null);
+          }
           recovery.setView({ status: "none" });
           setSubmitError(describeCheckoutSaleError(error, t));
           return;
         case "cannot_verify":
-          await journal.markUnverified(saleId).catch(() => null);
-          recovery.setView({ status: "unverified", attempt });
+          if (observed) {
+            await journal.markUnverified(saleId, observed).catch(() => null);
+          }
+          recovery.setView(viewForOutcome(saleId, outcome));
           setSubmitError(t("checkout.transactionStatusUnknown"));
           return;
         case "unreachable":
-          recovery.setView({ status: "unknown", attempt });
+          recovery.setView(viewForOutcome(saleId, outcome));
           setSubmitError(t("checkout.transactionStatusUnknown"));
           return;
       }
     };
 
     try {
-      const cartFingerprint = await computeCartFingerprint(
-        [cartSignature, discountSignature, priceOverrideSignature, apiPaymentMethod].join("|"),
+      const cartFingerprint = await computeCheckoutTransactionFingerprint(
+        buildSaleRequest(newSaleId),
         amountToPay,
       );
       const run = await journal.runExclusive(attemptScope, async (holdsLock) => {
@@ -1167,7 +1180,14 @@ export function CheckoutCashPage() {
           newSaleId,
           lookup: lookupSale,
           exclusive: holdsLock,
+          // The attempt this window showed the cashier must still be the open one.
+          expectSaleId: recovery.observedSaleId() ?? undefined,
         });
+        if (plan.kind === "resolved_elsewhere") {
+          recovery.showResolvedElsewhere(plan.saleId);
+          setSubmitError(t("checkout.recovery.resolvedElsewhere"));
+          return;
+        }
         if (plan.kind === "unavailable") {
           // Without a durable record, a lost response could not be recovered safely.
           setSubmitError(
@@ -1187,12 +1207,12 @@ export function CheckoutCashPage() {
         if (plan.kind === "reconciled") {
           if (
             plan.outcome.kind === "recorded" &&
-            plan.attempt.cartFingerprint === cartFingerprint
+            attemptBelongsToCart(plan.attempt, cartFingerprint)
           ) {
             await finishRecordedSale(plan.outcome.sale);
             return;
           }
-          recovery.setView(viewForOutcome(plan.attempt, plan.outcome));
+          recovery.setView(viewForOutcome(plan.attempt.saleId, plan.outcome));
           setSubmitError(
             t(
               plan.outcome.kind === "recorded"
@@ -1209,7 +1229,7 @@ export function CheckoutCashPage() {
           await journal.complete(plan.attempt.saleId).catch(() => undefined);
           await finishRecordedSale(sale);
         } catch (error) {
-          await handleSubmitFailure(error, plan.attempt, plan.reused);
+          await handleSubmitFailure(error, plan.attempt, cartFingerprint);
         } finally {
           endSubmission();
         }
@@ -1229,6 +1249,7 @@ export function CheckoutCashPage() {
   const confirmDisabled =
     saving ||
     recovery.view.status === "checking" ||
+    recovery.view.status === "resolved_elsewhere" ||
     cart.lineCount === 0 ||
     offlineBlocked ||
     !online ||

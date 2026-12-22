@@ -374,6 +374,69 @@ test.describe.serial("B4+B5 Business acceptance", () => {
     expect(unresolved).toBe(0);
   });
 
+  test("B6.1: a changed cart is never shown as paid when an earlier sale was recorded (real POS API)", async ({ page }) => {
+    await openSellAsCashier(page);
+    await startCheckoutForOneItem(page);
+    await page.getByTestId("checkout-cash-received").fill("50");
+    const posts: string[] = [];
+    let lookupsBlocked = true;
+    await page.route("**/pos-api/api/v1/pos/sales", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      posts.push((route.request().postDataJSON() as { saleId: string }).saleId);
+      const original = new URL(route.request().url());
+      const loopback = new URL(original.href);
+      loopback.hostname = "127.0.0.1";
+      const recorded = await route.fetch({
+        url: loopback.href,
+        headers: { ...route.request().headers(), host: original.host },
+      });
+      expect(recorded.ok(), `sale recorded (${recorded.status()})`).toBe(true);
+      await route.abort("connectionreset");
+    });
+    await page.route("**/pos-api/api/v1/pos/sales/*", async (route) => {
+      if (route.request().method() !== "GET" || !lookupsBlocked) return route.fallback();
+      await route.abort("connectionreset");
+    });
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("checkout-recovery")).toHaveAttribute("data-recovery-status", "unknown", {
+      timeout: 60000,
+    });
+    expect(posts).toHaveLength(1);
+
+    // The cashier changes the cart (one more item) while the earlier sale is unresolved.
+    await clientNavigate(page, "/sell");
+    await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+    await page.getByTestId(`sell-product-${PRODUCT_ID}`).click();
+    await page.getByTestId("sell-cart-bar").click();
+    await expect(page.getByTestId("sell-cart-sheet")).toBeVisible();
+    await page.getByTestId("sell-cart-sheet").getByTestId("sell-pay").click();
+    await expect(page.getByTestId("checkout-cash-page")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("checkout-amount-to-pay")).toContainText("50");
+    await page.getByTestId("checkout-cash-received").fill("50");
+    lookupsBlocked = false;
+    await page.getByTestId("checkout-confirm").click();
+
+    // The server knows the earlier sale. The changed cart is not charged and no paid receipt appears.
+    await expect(page.getByTestId("checkout-recovery")).toHaveAttribute("data-recovery-status", "recorded", {
+      timeout: 60000,
+    });
+    await expect(page.getByTestId("transaction-summary-page")).toHaveCount(0);
+    expect(posts).toHaveLength(1);
+    await expect
+      .poll(
+        async () => {
+          const result = (await ownerPosGet(`/api/v1/pos/inventory/${PRODUCT_ID}/movements?page=1&pageSize=50`)) as {
+            items?: StockMovement[];
+          };
+          return (result.items ?? [])
+            .filter((m) => m.sourceType === "Sale" && m.sourceId === posts[0])
+            .map((m) => `${m.movementType} ${m.quantityEffect}`);
+        },
+        { timeout: 30000 },
+      )
+      .toEqual(["SaleDeduction -1"]);
+  });
+
   test("manual GCash requires a reference; online/provider channels are not offered", async ({ page }) => {
     await openSellAsCashier(page);
     await startCheckoutForOneItem(page);

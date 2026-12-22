@@ -44,14 +44,18 @@ export function classifyCheckoutFailure(error: unknown, saleId: string): Checkou
 /**
  * Authoritative status of a sale id, read from the server.
  * - `recorded`: the server returned the sale.
- * - `not_recorded`: the server answered that the organization has no sale with this id.
- * - `unreachable`: no answer (network or server failure).
- * - `cannot_verify`: the server answered but this session may not read sales (for example 403).
+ * - `not_recorded`: the server answered that the organization has no sale with this id. This is
+ *   the only proof of absence: a 404 without the not-found code (a proxy, a missing route) is not.
+ * - `unreachable`: no usable answer: network failure, timeout (408), server failure (5xx) or
+ *   throttling (429, `throttled`). It says nothing about the sale and never frees the id.
+ * - `cannot_verify`: the server answered but this session may not read sales: expired session
+ *   (401), forbidden (403) or an unexpected 404. Resending the same sale id stays safe because the
+ *   server's idempotency replays or refuses it.
  */
 export type CheckoutLookupOutcome =
   | { kind: "recorded"; sale: PosSaleDto }
   | { kind: "not_recorded" }
-  | { kind: "unreachable" }
+  | { kind: "unreachable"; throttled?: true }
   | { kind: "cannot_verify"; status: number };
 
 export async function lookupCheckoutSale(
@@ -65,6 +69,9 @@ export async function lookupCheckoutSale(
     if (error instanceof PosApiError) {
       if (error.status === 404 && error.problem.errorCode === SALE_NOT_FOUND_ERROR_CODE) {
         return { kind: "not_recorded" };
+      }
+      if (error.status === 429) {
+        return { kind: "unreachable", throttled: true };
       }
       if (error.status >= 500 || error.status === 408) {
         return { kind: "unreachable" };
@@ -83,12 +90,25 @@ export type CheckoutSubmissionPlan =
   /** Do not submit: durable recovery cannot be established on this device. */
   | { kind: "unavailable"; reason: CheckoutRecoveryUnavailableError["reason"] }
   /** Do not submit: an earlier attempt was reconciled and needs the cashier's attention. */
-  | { kind: "reconciled"; attempt: CheckoutAttemptRecord; outcome: CheckoutLookupOutcome };
+  | { kind: "reconciled"; attempt: CheckoutAttemptRecord; outcome: CheckoutLookupOutcome }
+  /**
+   * Do not submit: another tab resolved the attempt this one was working on. The cashier must
+   * review it; a fresh sale id is never issued on the strength of a stale view.
+   */
+  | { kind: "resolved_elsewhere"; saleId: string };
+
+/** Re-reads after another tab changes an attempt mid-reconciliation are bounded. */
+const MAX_RECONCILE_ROUNDS = 4;
 
 /**
  * Decide whether a new confirmation may be sent. An earlier attempt with an unknown outcome is
  * looked up first. Submission always reuses that attempt's sale id, so the server's idempotency
  * guarantees one sale at most; a fresh id is only issued once no attempt is open in the scope.
+ *
+ * Every decision made from a server answer is applied only to the attempt that was read
+ * (`observed`) and is followed by a claim that names that attempt (`expectSaleId`). If another
+ * tab confirmed, replaced or advanced the attempt in the meantime, the result is
+ * `resolved_elsewhere` or a fresh round, never a new sale id.
  */
 export async function prepareCheckoutSubmission(input: {
   journal: CheckoutRecoveryJournal;
@@ -98,50 +118,63 @@ export async function prepareCheckoutSubmission(input: {
   lookup: (saleId: string) => Promise<PosSaleDto>;
   /** The caller holds the scope's submission lock (`CheckoutRecoveryJournal.runExclusive`). */
   exclusive?: boolean;
+  /** The attempt this caller has already shown the cashier; it must still be the open one. */
+  expectSaleId?: string;
 }): Promise<CheckoutSubmissionPlan> {
   const { journal, scope, summary, newSaleId, lookup } = input;
-  const claimOptions = { exclusive: input.exclusive ?? false };
+  let expectSaleId = input.expectSaleId;
+  let lastAttempt: CheckoutAttemptRecord | null = null;
   try {
-    const claim = await journal.claim(scope, summary, newSaleId, claimOptions);
-    if (claim.kind === "claimed") {
-      return { kind: "submit", attempt: claim.attempt, reused: claim.reused };
-    }
-    if (claim.kind === "busy") {
-      return { kind: "busy", attempt: claim.attempt };
-    }
+    for (let round = 0; round < MAX_RECONCILE_ROUNDS; round += 1) {
+      const claim = await journal.claim(scope, summary, newSaleId, {
+        exclusive: input.exclusive ?? false,
+        ...(expectSaleId !== undefined ? { expectSaleId } : {}),
+      });
+      if (claim.kind === "claimed") {
+        return { kind: "submit", attempt: claim.attempt, reused: claim.reused };
+      }
+      if (claim.kind === "busy") {
+        return { kind: "busy", attempt: claim.attempt };
+      }
+      if (claim.kind === "changed") {
+        return {
+          kind: "resolved_elsewhere",
+          saleId: expectSaleId ?? claim.attempt?.saleId ?? "",
+        };
+      }
 
-    const attempt = claim.attempt;
-    const outcome = await lookupCheckoutSale(lookup, attempt.saleId);
-    switch (outcome.kind) {
-      case "recorded":
-        await journal.complete(attempt.saleId);
-        return { kind: "reconciled", attempt, outcome };
-      case "not_recorded": {
-        await journal.markNotRecorded(attempt.saleId);
-        const retry = await journal.claim(scope, summary, newSaleId, claimOptions);
-        if (retry.kind === "claimed") {
-          return { kind: "submit", attempt: retry.attempt, reused: retry.reused };
+      const attempt = claim.attempt;
+      lastAttempt = attempt;
+      // From here every step is about this attempt; if it disappears the retry must stop.
+      expectSaleId = attempt.saleId;
+      const outcome = await lookupCheckoutSale(lookup, attempt.saleId);
+      switch (outcome.kind) {
+        case "recorded":
+          await journal.complete(attempt.saleId);
+          return { kind: "reconciled", attempt, outcome };
+        case "unreachable":
+          // Only a courtesy timestamp; a missing or advanced record changes nothing here.
+          await journal.markChecked(attempt.saleId, { observed: attempt });
+          return { kind: "reconciled", attempt, outcome };
+        case "not_recorded":
+        case "cannot_verify": {
+          // The session may not read sales, but resending the same sale id cannot record twice:
+          // the server replays the recorded sale or reports the id as already used.
+          const moved =
+            outcome.kind === "not_recorded"
+              ? await journal.markNotRecorded(attempt.saleId, { observed: attempt })
+              : await journal.markUnverified(attempt.saleId, { observed: attempt });
+          if (moved.kind === "gone") {
+            return { kind: "resolved_elsewhere", saleId: attempt.saleId };
+          }
+          // `updated`: claim it. `changed`: another tab moved it; read it again.
+          continue;
         }
-        return retry.kind === "busy"
-          ? { kind: "busy", attempt: retry.attempt }
-          : { kind: "reconciled", attempt: retry.attempt, outcome: { kind: "unreachable" } };
       }
-      case "cannot_verify": {
-        // The session may not read sales, but resending the same sale id cannot record twice:
-        // the server replays the recorded sale or reports the id as already used.
-        await journal.markUnverified(attempt.saleId);
-        const retry = await journal.claim(scope, summary, newSaleId, claimOptions);
-        if (retry.kind === "claimed") {
-          return { kind: "submit", attempt: retry.attempt, reused: true };
-        }
-        return retry.kind === "busy"
-          ? { kind: "busy", attempt: retry.attempt }
-          : { kind: "reconciled", attempt: retry.attempt, outcome };
-      }
-      case "unreachable":
-        await journal.markChecked(attempt.saleId);
-        return { kind: "reconciled", attempt, outcome };
     }
+    return lastAttempt
+      ? { kind: "busy", attempt: lastAttempt }
+      : { kind: "resolved_elsewhere", saleId: expectSaleId ?? "" };
   } catch (error) {
     if (error instanceof CheckoutRecoveryUnavailableError) {
       return { kind: "unavailable", reason: error.reason };

@@ -20,7 +20,7 @@ export function CheckoutRecoveryNotice({
     return null;
   }
 
-  const reference = "attempt" in view ? view.attempt.saleId.slice(0, 8).toUpperCase() : null;
+  const reference = "saleId" in view ? view.saleId.slice(0, 8).toUpperCase() : null;
   let title: string;
   let detail: string;
   switch (view.status) {
@@ -36,11 +36,27 @@ export function CheckoutRecoveryNotice({
       break;
     case "unknown":
       title = t("checkout.recovery.unknownTitle");
-      detail = t("checkout.recovery.unknownDetail");
+      detail = t(
+        view.reason === "throttled"
+          ? "checkout.recovery.unknownThrottledDetail"
+          : view.reason === "offline"
+            ? "checkout.recovery.unknownOfflineDetail"
+            : "checkout.recovery.unknownDetail",
+      );
       break;
     case "unverified":
       title = t("checkout.recovery.unverifiedTitle");
-      detail = t("checkout.recovery.unverifiedDetail");
+      detail = t(
+        view.reason === "session"
+          ? "checkout.recovery.unverifiedSessionDetail"
+          : view.reason === "unexpected"
+            ? "checkout.recovery.unverifiedUnexpectedDetail"
+            : "checkout.recovery.unverifiedDetail",
+      );
+      break;
+    case "resolved_elsewhere":
+      title = t("checkout.recovery.resolvedTitle");
+      detail = t("checkout.recovery.resolvedDetail");
       break;
     case "busy":
       title = t("checkout.recovery.busyTitle");
@@ -68,7 +84,10 @@ export function CheckoutRecoveryNotice({
             </Link>
           </Button>
         ) : null}
-        {view.status === "unknown" || view.status === "busy" || view.status === "unverified" ? (
+        {view.status === "unknown" ||
+        view.status === "busy" ||
+        view.status === "unverified" ||
+        view.status === "resolved_elsewhere" ? (
           <Button
             type="button"
             variant="outline"

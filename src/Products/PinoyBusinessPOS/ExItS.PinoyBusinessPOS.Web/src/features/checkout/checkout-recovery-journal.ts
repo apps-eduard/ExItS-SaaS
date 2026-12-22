@@ -42,7 +42,13 @@ export type CheckoutAttemptSummary = {
   amountToPay: number;
   lineCount: number;
   paymentMethod: string;
-  /** SHA-256 of the cart shape; lets the tab that rebuilt the same cart recognise its sale. */
+  /**
+   * One-way SHA-256 of everything that defines the transaction: items, units, quantities,
+   * discounts, price overrides, payment method and tender, buyer association, shift and the
+   * amount shown to the cashier (`computeCheckoutTransactionFingerprint`). It is the transaction's
+   * identity: only a cart with the same fingerprint may adopt this attempt's sale as its own.
+   * The journal never stores the cart itself.
+   */
   cartFingerprint: string;
 };
 
@@ -57,7 +63,39 @@ export type CheckoutAttemptRecord = CheckoutAttemptScope &
     lastCheckedAt: string | null;
     leaseOwner: string | null;
     leaseExpiresAt: number | null;
+    /**
+     * Incremented by every write. A decision made from a read is applied only if the revision is
+     * still the one that was read, so a stale tab cannot overwrite another tab's progress.
+     * Absent on records written before B6.1; read as 0.
+     */
+    revision?: number;
+    /**
+     * Fingerprint of the cart most recently sent under this sale id. It differs from
+     * `cartFingerprint` (the original identity, never rewritten) when a different cart reused the
+     * reserved id. Absent on records written before B6.1; read as `cartFingerprint`.
+     */
+    submittedFingerprint?: string;
   };
+
+/** Revision of a record, with records from before B6.1 counting as revision 0. */
+export function attemptRevision(record: CheckoutAttemptRecord): number {
+  return record.revision ?? 0;
+}
+
+/**
+ * Whether the sale recorded under this attempt belongs to the cart being confirmed now. True only
+ * when the original transaction and the most recent submission are both this exact cart. A reused
+ * id whose original cart differs is never attributed to the current cart.
+ */
+export function attemptBelongsToCart(
+  record: CheckoutAttemptRecord,
+  currentFingerprint: string,
+): boolean {
+  return (
+    record.cartFingerprint === currentFingerprint &&
+    (record.submittedFingerprint ?? record.cartFingerprint) === currentFingerprint
+  );
+}
 
 interface CheckoutRecoverySchema extends DBSchema {
   attempts: {
@@ -74,7 +112,28 @@ export type CheckoutClaimResult =
   /** Another tab holds a live claim for this scope. */
   | { kind: "busy"; attempt: CheckoutAttemptRecord }
   /** An earlier attempt has an unknown outcome; reconcile with the server first. */
-  | { kind: "needs_reconciliation"; attempt: CheckoutAttemptRecord };
+  | { kind: "needs_reconciliation"; attempt: CheckoutAttemptRecord }
+  /**
+   * The attempt the caller expected (`expectSaleId`) is gone or was replaced, so another tab
+   * resolved it. Nothing was written: a retry never silently becomes a fresh transaction.
+   */
+  | { kind: "changed"; attempt: CheckoutAttemptRecord | null };
+
+/**
+ * Result of a guarded state change. `gone`: the attempt was removed (another tab confirmed it).
+ * `changed`: it moved on since it was read. Neither is written over.
+ */
+export type CheckoutTransitionResult =
+  | { kind: "updated"; attempt: CheckoutAttemptRecord }
+  | { kind: "gone" }
+  | { kind: "changed"; attempt: CheckoutAttemptRecord };
+
+export type CheckoutTransitionGuard = {
+  /** Apply only if the record is still the revision that was read. */
+  observed?: CheckoutAttemptRecord;
+  /** Apply only to the submission this tab itself claimed and still holds. */
+  owned?: boolean;
+};
 
 /** Durable recovery could not be established; the caller must not submit. */
 export class CheckoutRecoveryUnavailableError extends Error {
@@ -276,12 +335,18 @@ export class CheckoutRecoveryJournal {
    * earlier outcome is unknown. The decision and the write happen in one transaction, so two
    * tabs cannot both claim. `exclusive` means the caller holds the submission lock, so a lease
    * from another tab can only belong to a tab that died.
+   *
+   * `expectSaleId` names the attempt the caller has been reasoning about. If that attempt is no
+   * longer the open one (another tab confirmed or replaced it), nothing is written and the result
+   * is `changed`: a retry never silently becomes a fresh transaction. A reused id keeps its
+   * original identity (`cartFingerprint` and the summary); only `submittedFingerprint` follows
+   * the cart that is being sent now.
    */
   async claim(
     scope: CheckoutAttemptScope,
     summary: CheckoutAttemptSummary,
     newSaleId: string,
-    options: { exclusive?: boolean } = {},
+    options: { exclusive?: boolean; expectSaleId?: string } = {},
   ): Promise<CheckoutClaimResult> {
     const db = await this.open();
     const scopeKey = checkoutAttemptScopeKey(scope);
@@ -295,7 +360,12 @@ export class CheckoutRecoveryJournal {
       );
       const current = existing[0];
       let result: CheckoutClaimResult;
-      if (current && !options.exclusive && this.leaseIsLiveElsewhere(current)) {
+      if (
+        options.expectSaleId !== undefined &&
+        (!current || current.saleId !== options.expectSaleId)
+      ) {
+        result = { kind: "changed", attempt: current ?? null };
+      } else if (current && !options.exclusive && this.leaseIsLiveElsewhere(current)) {
         result = { kind: "busy", attempt: current };
       } else if (current && !isReusable(current.state)) {
         // `submitting` without a live claim means the tab died mid-request: the outcome is unknown.
@@ -307,30 +377,46 @@ export class CheckoutRecoveryJournal {
                 leaseOwner: null,
                 leaseExpiresAt: null,
                 updatedAt: nowIso,
+                revision: attemptRevision(current) + 1,
               }
             : current;
         if (unknown !== current) {
           await store.put(unknown);
         }
         result = { kind: "needs_reconciliation", attempt: unknown };
+      } else if (current) {
+        // Reuse the reserved id. Its original identity is kept; only the submitted cart follows.
+        const record: CheckoutAttemptRecord = {
+          ...current,
+          state: "submitting",
+          updatedAt: nowIso,
+          leaseOwner: this.tabId,
+          leaseExpiresAt: nowMs + CHECKOUT_RECOVERY_LEASE_MS,
+          revision: attemptRevision(current) + 1,
+          submittedFingerprint: summary.cartFingerprint,
+        };
+        await store.put(record);
+        result = { kind: "claimed", attempt: record, reused: true };
       } else {
         const record: CheckoutAttemptRecord = {
           recordVersion: 1,
-          saleId: current?.saleId ?? newSaleId,
+          saleId: newSaleId,
           scopeKey,
           userId: scope.userId,
           organizationId: scope.organizationId,
           branchId: scope.branchId,
           ...summary,
           state: "submitting",
-          createdAt: current?.createdAt ?? nowIso,
+          createdAt: nowIso,
           updatedAt: nowIso,
-          lastCheckedAt: current?.lastCheckedAt ?? null,
+          lastCheckedAt: null,
           leaseOwner: this.tabId,
           leaseExpiresAt: nowMs + CHECKOUT_RECOVERY_LEASE_MS,
+          revision: 1,
+          submittedFingerprint: summary.cartFingerprint,
         };
         await store.put(record);
-        result = { kind: "claimed", attempt: record, reused: Boolean(current) };
+        result = { kind: "claimed", attempt: record, reused: false };
       }
       await tx.done;
       return result;
@@ -339,31 +425,56 @@ export class CheckoutRecoveryJournal {
     }
   }
 
+  /**
+   * Read, validate and write in one transaction. A record that is missing is `gone`; a record
+   * that fails the guard is `changed` and is not written. Without an explicit guard a record that
+   * another tab is submitting right now (live lease) is never overwritten.
+   */
   private async update(
     saleId: string,
+    guard: CheckoutTransitionGuard,
     change: (record: CheckoutAttemptRecord) => CheckoutAttemptRecord,
-  ): Promise<CheckoutAttemptRecord | null> {
+  ): Promise<CheckoutTransitionResult> {
     const db = await this.open();
     try {
       const tx = this.writeTx(db);
       const store = tx.objectStore(ATTEMPTS_STORE);
       const record = await store.get(saleId);
-      let next: CheckoutAttemptRecord | null = null;
-      if (record) {
-        next = change(record);
-        await store.put(next);
+      let result: CheckoutTransitionResult;
+      if (!record) {
+        result = { kind: "gone" };
+      } else {
+        const stale =
+          guard.observed !== undefined &&
+          (attemptRevision(record) !== attemptRevision(guard.observed) ||
+            record.state !== guard.observed.state);
+        const notOwned =
+          guard.owned === true &&
+          (record.state !== "submitting" || record.leaseOwner !== this.tabId);
+        const submittingElsewhere =
+          guard.owned !== true && record.state === "submitting" && this.leaseIsLiveElsewhere(record);
+        if (stale || notOwned || submittingElsewhere) {
+          result = { kind: "changed", attempt: record };
+        } else {
+          const next = { ...change(record), revision: attemptRevision(record) + 1 };
+          await store.put(next);
+          result = { kind: "updated", attempt: next };
+        }
       }
       await tx.done;
-      return next;
+      return result;
     } catch (error) {
       throw classifyStorageError(error);
     }
   }
 
   /** The request left the device and its outcome is not known. */
-  markUnknown(saleId: string): Promise<CheckoutAttemptRecord | null> {
+  markUnknown(
+    saleId: string,
+    guard: CheckoutTransitionGuard = {},
+  ): Promise<CheckoutTransitionResult> {
     const at = new Date(this.now()).toISOString();
-    return this.update(saleId, (record) => ({
+    return this.update(saleId, guard, (record) => ({
       ...record,
       state: "unknown",
       leaseOwner: null,
@@ -373,9 +484,12 @@ export class CheckoutRecoveryJournal {
   }
 
   /** The server confirmed this sale id is not recorded. The id stays reserved for this scope. */
-  markNotRecorded(saleId: string): Promise<CheckoutAttemptRecord | null> {
+  markNotRecorded(
+    saleId: string,
+    guard: CheckoutTransitionGuard = {},
+  ): Promise<CheckoutTransitionResult> {
     const at = new Date(this.now()).toISOString();
-    return this.update(saleId, (record) => ({
+    return this.update(saleId, guard, (record) => ({
       ...record,
       state: "not_recorded",
       leaseOwner: null,
@@ -386,9 +500,12 @@ export class CheckoutRecoveryJournal {
   }
 
   /** The server answered but this session may not read sales. The id may only be sent again. */
-  markUnverified(saleId: string): Promise<CheckoutAttemptRecord | null> {
+  markUnverified(
+    saleId: string,
+    guard: CheckoutTransitionGuard = {},
+  ): Promise<CheckoutTransitionResult> {
     const at = new Date(this.now()).toISOString();
-    return this.update(saleId, (record) => ({
+    return this.update(saleId, guard, (record) => ({
       ...record,
       state: "unverified",
       leaseOwner: null,
@@ -399,9 +516,16 @@ export class CheckoutRecoveryJournal {
   }
 
   /** Record a status check that could not reach a conclusion. */
-  markChecked(saleId: string): Promise<CheckoutAttemptRecord | null> {
+  markChecked(
+    saleId: string,
+    guard: CheckoutTransitionGuard = {},
+  ): Promise<CheckoutTransitionResult> {
     const at = new Date(this.now()).toISOString();
-    return this.update(saleId, (record) => ({ ...record, lastCheckedAt: at, updatedAt: at }));
+    return this.update(saleId, guard, (record) => ({
+      ...record,
+      lastCheckedAt: at,
+      updatedAt: at,
+    }));
   }
 
   /** The server confirmed the sale is recorded. Only then is the record removed. */

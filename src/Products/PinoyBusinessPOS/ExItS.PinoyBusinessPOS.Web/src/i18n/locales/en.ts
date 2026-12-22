@@ -450,6 +450,19 @@ export const en = {
   "checkout.recovery.unverifiedTitle": "This sign-in cannot check the earlier sale",
   "checkout.recovery.unverifiedDetail":
     "Confirming again reuses the same sale reference, so it cannot be recorded twice. A manager can check it in Sales.",
+  "checkout.recovery.unknownThrottledDetail":
+    "The server is busy and did not answer. Wait a moment, then check again. This cart has not been charged.",
+  "checkout.recovery.unknownOfflineDetail":
+    "This device is offline. Reconnect, then check again. This cart has not been charged.",
+  "checkout.recovery.unverifiedSessionDetail":
+    "Your sign-in has expired. Sign in again, then check again. Confirming again reuses the same sale reference, so it cannot be recorded twice.",
+  "checkout.recovery.unverifiedUnexpectedDetail":
+    "The server could not look up the earlier sale. Check again in a moment, or ask a manager to check it in Sales.",
+  "checkout.recovery.resolvedTitle": "An earlier sale was handled in another window",
+  "checkout.recovery.resolvedDetail":
+    "Check again to see whether it was recorded before you charge this cart. This cart has not been charged.",
+  "checkout.recovery.resolvedElsewhere":
+    "Another window finished with an earlier sale while you were here. This cart has not been charged. Check again before you charge it.",
   "checkout.recovery.busyTitle": "A sale is being confirmed on this device",
   "checkout.recovery.busyDetail": "Wait for it to finish in the other window, then check again.",
   "checkout.recovery.reference": "Sale reference {reference}",
