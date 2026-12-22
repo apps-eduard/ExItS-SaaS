@@ -154,7 +154,7 @@ describe("CheckoutRecoveryJournal", () => {
   it("issues a fresh sale id only after the attempt is completed", async () => {
     const tab = journal("tab-1");
     await tab.claim(scope, summary, "sale-1");
-    await tab.complete("sale-1");
+    await tab.complete("sale-1", scope);
     expect(await tab.findActiveAttempt(scope)).toBeNull();
     const next = await tab.claim(scope, summary, "sale-2");
     expect(next).toMatchObject({ kind: "claimed", reused: false, attempt: { saleId: "sale-2" } });

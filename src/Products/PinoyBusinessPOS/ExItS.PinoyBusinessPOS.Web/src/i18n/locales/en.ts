@@ -438,36 +438,40 @@ export const en = {
   "checkout.recovery.busy":
     "A sale is already being confirmed on this device. Wait for it to finish, then check again.",
   "checkout.recovery.recordedEarlier":
-    "An earlier sale was already recorded. This cart has not been charged.",
+    "A sale was already recorded under this sale reference. Open it and check its items before you take payment again.",
   "checkout.recovery.checkingTitle": "Checking an earlier sale",
   "checkout.recovery.checkingDetail": "Confirming with the server whether it was recorded.",
   "checkout.recovery.recordedTitle": "An earlier sale was recorded",
   "checkout.recovery.recordedDetail":
-    "Sale {sale} was recorded for {amount}. This cart has not been charged.",
+    "Sale {sale} was recorded for {amount}. Check its items before you take payment again.",
   "checkout.recovery.unknownTitle": "An earlier sale is not confirmed yet",
   "checkout.recovery.unknownDetail":
-    "It may have been recorded. Check again before you charge this cart. Confirming reuses the same sale reference, so it cannot be recorded twice.",
+    "Payment status is unknown. Check the transaction before charging again. Confirming again reuses the same sale reference, so it cannot be recorded twice.",
   "checkout.recovery.unverifiedTitle": "This sign-in cannot check the earlier sale",
   "checkout.recovery.unverifiedDetail":
-    "Confirming again reuses the same sale reference, so it cannot be recorded twice. A manager can check it in Sales.",
+    "Payment status is unknown. This sign-in cannot read the sale, so ask a manager to check it in Sales before charging again. Confirming again reuses the same sale reference, so it cannot be recorded twice.",
   "checkout.recovery.unknownThrottledDetail":
-    "The server is busy and did not answer. Wait a moment, then check again. This cart has not been charged.",
+    "Payment status is unknown. The server is busy and did not answer. Wait a moment, then check the transaction before charging again.",
   "checkout.recovery.unknownOfflineDetail":
-    "This device is offline. Reconnect, then check again. This cart has not been charged.",
+    "Payment status is unknown. This device is offline. Reconnect, then check the transaction before charging again.",
   "checkout.recovery.unverifiedSessionDetail":
-    "Your sign-in has expired. Sign in again, then check again. Confirming again reuses the same sale reference, so it cannot be recorded twice.",
+    "Payment status is unknown. Your sign-in has expired. Sign in again, then check the transaction before charging again. Confirming again reuses the same sale reference, so it cannot be recorded twice.",
   "checkout.recovery.unverifiedUnexpectedDetail":
-    "The server could not look up the earlier sale. Check again in a moment, or ask a manager to check it in Sales.",
+    "Payment status is unknown. The server could not look up the sale. Check again in a moment, or ask a manager to check it in Sales before charging again.",
   "checkout.recovery.resolvedTitle": "An earlier sale was handled in another window",
   "checkout.recovery.resolvedDetail":
-    "Check again to see whether it was recorded before you charge this cart. This cart has not been charged.",
+    "Payment status is unknown. Check again to see whether it was recorded before charging again.",
   "checkout.recovery.resolvedElsewhere":
-    "Another window finished with an earlier sale while you were here. This cart has not been charged. Check again before you charge it.",
+    "Another window finished with an earlier sale while you were here. Payment status is unknown. Check again before charging again.",
   "checkout.recovery.busyTitle": "A sale is being confirmed on this device",
   "checkout.recovery.busyDetail": "Wait for it to finish in the other window, then check again.",
   "checkout.recovery.reference": "Sale reference {reference}",
   "checkout.recovery.viewSale": "View sale",
   "checkout.recovery.checkAgain": "Check again",
+  "checkout.recovery.recordedAfterLeaving":
+    "Sale {sale} was recorded after you left checkout. Your current cart was not changed.",
+  "checkout.recovery.recordedAfterLeavingCleared":
+    "Sale {sale} was recorded after you left checkout. Its items were removed from the cart.",
   "shell.connection.title": "Connection",
   "shell.connection.online": "Online",
   "shell.connection.onlineDetail": "Connected.",

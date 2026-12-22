@@ -83,6 +83,13 @@ describe("checkout transaction identity", () => {
     expect(g1).not.toBe(g2);
   });
 
+  it("separates identical carts built as separate transactions", async () => {
+    const cartA = await computeCheckoutTransactionFingerprint(base, 75, "cart-a");
+    const cartB = await computeCheckoutTransactionFingerprint(base, 75, "cart-b");
+    expect(cartA).not.toBe(cartB);
+    expect(await computeCheckoutTransactionFingerprint(base, 75, "cart-a")).toBe(cartA);
+  });
+
   it("holds no readable cart data in what it hashes into storage", async () => {
     const text = checkoutTransactionIdentity({ ...base, customerId: CUSTOMER }, 75);
     expect(text).toContain(CUSTOMER);

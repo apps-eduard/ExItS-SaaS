@@ -150,7 +150,7 @@ export async function prepareCheckoutSubmission(input: {
       const outcome = await lookupCheckoutSale(lookup, attempt.saleId);
       switch (outcome.kind) {
         case "recorded":
-          await journal.complete(attempt.saleId);
+          await journal.complete(attempt.saleId, scope, { observed: attempt });
           return { kind: "reconciled", attempt, outcome };
         case "unreachable":
           // Only a courtesy timestamp; a missing or advanced record changes nothing here.

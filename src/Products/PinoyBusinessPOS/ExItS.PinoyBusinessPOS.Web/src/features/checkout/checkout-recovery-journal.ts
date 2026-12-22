@@ -128,6 +128,12 @@ export type CheckoutTransitionResult =
   | { kind: "gone" }
   | { kind: "changed"; attempt: CheckoutAttemptRecord };
 
+/** Result of `complete`. `changed`: a different scope's or a newer record; it was kept. */
+export type CheckoutCompletionResult =
+  | { kind: "removed" }
+  | { kind: "gone" }
+  | { kind: "changed"; attempt: CheckoutAttemptRecord };
+
 export type CheckoutTransitionGuard = {
   /** Apply only if the record is still the revision that was read. */
   observed?: CheckoutAttemptRecord;
@@ -528,13 +534,50 @@ export class CheckoutRecoveryJournal {
     }));
   }
 
-  /** The server confirmed the sale is recorded. Only then is the record removed. */
-  async complete(saleId: string): Promise<void> {
+  /**
+   * The server confirmed the sale is recorded. Only then is the record removed, and only the
+   * record in `scope` that passes the guard: another account's or branch's record, a revision
+   * other than the one observed, or a submission another tab is sending right now is left alone.
+   */
+  async complete(
+    saleId: string,
+    scope: CheckoutAttemptScope,
+    guard: CheckoutTransitionGuard = {},
+  ): Promise<CheckoutCompletionResult> {
     const db = await this.open();
     try {
       const tx = this.writeTx(db);
-      await tx.objectStore(ATTEMPTS_STORE).delete(saleId);
+      const store = tx.objectStore(ATTEMPTS_STORE);
+      const record = await store.get(saleId);
+      let result: CheckoutCompletionResult;
+      if (!record) {
+        result = { kind: "gone" };
+      } else if (record.scopeKey !== checkoutAttemptScopeKey(scope)) {
+        result = { kind: "changed", attempt: record };
+      } else {
+        const stale =
+          guard.observed !== undefined &&
+          (attemptRevision(record) !== attemptRevision(guard.observed) ||
+            record.state !== guard.observed.state);
+        const notOwned =
+          guard.owned === true &&
+          (record.state !== "submitting" || record.leaseOwner !== this.tabId);
+        // A caller holding the exact revision has already ruled out a live submitter (lock or
+        // lease); without a guard, a submission another tab is sending now is never removed.
+        const submittingElsewhere =
+          guard.owned !== true &&
+          guard.observed === undefined &&
+          record.state === "submitting" &&
+          this.leaseIsLiveElsewhere(record);
+        if (stale || notOwned || submittingElsewhere) {
+          result = { kind: "changed", attempt: record };
+        } else {
+          await store.delete(saleId);
+          result = { kind: "removed" };
+        }
+      }
       await tx.done;
+      return result;
     } catch (error) {
       throw classifyStorageError(error);
     }

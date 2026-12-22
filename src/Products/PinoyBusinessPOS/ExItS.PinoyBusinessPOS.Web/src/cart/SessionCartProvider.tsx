@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -74,10 +75,38 @@ type SessionCartContextValue = {
   decrementLine: (lineKey: string) => void;
   removeLine: (lineKey: string) => void;
   clear: () => void;
+  /** The live cart's identity, read at call time (never from a captured render). */
+  identity: () => SessionCartIdentity;
+  /** Clears the cart only if it is still exactly `expected`; returns whether it matched. */
+  clearIfCurrent: (expected: SessionCartIdentity) => boolean;
+  /** Records the user, organization and branch the cart is used in (`SessionCartLifecycle`). */
+  bindScope: (scopeKey: string | null) => void;
   getLine: (lineKey: string) => SessionCartLine | undefined;
   getEnteredQuantity: (productId: string, productUnitId: string | null) => number;
   setLinePriceOverride: (lineKey: string, override: SessionCartLinePriceOverride | null) => void;
 };
+
+/**
+ * Which cart this is. `instanceId` changes whenever an empty cart is filled again, so two carts
+ * with identical lines are told apart; `revision` changes on every edit. `scopeKey` is the
+ * signed-in user, organization and branch the cart is being used in right now.
+ */
+export type SessionCartIdentity = {
+  instanceId: string;
+  revision: number;
+  scopeKey: string | null;
+};
+
+let cartInstanceSequence = 0;
+
+function newCartInstanceId(): string {
+  cartInstanceSequence += 1;
+  const random =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return `cart-${cartInstanceSequence}-${random}`;
+}
 
 const SessionCartContext = createContext<SessionCartContextValue | null>(null);
 
@@ -140,6 +169,39 @@ function toCartLine(
 
 export function SessionCartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<SessionCartLine[]>([]);
+  // The cart and its identity are kept in refs as well as state, so an async callback holding an
+  // old render still reads the cart as it is now.
+  const linesRef = useRef<SessionCartLine[]>([]);
+  const identityRef = useRef<Omit<SessionCartIdentity, "scopeKey">>({
+    instanceId: newCartInstanceId(),
+    revision: 0,
+  });
+  const scopeKeyRef = useRef<string | null>(null);
+
+  const apply = useCallback((change: (current: SessionCartLine[]) => SessionCartLine[]) => {
+    const current = linesRef.current;
+    const next = change(current);
+    if (next === current) {
+      return;
+    }
+    const previous = identityRef.current;
+    identityRef.current = {
+      // An emptied cart that is filled again is a separate transaction.
+      instanceId: current.length === 0 && next.length > 0 ? newCartInstanceId() : previous.instanceId,
+      revision: previous.revision + 1,
+    };
+    linesRef.current = next;
+    setLines(next);
+  }, []);
+
+  const identity = useCallback(
+    (): SessionCartIdentity => ({ ...identityRef.current, scopeKey: scopeKeyRef.current }),
+    [],
+  );
+
+  const bindScope = useCallback((scopeKey: string | null) => {
+    scopeKeyRef.current = scopeKey;
+  }, []);
 
   const addLine = useCallback((product: PosCatalogProductDto, options?: AddCartLineOptions) => {
     const delta = options?.quantity ?? 1;
@@ -158,7 +220,7 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
     const key = cartLineKey(product.productId, unit?.unitId ?? null);
     const replace = options?.replaceQuantity === true;
 
-    setLines((current) => {
+    apply((current) => {
       const existingIndex = current.findIndex((line) => line.lineKey === key);
       if (existingIndex >= 0) {
         const nextQty = replace
@@ -175,7 +237,7 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
       }
       return [...current, toCartLine(product, delta, unit)];
     });
-  }, []);
+  }, [apply]);
 
   const addProduct = useCallback(
     (product: PosCatalogProductDto, quantity = 1) => {
@@ -187,7 +249,7 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
   );
 
   const setLineQuantity = useCallback((lineKey: string, quantity: number) => {
-    setLines((current) => {
+    apply((current) => {
       if (!(quantity > 0)) {
         return current.filter((line) => line.lineKey !== lineKey);
       }
@@ -203,10 +265,10 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
         : roundQuantity(quantity);
       return current.map((line) => (line.lineKey === lineKey ? { ...line, quantity: next } : line));
     });
-  }, []);
+  }, [apply]);
 
   const incrementLine = useCallback((lineKey: string) => {
-    setLines((current) =>
+    apply((current) =>
       current.map((line) => {
         if (line.lineKey !== lineKey) {
           return line;
@@ -221,10 +283,10 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
         return { ...line, quantity: roundQuantity(line.quantity + step) };
       }),
     );
-  }, []);
+  }, [apply]);
 
   const decrementLine = useCallback((lineKey: string) => {
-    setLines((current) =>
+    apply((current) =>
       current
         .map((line) => {
           if (line.lineKey !== lineKey) {
@@ -241,26 +303,42 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
         })
         .filter((line) => line.quantity > 0),
     );
-  }, []);
+  }, [apply]);
 
   const removeLine = useCallback((lineKey: string) => {
-    setLines((current) => current.filter((line) => line.lineKey !== lineKey));
-  }, []);
+    apply((current) => current.filter((line) => line.lineKey !== lineKey));
+  }, [apply]);
 
   const setLinePriceOverride = useCallback(
     (lineKey: string, override: SessionCartLinePriceOverride | null) => {
-      setLines((current) =>
+      apply((current) =>
         current.map((line) =>
           line.lineKey === lineKey ? { ...line, priceOverride: override } : line,
         ),
       );
     },
-    [],
+    [apply],
   );
 
   const clear = useCallback(() => {
-    setLines((current) => (current.length === 0 ? current : []));
-  }, []);
+    apply((current) => (current.length === 0 ? current : []));
+  }, [apply]);
+
+  const clearIfCurrent = useCallback(
+    (expected: SessionCartIdentity): boolean => {
+      const live = identityRef.current;
+      if (
+        live.instanceId !== expected.instanceId ||
+        live.revision !== expected.revision ||
+        scopeKeyRef.current !== expected.scopeKey
+      ) {
+        return false;
+      }
+      apply((current) => (current.length === 0 ? current : []));
+      return true;
+    },
+    [apply],
+  );
 
   const getLine = useCallback(
     (lineKey: string) => lines.find((line) => line.lineKey === lineKey),
@@ -306,6 +384,9 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
       decrementLine,
       removeLine,
       clear,
+      identity,
+      clearIfCurrent,
+      bindScope,
       getLine,
       getEnteredQuantity,
       setLinePriceOverride,
@@ -313,7 +394,10 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
     [
       addLine,
       addProduct,
+      bindScope,
       clear,
+      clearIfCurrent,
+      identity,
       decrementLine,
       getEnteredQuantity,
       getLine,

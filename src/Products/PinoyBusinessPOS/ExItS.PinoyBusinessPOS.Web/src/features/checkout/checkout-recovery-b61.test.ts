@@ -94,7 +94,7 @@ describe("B6.1 defect 2: a retry never becomes a fresh transaction", () => {
       // Tab A confirms the recorded sale and removes the journal entry while this lookup is in
       // flight; the lookup itself then fails.
       lookup: async () => {
-        await tabA.complete("sale-1");
+        await tabA.complete("sale-1", scope);
         throw error();
       },
     });
@@ -145,7 +145,7 @@ describe("B6.1 defect 2: a retry never becomes a fresh transaction", () => {
         newSaleId: "sale-2",
         exclusive,
         lookup: async () => {
-          await tabA.complete("sale-1");
+          await tabA.complete("sale-1", scope);
           throw forbidden();
         },
       }),

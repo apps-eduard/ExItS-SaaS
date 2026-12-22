@@ -31,10 +31,17 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-/** Canonical text of the transaction. Exported for tests; never stored or sent. */
+/**
+ * Canonical text of the transaction. Exported for tests; never stored or sent.
+ *
+ * `cartInstanceId` is the live cart the request came from (B6.1.1). Two carts built separately
+ * with identical lines are separate transactions, so the sale of one is never adopted by the
+ * other. The id is random per cart and carries no personal or payment data.
+ */
 export function checkoutTransactionIdentity(
   request: CheckoutSaleRequest,
   amountToPay: number,
+  cartInstanceId: string | null = null,
 ): string {
   const payload = buildCheckoutSalePayload({
     ...request,
@@ -45,12 +52,17 @@ export function checkoutTransactionIdentity(
     payload,
     quotationId: request.quotationId ?? null,
     amountToPay: Number(amountToPay.toFixed(2)),
+    cartInstanceId,
   });
 }
 
 export function computeCheckoutTransactionFingerprint(
   request: CheckoutSaleRequest,
   amountToPay: number,
+  cartInstanceId: string | null = null,
 ): Promise<string> {
-  return computeCartFingerprint(checkoutTransactionIdentity(request, amountToPay), amountToPay);
+  return computeCartFingerprint(
+    checkoutTransactionIdentity(request, amountToPay, cartInstanceId),
+    amountToPay,
+  );
 }

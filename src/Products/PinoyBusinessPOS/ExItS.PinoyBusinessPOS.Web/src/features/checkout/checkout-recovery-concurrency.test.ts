@@ -149,7 +149,7 @@ describe.each([
     await leaveUnknown(tabA);
 
     const plan = await confirm(tabB, cartA, "sale-fresh", async () => {
-      await tabA.complete("sale-1");
+      await tabA.complete("sale-1", scope);
       throw error();
     });
 
@@ -165,7 +165,7 @@ describe.each([
     const tabB = tab("tab-b", locks);
     await leaveUnknown(tabA);
     // Tab B showed attempt sale-1 to its cashier, then tab A completed it.
-    await tabA.complete("sale-1");
+    await tabA.complete("sale-1", scope);
 
     const plan = await confirm(tabB, cartA, "sale-fresh", async () => recordedSale, "sale-1");
 
@@ -178,7 +178,7 @@ describe.each([
     const tabA = tab("tab-a", locks);
     const tabB = tab("tab-b", locks);
     await leaveUnknown(tabA);
-    await tabA.complete("sale-1");
+    await tabA.complete("sale-1", scope);
     await tabA.claim(scope, cartB, "sale-2");
     await tabA.markUnknown("sale-2");
 

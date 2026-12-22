@@ -26,7 +26,15 @@ const PRICES: Record<string, number> = { [MOCK_COKE_PRODUCT_ID]: 25, [MOCK_CHIPS
 type RecordedLine = { productId: string; quantity: number };
 type RecordedSale = { lines: RecordedLine[]; total: number; payloadHash: string };
 type PostMode = "respond" | "drop-after-record" | "drop-before-record" | "hang";
-type LookupBehaviour = "server" | "unreachable" | "forbidden" | "throttled" | "gated-forbidden";
+type LookupBehaviour =
+  | "server"
+  | "unreachable"
+  | "forbidden"
+  | "throttled"
+  | "gated-forbidden"
+  | "gated-server"
+  | "server-error"
+  | "unexpected-404";
 
 type SalesServer = {
   recorded: Map<string, RecordedSale>;
@@ -35,9 +43,16 @@ type SalesServer = {
   postMode: PostMode;
   lookupBehaviour: LookupBehaviour;
   release: () => void;
+  /** Holds `gated-server` lookups until `openLookups` is called. */
+  lookupGate: Promise<void>;
+  openLookups: () => void;
 };
 
 function createSalesServer(): SalesServer {
+  let openLookups: () => void = () => undefined;
+  const lookupGate = new Promise<void>((resolve) => {
+    openLookups = resolve;
+  });
   return {
     recorded: new Map(),
     posts: [],
@@ -45,6 +60,8 @@ function createSalesServer(): SalesServer {
     postMode: "respond",
     lookupBehaviour: "server",
     release: () => undefined,
+    lookupGate,
+    openLookups,
   };
 }
 
@@ -165,6 +182,15 @@ async function routeSales(
       if (behaviour === "gated-forbidden") {
         await own.gate;
         return json(route, 403, { title: "Forbidden" });
+      }
+      if (behaviour === "gated-server") {
+        await (own.gate ?? server.lookupGate);
+      }
+      if (behaviour === "server-error") {
+        return json(route, 503, { title: "Service unavailable" });
+      }
+      if (behaviour === "unexpected-404") {
+        return json(route, 404, { title: "Not found" });
       }
       if (behaviour === "forbidden") {
         return json(route, 403, { title: "Forbidden" });
@@ -494,4 +520,160 @@ test.describe("B6.1 transaction identity and multi-tab recovery", () => {
     expect(server.lookups.length).toBeGreaterThan(before);
     expect(server.posts).toEqual([]);
   });
+});
+
+/** Leaves checkout while a sale is in flight, empties the cart and builds a new one. */
+async function startAnotherCart(page: Page, items: Array<{ productId: string; count: number }>) {
+  await clientNavigate(page, "/sell");
+  await expect(page.getByTestId("sell-floor")).toBeVisible();
+  await page.locator('[data-testid="sell-cart-clear"]:visible').first().click();
+  await page
+    .getByTestId("sell-cart-clear-confirm")
+    .getByRole("button", { name: "Clear cart" })
+    .click();
+  for (const item of items) {
+    for (let index = 0; index < item.count; index += 1) {
+      await page.getByTestId(`sell-product-${item.productId}`).click();
+    }
+  }
+}
+
+async function expectCartUntouched(page: Page, subtotal: string) {
+  // Give any late completion time to (wrongly) act.
+  await page.waitForTimeout(1000);
+  await expect(page.getByTestId("transaction-summary-page")).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe("/sell");
+  await expect(page.locator('[data-testid="sell-cart-subtotal"]').first()).toContainText(subtotal);
+  await expect(page.getByText("Payment recorded. Sale completed.")).toHaveCount(0);
+}
+
+test.describe("B6.1.1 late completion never touches another cart", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("a delayed success for cart A leaves cart B unchanged", async ({ page }) => {
+    const server = createSalesServer();
+    await prepareCashier(page, server);
+    await signInAndBindCashier(page);
+    await openCheckout(page, [{ productId: MOCK_COKE_PRODUCT_ID, count: 3 }]);
+
+    server.postMode = "hang";
+    await page.getByTestId("checkout-confirm").click();
+    await expect.poll(() => server.posts.length).toBe(1);
+
+    await startAnotherCart(page, [
+      { productId: MOCK_COKE_PRODUCT_ID, count: 1 },
+      { productId: MOCK_CHIPS_PRODUCT_ID, count: 1 },
+    ]);
+    await expect(page.locator('[data-testid="sell-cart-subtotal"]').first()).toContainText("40.00");
+
+    server.postMode = "respond";
+    server.release();
+    await expect.poll(() => server.recorded.size).toBe(1);
+    await expectCartUntouched(page, "40.00");
+    expect(server.posts).toHaveLength(1);
+    expect([...server.recorded.values()][0]!.total).toBe(75);
+    // The sale was recorded and the journal agrees; nothing is left to replay.
+    await expect.poll(async () => (await readAttempts(page)).length).toBe(0);
+  });
+
+  test("a lost response reconciled after the cashier left leaves cart B unchanged", async ({
+    page,
+  }) => {
+    const server = createSalesServer();
+    await prepareCashier(page, server);
+    await signInAndBindCashier(page);
+    await openCheckout(page, [{ productId: MOCK_COKE_PRODUCT_ID, count: 3 }]);
+
+    server.postMode = "drop-after-record";
+    server.lookupBehaviour = "gated-server";
+    await page.getByTestId("checkout-confirm").click();
+    await expect.poll(() => server.lookups.length).toBe(1);
+
+    await startAnotherCart(page, [
+      { productId: MOCK_COKE_PRODUCT_ID, count: 1 },
+      { productId: MOCK_CHIPS_PRODUCT_ID, count: 1 },
+    ]);
+    server.openLookups();
+    await expectCartUntouched(page, "40.00");
+    expect(server.posts).toHaveLength(1);
+    expect(server.recorded.size).toBe(1);
+    await expect.poll(async () => (await readAttempts(page)).length).toBe(0);
+  });
+
+  test("an identical cart built as a separate transaction is not cleared by the earlier one", async ({
+    page,
+  }) => {
+    const server = createSalesServer();
+    await prepareCashier(page, server);
+    await signInAndBindCashier(page);
+    await openCheckout(page, [{ productId: MOCK_COKE_PRODUCT_ID, count: 3 }]);
+
+    server.postMode = "hang";
+    await page.getByTestId("checkout-confirm").click();
+    await expect.poll(() => server.posts.length).toBe(1);
+
+    // Same items, same total: a new customer's cart, not the one in flight.
+    await startAnotherCart(page, [{ productId: MOCK_COKE_PRODUCT_ID, count: 3 }]);
+    server.postMode = "respond";
+    server.release();
+    await expect.poll(() => server.recorded.size).toBe(1);
+    await expectCartUntouched(page, "75.00");
+    expect(server.posts).toHaveLength(1);
+  });
+
+  test("a normal checkout still completes and shows its own receipt", async ({ page }) => {
+    const server = createSalesServer();
+    await prepareCashier(page, server);
+    await signInAndBindCashier(page);
+    await openCheckout(page, [{ productId: MOCK_COKE_PRODUCT_ID, count: 3 }]);
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible();
+    expect(server.posts).toHaveLength(1);
+    expect(server.recorded.size).toBe(1);
+    expect(await readAttempts(page)).toEqual([]);
+  });
+
+  test("a delayed success while the cashier waits on checkout still completes that cart", async ({
+    page,
+  }) => {
+    const server = createSalesServer();
+    await prepareCashier(page, server);
+    await signInAndBindCashier(page);
+    await openCheckout(page, [{ productId: MOCK_COKE_PRODUCT_ID, count: 3 }]);
+    server.postMode = "hang";
+    await page.getByTestId("checkout-confirm").click();
+    await expect.poll(() => server.posts.length).toBe(1);
+    server.postMode = "respond";
+    server.release();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible();
+    expect(server.recorded.size).toBe(1);
+  });
+
+  for (const [label, behaviour, status] of [
+    ["429", "throttled", "unknown"],
+    ["5xx", "server-error", "unknown"],
+    ["network", "unreachable", "unknown"],
+    ["403", "forbidden", "unverified"],
+    ["unexpected 404", "unexpected-404", "unverified"],
+  ] as const) {
+    test(`an unresolved attempt after ${label} says the payment status is unknown`, async ({
+      page,
+    }) => {
+      const server = createSalesServer();
+      server.lookupBehaviour = behaviour;
+      const saleId = "0b611000-0000-4000-8000-000000000001";
+      await prepareCashier(page, server);
+      await page.goto("/sign-in");
+      await seedAttempt(page, attempt(saleId, "unknown"));
+      await signInAndBindCashier(page);
+      await openCheckout(page, [{ productId: MOCK_CHIPS_PRODUCT_ID, count: 5 }]);
+      const notice = page.getByTestId("checkout-recovery");
+      await expect(notice).toHaveAttribute("data-recovery-status", status);
+      await expect(notice).toContainText("Payment status is unknown");
+      await expect(notice).not.toContainText(/charged|\bpaid\b/i);
+      await expect(page.getByTestId("checkout-recovery-reference")).toContainText("0B611000");
+      expect(server.posts).toEqual([]);
+      expect((await readAttempts(page)).map((row) => row.saleId)).toEqual([saleId]);
+    });
+  }
 });

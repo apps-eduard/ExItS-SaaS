@@ -112,7 +112,7 @@ describe("useCheckoutRecovery", () => {
   it("a stale answer does not change an attempt another tab already resolved", async () => {
     await leave("unknown");
     const lookup = vi.fn(async () => {
-      await other.complete("sale-1");
+      await other.complete("sale-1", scope);
       throw apiError(403);
     });
     const { result } = mount(lookup);

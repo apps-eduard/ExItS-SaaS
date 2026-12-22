@@ -95,6 +95,8 @@ export function useCheckoutRecovery(input: {
   const observedSaleIdRef = useRef<string | null>(null);
   /** An attempt another window resolved; held until the server says what became of it. */
   const resolvedElsewhereRef = useRef<string | null>(null);
+  /** The scope the references above belong to; another account or branch starts empty. */
+  const refsScopeKeyRef = useRef<string | null>(null);
 
   const showResolvedElsewhere = useCallback((saleId: string) => {
     resolvedElsewhereRef.current = saleId;
@@ -110,8 +112,19 @@ export function useCheckoutRecovery(input: {
         setView(next);
       }
     };
-    if (!scope || !journal.supported) {
+    /** A run superseded by a newer one (another account, branch or check) changes nothing. */
+    const observe = (saleId: string | null) => {
+      if (current()) {
+        observedSaleIdRef.current = saleId;
+      }
+    };
+    if (refsScopeKeyRef.current !== scopeKey) {
+      refsScopeKeyRef.current = scopeKey;
       observedSaleIdRef.current = null;
+      resolvedElsewhereRef.current = null;
+    }
+    if (!scope || !journal.supported) {
+      observe(null);
       show({ status: "none" });
       return;
     }
@@ -124,6 +137,9 @@ export function useCheckoutRecovery(input: {
       }
       show({ status: "checking", saleId: pendingSaleId });
       const outcome = await lookupCheckoutSale(lookup, pendingSaleId);
+      if (!current()) {
+        return;
+      }
       if (outcome.kind === "recorded") {
         resolvedElsewhereRef.current = null;
         observedSaleIdRef.current = null;
@@ -145,11 +161,14 @@ export function useCheckoutRecovery(input: {
         attempt = await journal.findActiveAttempt(scope);
       } catch {
         // Unavailable storage is reported when the cashier confirms, not on page load.
-        observedSaleIdRef.current = null;
+        observe(null);
         show({ status: "none" });
         return;
       }
-      observedSaleIdRef.current = attempt?.saleId ?? null;
+      if (!current()) {
+        return;
+      }
+      observe(attempt?.saleId ?? null);
       if (!attempt || attempt.state === "not_recorded") {
         show({ status: "none" });
         return;
@@ -172,7 +191,9 @@ export function useCheckoutRecovery(input: {
       let moved: "applied" | "gone" | "changed" = "applied";
       try {
         if (outcome.kind === "recorded") {
-          await journal.complete(attempt.saleId);
+          const result = await journal.complete(attempt.saleId, scope, { observed: attempt });
+          // Already removed by another window: the server's answer still stands.
+          moved = result.kind === "changed" ? "changed" : "applied";
         } else {
           const result =
             outcome.kind === "not_recorded"
@@ -184,6 +205,9 @@ export function useCheckoutRecovery(input: {
         }
       } catch {
         // The view still reflects the server's answer; the record is reconciled on the next check.
+      }
+      if (!current()) {
+        return;
       }
       if (moved === "gone") {
         showResolvedElsewhere(attempt.saleId);

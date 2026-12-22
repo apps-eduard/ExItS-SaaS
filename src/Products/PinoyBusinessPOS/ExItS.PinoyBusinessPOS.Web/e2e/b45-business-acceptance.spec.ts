@@ -14,6 +14,10 @@
  *   B45_ORG_ID / B45_BRANCH_ID / B45_PRODUCT_ID
  * Optional (cross-application, real Pinoy One only):
  *   B45_PINOY_ONE_ORIGIN   http://one.exits.localhost:2130
+ * Optional (B6.1.1 with the service worker on):
+ *   B611_SW_DELAY_PROXY_PORT   port of a delay proxy this spec starts in front of B45_POS_API; serve the
+ *                              preview with EXITS_POS_API_PROXY_TARGET=http://127.0.0.1:<port> and run only
+ *                              --grep "with the service worker on" (the proxy is up only for that block)
  * Never point it at Local Validation (5177 / 8091) or a shared database.
  */
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
@@ -35,6 +39,7 @@ const PRODUCT_ID = env("B45_PRODUCT_ID");
 /** Public ExItS ID resolved (never submitted) on the ownership-transfer page. */
 const LINKED_PUBLIC_ID = env("B45_TRANSFER_LOOKUP_ID");
 const PINOY_ONE_ORIGIN = env("B45_PINOY_ONE_ORIGIN");
+const SW_DELAY_PROXY_PORT = env("B611_SW_DELAY_PROXY_PORT");
 
 const BUSINESS_HOST = "pos.exits.localhost";
 const CONSUMER_HOST = "one.exits.localhost";
@@ -161,6 +166,93 @@ async function ownerPosGet(path: string): Promise<unknown> {
   });
   expect(response.status).toBe(200);
   return JSON.parse(response.body) as unknown;
+}
+
+/**
+ * Forwards every POS API call to the real API unchanged. On request it holds the answer to a sale
+ * the API has already recorded, drops that answer, or holds the reconciliation lookup, so a late
+ * or lost response can be reproduced without Playwright routing (which bypasses the service worker).
+ */
+type DelayProxy = {
+  posts: string[];
+  lookups: string[];
+  holdPostAnswers: boolean;
+  dropPostAnswers: boolean;
+  holdLookups: boolean;
+  release: () => void;
+  reset: () => void;
+  close: () => Promise<void>;
+};
+
+async function startDelayProxy(port: number, upstream: string): Promise<DelayProxy> {
+  let gate = Promise.resolve();
+  let open = () => {};
+  const arm = () => {
+    gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+  };
+  const proxy: DelayProxy = {
+    posts: [],
+    lookups: [],
+    holdPostAnswers: false,
+    dropPostAnswers: false,
+    holdLookups: false,
+    release: () => open(),
+    reset: () => {
+      open();
+      proxy.posts = [];
+      proxy.lookups = [];
+      proxy.holdPostAnswers = false;
+      proxy.dropPostAnswers = false;
+      proxy.holdLookups = false;
+      arm();
+    },
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+  arm();
+  const server = http.createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on("data", (chunk: Buffer) => chunks.push(chunk));
+    req.on("end", () => {
+      void (async () => {
+        const body = Buffer.concat(chunks);
+        const pathname = (req.url ?? "/").split("?")[0]!;
+        const isSalePost = req.method === "POST" && /\/api\/v1\/pos\/sales$/.test(pathname);
+        const lookup = req.method === "GET" ? /\/api\/v1\/pos\/sales\/([0-9a-f-]{36})$/.exec(pathname) : null;
+        if (isSalePost) {
+          proxy.posts.push((JSON.parse(body.toString("utf8")) as { saleId: string }).saleId);
+        }
+        if (lookup && proxy.posts.includes(lookup[1]!)) {
+          proxy.lookups.push(lookup[1]!);
+          if (proxy.holdLookups) await gate;
+        }
+        const target = new URL(req.url ?? "/", upstream);
+        const forward = http.request(
+          { hostname: target.hostname, port: target.port, path: req.url, method: req.method, headers: req.headers },
+          (answer) => {
+            const out: Buffer[] = [];
+            answer.on("data", (chunk: Buffer) => out.push(chunk));
+            answer.on("end", () => {
+              void (async () => {
+                if (isSalePost && proxy.dropPostAnswers) {
+                  res.socket?.destroy();
+                  return;
+                }
+                if (isSalePost && proxy.holdPostAnswers) await gate;
+                res.writeHead(answer.statusCode ?? 502, answer.headers);
+                res.end(Buffer.concat(out));
+              })();
+            });
+          },
+        );
+        forward.on("error", () => res.destroy());
+        forward.end(body);
+      })();
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+  return proxy;
 }
 
 type SellerOrderSummary = { orderId?: string; id?: string; status: string; fulfillmentType: string; paymentMethod: string };
@@ -435,6 +527,205 @@ test.describe.serial("B4+B5 Business acceptance", () => {
         { timeout: 30000 },
       )
       .toEqual(["SaleDeduction -1"]);
+  });
+
+  test("B6.1.1: a delayed success for cart A never clears an identical cart B (real POS API)", async ({ page }) => {
+    await openSellAsCashier(page);
+    await startCheckoutForOneItem(page);
+    await page.getByTestId("checkout-cash-received").fill("50");
+    const posts: string[] = [];
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/pos-api/api/v1/pos/sales", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      posts.push((route.request().postDataJSON() as { saleId: string }).saleId);
+      // The real POS API records cart A at once; the browser receives the answer later.
+      const original = new URL(route.request().url());
+      const loopback = new URL(original.href);
+      loopback.hostname = "127.0.0.1";
+      const recorded = await route.fetch({
+        url: loopback.href,
+        headers: { ...route.request().headers(), host: original.host },
+      });
+      expect(recorded.ok(), `sale recorded (${recorded.status()})`).toBe(true);
+      await released;
+      await route.fulfill({ response: recorded });
+    });
+    await page.getByTestId("checkout-confirm").click();
+    await expect.poll(() => posts.length, { timeout: 30000 }).toBe(1);
+
+    // The cashier leaves, empties the cart and rings up the same item for the next customer.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await clientNavigate(page, "/sell");
+    await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+    await page.locator('[data-testid="sell-cart-clear"]:visible').first().click();
+    await page.getByTestId("sell-cart-clear-confirm").getByRole("button", { name: "Clear cart" }).click();
+    await page.getByTestId(`sell-product-${PRODUCT_ID}`).click();
+    await expect(page.locator('[data-testid="sell-cart-subtotal"]').first()).toContainText("25");
+
+    release();
+    await expect
+      .poll(
+        async () => {
+          const result = (await ownerPosGet(`/api/v1/pos/inventory/${PRODUCT_ID}/movements?page=1&pageSize=50`)) as {
+            items?: StockMovement[];
+          };
+          return (result.items ?? [])
+            .filter((m) => m.sourceType === "Sale" && m.sourceId === posts[0])
+            .map((m) => `${m.movementType} ${m.quantityEffect}`);
+        },
+        { timeout: 30000 },
+      )
+      .toEqual(["SaleDeduction -1"]);
+    // Give the late answer time to (wrongly) act on cart B.
+    await page.waitForTimeout(2000);
+    expect(new URL(page.url()).pathname).toBe("/sell");
+    await expect(page.getByTestId("transaction-summary-page")).toHaveCount(0);
+    await expect(page.getByText("Payment recorded. Sale completed.")).toHaveCount(0);
+    await expect(page.locator('[data-testid="sell-cart-subtotal"]').first()).toContainText("25");
+    expect(posts).toHaveLength(1);
+
+    // Cart B is its own sale with its own receipt and its own deduction.
+    await page.unroute("**/pos-api/api/v1/pos/sales");
+    await page.locator('[data-testid="sell-pay"]:visible').first().click();
+    await expect(page.getByTestId("checkout-cash-page")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("checkout-recovery")).toHaveCount(0);
+    await page.getByTestId("checkout-cash-received").fill("25");
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 30000 });
+    expect(page.url()).not.toContain(posts[0]);
+    await expectSaleDeductedOne(page);
+  });
+
+  test.describe("B6.1.1 with the service worker on", () => {
+    // No Playwright routing here: Chromium bypasses the service worker for routed requests. The
+    // delay sits in a proxy between the preview and the real POS API instead.
+    test.use({ serviceWorkers: "allow" });
+    test.skip(!SW_DELAY_PROXY_PORT, "Needs B611_SW_DELAY_PROXY_PORT and a preview proxied through it.");
+
+    let proxy: DelayProxy;
+    test.beforeAll(async () => {
+      proxy = await startDelayProxy(Number(SW_DELAY_PROXY_PORT), POS_API);
+    });
+    test.afterAll(async () => {
+      await proxy?.close();
+    });
+    test.beforeEach(() => {
+      proxy.reset();
+    });
+
+    /** Waits until the production service worker controls the page, so API calls pass through it. */
+    async function underServiceWorker(page: Page) {
+      const active = await page.evaluate(() =>
+        Promise.race([
+          navigator.serviceWorker.ready.then((r) => Boolean(r.active)),
+          new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 30000)),
+        ]),
+      );
+      expect(active, "the POS service worker is active").toBe(true);
+      if (!(await page.evaluate(() => navigator.serviceWorker.controller !== null))) {
+        await page.reload();
+        const startSelling = page.getByRole("button", { name: "Start selling" }).first();
+        await expect(page.getByTestId("sell-floor").or(startSelling)).toBeVisible({ timeout: 30000 });
+        if (await startSelling.isVisible()) {
+          await startSelling.click();
+          await expectSellEntryVisible(page);
+        }
+        await clientNavigate(page, "/sell");
+        await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+      }
+      expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+      await page.evaluate(() => performance.setResourceTimingBufferSize(10000));
+    }
+
+    /**
+     * Whether each finished request whose path ends with `suffix` was answered through the service
+     * worker (`workerStart` is set only when a worker handled the fetch).
+     */
+    async function answeredByWorker(page: Page, suffix: string) {
+      return page.evaluate(
+        (end) =>
+          performance
+            .getEntriesByType("resource")
+            .filter((entry) => new URL(entry.name).pathname.endsWith(end))
+            .map((entry) => (entry as PerformanceResourceTiming).workerStart > 0),
+        suffix,
+      );
+    }
+
+    async function replaceWithIdenticalCart(page: Page) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await clientNavigate(page, "/sell");
+      await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+      await page.locator('[data-testid="sell-cart-clear"]:visible').first().click();
+      await page.getByTestId("sell-cart-clear-confirm").getByRole("button", { name: "Clear cart" }).click();
+      await page.getByTestId(`sell-product-${PRODUCT_ID}`).click();
+      await expect(page.locator('[data-testid="sell-cart-subtotal"]').first()).toContainText("25");
+    }
+
+    async function expectOneDeduction(saleId: string) {
+      await expect
+        .poll(
+          async () => {
+            const result = (await ownerPosGet(`/api/v1/pos/inventory/${PRODUCT_ID}/movements?page=1&pageSize=50`)) as {
+              items?: StockMovement[];
+            };
+            return (result.items ?? [])
+              .filter((m) => m.sourceType === "Sale" && m.sourceId === saleId)
+              .map((m) => `${m.movementType} ${m.quantityEffect}`);
+          },
+          { timeout: 30000 },
+        )
+        .toEqual(["SaleDeduction -1"]);
+    }
+
+    async function expectCartBUntouched(page: Page) {
+      // Give the late answer time to (wrongly) act on cart B.
+      await page.waitForTimeout(2000);
+      expect(new URL(page.url()).pathname).toBe("/sell");
+      await expect(page.getByTestId("transaction-summary-page")).toHaveCount(0);
+      await expect(page.getByText("Payment recorded. Sale completed.")).toHaveCount(0);
+      await expect(page.locator('[data-testid="sell-cart-subtotal"]').first()).toContainText("25");
+    }
+
+    test("a delayed success through the service worker leaves cart B unchanged", async ({ page }) => {
+      await openSellAsCashier(page);
+      await underServiceWorker(page);
+      await startCheckoutForOneItem(page);
+      await page.getByTestId("checkout-cash-received").fill("50");
+      proxy.holdPostAnswers = true;
+      await page.getByTestId("checkout-confirm").click();
+      await expect.poll(() => proxy.posts.length, { timeout: 30000 }).toBe(1);
+
+      await replaceWithIdenticalCart(page);
+      proxy.release();
+      await expectOneDeduction(proxy.posts[0]!);
+      await expectCartBUntouched(page);
+      expect(proxy.posts).toHaveLength(1);
+      await expect.poll(() => answeredByWorker(page, "/api/v1/pos/sales")).toEqual([true]);
+    });
+
+    test("a delayed reconciliation through the service worker leaves cart B unchanged", async ({ page }) => {
+      await openSellAsCashier(page);
+      await underServiceWorker(page);
+      await startCheckoutForOneItem(page);
+      await page.getByTestId("checkout-cash-received").fill("50");
+      proxy.dropPostAnswers = true;
+      proxy.holdLookups = true;
+      await page.getByTestId("checkout-confirm").click();
+      await expect.poll(() => proxy.lookups.length, { timeout: 30000 }).toBeGreaterThanOrEqual(1);
+
+      await replaceWithIdenticalCart(page);
+      proxy.release();
+      await expectOneDeduction(proxy.posts[0]!);
+      await expectCartBUntouched(page);
+      expect(proxy.posts).toHaveLength(1);
+      const lookups = await answeredByWorker(page, `/api/v1/pos/sales/${proxy.posts[0]}`);
+      expect(lookups.length).toBeGreaterThanOrEqual(1);
+      expect(lookups.every(Boolean)).toBe(true);
+    });
   });
 
   test("manual GCash requires a reference; online/provider channels are not offered", async ({ page }) => {
