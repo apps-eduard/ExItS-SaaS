@@ -9,10 +9,13 @@ import { formatPeso } from "@/lib/format-money";
 export function CheckoutRecoveryNotice({
   view,
   onCheckAgain,
+  onSellSeparately,
   disabled,
 }: {
   view: CheckoutRecoveryView;
   onCheckAgain: () => void;
+  /** The cashier confirms the held cart is a separate purchase from the recorded sale. */
+  onSellSeparately?: (saleId: string) => void;
   disabled?: boolean;
 }) {
   const { t } = useI18n();
@@ -21,6 +24,7 @@ export function CheckoutRecoveryNotice({
   }
 
   const reference = "saleId" in view ? view.saleId.slice(0, 8).toUpperCase() : null;
+  const confirmationRequired = view.status === "recorded" && view.confirmation === "required";
   let title: string;
   let detail: string;
   switch (view.status) {
@@ -65,9 +69,22 @@ export function CheckoutRecoveryNotice({
   }
 
   return (
-    <Card data-testid="checkout-recovery" data-recovery-status={view.status} role="status">
+    <Card
+      data-testid="checkout-recovery"
+      data-recovery-status={view.status}
+      data-recovery-confirmation={confirmationRequired ? "required" : undefined}
+      role="status"
+    >
       <p className="m-0 text-[length:var(--exits-text-sm)] font-semibold">{title}</p>
       <p className="mb-0 mt-1 text-[length:var(--exits-text-sm)]">{detail}</p>
+      {confirmationRequired ? (
+        <p
+          className="mb-0 mt-1 text-[length:var(--exits-text-sm)]"
+          data-testid="checkout-recovery-confirm-detail"
+        >
+          {t("checkout.recovery.recordedConfirmDetail")}
+        </p>
+      ) : null}
       {reference ? (
         <p
           className="mb-0 mt-1 text-[length:var(--exits-text-xs)] text-[var(--exits-text-muted)]"
@@ -82,6 +99,17 @@ export function CheckoutRecoveryNotice({
             <Link to={`/sell/sales/${view.sale.saleId}/summary`}>
               {t("checkout.recovery.viewSale")}
             </Link>
+          </Button>
+        ) : null}
+        {view.status === "recorded" && confirmationRequired && onSellSeparately ? (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="checkout-recovery-sell-separately"
+            disabled={disabled}
+            onClick={() => onSellSeparately(view.saleId)}
+          >
+            {t("checkout.recovery.sellSeparately")}
           </Button>
         ) : null}
         {view.status === "unknown" ||

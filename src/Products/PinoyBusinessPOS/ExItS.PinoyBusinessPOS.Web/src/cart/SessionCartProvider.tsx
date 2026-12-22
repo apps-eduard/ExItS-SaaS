@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { PosCatalogProductDto, PosCatalogProductUnitDto } from "@/api/pos/pos-catalog-types";
+import type { PosSaleDto } from "@/api/pos/pos-sales-client";
 import {
   activeSellUnits,
   cartLineKey,
@@ -81,6 +82,30 @@ type SessionCartContextValue = {
   clearIfCurrent: (expected: SessionCartIdentity) => boolean;
   /** Records the user, organization and branch the cart is used in (`SessionCartLifecycle`). */
   bindScope: (scopeKey: string | null) => void;
+  /** This cart (as it was at `at`) was sent to the server under `saleId`. */
+  noteSaleSent: (saleId: string, at: SessionCartIdentity, details: CartSaleSendDetails) => void;
+  /** The server confirmed that `saleId` is not recorded; the id stays this cart's to reuse. */
+  noteSaleNotRecorded: (saleId: string) => void;
+  /** A recorded sale that may be this cart's purchase: the cart is held until the cashier decides. */
+  flagRecordedSale: (sale: PosSaleDto) => void;
+  /** The cashier confirmed the cart is a separate purchase from `saleId`. */
+  acknowledgeSale: (saleId: string) => void;
+  /** This cart's link to `saleId`, or `null` if this cart (in this scope) never touched it. */
+  saleLink: (saleId: string) => CartSaleLink | null;
+  /**
+   * Whether `saleId`'s recorded sale is this exact cart: it created the id, sent it only as it is
+   * now (same instance, revision and scope) and, when `terms` is given, with the same checkout
+   * terms each time.
+   */
+  ownsSale: (saleId: string, terms: string | null) => boolean;
+  /** The sale id this cart was last sent under whose outcome is still unknown. */
+  unresolvedSaleId: () => string | null;
+  /** The sale id this cart must be sent under again (unknown outcome or confirmed absent). */
+  reservedSaleId: () => string | null;
+  /** A recorded sale the cashier must rule on before this cart may be charged. */
+  saleNeedingConfirmation: () => { saleId: string; sale: PosSaleDto } | null;
+  /** The lines as they are now, not as of the last render. */
+  currentLines: () => SessionCartLine[];
   getLine: (lineKey: string) => SessionCartLine | undefined;
   getEnteredQuantity: (productId: string, productUnitId: string | null) => number;
   setLinePriceOverride: (lineKey: string, override: SessionCartLinePriceOverride | null) => void;
@@ -95,6 +120,30 @@ export type SessionCartIdentity = {
   instanceId: string;
   revision: number;
   scopeKey: string | null;
+};
+
+export type CartSaleSendDetails = {
+  /** Checkout terms the cart was sent with (payment method, customer, discounts, quotation). */
+  terms: string;
+  /** The sale id was reserved by another cart before this one reused it. */
+  inherited: boolean;
+  quotationId: string | null;
+};
+
+/**
+ * What this cart knows about a sale id it was sent under, or a recorded sale that may be its
+ * purchase. Held in memory with the cart, so it lasts exactly as long as the cart does.
+ */
+export type CartSaleLink = {
+  saleId: string;
+  scopeKey: string | null;
+  /** Every time this cart sent the id: the cart revision and the checkout terms. */
+  sends: Array<{ revision: number; terms: string }>;
+  inherited: boolean;
+  quotationId: string | null;
+  status: "sent" | "not_recorded" | "recorded" | "acknowledged";
+  /** The recorded sale while the cashier must confirm a separate purchase. */
+  sale: PosSaleDto | null;
 };
 
 let cartInstanceSequence = 0;
@@ -177,7 +226,9 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
     revision: 0,
   });
   const scopeKeyRef = useRef<string | null>(null);
-
+  /** Sale links of the current cart instance only; a new instance starts with none. */
+  const saleLinksRef = useRef<Map<string, CartSaleLink>>(new Map());
+  const [saleLinksVersion, setSaleLinksVersion] = useState(0);
   const apply = useCallback((change: (current: SessionCartLine[]) => SessionCartLine[]) => {
     const current = linesRef.current;
     const next = change(current);
@@ -185,14 +236,126 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
       return;
     }
     const previous = identityRef.current;
+    // An emptied cart that is filled again is a separate transaction.
+    const refilled = current.length === 0 && next.length > 0;
     identityRef.current = {
-      // An emptied cart that is filled again is a separate transaction.
-      instanceId: current.length === 0 && next.length > 0 ? newCartInstanceId() : previous.instanceId,
+      instanceId: refilled ? newCartInstanceId() : previous.instanceId,
       revision: previous.revision + 1,
     };
+    if (refilled && saleLinksRef.current.size > 0) {
+      saleLinksRef.current = new Map();
+      setSaleLinksVersion((version) => version + 1);
+    }
     linesRef.current = next;
     setLines(next);
   }, []);
+
+  const writeSaleLink = useCallback((link: CartSaleLink) => {
+    const next = new Map(saleLinksRef.current);
+    next.set(link.saleId, link);
+    saleLinksRef.current = next;
+    setSaleLinksVersion((version) => version + 1);
+  }, []);
+
+  const saleLink = useCallback((saleId: string): CartSaleLink | null => {
+    const link = saleLinksRef.current.get(saleId);
+    return link && link.scopeKey === scopeKeyRef.current ? link : null;
+  }, []);
+
+  const noteSaleSent = useCallback(
+    (saleId: string, at: SessionCartIdentity, details: CartSaleSendDetails) => {
+      if (at.instanceId !== identityRef.current.instanceId) {
+        return;
+      }
+      const existing = saleLinksRef.current.get(saleId);
+      writeSaleLink({
+        saleId,
+        scopeKey: at.scopeKey,
+        sends: [...(existing?.sends ?? []), { revision: at.revision, terms: details.terms }],
+        inherited: existing ? existing.inherited : details.inherited,
+        quotationId: details.quotationId ?? existing?.quotationId ?? null,
+        status: "sent",
+        sale: null,
+      });
+    },
+    [writeSaleLink],
+  );
+
+  const noteSaleNotRecorded = useCallback(
+    (saleId: string) => {
+      const link = saleLinksRef.current.get(saleId);
+      if (link?.status === "sent") {
+        writeSaleLink({ ...link, status: "not_recorded" });
+      }
+    },
+    [writeSaleLink],
+  );
+
+  const flagRecordedSale = useCallback(
+    (sale: PosSaleDto) => {
+      const link = saleLinksRef.current.get(sale.saleId);
+      writeSaleLink({
+        saleId: sale.saleId,
+        scopeKey: link?.scopeKey ?? scopeKeyRef.current,
+        sends: link?.sends ?? [],
+        inherited: link?.inherited ?? false,
+        quotationId: link?.quotationId ?? null,
+        status: "recorded",
+        sale,
+      });
+    },
+    [writeSaleLink],
+  );
+
+  const acknowledgeSale = useCallback(
+    (saleId: string) => {
+      const link = saleLinksRef.current.get(saleId);
+      if (link) {
+        writeSaleLink({ ...link, status: "acknowledged", sale: null });
+      }
+    },
+    [writeSaleLink],
+  );
+
+  const ownsSale = useCallback(
+    (saleId: string, terms: string | null): boolean => {
+      const link = saleLink(saleId);
+      const revision = identityRef.current.revision;
+      return (
+        link !== null &&
+        !link.inherited &&
+        link.sends.length > 0 &&
+        link.sends.every(
+          (send) => send.revision === revision && (terms === null || send.terms === terms),
+        )
+      );
+    },
+    [saleLink],
+  );
+
+  const latestLink = useCallback(
+    (statuses: ReadonlyArray<CartSaleLink["status"]>): CartSaleLink | null => {
+      let latest: CartSaleLink | null = null;
+      for (const link of saleLinksRef.current.values()) {
+        if (link.scopeKey === scopeKeyRef.current && statuses.includes(link.status)) {
+          latest = link;
+        }
+      }
+      return latest;
+    },
+    [],
+  );
+
+  const unresolvedSaleId = useCallback(() => latestLink(["sent"])?.saleId ?? null, [latestLink]);
+  const reservedSaleId = useCallback(
+    () => latestLink(["sent", "not_recorded"])?.saleId ?? null,
+    [latestLink],
+  );
+  const saleNeedingConfirmation = useCallback(() => {
+    const link = latestLink(["recorded"]);
+    return link?.sale ? { saleId: link.saleId, sale: link.sale } : null;
+  }, [latestLink]);
+  const currentLines = useCallback(() => linesRef.current, []);
 
   const identity = useCallback(
     (): SessionCartIdentity => ({ ...identityRef.current, scopeKey: scopeKeyRef.current }),
@@ -387,17 +550,40 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
       identity,
       clearIfCurrent,
       bindScope,
+      noteSaleSent,
+      noteSaleNotRecorded,
+      flagRecordedSale,
+      acknowledgeSale,
+      saleLink,
+      ownsSale,
+      unresolvedSaleId,
+      reservedSaleId,
+      saleNeedingConfirmation,
+      currentLines,
       getLine,
       getEnteredQuantity,
       setLinePriceOverride,
     }),
+    // saleLinksVersion re-renders consumers when the cart's sale links change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
+      acknowledgeSale,
       addLine,
       addProduct,
       bindScope,
       clear,
       clearIfCurrent,
+      currentLines,
+      flagRecordedSale,
       identity,
+      noteSaleNotRecorded,
+      noteSaleSent,
+      ownsSale,
+      reservedSaleId,
+      saleLink,
+      saleLinksVersion,
+      saleNeedingConfirmation,
+      unresolvedSaleId,
       decrementLine,
       getEnteredQuantity,
       getLine,

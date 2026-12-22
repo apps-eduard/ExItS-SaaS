@@ -29,7 +29,12 @@ export type CheckoutUnverifiedReason = "session" | "permission" | "unexpected";
 export type CheckoutRecoveryView =
   | { status: "none" }
   | { status: "checking"; saleId: string }
-  | { status: "recorded"; saleId: string; sale: PosSaleDto }
+  /**
+   * `confirmation: "required"`: the current cart may be this purchase (it was sent under this
+   * sale id, or has the same items) but is not proven to be; it is held until the cashier
+   * confirms a separate sale.
+   */
+  | { status: "recorded"; saleId: string; sale: PosSaleDto; confirmation?: "required" }
   | { status: "unknown"; saleId: string; reason: CheckoutUnknownReason }
   | { status: "unverified"; saleId: string; reason: CheckoutUnverifiedReason }
   | { status: "resolved_elsewhere"; saleId: string }
@@ -72,6 +77,19 @@ function viewForStoredAttempt(attempt: CheckoutAttemptRecord): CheckoutRecoveryV
 const MAX_ROUNDS = 3;
 
 /**
+ * How the checkout page finishes a sale the server confirmed (B6.1.2). Every recorded answer is
+ * handed to `recorded`, which decides from the live cart whether to finish it, hold it or only
+ * inform; the page owns the view it shows. `pendingSaleId` is the sale id the live cart was sent
+ * under whose outcome is unknown: it is checked even when no journal record is left (another window
+ * removed it), so the cart can never be sent again under a new id.
+ */
+export type CheckoutRecoverySettlement = {
+  pendingSaleId: () => string | null;
+  recorded: (saleId: string, sale: PosSaleDto) => Promise<void>;
+  notRecorded: (saleId: string) => void;
+};
+
+/**
  * Loads any open checkout attempt for this user, organization and branch and reconciles it with
  * the server by reading the sale (never by resending it). Runs on mount and on `checkNow`.
  *
@@ -85,10 +103,13 @@ export function useCheckoutRecovery(input: {
   online: boolean;
   lookup: ((saleId: string) => Promise<PosSaleDto>) | null;
   journal?: CheckoutRecoveryJournal;
+  settlement?: CheckoutRecoverySettlement;
 }) {
   const journal = useMemo(() => input.journal ?? getCheckoutRecoveryJournal(), [input.journal]);
   const [view, setView] = useState<CheckoutRecoveryView>({ status: "none" });
   const { scope, online, lookup } = input;
+  const settlementRef = useRef(input.settlement);
+  settlementRef.current = input.settlement;
   const scopeKey = scope ? `${scope.userId}|${scope.organizationId}|${scope.branchId}` : null;
   const runRef = useRef(0);
   /** The attempt this window last read (any state); the confirm button must still find it. */
@@ -118,6 +139,38 @@ export function useCheckoutRecovery(input: {
         observedSaleIdRef.current = saleId;
       }
     };
+    /** One completion path for every recorded answer; without a page, only the notice. */
+    const settleRecorded = async (saleId: string, sale: PosSaleDto) => {
+      const settlement = settlementRef.current;
+      if (settlement) {
+        await settlement.recorded(saleId, sale);
+      } else {
+        show({ status: "recorded", saleId, sale });
+      }
+    };
+    /** The live cart's own unresolved sale, when the journal holds nothing for it any more. */
+    const reconcileCartSale = async (): Promise<boolean> => {
+      const saleId = settlementRef.current?.pendingSaleId() ?? null;
+      if (!saleId || !online || !lookup) {
+        return false;
+      }
+      show({ status: "checking", saleId });
+      const outcome = await lookupCheckoutSale(lookup, saleId);
+      if (!current()) {
+        return true;
+      }
+      if (outcome.kind === "recorded") {
+        await settleRecorded(saleId, outcome.sale);
+        return true;
+      }
+      if (outcome.kind === "not_recorded") {
+        settlementRef.current?.notRecorded(saleId);
+        show({ status: "none" });
+        return true;
+      }
+      show(viewForOutcome(saleId, outcome));
+      return true;
+    };
     if (refsScopeKeyRef.current !== scopeKey) {
       refsScopeKeyRef.current = scopeKey;
       observedSaleIdRef.current = null;
@@ -143,7 +196,7 @@ export function useCheckoutRecovery(input: {
       if (outcome.kind === "recorded") {
         resolvedElsewhereRef.current = null;
         observedSaleIdRef.current = null;
-        show({ status: "recorded", saleId: pendingSaleId, sale: outcome.sale });
+        await settleRecorded(pendingSaleId, outcome.sale);
         return;
       }
       if (outcome.kind !== "not_recorded") {
@@ -151,6 +204,7 @@ export function useCheckoutRecovery(input: {
         return;
       }
       // The server never recorded it: nothing is owed, carry on with what the journal holds.
+      settlementRef.current?.notRecorded(pendingSaleId);
       resolvedElsewhereRef.current = null;
       observedSaleIdRef.current = null;
     }
@@ -170,7 +224,12 @@ export function useCheckoutRecovery(input: {
       }
       observe(attempt?.saleId ?? null);
       if (!attempt || attempt.state === "not_recorded") {
-        show({ status: "none" });
+        if (attempt) {
+          settlementRef.current?.notRecorded(attempt.saleId);
+        }
+        if (!(await reconcileCartSale()) && current()) {
+          show({ status: "none" });
+        }
         return;
       }
       const lockHeld = await journal.isSubmissionLockHeld(scope);
@@ -216,6 +275,15 @@ export function useCheckoutRecovery(input: {
       if (moved === "changed") {
         continue;
       }
+      if (outcome.kind === "recorded") {
+        // Settled: no later confirmation may expect this attempt to be open.
+        observe(null);
+        await settleRecorded(attempt.saleId, outcome.sale);
+        return;
+      }
+      if (outcome.kind === "not_recorded") {
+        settlementRef.current?.notRecorded(attempt.saleId);
+      }
       show(viewForOutcome(attempt.saleId, outcome));
       return;
     }
@@ -229,6 +297,16 @@ export function useCheckoutRecovery(input: {
 
   const observedSaleId = useCallback(() => observedSaleIdRef.current, []);
 
+  /** The page settled `saleId` itself; no later confirmation may expect it to be open. */
+  const forget = useCallback((saleId: string) => {
+    if (observedSaleIdRef.current === saleId) {
+      observedSaleIdRef.current = null;
+    }
+    if (resolvedElsewhereRef.current === saleId) {
+      resolvedElsewhereRef.current = null;
+    }
+  }, []);
+
   return {
     journal,
     view,
@@ -236,5 +314,6 @@ export function useCheckoutRecovery(input: {
     checkNow: reconcile,
     observedSaleId,
     showResolvedElsewhere,
+    forget,
   };
 }

@@ -146,6 +146,40 @@ async function expectSaleDeductedOne(page: Page) {
     .toEqual(["SaleDeduction -1"]);
 }
 
+/** The sale's own inventory ledger entries, read by the owner through the real POS API. */
+async function expectDeductedOnce(saleId: string) {
+  await expect
+    .poll(
+      async () => {
+        const result = (await ownerPosGet(`/api/v1/pos/inventory/${PRODUCT_ID}/movements?page=1&pageSize=50`)) as {
+          items?: StockMovement[];
+        };
+        return (result.items ?? [])
+          .filter((m) => m.sourceType === "Sale" && m.sourceId === saleId)
+          .map((m) => `${m.movementType} ${m.quantityEffect}`);
+      },
+      { timeout: 30000 },
+    )
+    .toEqual(["SaleDeduction -1"]);
+}
+
+/** Routes the cashier's sale POSTs through the real POS API and drops every answer. */
+async function loseSaleAnswers(page: Page, posts: string[]) {
+  await page.route("**/pos-api/api/v1/pos/sales", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    posts.push((route.request().postDataJSON() as { saleId: string }).saleId);
+    const original = new URL(route.request().url());
+    const loopback = new URL(original.href);
+    loopback.hostname = "127.0.0.1";
+    const recorded = await route.fetch({
+      url: loopback.href,
+      headers: { ...route.request().headers(), host: original.host },
+    });
+    expect(recorded.ok(), `sale recorded (${recorded.status()})`).toBe(true);
+    await route.abort("connectionreset");
+  });
+}
+
 async function ownerPosGet(path: string): Promise<unknown> {
   const login = await apiLogin(OWNER, PASSWORD, BUSINESS_HOST);
   const session = cookieValue(login.setCookies, BUSINESS_SESSION_COOKIE)!;
@@ -179,6 +213,8 @@ type DelayProxy = {
   holdPostAnswers: boolean;
   dropPostAnswers: boolean;
   holdLookups: boolean;
+  /** Drops the connection of every status lookup for a posted sale (a network failure). */
+  failLookups: boolean;
   release: () => void;
   reset: () => void;
   close: () => Promise<void>;
@@ -198,6 +234,7 @@ async function startDelayProxy(port: number, upstream: string): Promise<DelayPro
     holdPostAnswers: false,
     dropPostAnswers: false,
     holdLookups: false,
+    failLookups: false,
     release: () => open(),
     reset: () => {
       open();
@@ -206,6 +243,7 @@ async function startDelayProxy(port: number, upstream: string): Promise<DelayPro
       proxy.holdPostAnswers = false;
       proxy.dropPostAnswers = false;
       proxy.holdLookups = false;
+      proxy.failLookups = false;
       arm();
     },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
@@ -225,6 +263,10 @@ async function startDelayProxy(port: number, upstream: string): Promise<DelayPro
         }
         if (lookup && proxy.posts.includes(lookup[1]!)) {
           proxy.lookups.push(lookup[1]!);
+          if (proxy.failLookups) {
+            res.socket?.destroy();
+            return;
+          }
           if (proxy.holdLookups) await gate;
         }
         const target = new URL(req.url ?? "/", upstream);
@@ -591,12 +633,123 @@ test.describe.serial("B4+B5 Business acceptance", () => {
     await page.unroute("**/pos-api/api/v1/pos/sales");
     await page.locator('[data-testid="sell-pay"]:visible').first().click();
     await expect(page.getByTestId("checkout-cash-page")).toBeVisible({ timeout: 30000 });
-    await expect(page.getByTestId("checkout-recovery")).toHaveCount(0);
+    // B6.1.2: cart B has cart A's items, so it is held until the cashier says it is a new purchase.
+    const notice = page.getByTestId("checkout-recovery");
+    await expect(notice).toHaveAttribute("data-recovery-confirmation", "required", { timeout: 30000 });
+    await expect(page.getByTestId("checkout-confirm")).toBeDisabled();
+    expect(posts).toHaveLength(1);
+    await page.getByTestId("checkout-recovery-sell-separately").click();
+    await expect(notice).toHaveCount(0);
     await page.getByTestId("checkout-cash-received").fill("25");
     await page.getByTestId("checkout-confirm").click();
     await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 30000 });
     expect(page.url()).not.toContain(posts[0]);
     await expectSaleDeductedOne(page);
+  });
+
+  test("B6.1.2: lost response, failed status check, then Confirm and Check again record one sale (real POS API)", async ({ page }) => {
+    await openSellAsCashier(page);
+    await startCheckoutForOneItem(page);
+    await page.getByTestId("checkout-cash-received").fill("50");
+    const posts: string[] = [];
+    let lookupsBlocked = true;
+    await loseSaleAnswers(page, posts);
+    await page.route("**/pos-api/api/v1/pos/sales/*", async (route) => {
+      if (route.request().method() !== "GET" || !lookupsBlocked) return route.fallback();
+      await route.abort("connectionreset");
+    });
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("checkout-recovery")).toHaveAttribute("data-recovery-status", "unknown", {
+      timeout: 60000,
+    });
+
+    // Confirming again while the status is unknown sends nothing.
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("checkout-recovery")).toHaveAttribute("data-recovery-status", "unknown", {
+      timeout: 30000,
+    });
+    expect(posts).toHaveLength(1);
+
+    lookupsBlocked = false;
+    await page.getByTestId("checkout-recovery-check").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 60000 });
+    expect(page.url()).toContain(posts[0]);
+    expect(posts).toHaveLength(1);
+    await expect(page.getByText("Transaction status could not be confirmed")).toHaveCount(0);
+    await expectDeductedOnce(posts[0]!);
+
+    // The finished cart is gone: nothing is left to confirm again.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await clientNavigate(page, "/sell");
+    await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="sell-cart-lines"]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-testid="sell-pay"]:visible').first()).toBeDisabled();
+    expect(posts).toHaveLength(1);
+  });
+
+  test("B6.1.2: after a reload an identical cart is held until sold as a separate sale (real POS API)", async ({ page }) => {
+    await openSellAsCashier(page);
+    await startCheckoutForOneItem(page);
+    await page.getByTestId("checkout-cash-received").fill("50");
+    const posts: string[] = [];
+    let lookupsBlocked = true;
+    await loseSaleAnswers(page, posts);
+    await page.route("**/pos-api/api/v1/pos/sales/*", async (route) => {
+      if (route.request().method() !== "GET" || !lookupsBlocked) return route.fallback();
+      await route.abort("connectionreset");
+    });
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("checkout-recovery")).toHaveAttribute("data-recovery-status", "unknown", {
+      timeout: 60000,
+    });
+    lookupsBlocked = false;
+
+    // The reload loses the in-memory cart; the cashier rings up the same item again.
+    await page.reload();
+    const startSelling = page.getByRole("button", { name: "Start selling" }).first();
+    await expect(page.getByTestId("sell-floor").or(startSelling)).toBeVisible({ timeout: 30000 });
+    if (await startSelling.isVisible()) {
+      await startSelling.click();
+      await expectSellEntryVisible(page);
+    }
+    await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+    await startCheckoutForOneItem(page);
+    const notice = page.getByTestId("checkout-recovery");
+    await expect(notice).toHaveAttribute("data-recovery-confirmation", "required", { timeout: 60000 });
+    await expect(page.getByTestId("checkout-confirm")).toBeDisabled();
+    await expect(page.getByText("Transaction status could not be confirmed")).toHaveCount(0);
+    expect(posts).toHaveLength(1);
+    await expectDeductedOnce(posts[0]!);
+
+    await page.getByTestId("checkout-recovery-sell-separately").click();
+    await page.getByTestId("checkout-cash-received").fill("25");
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 60000 });
+    expect(posts).toHaveLength(2);
+    expect(new Set(posts).size).toBe(2);
+    expect(page.url()).toContain(posts[1]);
+    await expectDeductedOnce(posts[0]!);
+    await expectDeductedOnce(posts[1]!);
+  });
+
+  test("B6.1.2: two intentional identical purchases are two sales (real POS API)", async ({ page }) => {
+    await openSellAsCashier(page);
+    const saleIds: string[] = [];
+    for (let purchase = 0; purchase < 2; purchase += 1) {
+      if (purchase > 0) {
+        await clientNavigate(page, "/sell");
+        await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+      }
+      await startCheckoutForOneItem(page);
+      await expect(page.getByTestId("checkout-recovery")).toHaveCount(0);
+      await page.getByTestId("checkout-cash-received").fill("25");
+      await page.getByTestId("checkout-confirm").click();
+      await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 60000 });
+      saleIds.push(/\/sales\/([0-9a-f-]{36})\/summary/.exec(page.url())![1]!);
+    }
+    expect(new Set(saleIds).size).toBe(2);
+    await expectDeductedOnce(saleIds[0]!);
+    await expectDeductedOnce(saleIds[1]!);
   });
 
   test.describe("B6.1.1 with the service worker on", () => {
@@ -705,6 +858,31 @@ test.describe.serial("B4+B5 Business acceptance", () => {
       await expectCartBUntouched(page);
       expect(proxy.posts).toHaveLength(1);
       await expect.poll(() => answeredByWorker(page, "/api/v1/pos/sales")).toEqual([true]);
+    });
+
+    test("B6.1.2: a lost response through the service worker is finished once by Check again", async ({ page }) => {
+      await openSellAsCashier(page);
+      await underServiceWorker(page);
+      await startCheckoutForOneItem(page);
+      await page.getByTestId("checkout-cash-received").fill("50");
+      proxy.dropPostAnswers = true;
+      proxy.failLookups = true;
+      await page.getByTestId("checkout-confirm").click();
+      await expect(page.getByTestId("checkout-recovery")).toHaveAttribute("data-recovery-status", "unknown", {
+        timeout: 60000,
+      });
+      expect(proxy.posts).toHaveLength(1);
+
+      proxy.dropPostAnswers = false;
+      proxy.failLookups = false;
+      await page.getByTestId("checkout-recovery-check").click();
+      await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 60000 });
+      expect(page.url()).toContain(proxy.posts[0]);
+      expect(proxy.posts).toHaveLength(1);
+      await expectOneDeduction(proxy.posts[0]!);
+      const lookups = await answeredByWorker(page, `/api/v1/pos/sales/${proxy.posts[0]}`);
+      expect(lookups.length).toBeGreaterThanOrEqual(1);
+      expect(lookups.every(Boolean)).toBe(true);
     });
 
     test("a delayed reconciliation through the service worker leaves cart B unchanged", async ({ page }) => {
