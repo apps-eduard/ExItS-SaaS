@@ -103,6 +103,38 @@ Fresh disposable stack (PostgreSQL 25571, Mailpit 25572/25573, Platform 6488, PO
 
 "Intact" means the same service-worker registrations, and a superset of caches, IndexedDB databases and localStorage keys, including a planted marker key and database, with the same session cookie and `auth/me` 200.
 
+## B6.1 — Critical transaction recovery corrections (2026-12-22)
+
+An independent review reproduced three defects in the B6 checkout recovery. Each was reproduced with a failing regression test before the fix.
+
+| # | Defect | Correction |
+|---|---|---|
+| 1 | A recorded earlier sale was treated as "this cart" when only the total and line count matched, so a different cart could be cleared and shown as paid | One-way fingerprint of the full wire payload, written once and never rewritten; `submittedFingerprint` follows the last cart sent; `attemptBelongsToCart` needs both to match |
+| 2 | Tab A confirmed and removed the journal entry; tab B's delayed 403/429 then prepared a fresh sale id while reporting a reuse | Revision-guarded journal transitions (`observed`, `owned`), `claim({expectSaleId})`, `resolved_elsewhere` plan and view, bounded reconcile rounds; a retry never becomes a fresh sale id |
+| 3 | Check again returned early for an unverified attempt without asking the server | Genuine lookup whenever online and permitted; 401, 403, unexpected 404, 408, 429, 5xx and network failures classified; unresolved identity kept |
+
+No backend, API contract, database, migration or dependency change. Online-only checkout, business policies and the 409 contract are unchanged. No automatic replay.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| Regression tests before the fix | Defect 1, 2 and 3 each failed on the B6 code (unit 9 tests, 5 failed; hook 13 tests, 4 failed; browser defect 1 and 2 failed) |
+| Recovery unit tests after the fix | 93 / 93 across six files; `src/features/checkout src/storage src/pwa src/offline` 294 / 294 |
+| Changed carts with identical totals, concurrent tabs, delayed 403/429/404/network, reload, sign-out, account switch, legacy records, with and without Web Locks | Covered in unit and browser tests |
+| Mocked browser (production build, SW on): `b6-pwa-isolation` 2, `b6-checkout-recovery` 8, `b61-checkout-identity` 6 | 16 / 16 |
+| `tsc -b`, ESLint on changed files | Clean |
+| Real APIs on the disposable stack: lost response, one sale and one `SaleDeduction -1`, empty journal | Pass |
+| Real APIs: changed cart while an earlier sale is recorded (new test) | Pass: one POST, the earlier sale shown, no paid receipt, one `SaleDeduction -1` for the original sale id |
+| `-B6Storage` cross-app (production previews, service workers) | 3 / 3 |
+| B4+B5 Business and cross-app handoff (regression) | 10 passed, 1 skipped (its pending-order precondition was consumed by the Pinoy One live run below) |
+| Pinoy One live acceptance (`pinoy-one-live-acceptance.spec.ts`) | 12 / 12, including C: buyer storefront, cart, checkout, **seller fulfilment on Pinoy Business POS** and Consumer order status |
+| Business Vitest inherited failures, 28 files from the pre-B6.1 full run, run at baseline `7e2dc95f1` and at the fix | 219 tests, 70 failed in both; identical failing test names; no new failure |
+| Inherited Playwright (`pwa` 3, `pwa-update` 2, `rmap-11` 4) | Same 9 failures as the baseline (R-182) |
+| Platform API database connections | Only to the disposable container (25571, R-179) |
+
+Two transient failures occurred while repeating acceptance runs on the same stack: a "Failed to fetch" while opening the workspace, and sign-in timeouts after many logins. Both are the per-IP sign-in rate limit of the disposable stack (20 per 15 minutes) and passed on rerun after the window. They are not product failures; the runbook now says so.
+
 ## Risks
 
 | ID | Risk | Status |
@@ -112,8 +144,12 @@ Fresh disposable stack (PostgreSQL 25571, Mailpit 25572/25573, Platform 6488, PO
 | R-182 | Inherited stale Business Playwright specs and load-sensitive Vitest timeouts | Open (inherited) |
 | R-183 | Legacy combined client still runs Workbox's same-origin cache sweep on its own origins | Open until B8 |
 | R-184 | Pinoy One key migration removes legacy copies, so a rollback to B4 resets preferences and carts | Open |
+| R-185 | Transaction identity and multi-tab races (B6.1) | Closed in B6.1 |
+| R-186 | Records from the first B6 build never match a cart (shown as an earlier sale) | Open (B6.1) |
+| R-187 | The fingerprint is a stored one-way hash of the transaction | Open (design note) |
+| R-188 | A stale tab or a throttled lookup blocks checkout until the server answers | Open (deliberate) |
 
-Decisions: B6-P01…B6-P08, B6-C01, B6-C02 and B6-I01 in the [decision register](../architecture/stage-a2-decision-register.md#b6-storage-isolation-overlay-2026-12-22).
+Decisions: B6-P01…B6-P11, B6-C01, B6-C02 and B6-I01 in the [decision register](../architecture/stage-a2-decision-register.md#b6-storage-isolation-overlay-2026-12-22).
 
 ## Not done
 
