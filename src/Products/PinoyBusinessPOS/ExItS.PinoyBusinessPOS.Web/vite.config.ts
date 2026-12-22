@@ -13,6 +13,11 @@ import { createDevPortHealthPlugin } from "./vite.dev-port-health";
 import { createLvSupervisorProxy } from "./vite.lv-supervisor-proxy";
 import { createSelectGlobalDefaultPlugin } from "./vite.select-global-default";
 import { createPwaManifest } from "./src/pwa/pwa-manifest";
+import {
+  POS_CACHE_PREFIX,
+  POS_FONT_CACHE_NAME,
+  POS_SW_LEGACY_CLEANUP_SCRIPT,
+} from "./src/pwa/pos-app-identity";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -64,6 +69,11 @@ export default defineConfig(({ mode }) => ({
         enabled: false,
       },
       workbox: {
+        cacheId: POS_CACHE_PREFIX,
+        // Workbox's cleanupOutdatedCaches would also delete other applications' precaches on a
+        // shared origin; this add-on removes only the pre-B6 default-named POS caches.
+        cleanupOutdatedCaches: false,
+        importScripts: [POS_SW_LEGACY_CLEANUP_SCRIPT],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest,woff,woff2}"],
         navigateFallback: "index.html",
@@ -84,7 +94,7 @@ export default defineConfig(({ mode }) => ({
             urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
             handler: "CacheFirst",
             options: {
-              cacheName: "pos-static-fonts",
+              cacheName: POS_FONT_CACHE_NAME,
               expiration: {
                 maxEntries: 16,
                 maxAgeSeconds: 60 * 60 * 24 * 365,

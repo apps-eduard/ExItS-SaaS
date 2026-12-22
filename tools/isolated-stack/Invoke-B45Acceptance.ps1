@@ -9,10 +9,13 @@
   -CrossApp also runs the Pinoy One tests; Pinoy One must already be serving on 2130.
   -DeviceEnforcement runs the R-174 device-authorization spec instead. Pass 'enabled' when the POS API
   was started with -EnforceDeviceAuthorization and 'disabled' for the default Web/PWA policy.
+  -B6Storage runs the B6 cross-application storage spec. Both apps must be served as production
+  previews with service workers (POS on 2031, Pinoy One on 2130).
 #>
 param(
   [string]$Grep = '',
   [switch]$CrossApp,
+  [switch]$B6Storage,
   [ValidateSet('', 'enabled', 'disabled')]
   [string]$DeviceEnforcement = '',
   [string]$StateDirectory = ''
@@ -36,14 +39,16 @@ $env:B45_ORG_ID = $fx.organizationId
 $env:B45_BRANCH_ID = $fx.branch.id
 $env:B45_PRODUCT_ID = $fx.product.id
 $env:B45_TRANSFER_LOOKUP_ID = $fx.workplaceInvitation.targetPublicUserId
-if ($CrossApp) {
+if ($CrossApp -or $B6Storage) {
   $env:B45_PINOY_ONE_ORIGIN = 'http://one.exits.localhost:2130'
 } else {
   Remove-Item Env:B45_PINOY_ONE_ORIGIN -ErrorAction SilentlyContinue
 }
 
 $spec = 'e2e/b45-business-acceptance.spec.ts'
-if ($DeviceEnforcement) {
+if ($B6Storage) {
+  $spec = 'e2e/b6-cross-app-storage.spec.ts'
+} elseif ($DeviceEnforcement) {
   $spec = 'e2e/b45-device-enforcement.spec.ts'
   $env:B45_DEVICE_ENFORCEMENT = $DeviceEnforcement
   $env:B45_INSTALLATION_DEVICE_ID = $fx.installationDeviceId

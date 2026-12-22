@@ -41,6 +41,13 @@ if (manifest.display !== "standalone") {
 if (manifest.theme_color !== "#166534") {
   fail("Manifest theme_color must be #166534.");
 }
+// B6: existing installs derived their id from start_url "/". Changing it creates a second app.
+if (manifest.id !== "/") {
+  fail("Manifest id must stay / to preserve the installed POS app identity.");
+}
+if (manifest.scope !== "/") {
+  fail("Manifest scope must be /.");
+}
 
 for (const icon of manifest.icons ?? []) {
   const iconPath = path.join(distDir, String(icon.src).replace(/^\//, ""));
@@ -95,6 +102,42 @@ if (
   !/pos-api[\s\S]{0,200}NetworkOnly/.test(sw)
 ) {
   fail("Service worker must route /pos-api/ with NetworkOnly.");
+}
+
+// B6 cache namespace: every Workbox cache this worker creates is prefixed `exits-pos-`, so the
+// POS cleanup can tell its caches from another application's.
+if (!/setCacheNameDetails\(\{prefix:"exits-pos"\}\)/.test(sw)) {
+  fail('Service worker must set the Workbox cacheId "exits-pos".');
+}
+// Workbox's cleanupOutdatedCaches deletes any "-precache-" cache containing the scope URL,
+// including another application's on a shared origin. The POS add-on removes only its own.
+if (/cleanupOutdatedCaches\(\)/.test(sw)) {
+  fail("Service worker must not use Workbox cleanupOutdatedCaches (it is not scoped to POS).");
+}
+if (!/importScripts\("sw-pos-legacy-cache-cleanup\.js"\)/.test(sw)) {
+  fail("Service worker must import the POS legacy cache cleanup add-on.");
+}
+const cleanupAddOn = path.join(distDir, "sw-pos-legacy-cache-cleanup.js");
+if (!existsSync(cleanupAddOn)) {
+  fail("dist/sw-pos-legacy-cache-cleanup.js is missing.");
+}
+const cleanupSource = readFileSync(cleanupAddOn, "utf8");
+if (
+  !cleanupSource.includes('"workbox-precache-v2-" + scope') ||
+  !cleanupSource.includes("legacy.includes(name)")
+) {
+  fail("POS legacy cache cleanup must delete only the default-named caches for its own scope.");
+}
+// Only the font cache may use a caching strategy; every other route stays NetworkOnly.
+const cachingRoutes = sw.match(/new e\.(CacheFirst|StaleWhileRevalidate|NetworkFirst)\(/g) ?? [];
+if (cachingRoutes.length !== 1 || !/cacheName:"pos-static-fonts"/.test(sw)) {
+  fail("Only the pos-static-fonts route may use a runtime cache.");
+}
+if (/skipWaiting\(\)\s*[,;]/.test(sw) && !/addEventListener\("message"/.test(sw)) {
+  fail("Service worker must wait for the user to apply an update.");
+}
+if (/clients\.claim\(\)/.test(sw)) {
+  fail("Service worker must not claim clients mid-session.");
 }
 
 process.stdout.write("PWA validation passed.\n");

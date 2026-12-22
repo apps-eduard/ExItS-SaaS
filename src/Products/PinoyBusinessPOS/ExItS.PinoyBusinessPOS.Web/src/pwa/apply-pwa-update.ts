@@ -1,13 +1,49 @@
 export type PwaUpdateApplyGuard = () => boolean;
 
 let cartLineCountGetter: (() => number) | null = null;
+let checkoutSubmissionsInFlight = 0;
+const inFlightListeners = new Set<() => void>();
 
 export function registerCartLineCountGetter(getter: (() => number) | null): void {
   cartLineCountGetter = getter;
 }
 
-/** Block PWA refresh while the session cart still has lines. */
+function notifyInFlightListeners(): void {
+  for (const listener of inFlightListeners) {
+    listener();
+  }
+}
+
+/** Marks a checkout request as in flight in this tab. Call the returned function when it settles. */
+export function beginCheckoutSubmission(): () => void {
+  checkoutSubmissionsInFlight += 1;
+  notifyInFlightListeners();
+  let ended = false;
+  return () => {
+    if (!ended) {
+      ended = true;
+      checkoutSubmissionsInFlight = Math.max(0, checkoutSubmissionsInFlight - 1);
+      notifyInFlightListeners();
+    }
+  };
+}
+
+export function isCheckoutSubmissionInFlight(): boolean {
+  return checkoutSubmissionsInFlight > 0;
+}
+
+export function subscribeCheckoutSubmissionInFlight(listener: () => void): () => void {
+  inFlightListeners.add(listener);
+  return () => {
+    inFlightListeners.delete(listener);
+  };
+}
+
+/** Block PWA refresh while the session cart still has lines or a checkout request is in flight. */
 export function canApplyPwaUpdate(): boolean {
+  if (isCheckoutSubmissionInFlight()) {
+    return false;
+  }
   if (cartLineCountGetter && cartLineCountGetter() > 0) {
     return false;
   }

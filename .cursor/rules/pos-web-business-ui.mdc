@@ -1,5 +1,5 @@
 ---
-description: Pinoy Business POS Web (Stage B5) — Business-only application, UI ownership, and boundary guards
+description: Pinoy Business POS Web (Stage B5/B6) — Business-only application, UI ownership, storage isolation, checkout recovery, and boundary guards
 globs: src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/**
 alwaysApply: false
 ---
@@ -31,6 +31,24 @@ Dev host: `http://pos.exits.localhost:2031`. Preview: `127.0.0.1:4231`.
 - Redesign, add a UI library, or make Soft Glass / Hybrid Glass / EHG mandatory. They stay legacy references.
 - Ship UI Standards in production. `/ui-standards` stays lazy and gated by `import.meta.env.DEV`.
 
+## Storage, PWA and checkout recovery (Stage B6)
+
+Design: `docs/architecture/stage-b6-pos-storage-isolation.md`. Runbook: `docs/runbooks/b6-checkout-recovery.md`.
+
+- Keep the identity in `src/pwa/pos-app-identity.ts` stable: manifest `id: "/"`, `/sw.js` at scope `/`, Workbox
+  `cacheId: "exits-pos"`, `pos-static-fonts`. Renaming any of them orphans installs, caches or queued data.
+- Clear workers and caches only through `clearPosOwnedServiceWorkerState`. Never unregister every worker, delete
+  every cache, call `indexedDB.deleteDatabase`, or clear all of local or session storage. Do not re-enable Workbox
+  `cleanupOutdatedCaches` (it also deletes other applications' precaches on a shared origin).
+- Open offline databases in Organization scope only. Never delete, rename or downgrade an offline database;
+  schema changes are additive.
+- Online checkout goes through `prepareCheckoutSubmission` and `CheckoutRecoveryJournal`: durable record first,
+  one sale id per open attempt, reconcile with `GET /sales/{saleId}` before any new submission, wrap the request in
+  `beginCheckoutSubmission()`. Never resend a sale automatically and never report success without the server's sale.
+- The journal holds no payment references, customer details, cart contents, credentials or tokens.
+- ORG-PWA-ONLINE-ONLY-01 stays: no offline selling, queue activation or background financial replay.
+- Never describe browser storage as permanent.
+
 ## Styles
 
 - `src/styles/globals.css` imports `shared/` and `business/` only. New Business styles go under `src/styles/business/`
@@ -45,4 +63,7 @@ Run from this package:
 
 - `npm run typecheck`
 - `npx vitest run src/architecture src/lib/theme src/handoff src/features/auth`
+- `npx vitest run src/pwa src/storage src/offline src/features/checkout` (B6 storage and recovery)
 - `npm run build` then `npm run verify:bundle` (no Consumer chunks, no UI Standards playground in `dist`)
+- `npm run test:pwa` (manifest identity, cache namespace, NetworkOnly API routes)
+- `npx playwright test e2e/b6-pwa-isolation.spec.ts e2e/b6-checkout-recovery.spec.ts` (production preview)

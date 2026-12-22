@@ -1,0 +1,40 @@
+# Runbook — Business POS checkout recovery (B6)
+
+Applies to the independent Pinoy Business POS Web app (2031 and its production build). Design: [stage-b6-pos-storage-isolation.md](../architecture/stage-b6-pos-storage-isolation.md).
+
+## What the cashier sees
+
+| Card or message | Meaning | What to do |
+| --- | --- | --- |
+| "Confirming transaction" | The connection dropped after the sale was sent. The app is asking the server whether it was recorded. | Wait. Do not take payment again. |
+| "An earlier sale was recorded" with **View sale** | The server has the earlier sale. The current cart was not charged. | Open the sale to confirm it with the customer. Confirm the current cart only if it is a new sale. |
+| "An earlier sale is not confirmed yet" with **Check again** | The server could not be reached. The sale may or may not exist. | Do not take payment again. Restore the connection, then press **Check again**. Confirming the cart is refused until the server answers. |
+| "This sign-in cannot check the earlier sale" | The server answered, but this account cannot read sales. | Confirming again reuses the same sale reference, so it cannot be recorded twice. A manager can check the sale in Sales. |
+| "A sale is already being confirmed on this device" | Another window or tab of this browser is sending a sale for the same branch. | Finish in that window. Then press **Check again**. |
+| "This browser cannot save checkout progress…" / "out of storage" | Checkout recovery cannot be written on this device, so a lost response could not be recovered safely. Nothing was sent. | Allow site storage for the POS, free browser storage, or use another device. |
+
+The **Sale reference** shown on the card is the first characters of the sale id. Support can match it to the sale id in Sales or in the POS API logs.
+
+## Rules that do not change
+
+- The app never resends a sale by itself and never reports a payment as successful without the server's sale.
+- Retrying a sale always reuses its sale id. The server records a sale id at most once.
+- Sign-out keeps unresolved attempts on the device. Another account on the device never sees them.
+- Offline selling stays disabled (ORG-PWA-ONLINE-ONLY-01).
+
+## Support checks
+
+1. Find the sale by the sale reference (Sales list or `GET /api/v1/pos/sales/{saleId}` with ViewSales).
+2. If the sale exists, the earlier attempt succeeded. Advise the cashier to view it and not to charge again.
+3. If the sale does not exist (404 `pos.sale.not_found`), nothing was recorded. When the cashier confirms again, the app reuses the same sale id.
+4. Device state, for diagnosis only: browser DevTools → Application → IndexedDB → `exits-pos-checkout-recovery` → `attempts`. Each row holds the sale id, scope, amount, line count, payment method name, state and timestamps. It holds no payment references, customer details, credentials or tokens.
+
+## Do not
+
+- Do not delete `exits-pos-checkout-recovery` or `exits-offline-Organization-*` databases to "fix" a terminal. Deleting them loses the only device-side record of an unconfirmed sale. Resolve the sale with the server first.
+- Do not clear all site data on a terminal with an open recovery card.
+- Do not promise that browser storage is permanent. Persistence is requested on installed terminals and during an unresolved checkout, but the browser or the user can still clear it. The server is the record of every sale.
+
+## App updates
+
+An update waits while a checkout request is in flight: the update dialog stays hidden and **Refresh from server** is disabled until the request settles. Refresh from server clears only the POS app copy (POS worker and POS caches). It keeps offline data, checkout recovery records and other applications' data.
