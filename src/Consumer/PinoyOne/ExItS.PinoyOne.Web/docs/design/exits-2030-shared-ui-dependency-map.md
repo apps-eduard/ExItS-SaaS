@@ -26,7 +26,7 @@ Feature consumers (product routes — migrate explicitly)
 | Semantic tones (success/warning/danger/info/neutral) | `--exs-{tone}-*` + `lib/design-system/exits-semantic-tones.ts` |
 | Bridge / legacy `--exits-*` | `styles/exits-shadcn.css` |
 | Motion presets | `lib/motion/exits-motion-presets.ts` |
-| Studio Appearance (preview-only storage) | `design-system/personal/studio-controls.tsx` (`exits.design-studio.v1`) |
+| Studio Appearance (preview-only storage) | `design-system/personal/studio-controls.tsx` (`pinoy-one.design-studio.v1`) |
 
 ## Layer 1 — Shared primitives (`components/shadcn/`)
 

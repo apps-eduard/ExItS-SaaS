@@ -117,7 +117,7 @@ Keep separate:
 | --- | --- |
 | A. Shared design-system defaults | Code + `--exs-*` token defaults |
 | B. User / app appearance preferences | Production Preferences storage |
-| C. Design Studio preview settings | Studio-only (`exits.design-studio.v1`) — must not overwrite B |
+| C. Design Studio preview settings | Studio-only (`pinoy-one.design-studio.v1`) — must not overwrite B |
 | D. Per-instance props | Explicit overrides on that mount |
 
 Studio Appearance must not silently rewrite production UI preferences. Explicit per-instance overrides remain respected when globals change.
