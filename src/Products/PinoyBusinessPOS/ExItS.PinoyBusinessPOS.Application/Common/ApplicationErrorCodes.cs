@@ -105,6 +105,7 @@ public static class ApplicationErrorCodes
     public const string OfflineOperatingGrantDenied = "pos.offline_operating_grant.denied";
     public const string CreditReversalRequiresSaleVoid = "pos.credit_entry.reversal.requires_sale_void";
     public const string SaleVoidBlockedBySubsequentUtangActivity = "pos.sale.void.blocked_by_subsequent_utang";
+    public const string SaleIdPayloadMismatch = "pos.sale.id_payload_mismatch";
 
     public const string InventoryAccountNotFound = "pos.inventory.account.not_found";
     public const string InventoryProductNotFound = "pos.inventory.product.not_found";
@@ -297,12 +298,15 @@ public sealed class PersistenceConflictException : Exception
 {
     public string ErrorCode { get; }
 
-    public PersistenceConflictException(string errorCode, string message)
+    public int RetryCount { get; }
+
+    public PersistenceConflictException(string errorCode, string message, int retryCount = 0)
         : base(message)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(errorCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
         ErrorCode = errorCode;
+        RetryCount = Math.Max(0, retryCount);
     }
 }
 

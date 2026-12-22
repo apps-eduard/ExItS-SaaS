@@ -391,7 +391,9 @@ public sealed class CheckoutSale
         bool allowDueDateOverride = false,
         CheckoutSellerDocumentIdentityRequest? sellerDocumentIdentityRequest = null,
         Guid? quotationId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool propagateTransientConflicts = false,
+        Guid? generatedSaleId = null)
     {
         if (actorId == Guid.Empty)
         {
@@ -446,6 +448,13 @@ public sealed class CheckoutSale
                     .ConfigureAwait(false);
                 if (existing is not null)
                 {
+                    if (!ExistingSaleMatchesRequest(existing, lines, paymentMethod, customerId, branchId, quotationId))
+                    {
+                        return ApplicationResult<Sale>.Failure(
+                            ApplicationErrorCodes.SaleIdPayloadMismatch,
+                            "A completed sale with the supplied SaleId already exists with different checkout details.");
+                    }
+
                     return ApplicationResult<Sale>.Success(existing);
                 }
             }
@@ -820,35 +829,51 @@ public sealed class CheckoutSale
 
             var capturedSourceQuotation = sourceQuotation;
             var capturedSourceQuotationId = sourceQuotationId;
+            var businessDate = SaleNumbers.BusinessDateOf(utcNow);
+            var effectiveSaleId = clientSaleId is Guid csid && csid != Guid.Empty
+                ? SaleId.From(csid)
+                : generatedSaleId is Guid gsid && gsid != Guid.Empty
+                    ? SaleId.From(gsid)
+                    : SaleId.New();
+
+            Sale BuildSaleForNumber(string saleNumber) => Sale.Checkout(
+                orgId,
+                saleNumber,
+                method,
+                drafts,
+                actorId,
+                utcNow,
+                amountTendered,
+                gcashReference,
+                effectiveSaleId,
+                capturedCustomerId,
+                capturedCreditEntryId,
+                linkedShiftId,
+                linkedRegisterId,
+                capturedTaxAmount,
+                capturedTaxPricingMode,
+                capturedBuyerParty,
+                branchId is Guid saleBranch ? PosBranchId.From(saleBranch) : null,
+                intents,
+                overrideIntents,
+                allowUnlimited,
+                capturedBusinessCreditEntryId,
+                sellerDocumentIdentity,
+                capturedSourceQuotationId);
+
+            // Validate domain invariants (tender >= total, discounts, overrides, buyer party) and stock
+            // availability BEFORE reserving a daily receipt sequence number so invalid (400) or out-of-stock (409)
+            // checkouts never contend on pos.sale_number_sequences.
+            var preflightSale = BuildSaleForNumber(SaleNumbers.Format(businessDate, 1));
+            await _saleStock
+                .EnsureAvailableForSaleAsync(orgId, preflightSale, cancellationToken, branchId)
+                .ConfigureAwait(false);
 
             var sale = await _sales
                 .CheckoutAsync(
                     orgId,
-                    SaleNumbers.BusinessDateOf(utcNow),
-                    saleNumber => Sale.Checkout(
-                        orgId,
-                        saleNumber,
-                        method,
-                        drafts,
-                        actorId,
-                        utcNow,
-                        amountTendered,
-                        gcashReference,
-                        clientSaleId is null ? null : SaleId.From(clientSaleId.Value),
-                        capturedCustomerId,
-                        capturedCreditEntryId,
-                        linkedShiftId,
-                        linkedRegisterId,
-                        capturedTaxAmount,
-                        capturedTaxPricingMode,
-                        capturedBuyerParty,
-                        branchId is Guid saleBranch ? PosBranchId.From(saleBranch) : null,
-                        intents,
-                        overrideIntents,
-                        allowUnlimited,
-                        capturedBusinessCreditEntryId,
-                        sellerDocumentIdentity,
-                        capturedSourceQuotationId),
+                    businessDate,
+                    BuildSaleForNumber,
                     async (createdSale, ct) =>
                     {
                         if (capturedSourceQuotation is not null && _quotations is not null)
@@ -863,17 +888,11 @@ public sealed class CheckoutSale
                         if (isElectronic)
                         {
                             await _saleStock
-                                .EnsureAvailableForSaleAsync(orgId, createdSale, ct, branchId)
-                                .ConfigureAwait(false);
-                            await _saleStock
                                 .ReserveForAwaitingPaymentAsync(createdSale, capturedActorId, utcNow, ct, branchId)
                                 .ConfigureAwait(false);
                             return;
                         }
 
-                        await _saleStock
-                            .EnsureAvailableForSaleAsync(orgId, createdSale, ct, branchId)
-                            .ConfigureAwait(false);
                         await _saleStock
                             .DeductForSaleAsync(orgId, createdSale, productsById, capturedActorId, utcNow, ct, branchId)
                             .ConfigureAwait(false);
@@ -1042,10 +1061,133 @@ public sealed class CheckoutSale
         {
             return ApplicationResult<Sale>.Failure(ex.ErrorCode, ex.Message);
         }
-        catch (PersistenceConflictException ex)
+        catch (PersistenceConflictException ex) when (!propagateTransientConflicts)
         {
             return ApplicationResult<Sale>.Failure(ex.ErrorCode, ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Pre-warms read-only Platform metadata outside the database transaction so SERIALIZABLE checkout
+    /// attempts and retries never stall on outbound HTTP round-trips while holding database locks/snapshots.
+    /// </summary>
+    public async Task WarmReadOnlyContextAsync(
+        Guid organizationId,
+        Guid? branchId,
+        CancellationToken cancellationToken = default)
+    {
+        if (organizationId == Guid.Empty)
+        {
+            return;
+        }
+
+        var tasks = new List<Task>(4);
+        if (_branches is not null)
+        {
+            tasks.Add(BranchRetailSalesGuard.RejectIfWarehouseAsync(_branches, organizationId, branchId, cancellationToken));
+            tasks.Add(_branches.GetPrimaryBranchIdAsync(organizationId, cancellationToken));
+            if (branchId is Guid activeBranch && activeBranch != Guid.Empty)
+            {
+                tasks.Add(_branches.GetNamesAsync(organizationId, [activeBranch], cancellationToken));
+            }
+        }
+
+        tasks.Add(_taxConfiguration.IsTaxConfigurationEnabledAsync(organizationId, cancellationToken));
+
+        if (tasks.Count > 0)
+        {
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+        }
+    }
+
+    public async Task<ApplicationResult<Sale>?> TryReconcileDirectSaleAsync(
+        Guid organizationId,
+        Guid saleId,
+        IReadOnlyList<CheckoutSaleLineRequest>? lines,
+        string paymentMethod,
+        Guid? customerId,
+        Guid? branchId,
+        Guid? quotationId,
+        CancellationToken cancellationToken = default)
+    {
+        if (organizationId == Guid.Empty || saleId == Guid.Empty)
+        {
+            return null;
+        }
+
+        var existing = await _sales
+            .GetByIdAsync(PosOrganizationId.From(organizationId), SaleId.From(saleId), cancellationToken)
+            .ConfigureAwait(false);
+        if (existing is null)
+        {
+            return null;
+        }
+
+        if (!ExistingSaleMatchesRequest(existing, lines, paymentMethod, customerId, branchId, quotationId))
+        {
+            return ApplicationResult<Sale>.Failure(
+                ApplicationErrorCodes.SaleIdPayloadMismatch,
+                "A completed sale with the supplied SaleId already exists with different checkout details.");
+        }
+
+        return ApplicationResult<Sale>.Success(existing);
+    }
+
+    private static bool ExistingSaleMatchesRequest(
+        Sale existing,
+        IReadOnlyList<CheckoutSaleLineRequest>? lines,
+        string paymentMethod,
+        Guid? customerId,
+        Guid? branchId,
+        Guid? quotationId)
+    {
+        if (!SalePaymentMethods.TryParse(paymentMethod, out var requestedMethod)
+            || existing.PaymentMethod != requestedMethod)
+        {
+            return false;
+        }
+
+        if (customerId != existing.CustomerId?.Value)
+        {
+            return false;
+        }
+
+        if (branchId is Guid reqBranch && reqBranch != Guid.Empty && existing.BranchId?.Value != reqBranch)
+        {
+            return false;
+        }
+
+        if (quotationId is Guid qid && qid != Guid.Empty && (lines is null || lines.Count == 0))
+        {
+            return existing.SourceQuotationId == qid;
+        }
+
+        if (lines is null || lines.Count == 0)
+        {
+            return false;
+        }
+
+        var requestedQuantities = lines
+            .GroupBy(l => l.ProductId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+        var existingQuantities = existing.Lines
+            .GroupBy(l => l.ProductId.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+
+        if (requestedQuantities.Count != existingQuantities.Count)
+        {
+            return false;
+        }
+
+        foreach (var (productId, qty) in requestedQuantities)
+        {
+            if (!existingQuantities.TryGetValue(productId, out var existingQty) || existingQty != qty)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>

@@ -133,6 +133,12 @@ internal static class PosSecurityPipeline
 
         app.Use(async (context, next) =>
         {
+            if (context.Request.Headers.ContainsKey(PosIdempotencyRequestHeaders.IdempotencyKey)
+                || context.Request.Headers.ContainsKey(PosIdempotencyRequestHeaders.PayloadHash))
+            {
+                context.Request.EnableBuffering();
+            }
+
             var correlationId = context.Request.Headers["X-Correlation-Id"].FirstOrDefault();
             correlationId = string.IsNullOrWhiteSpace(correlationId) ? context.TraceIdentifier : correlationId.Trim();
             context.Items["CorrelationId"] = correlationId;

@@ -204,7 +204,15 @@ public interface IPosIdempotencyService
     Task<PosIdempotencyOutcome> ExecuteAsync(
         PosIdempotencyRequest request,
         Func<CancellationToken, Task<PosIdempotencyExecutionResult>> execute,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        Func<CancellationToken, Task>? beforeFirstTransaction = null);
+
+    Task<PosTransientExecutionOutcome<T>> ExecuteTransientAsync<T>(
+        Func<CancellationToken, Task<T>> execute,
+        Func<T, bool> shouldCommit,
+        CancellationToken ct = default,
+        Func<CancellationToken, Task>? beforeFirstTransaction = null,
+        Func<CancellationToken, Task<T?>>? reconcileAmbiguousCommit = null);
 }
 
 public sealed record PosIdempotencyRequest(
@@ -213,7 +221,9 @@ public sealed record PosIdempotencyRequest(
     string OperationType,
     string IdempotencyKey,
     string PayloadHash,
-    Guid? OperationId = null);
+    Guid? OperationId = null,
+    bool AllowTransientTransactionRetry = false,
+    string? LegacyClientPayloadHash = null);
 
 public sealed record PosIdempotencyExecutionResult(
     string OutcomeCode,
@@ -225,4 +235,9 @@ public sealed record PosIdempotencyOutcome(
     bool IsConflict,
     string OutcomeCode,
     string? OutcomeBodyJson,
-    string? ServerReference);
+    string? ServerReference,
+    int RetryCount = 0);
+
+public sealed record PosTransientExecutionOutcome<T>(
+    T Result,
+    int RetryCount = 0);

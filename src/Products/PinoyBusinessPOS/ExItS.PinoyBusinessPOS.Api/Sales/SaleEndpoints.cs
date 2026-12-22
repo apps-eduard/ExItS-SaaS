@@ -134,6 +134,10 @@ internal static class SaleEndpoints
                     UtangCapability.MutateDueDate,
                     out _);
 
+                var reconciliationUtangSaleId = body.SaleId is Guid utangSid && utangSid != Guid.Empty
+                    ? utangSid
+                    : Guid.NewGuid();
+
                 return await PosIdempotencyEndpointHelper.ExecuteMutationAsync(
                         request,
                         organizationId,
@@ -164,10 +168,23 @@ internal static class SaleEndpoints
                             allowDueDateOverride,
                             body.SellerDocumentIdentity,
                             body.QuotationId,
-                            ct2),
+                            ct2,
+                            propagateTransientConflicts: true,
+                            generatedSaleId: reconciliationUtangSaleId),
                         SaleQueryService.Map,
                         dto => Results.Created($"/api/v1/pos/sales/{dto.SaleId:D}", dto),
-                        ct)
+                        ct,
+                        allowTransientTransactionRetry: true,
+                        beforeFirstTransaction: ct2 => useCase.WarmReadOnlyContextAsync(organizationId, branchId, ct2),
+                        reconcileAmbiguousDirectCommit: ct2 => useCase.TryReconcileDirectSaleAsync(
+                            organizationId,
+                            reconciliationUtangSaleId,
+                            body.Lines,
+                            body.PaymentMethod,
+                            body.CustomerId,
+                            branchId,
+                            body.QuotationId,
+                            ct2))
                     .ConfigureAwait(false);
             }
 
@@ -188,6 +205,10 @@ internal static class SaleEndpoints
             {
                 return cashProblem!;
             }
+
+            var reconciliationCashSaleId = body.SaleId is Guid cashSid && cashSid != Guid.Empty
+                ? cashSid
+                : Guid.NewGuid();
 
             return await PosIdempotencyEndpointHelper.ExecuteMutationAsync(
                     request,
@@ -219,10 +240,23 @@ internal static class SaleEndpoints
                         allowDueDateOverride: false,
                         body.SellerDocumentIdentity,
                         body.QuotationId,
-                        ct2),
+                        ct2,
+                        propagateTransientConflicts: true,
+                        generatedSaleId: reconciliationCashSaleId),
                     SaleQueryService.Map,
                     dto => Results.Created($"/api/v1/pos/sales/{dto.SaleId:D}", dto),
-                    ct)
+                    ct,
+                    allowTransientTransactionRetry: true,
+                    beforeFirstTransaction: ct2 => useCase.WarmReadOnlyContextAsync(cashOrgId, cashBranchId, ct2),
+                    reconcileAmbiguousDirectCommit: ct2 => useCase.TryReconcileDirectSaleAsync(
+                        cashOrgId,
+                        reconciliationCashSaleId,
+                        body.Lines,
+                        body.PaymentMethod,
+                        body.CustomerId,
+                        cashBranchId,
+                        body.QuotationId,
+                        ct2))
                 .ConfigureAwait(false);
         });
 

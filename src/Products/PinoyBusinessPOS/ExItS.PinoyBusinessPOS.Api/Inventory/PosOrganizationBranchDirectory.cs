@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using ExItS.PinoyBusinessPOS.Api.Common;
@@ -12,6 +13,8 @@ namespace ExItS.PinoyBusinessPOS.Api.Inventory;
 /// <see cref="GetNamesAsync"/> resolves org-wide display labels (not staff-access filtered) for history UI.
 /// Operational pickers and <see cref="ListAuthorizedAsync"/> stay on caller-access-filtered branch lists.
 /// <see cref="GetPrimaryBranchIdAsync"/> uses structural primary lookup (not assignment-filtered).
+/// Memoizes read-only lookups within the active <see cref="HttpContext"/> so transient typed HttpClient
+/// consumers in the same request reuse pre-warmed Platform metadata without making HTTP calls inside DB transactions.
 /// </summary>
 internal sealed class PosOrganizationBranchDirectory(
     HttpClient client,
@@ -19,9 +22,37 @@ internal sealed class PosOrganizationBranchDirectory(
     IOptions<PlatformAuthOptions> options,
     IHostEnvironment environment) : IOrganizationBranchDirectory, IAuthorizedBranchGroupingDirectory
 {
-    private Guid? _primaryOrganizationId;
-    private Guid? _cachedPrimaryBranchId;
-    private bool _primaryResolved;
+    private static readonly object RequestCacheItemKey = new();
+    private readonly RequestBranchDirectoryCache _fallbackInstanceCache = new();
+
+    private sealed class RequestBranchDirectoryCache
+    {
+        public ConcurrentDictionary<Guid, Guid?> PrimaryBranchByOrg { get; } = new();
+        public ConcurrentDictionary<Guid, IReadOnlyList<OrganizationBranchDto>> BranchesByOrg { get; } = new();
+        public ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, string>> DisplayNamesByOrg { get; } = new();
+    }
+
+    private RequestBranchDirectoryCache GetCache()
+    {
+        var http = httpContextAccessor.HttpContext;
+        if (http is null)
+        {
+            return _fallbackInstanceCache;
+        }
+
+        lock (http.Items)
+        {
+            if (http.Items.TryGetValue(RequestCacheItemKey, out var existing)
+                && existing is RequestBranchDirectoryCache typed)
+            {
+                return typed;
+            }
+
+            var created = new RequestBranchDirectoryCache();
+            http.Items[RequestCacheItemKey] = created;
+            return created;
+        }
+    }
 
     public async Task<bool> ExistsInOrganizationAsync(
         Guid organizationId,
@@ -58,19 +89,48 @@ internal sealed class PosOrganizationBranchDirectory(
             return wanted.ToDictionary(id => id, id => "Branch");
         }
 
+        var orgNameCache = GetCache().DisplayNamesByOrg.GetOrAdd(
+            organizationId,
+            static _ => new ConcurrentDictionary<Guid, string>());
+        var result = new Dictionary<Guid, string>(wanted.Count);
+        var uncached = new List<Guid>(wanted.Count);
+        foreach (var id in wanted)
+        {
+            if (orgNameCache.TryGetValue(id, out var cachedName))
+            {
+                result[id] = cachedName;
+            }
+            else
+            {
+                uncached.Add(id);
+            }
+        }
+
+        if (uncached.Count == 0)
+        {
+            return result;
+        }
+
         // Display labels for history/routes — not filtered by staff branch access.
         // Operational pickers still use FetchBranchesAsync / ListAuthorizedAsync.
-        var displayNames = await FetchBranchDisplayNamesAsync(organizationId, wanted, cancellationToken)
+        var displayNames = await FetchBranchDisplayNamesAsync(organizationId, uncached, cancellationToken)
             .ConfigureAwait(false);
-        var result = new Dictionary<Guid, string>(displayNames);
-        var missing = wanted.Where(id => !result.ContainsKey(id)).ToList();
+        foreach (var kvp in displayNames)
+        {
+            result[kvp.Key] = kvp.Value;
+            orgNameCache[kvp.Key] = kvp.Value;
+        }
+
+        var missing = uncached.Where(id => !result.ContainsKey(id)).ToList();
         if (missing.Count > 0)
         {
             // Merge any access-filtered names (owner/admin) for ids the directory call missed.
             var branches = await FetchBranchesAsync(organizationId, cancellationToken).ConfigureAwait(false);
             foreach (var branch in branches.Where(b => missing.Contains(b.Id)))
             {
-                result[branch.Id] = string.IsNullOrWhiteSpace(branch.Name) ? branch.Code : branch.Name;
+                var resolved = string.IsNullOrWhiteSpace(branch.Name) ? branch.Code : branch.Name;
+                result[branch.Id] = resolved;
+                orgNameCache[branch.Id] = resolved;
             }
         }
 
@@ -300,6 +360,12 @@ internal sealed class PosOrganizationBranchDirectory(
         Guid organizationId,
         CancellationToken cancellationToken)
     {
+        var cache = GetCache();
+        if (cache.BranchesByOrg.TryGetValue(organizationId, out var cachedBranches))
+        {
+            return cachedBranches;
+        }
+
         if (!TryEnsureBaseAddress())
         {
             return [];
@@ -315,13 +381,16 @@ internal sealed class PosOrganizationBranchDirectory(
             using var response = await client.SendAsync(platformRequest, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
+                cache.BranchesByOrg[organizationId] = [];
                 return [];
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
-            return ParseBranchList(document.RootElement);
+            var parsed = ParseBranchList(document.RootElement);
+            cache.BranchesByOrg[organizationId] = parsed;
+            return parsed;
         }
         catch (HttpRequestException)
         {
@@ -341,9 +410,10 @@ internal sealed class PosOrganizationBranchDirectory(
         Guid organizationId,
         CancellationToken cancellationToken = default)
     {
-        if (_primaryResolved && _primaryOrganizationId == organizationId)
+        var cache = GetCache();
+        if (cache.PrimaryBranchByOrg.TryGetValue(organizationId, out var cachedPrimary))
         {
-            return _cachedPrimaryBranchId;
+            return cachedPrimary;
         }
 
         Guid? primary;
@@ -356,9 +426,7 @@ internal sealed class PosOrganizationBranchDirectory(
             primary = await FetchPrimaryBranchIdAsync(organizationId, cancellationToken).ConfigureAwait(false);
         }
 
-        _primaryOrganizationId = organizationId;
-        _cachedPrimaryBranchId = primary;
-        _primaryResolved = true;
+        cache.PrimaryBranchByOrg[organizationId] = primary;
         return primary;
     }
 

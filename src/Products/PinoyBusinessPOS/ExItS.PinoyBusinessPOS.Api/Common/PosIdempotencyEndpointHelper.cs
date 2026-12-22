@@ -1,3 +1,6 @@
+using System.Buffers;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using ExItS.PinoyBusinessPOS.Application.Abstractions;
 using ExItS.PinoyBusinessPOS.Application.Auth;
@@ -7,6 +10,9 @@ namespace ExItS.PinoyBusinessPOS.Api.Common;
 
 internal static class PosIdempotencyEndpointHelper
 {
+    public const string TransactionRetriesHeader = "X-Pos-Transaction-Retries";
+    private const int MaxBufferedPayloadBytes = 1_048_576;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -21,7 +27,10 @@ internal static class PosIdempotencyEndpointHelper
         Func<CancellationToken, Task<ApplicationResult<TDomain>>> executeUseCase,
         Func<TDomain, TDto> map,
         Func<TDto, IResult> onCreated,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool allowTransientTransactionRetry = false,
+        Func<CancellationToken, Task>? beforeFirstTransaction = null,
+        Func<CancellationToken, Task<ApplicationResult<TDomain>?>>? reconcileAmbiguousDirectCommit = null)
     {
         if (!PosIdempotencyRequestHeaders.TryRead(request, out var headers, out var validationProblem))
         {
@@ -30,9 +39,45 @@ internal static class PosIdempotencyEndpointHelper
 
         if (!headers.IsPresent)
         {
-            var direct = await executeUseCase(ct).ConfigureAwait(false);
-            return PosApiResults.FromResult(direct, d => onCreated(map(d)));
+            if (!allowTransientTransactionRetry)
+            {
+                if (beforeFirstTransaction is not null)
+                {
+                    await beforeFirstTransaction(ct).ConfigureAwait(false);
+                }
+
+                var direct = await executeUseCase(ct).ConfigureAwait(false);
+                return PosApiResults.FromResult(direct, d => onCreated(map(d)));
+            }
+
+            try
+            {
+                var transientOutcome = await idempotency.ExecuteTransientAsync(
+                        executeUseCase,
+                        shouldCommit: static r => r.IsSuccess,
+                        ct: ct,
+                        beforeFirstTransaction: beforeFirstTransaction,
+                        reconcileAmbiguousCommit: reconcileAmbiguousDirectCommit)
+                    .ConfigureAwait(false);
+
+                RecordRetryHeader(request.HttpContext, transientOutcome.RetryCount);
+                return PosApiResults.FromResult(transientOutcome.Result, d => onCreated(map(d)));
+            }
+            catch (PersistenceConflictException ex)
+            {
+                RecordRetryHeader(request.HttpContext, ex.RetryCount);
+                if (string.Equals(ex.ErrorCode, ApplicationErrorCodes.ConcurrencyConflict, StringComparison.Ordinal))
+                {
+                    request.HttpContext.Response.Headers["Retry-After"] = "1";
+                }
+
+                return PosApiResults.Problem(ex.ErrorCode, ex.Message, PosApiResults.MapStatusCode(ex.ErrorCode));
+            }
         }
+
+        var normalizedClientHash = headers.PayloadHash!.Trim().ToLowerInvariant();
+        var verifiedPayloadHash = await ComputeVerifiedPayloadHashAsync(request, normalizedClientHash, ct)
+            .ConfigureAwait(false);
 
         try
         {
@@ -42,8 +87,10 @@ internal static class PosIdempotencyEndpointHelper
                         PosProductCodes.PinoyBusinessPos,
                         operationType,
                         headers.IdempotencyKey!,
-                        headers.PayloadHash!,
-                        headers.OperationId),
+                        verifiedPayloadHash,
+                        headers.OperationId,
+                        AllowTransientTransactionRetry: allowTransientTransactionRetry,
+                        LegacyClientPayloadHash: normalizedClientHash),
                     async ct2 =>
                     {
                         var result = await executeUseCase(ct2).ConfigureAwait(false);
@@ -59,8 +106,11 @@ internal static class PosIdempotencyEndpointHelper
                             JsonSerializer.Serialize(dto, JsonOptions),
                             reference);
                     },
-                    ct)
+                    ct,
+                    beforeFirstTransaction)
                 .ConfigureAwait(false);
+
+            RecordRetryHeader(request.HttpContext, outcome.RetryCount);
 
             if (outcome.IsConflict)
             {
@@ -95,7 +145,140 @@ internal static class PosIdempotencyEndpointHelper
         }
         catch (PosIdempotencyAbortException ex)
         {
+            if (string.Equals(ex.ErrorCode, ApplicationErrorCodes.ConcurrencyConflict, StringComparison.Ordinal))
+            {
+                request.HttpContext.Response.Headers["Retry-After"] = "1";
+            }
+
             return PosApiResults.Problem(ex.ErrorCode, ex.Message, PosApiResults.MapStatusCode(ex.ErrorCode));
+        }
+        catch (PersistenceConflictException ex)
+        {
+            RecordRetryHeader(request.HttpContext, ex.RetryCount);
+            if (string.Equals(ex.ErrorCode, ApplicationErrorCodes.ConcurrencyConflict, StringComparison.Ordinal))
+            {
+                request.HttpContext.Response.Headers["Retry-After"] = "1";
+            }
+
+            return PosApiResults.Problem(ex.ErrorCode, ex.Message, PosApiResults.MapStatusCode(ex.ErrorCode));
+        }
+    }
+
+    private static void RecordRetryHeader(HttpContext? httpContext, int retryCount)
+    {
+        if (httpContext is not null && retryCount > 0)
+        {
+            httpContext.Response.Headers[TransactionRetriesHeader] = retryCount.ToString(
+                System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
+    internal static async Task<string> ComputeVerifiedPayloadHashAsync(
+        HttpRequest request,
+        string normalizedClientHash,
+        CancellationToken ct)
+    {
+        if (!request.Body.CanSeek)
+        {
+            return normalizedClientHash;
+        }
+
+        request.Body.Position = 0;
+        using var ms = new MemoryStream();
+        var buffer = ArrayPool<byte>.Shared.Rent(8192);
+        try
+        {
+            var totalRead = 0;
+            while (true)
+            {
+                var read = await request.Body.ReadAsync(buffer.AsMemory(0, buffer.Length), ct).ConfigureAwait(false);
+                if (read <= 0)
+                {
+                    break;
+                }
+
+                totalRead += read;
+                if (totalRead > MaxBufferedPayloadBytes)
+                {
+                    break;
+                }
+
+                ms.Write(buffer, 0, read);
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+            if (request.Body.CanSeek)
+            {
+                request.Body.Position = 0;
+            }
+        }
+
+        var canonicalBodyHash = ComputeCanonicalBodyDigest(ms.GetBuffer().AsSpan(0, (int)ms.Length));
+        var method = (request.Method ?? string.Empty).Trim().ToUpperInvariant();
+        var path = (request.Path.Value ?? string.Empty).Trim();
+        var branchScope = request.Headers[PosOrganizationHeaders.BranchHeaderName].FirstOrDefault()?.Trim() ?? string.Empty;
+
+        var composite = $"{normalizedClientHash}\n{method}\n{path}\n{branchScope}\n{canonicalBodyHash}";
+        var digest = SHA256.HashData(Encoding.UTF8.GetBytes(composite));
+        return "v2:" + Convert.ToHexString(digest).ToLowerInvariant();
+    }
+
+    internal static string ComputeCanonicalBodyDigest(ReadOnlySpan<byte> rawBody)
+    {
+        if (rawBody.IsEmpty)
+        {
+            return "empty";
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(rawBody.ToArray());
+            var buffer = new ArrayBufferWriter<byte>(Math.Max(128, rawBody.Length));
+            using (var writer = new Utf8JsonWriter(buffer))
+            {
+                WriteCanonicalElement(writer, doc.RootElement);
+            }
+
+            return Convert.ToHexString(SHA256.HashData(buffer.WrittenSpan)).ToLowerInvariant();
+        }
+        catch (JsonException)
+        {
+            return Convert.ToHexString(SHA256.HashData(rawBody)).ToLowerInvariant();
+        }
+    }
+
+    private static void WriteCanonicalElement(Utf8JsonWriter writer, JsonElement element)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var prop in element.EnumerateObject()
+                             .Where(p => p.Value.ValueKind != JsonValueKind.Null)
+                             .OrderBy(p => p.Name, StringComparer.Ordinal))
+                {
+                    writer.WritePropertyName(prop.Name);
+                    WriteCanonicalElement(writer, prop.Value);
+                }
+
+                writer.WriteEndObject();
+                break;
+
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in element.EnumerateArray())
+                {
+                    WriteCanonicalElement(writer, item);
+                }
+
+                writer.WriteEndArray();
+                break;
+
+            default:
+                element.WriteTo(writer);
+                break;
         }
     }
 

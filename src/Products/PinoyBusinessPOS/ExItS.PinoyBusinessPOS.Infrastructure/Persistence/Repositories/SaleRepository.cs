@@ -1,11 +1,15 @@
 using System.Buffers.Binary;
+using System.Data;
+using System.Diagnostics;
 using ExItS.PinoyBusinessPOS.Application.Common;
 using ExItS.PinoyBusinessPOS.Application.Sales;
 using ExItS.PinoyBusinessPOS.Domain.Customers;
 using ExItS.PinoyBusinessPOS.Domain.Inventory;
 using ExItS.PinoyBusinessPOS.Domain.Sales;
+using ExItS.PinoyBusinessPOS.Infrastructure.Idempotency;
 using ExItS.PinoyBusinessPOS.Infrastructure.Persistence.Sales;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace ExItS.PinoyBusinessPOS.Infrastructure.Persistence.Repositories;
@@ -706,44 +710,107 @@ internal sealed class SaleRepository : ISaleRepository
                 .ConfigureAwait(false);
         }
 
-        var strategy = _db.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync(async () =>
+        var maxRetries = PosIdempotencyService.DefaultMaxTransientRetries;
+        var budgetMs = PosIdempotencyService.DefaultRetryTimeBudgetMs;
+        var sw = Stopwatch.StartNew();
+
+        for (var attempt = 0; attempt <= maxRetries; attempt++)
         {
-            await using var transaction = await _db.Database
-                .BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken)
-                .ConfigureAwait(false);
-            try
+            cancellationToken.ThrowIfCancellationRequested();
+            _db.ChangeTracker.Clear();
+
+            int? retryDelayMs = null;
+            Sale? committedSale = null;
+
+            await using (var transaction = await _db.Database
+                .BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                .ConfigureAwait(false))
             {
-                var sale = await CompleteCheckoutAsync(
-                        organizationId,
-                        businessDateUtc,
-                        createSale,
-                        afterSaleCreated,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                return sale;
-            }
-            catch (DbUpdateException ex) when (IsSaleNumberConflict(ex))
+                try
+                {
+                    var sale = await CompleteCheckoutAsync(
+                            organizationId,
+                            businessDateUtc,
+                            createSale,
+                            afterSaleCreated,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                    committedSale = sale;
+                }
+                catch (Exception ex) when (PosIdempotencyService.IsTransientConcurrencyException(ex, allowPersistenceConflictRetry: true))
+                {
+                    _db.ChangeTracker.Clear();
+                    try
+                    {
+                        await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Already aborted by PostgreSQL.
+                    }
+
+                    var remainingMs = budgetMs - sw.ElapsedMilliseconds;
+                    if (attempt < maxRetries && remainingMs > 8 && !cancellationToken.IsCancellationRequested)
+                    {
+                        retryDelayMs = PosIdempotencyService.ComputeRetryDelayMs(attempt, remainingMs);
+                    }
+                    else
+                    {
+                        throw new PersistenceConflictException(
+                            ApplicationErrorCodes.ConcurrencyConflict,
+                            "The sale or inventory was modified concurrently. Retry the checkout.",
+                            attempt);
+                    }
+                }
+                catch (DbUpdateException ex) when (IsSaleNumberConflict(ex))
+                {
+                    _db.ChangeTracker.Clear();
+                    try
+                    {
+                        await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Already aborted.
+                    }
+
+                    throw new PersistenceConflictException(
+                        ApplicationErrorCodes.SaleNumberConflict,
+                        "A sale number was allocated concurrently. Retry the checkout.",
+                        attempt);
+                }
+                catch
+                {
+                    _db.ChangeTracker.Clear();
+                    try
+                    {
+                        await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Already aborted.
+                    }
+
+                    throw;
+                }
+            } // Returns pooled NpgsqlConnection before backoff sleep.
+
+            if (committedSale is not null)
             {
-                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                throw new PersistenceConflictException(
-                    ApplicationErrorCodes.SaleNumberConflict,
-                    "A sale number was allocated concurrently. Retry the checkout.");
+                return committedSale;
             }
-            catch (DbUpdateConcurrencyException)
+
+            if (retryDelayMs is int delay && delay > 0)
             {
-                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                throw new PersistenceConflictException(
-                    ApplicationErrorCodes.ConcurrencyConflict,
-                    "The sale or inventory was modified concurrently. Retry the checkout.");
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
             }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                throw;
-            }
-        }).ConfigureAwait(false);
+        }
+
+        throw new PersistenceConflictException(
+            ApplicationErrorCodes.ConcurrencyConflict,
+            "The sale or inventory was modified concurrently. Retry the checkout.",
+            maxRetries);
     }
 
     private async Task<Sale> CompleteCheckoutAsync(
@@ -864,12 +931,16 @@ internal sealed class SaleRepository : ISaleRepository
         DateOnly businessDateUtc,
         CancellationToken cancellationToken)
     {
-        await _db.Database
-            .ExecuteSqlRawAsync(
-                LockSequenceSql,
-                [SequenceLockKey(organizationId, businessDateUtc)],
-                cancellationToken)
-            .ConfigureAwait(false);
+        var ambientTx = _db.Database.CurrentTransaction?.GetDbTransaction();
+        if (ambientTx is null || ambientTx.IsolationLevel != IsolationLevel.Serializable)
+        {
+            await _db.Database
+                .ExecuteSqlRawAsync(
+                    LockSequenceSql,
+                    [SequenceLockKey(organizationId, businessDateUtc)],
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         var sequence = await _db.SaleNumberSequences
             .FirstOrDefaultAsync(
@@ -972,7 +1043,8 @@ internal sealed class SaleRepository : ISaleRepository
 
     private static bool IsSaleNumberConflict(DbUpdateException exception) =>
         exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg
-        && (pg.ConstraintName ?? string.Empty).Contains("ux_sales_org_sale_number", StringComparison.OrdinalIgnoreCase);
+        && ((pg.ConstraintName ?? string.Empty).Contains("ux_sales_org_sale_number", StringComparison.OrdinalIgnoreCase)
+            || (pg.ConstraintName ?? string.Empty).Contains("sale_number_sequences", StringComparison.OrdinalIgnoreCase));
 
     public Task<bool> HasReturnsForSaleAsync(
         PosOrganizationId organizationId,
