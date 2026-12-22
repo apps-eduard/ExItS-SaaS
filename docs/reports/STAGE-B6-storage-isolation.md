@@ -135,6 +135,33 @@ Verification:
 
 Two transient failures occurred while repeating acceptance runs on the same stack: a "Failed to fetch" while opening the workspace, and sign-in timeouts after many logins. Both are the per-IP sign-in rate limit of the disposable stack (20 per 15 minutes) and passed on rerun after the window. They are not product failures; the runbook now says so.
 
+## B6.1.1 — Transaction integrity final corrections (2026-12-22)
+
+Baseline `2f6092c13`. Each defect was reproduced with failing tests before the fix.
+
+| # | Defect | Correction |
+|---|---|---|
+| H-3 | A late checkout answer (direct success or reconciliation) for cart A, after the cashier left checkout and built cart B, cleared cart B, showed "Payment recorded" and opened A's receipt; identical carts were indistinguishable | Live cart identity in `SessionCartProvider` (instance id, revision, user/organization/branch scope, read from refs at call time). `finishRecordedSale` clears only through `clearIfCurrent`, clears the quotation only if it is the one submitted, and shows the receipt only on the same mounted checkout for the newest submission. Cart instance id is part of the transaction fingerprint |
+| Messages | Unresolved and resolved-elsewhere messages promised "this cart has not been charged" | "Payment status is unknown. Check the transaction before charging again." No message claims paid, unpaid, charged or not charged without the server's answer; recorded states repeat only the server's sale number and amount. The original sale id is kept and never replaced |
+| Journal | `complete(saleId)` deleted any scope's record or a newer attempt; a slow read for a previous account could become the current reference | `complete(saleId, scope, {observed, owned})` with the same guards as other transitions; recovery references reset on scope change and are written only by the current run |
+
+No backend, API contract, database, migration or dependency change. No automatic replay, no offline checkout. B3 session isolation and B6 storage boundaries unchanged.
+
+| Check | Result |
+|---|---|
+| Before the fix (baseline code) | Unit: `checkout-recovery-b611` 15 of 36 failed, cart identity 3 of 3 failed. Mocked browser B6.1.1: 8 of 10 failed. Real API (SW blocked and SW on): cart B cleared and A's summary opened |
+| After the fix: `src/cart` + `src/features/checkout` | 231 / 231 (25 files) |
+| `tsc -b` | Clean |
+| Mocked browser `b61-checkout-identity` (production build, SW on) | 16 / 16 |
+| Mocked browser `b6-checkout-recovery` | 8 / 8 (one pre-existing intermittent sign-out case, R-193) |
+| Delayed direct success and delayed reconciliation with cart B; identical carts; normal checkout; offline, 429, 403, unexpected 404, 5xx | Covered in unit and browser tests; pass |
+| Full Business Vitest | 3242 passed, 69 failed (26 files), 1 skipped; the same failing set as the baseline (R-182, R-193) |
+| Inherited Playwright | `pwa` 3, `pwa-update` 2, `rmap-11` 4, `rmap-21` 5 fail identically on the baseline |
+| Real APIs, disposable stack (PostgreSQL 18 on 25571), full Business acceptance | 10 passed; 2 SW-on and 3 cross-app tests skipped in this pass |
+| Real APIs with the service worker on, through a delay proxy (`workerStart > 0` proves the worker answered) | 2 / 2: delayed success and delayed reconciliation; cart B unchanged; one sale and one `SaleDeduction -1` per sale |
+
+An earlier full live run failed because the preview was pointed at the delay proxy while the proxy runs only for the service-worker block. The runbook and the spec header now say to run that block on its own.
+
 ## Risks
 
 | ID | Risk | Status |
@@ -148,8 +175,13 @@ Two transient failures occurred while repeating acceptance runs on the same stac
 | R-186 | Records from the first B6 build never match a cart (shown as an earlier sale) | Open (B6.1) |
 | R-187 | The fingerprint is a stored one-way hash of the transaction | Open (design note) |
 | R-188 | A stale tab or a throttled lookup blocks checkout until the server answers | Open (deliberate) |
+| R-189 | Late checkout answer cleared an unrelated cart (H-3) | Closed in B6.1.1 |
+| R-190 | Messages claimed a cart was not charged without evidence | Closed in B6.1.1 |
+| R-191 | Unscoped `complete` and stale-account references | Closed in B6.1.1 |
+| R-192 | A late sale after an in-place cart edit or a scope change leaves the cart as it is | Open (deliberate) |
+| R-193 | Inherited `rmap-21` failures and an intermittent mocked sign-out case | Open (inherited) |
 
-Decisions: B6-P01…B6-P11, B6-C01, B6-C02 and B6-I01 in the [decision register](../architecture/stage-a2-decision-register.md#b6-storage-isolation-overlay-2026-12-22).
+Decisions: B6-P01…B6-P14, B6-C01, B6-C02 and B6-I01 in the [decision register](../architecture/stage-a2-decision-register.md#b6-storage-isolation-overlay-2026-12-22).
 
 ## Not done
 
