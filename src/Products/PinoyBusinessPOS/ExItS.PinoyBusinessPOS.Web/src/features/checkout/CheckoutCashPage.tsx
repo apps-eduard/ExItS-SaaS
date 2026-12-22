@@ -105,7 +105,10 @@ import { createSecureMutationId } from "@/lib/secure-mutation-id";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
 import { useSession } from "@/session/SessionProvider";
 import { beginCheckoutSubmission } from "@/pwa/apply-pwa-update";
-import type { CheckoutAttemptScope } from "@/features/checkout/checkout-recovery-journal";
+import {
+  checkoutAttemptScopeKey,
+  type CheckoutAttemptScope,
+} from "@/features/checkout/checkout-recovery-journal";
 import { saleMatchesCartLines } from "@/features/checkout/checkout-completion";
 import { computeCheckoutTransactionFingerprint } from "@/features/checkout/checkout-transaction-identity";
 import { requestPersistentStorageIfJustified } from "@/storage/pos-storage-health";
@@ -263,8 +266,9 @@ export function CheckoutCashPage() {
     lookup: workspaceScope ? lookupSale : null,
     settlement: {
       pendingSaleId: () => cart.unresolvedSaleId(),
-      recorded: (saleId, sale) => settleRecordedSale(saleId, sale),
-      notRecorded: (saleId) => cart.noteSaleNotRecorded(saleId),
+      recorded: (saleId, sale, scope) => settleRecordedSale(saleId, sale, scope),
+      notRecorded: (saleId, scope) =>
+        cart.noteSaleNotRecorded(saleId, checkoutAttemptScopeKey(scope)),
     },
   });
   /** A recorded sale that may be this cart's purchase: the cart is held until the cashier decides. */
@@ -494,15 +498,38 @@ export function CheckoutCashPage() {
    * re-entering checkout or another window. The live cart is finished only if it provably is that
    * sale (`ownsSale`). A cart that may be the same purchase (it was sent under this id, or has the
    * same items) is held until the cashier confirms a separate sale. Any other cart is untouched.
-   * `sentFrom` is the scope a direct response was sent from; another account or branch in use now
-   * is told nothing.
+   *
+   * `origin` is the user, organization and branch the answer was asked for. While another scope is
+   * in use (another cashier signed in, another branch or organization chosen) nothing is shown,
+   * changed or navigated, and the journal record is kept so the original cashier recovers it on
+   * return. The record is removed only once the cart is finished or ruled out; a held cart, or no
+   * cart to compare, keeps it, so the hold survives reloads and signing in again.
    */
-  async function settleRecordedSale(saleId: string, sale: PosSaleDto, sentFrom?: string | null) {
+  async function settleRecordedSale(
+    saleId: string,
+    sale: PosSaleDto,
+    origin: CheckoutAttemptScope,
+  ): Promise<"finished" | "held" | "informed" | "undecided" | "elsewhere"> {
+    const journal = recovery.journal;
+    const originKey = checkoutAttemptScopeKey(origin);
+    const inOrigin = () => cart.identity().scopeKey === originKey;
+    const keepRecord = async () => {
+      // A submission this tab was sending stays open for its scope, without a live lease.
+      await journal.markUnknown(saleId, { owned: true }).catch(() => null);
+    };
+    if (!inOrigin()) {
+      await keepRecord();
+      return "elsewhere";
+    }
     recovery.forget(saleId);
     await invalidatePosStockQueries(queryClient);
-    if (sentFrom !== undefined && sentFrom !== cart.identity().scopeKey) {
-      return;
+    if (!inOrigin()) {
+      await keepRecord();
+      return "elsewhere";
     }
+    const removeRecord = async () => {
+      await journal.complete(saleId, origin, {}).catch(() => undefined);
+    };
     const onCheckout = mountedRef.current;
     const link = cart.saleLink(saleId);
     if (
@@ -523,13 +550,14 @@ export function CheckoutCashPage() {
         setSubmitError(null);
         showToast(t("summary.paidSuccess"), "success");
         navigate(`/sell/sales/${sale.saleId}/summary`, { replace: true });
-        return;
+      } else {
+        showToast(
+          t("checkout.recovery.recordedAfterLeavingCleared").replace("{sale}", sale.saleNumber),
+          "info",
+        );
       }
-      showToast(
-        t("checkout.recovery.recordedAfterLeavingCleared").replace("{sale}", sale.saleNumber),
-        "info",
-      );
-      return;
+      await removeRecord();
+      return "finished";
     }
     // A cart rebuilt with the same items after an earlier cart's outcome was unknown is exactly how
     // a sale gets charged twice, so the same items are enough to hold it.
@@ -539,7 +567,7 @@ export function CheckoutCashPage() {
       link?.status !== "acknowledged" &&
       ((link?.sends.length ?? 0) > 0 || saleMatchesCartLines(sale, lines));
     if (mayBeThisCart) {
-      cart.flagRecordedSale(sale);
+      cart.flagRecordedSale(sale, originKey);
     }
     if (onCheckout) {
       recovery.setView(
@@ -548,13 +576,31 @@ export function CheckoutCashPage() {
           : { status: "recorded", saleId, sale },
       );
       setSubmitError(null);
-      return;
+    } else {
+      showToast(
+        t("checkout.recovery.recordedAfterLeaving").replace("{sale}", sale.saleNumber),
+        "info",
+      );
     }
-    showToast(t("checkout.recovery.recordedAfterLeaving").replace("{sale}", sale.saleNumber), "info");
+    if (mayBeThisCart) {
+      await keepRecord();
+      return "held";
+    }
+    if (lines.length === 0) {
+      return "undecided";
+    }
+    await removeRecord();
+    return "informed";
   }
 
-  /** The cashier confirmed the held cart is a separate purchase from the recorded sale. */
-  function sellAsSeparateSale(saleId: string) {
+  /**
+   * The cashier confirmed the held cart is a separate purchase from the recorded sale. That ends
+   * the decision for good: the journal record is removed before the cart may be confirmed.
+   */
+  async function sellAsSeparateSale(saleId: string) {
+    if (recoveryScope) {
+      await recovery.journal.complete(saleId, recoveryScope, {}).catch(() => undefined);
+    }
     cart.acknowledgeSale(saleId);
     recovery.setView({ status: "none" });
   }
@@ -1120,6 +1166,18 @@ export function CheckoutCashPage() {
     const submittedCart = cart.identity();
     const submittedQuotationId = pendingQuotationIdRef.current;
     const submittedTerms = termsRef.current;
+    /** After any wait, this confirmation speaks only while its user, organization and branch are in use. */
+    const inSubmittedScope = () => cart.identity().scopeKey === submittedCart.scopeKey;
+    const showView = (view: CheckoutRecoveryView) => {
+      if (inSubmittedScope()) {
+        recovery.setView(view);
+      }
+    };
+    const showError = (message: string) => {
+      if (inSubmittedScope()) {
+        setSubmitError(message);
+      }
+    };
 
     // This cart was already sent under a sale id whose outcome is unknown: ask the server first.
     // It is never sent again under a new id while that sale may exist.
@@ -1130,18 +1188,17 @@ export function CheckoutCashPage() {
         recovery.setView({ status: "checking", saleId: unresolvedSaleId });
         const outcome = await lookupCheckoutSale(lookupSale, unresolvedSaleId);
         if (outcome.kind === "recorded") {
-          await journal.complete(unresolvedSaleId, attemptScope, {}).catch(() => undefined);
-          await settleRecordedSale(unresolvedSaleId, outcome.sale);
+          await settleRecordedSale(unresolvedSaleId, outcome.sale, attemptScope);
         } else if (outcome.kind === "not_recorded") {
-          cart.noteSaleNotRecorded(unresolvedSaleId);
-          recovery.setView({ status: "none" });
-          proceed = true;
+          cart.noteSaleNotRecorded(unresolvedSaleId, submittedCart.scopeKey);
+          showView({ status: "none" });
+          proceed = inSubmittedScope();
         } else {
-          recovery.setView(viewForOutcome(unresolvedSaleId, outcome));
-          setSubmitError(t("checkout.transactionStatusUnknown"));
+          showView(viewForOutcome(unresolvedSaleId, outcome));
+          showError(t("checkout.transactionStatusUnknown"));
         }
       } catch (error) {
-        setSubmitError(describeCheckoutSaleError(error, t));
+        showError(describeCheckoutSaleError(error, t));
       }
       if (!proceed) {
         submittingRef.current = false;
@@ -1245,54 +1302,53 @@ export function CheckoutCashPage() {
       const failure = classifyCheckoutFailure(error, saleId);
       if (failure.kind === "rejected") {
         await journal.markNotRecorded(saleId, { owned: true }).catch(() => null);
-        cart.noteSaleNotRecorded(saleId);
-        setSubmitError(describeCheckoutSaleError(error, t));
+        cart.noteSaleNotRecorded(saleId, submittedCart.scopeKey);
+        showError(describeCheckoutSaleError(error, t));
         return;
       }
       if (failure.kind === "recorded_elsewhere") {
         // The reserved sale id already holds an earlier request; what it recorded is settled by
         // the same rules as any recorded sale.
-        await journal.complete(saleId, attemptScope, { owned: true }).catch(() => undefined);
         const earlier = await lookupCheckoutSale(lookupSale, failure.saleId);
         if (earlier.kind === "recorded") {
-          await settleRecordedSale(failure.saleId, earlier.sale, submittedCart.scopeKey);
+          await settleRecordedSale(failure.saleId, earlier.sale, attemptScope);
           return;
         }
-        recovery.setView({ status: "none" });
-        setSubmitError(t("checkout.recovery.recordedEarlier"));
+        await journal.complete(saleId, attemptScope, { owned: true }).catch(() => undefined);
+        showView({ status: "none" });
+        showError(t("checkout.recovery.recordedEarlier"));
         return;
       }
       // Ambiguous money outcome: the request may have committed before the response was lost.
       // Never resend automatically — read the sale by its id and keep that id reserved.
       const unknown = await journal.markUnknown(saleId, { owned: true }).catch(() => null);
       void requestPersistentStorageIfJustified({ hasUnresolvedCheckout: true });
-      setSubmitError(t("checkout.confirmingTransaction"));
+      showError(t("checkout.confirmingTransaction"));
       const outcome = await lookupCheckoutSale(lookupSale, saleId);
       // Later changes apply only to the record this submission left behind.
       const observed = unknown?.kind === "updated" ? { observed: unknown.attempt } : null;
       switch (outcome.kind) {
         case "recorded":
-          await journal.complete(saleId, attemptScope, observed ?? {}).catch(() => undefined);
-          await settleRecordedSale(saleId, outcome.sale, submittedCart.scopeKey);
+          await settleRecordedSale(saleId, outcome.sale, attemptScope);
           return;
         case "not_recorded":
           if (observed) {
             await journal.markNotRecorded(saleId, observed).catch(() => null);
           }
-          cart.noteSaleNotRecorded(saleId);
-          recovery.setView({ status: "none" });
-          setSubmitError(describeCheckoutSaleError(error, t));
+          cart.noteSaleNotRecorded(saleId, submittedCart.scopeKey);
+          showView({ status: "none" });
+          showError(describeCheckoutSaleError(error, t));
           return;
         case "cannot_verify":
           if (observed) {
             await journal.markUnverified(saleId, observed).catch(() => null);
           }
-          recovery.setView(viewForOutcome(saleId, outcome));
-          setSubmitError(t("checkout.transactionStatusUnknown"));
+          showView(viewForOutcome(saleId, outcome));
+          showError(t("checkout.transactionStatusUnknown"));
           return;
         case "unreachable":
-          recovery.setView(viewForOutcome(saleId, outcome));
-          setSubmitError(t("checkout.transactionStatusUnknown"));
+          showView(viewForOutcome(saleId, outcome));
+          showError(t("checkout.transactionStatusUnknown"));
           return;
       }
     };
@@ -1304,6 +1360,10 @@ export function CheckoutCashPage() {
         submittedCart.instanceId,
       );
       const run = await journal.runExclusive(attemptScope, async (holdsLock) => {
+        // Another cashier, organization or branch took over while this confirmation waited.
+        if (!inSubmittedScope()) {
+          return;
+        }
         const plan = await prepareCheckoutSubmission({
           journal,
           scope: attemptScope,
@@ -1319,15 +1379,19 @@ export function CheckoutCashPage() {
           exclusive: holdsLock,
           // The attempt this window showed the cashier must still be the open one.
           expectSaleId: recovery.observedSaleId() ?? undefined,
+          // A recorded earlier sale stays in the journal until the page settles this cart.
+          completeRecorded: false,
         });
         if (plan.kind === "resolved_elsewhere") {
-          recovery.showResolvedElsewhere(plan.saleId);
-          setSubmitError(t("checkout.recovery.resolvedElsewhere"));
+          if (inSubmittedScope()) {
+            recovery.showResolvedElsewhere(plan.saleId);
+          }
+          showError(t("checkout.recovery.resolvedElsewhere"));
           return;
         }
         if (plan.kind === "unavailable") {
           // Without a durable record, a lost response could not be recovered safely.
-          setSubmitError(
+          showError(
             t(
               plan.reason === "quota_exceeded"
                 ? "checkout.recovery.quotaExceeded"
@@ -1337,17 +1401,22 @@ export function CheckoutCashPage() {
           return;
         }
         if (plan.kind === "busy") {
-          recovery.setView({ status: "busy" });
-          setSubmitError(t("checkout.recovery.busy"));
+          showView({ status: "busy" });
+          showError(t("checkout.recovery.busy"));
           return;
         }
         if (plan.kind === "reconciled") {
           if (plan.outcome.kind === "recorded") {
-            await settleRecordedSale(plan.attempt.saleId, plan.outcome.sale);
+            await settleRecordedSale(plan.attempt.saleId, plan.outcome.sale, attemptScope);
             return;
           }
-          recovery.setView(viewForOutcome(plan.attempt.saleId, plan.outcome));
-          setSubmitError(t("checkout.transactionStatusUnknown"));
+          showView(viewForOutcome(plan.attempt.saleId, plan.outcome));
+          showError(t("checkout.transactionStatusUnknown"));
+          return;
+        }
+        if (!inSubmittedScope()) {
+          // Claimed for a scope no longer in use: release it unsent; it stays reusable there.
+          await journal.markNotRecorded(plan.attempt.saleId, { owned: true }).catch(() => null);
           return;
         }
         const saleId = plan.attempt.saleId;
@@ -1361,8 +1430,7 @@ export function CheckoutCashPage() {
         const endSubmission = beginCheckoutSubmission();
         try {
           const sale = await submitClaimedSale(saleId);
-          await journal.complete(saleId, attemptScope, { owned: true }).catch(() => undefined);
-          await settleRecordedSale(sale.saleId, sale, submittedCart.scopeKey);
+          await settleRecordedSale(sale.saleId, sale, attemptScope);
         } catch (error) {
           await handleSubmitFailure(error, saleId);
         } finally {
@@ -1370,11 +1438,11 @@ export function CheckoutCashPage() {
         }
       });
       if (run.kind === "busy") {
-        recovery.setView({ status: "busy" });
-        setSubmitError(t("checkout.recovery.busy"));
+        showView({ status: "busy" });
+        showError(t("checkout.recovery.busy"));
       }
     } catch (error) {
-      setSubmitError(describeCheckoutSaleError(error, t));
+      showError(describeCheckoutSaleError(error, t));
     } finally {
       submittingRef.current = false;
       setSaving(false);

@@ -84,10 +84,16 @@ type SessionCartContextValue = {
   bindScope: (scopeKey: string | null) => void;
   /** This cart (as it was at `at`) was sent to the server under `saleId`. */
   noteSaleSent: (saleId: string, at: SessionCartIdentity, details: CartSaleSendDetails) => void;
-  /** The server confirmed that `saleId` is not recorded; the id stays this cart's to reuse. */
-  noteSaleNotRecorded: (saleId: string) => void;
-  /** A recorded sale that may be this cart's purchase: the cart is held until the cashier decides. */
-  flagRecordedSale: (sale: PosSaleDto) => void;
+  /**
+   * The server confirmed that `saleId` is not recorded; the id stays this cart's to reuse. Applied
+   * only to a link of `scopeKey`, the scope the answer was asked for.
+   */
+  noteSaleNotRecorded: (saleId: string, scopeKey: string | null) => void;
+  /**
+   * A recorded sale that may be this cart's purchase: the cart is held until the cashier decides.
+   * Ignored unless `scopeKey` (the scope the answer was asked for) is the cart's scope now.
+   */
+  flagRecordedSale: (sale: PosSaleDto, scopeKey: string | null) => void;
   /** The cashier confirmed the cart is a separate purchase from `saleId`. */
   acknowledgeSale: (saleId: string) => void;
   /** This cart's link to `saleId`, or `null` if this cart (in this scope) never touched it. */
@@ -282,9 +288,9 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
   );
 
   const noteSaleNotRecorded = useCallback(
-    (saleId: string) => {
+    (saleId: string, scopeKey: string | null) => {
       const link = saleLinksRef.current.get(saleId);
-      if (link?.status === "sent") {
+      if (link?.status === "sent" && link.scopeKey === scopeKey) {
         writeSaleLink({ ...link, status: "not_recorded" });
       }
     },
@@ -292,14 +298,18 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
   );
 
   const flagRecordedSale = useCallback(
-    (sale: PosSaleDto) => {
+    (sale: PosSaleDto, scopeKey: string | null) => {
+      if (scopeKey === null || scopeKey !== scopeKeyRef.current) {
+        return;
+      }
       const link = saleLinksRef.current.get(sale.saleId);
+      const own = link?.scopeKey === scopeKey ? link : null;
       writeSaleLink({
         saleId: sale.saleId,
-        scopeKey: link?.scopeKey ?? scopeKeyRef.current,
-        sends: link?.sends ?? [],
-        inherited: link?.inherited ?? false,
-        quotationId: link?.quotationId ?? null,
+        scopeKey,
+        sends: own?.sends ?? [],
+        inherited: own?.inherited ?? false,
+        quotationId: own?.quotationId ?? null,
         status: "recorded",
         sale,
       });
@@ -309,12 +319,12 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
 
   const acknowledgeSale = useCallback(
     (saleId: string) => {
-      const link = saleLinksRef.current.get(saleId);
+      const link = saleLink(saleId);
       if (link) {
         writeSaleLink({ ...link, status: "acknowledged", sale: null });
       }
     },
-    [writeSaleLink],
+    [saleLink, writeSaleLink],
   );
 
   const ownsSale = useCallback(

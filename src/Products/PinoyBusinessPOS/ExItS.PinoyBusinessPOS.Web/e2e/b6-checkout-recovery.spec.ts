@@ -330,7 +330,16 @@ test.describe("B6 crash-safe online checkout", () => {
       `/sell/sales/${server.posts[0]}/summary`,
     );
     expect(server.posts).toHaveLength(1);
-    expect(await readAttempts(page)).toEqual([]);
+    // B6.1.3: the rebuilt cart has the same items, so it is held and the journal entry is kept
+    // (across reloads) until the cashier decides; the decision removes it.
+    await expect(page.getByTestId("checkout-recovery")).toHaveAttribute(
+      "data-recovery-confirmation",
+      "required",
+    );
+    expect((await readAttempts(page)).map((row) => row.saleId)).toEqual([server.posts[0]]);
+    await page.getByTestId("checkout-recovery-sell-separately").click();
+    await expect.poll(() => readAttempts(page)).toEqual([]);
+    expect(server.posts).toHaveLength(1);
   });
 
   test("a browser closed mid-checkout is recovered from the server in a new tab", async ({
@@ -405,7 +414,16 @@ test.describe("B6 crash-safe online checkout", () => {
     );
     expect(server.lookups).toEqual([ownSaleId]);
     expect(server.lookups).not.toContain(otherSaleId);
-    expect((await readAttempts(page)).map((row) => row.saleId)).toEqual([otherSaleId]);
+    // B6.1.3: the cart has the same items, so it is held and this cashier's entry is kept until
+    // they decide; the decision removes only their own entry.
+    await expect(page.getByTestId("checkout-recovery")).toHaveAttribute(
+      "data-recovery-confirmation",
+      "required",
+    );
+    await page.getByTestId("checkout-recovery-sell-separately").click();
+    await expect
+      .poll(async () => (await readAttempts(page)).map((row) => row.saleId))
+      .toEqual([otherSaleId]);
   });
 
   test("checkout is refused before sending when recovery storage is out of quota", async ({

@@ -5,8 +5,10 @@ import {
   E2E_ORG_ID,
   E2E_USER_ID,
   clientNavigate,
+  completeOfflinePinSetupIfNeeded,
   mockBoundCashierSession,
   signInAndBindCashier,
+  waitForSellEntry,
 } from "./mock-bound-session";
 import { mockPosCatalogApi } from "./mock-pos-catalog-route";
 import { MOCK_CHIPS_PRODUCT_ID, MOCK_COKE_PRODUCT_ID } from "./mock-pos-catalog";
@@ -31,7 +33,7 @@ const UNCONFIRMED_BANNER = "Transaction status could not be confirmed";
 type RecordedLine = { productId: string; quantity: number };
 type RecordedSale = { lines: RecordedLine[]; total: number; payloadHash: string };
 type PostMode = "respond" | "drop-after-record" | "hang";
-type LookupBehaviour = "server" | "network" | `status:${number}` | "unexpected-404";
+type LookupBehaviour = "server" | "network" | `status:${number}` | "unexpected-404" | "hang";
 
 type SalesServer = {
   recorded: Map<string, RecordedSale>;
@@ -41,6 +43,8 @@ type SalesServer = {
   postMode: PostMode;
   lookupBehaviour: LookupBehaviour;
   release: () => void;
+  /** Held status checks (`hang`); each answers from the server state when released. */
+  heldLookups: Array<() => void>;
 };
 
 function createSalesServer(): SalesServer {
@@ -52,6 +56,7 @@ function createSalesServer(): SalesServer {
     postMode: "respond",
     lookupBehaviour: "server",
     release: () => undefined,
+    heldLookups: [],
   };
 }
 
@@ -161,6 +166,9 @@ async function routeSales(page: Page, server: SalesServer) {
       const saleId = pathname.split("/").pop() ?? "";
       server.lookups.push(saleId);
       const behaviour = server.lookupBehaviour;
+      if (behaviour === "hang") {
+        await new Promise<void>((resolve) => server.heldLookups.push(resolve));
+      }
       if (behaviour === "network") {
         return route.abort("connectionrefused");
       }
@@ -574,6 +582,258 @@ test.describe("B6.1.2 a cart that cannot be proven to own the sale asks the cash
     await openCheckout(page, COKE3);
     await page.getByTestId("checkout-confirm").click();
     await expect(page.getByTestId("transaction-summary-page")).toBeVisible();
+    expect(server.recorded.size).toBe(2);
+    expect(server.stockOut).toHaveLength(2);
+  });
+});
+
+const CASHIER_B_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+
+/**
+ * Two cashiers on one device: the login decides who is signed in. Registered after the shared
+ * mock so these session routes take precedence; everything else falls through to it.
+ */
+async function allowTwoCashiers(page: Page) {
+  const sessionFor = (login: string) => ({
+    sessionId: "22222222-2222-2222-2222-222222222222",
+    userId: login === "cashier2" ? CASHIER_B_ID : E2E_USER_ID,
+    username: login,
+    displayName: login === "cashier2" ? "Cashier Two" : "Cashier One",
+    email: `${login}@ORG000001`,
+    accountClass: "Organization",
+    homeOrganizationId: E2E_ORG_ID,
+    organizationContextLocked: true,
+  });
+  let current: ReturnType<typeof sessionFor> | null = null;
+  await page.route("**/platform-api/api/v1/platform/auth/**", async (route) => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    if (pathname.endsWith("/auth/login") && request.method() === "POST") {
+      const body = request.postDataJSON() as { usernameOrEmail?: string };
+      current = sessionFor(body.usernameOrEmail ?? "cashier");
+      return json(route, 200, { ...current, sessionToken: "must-not-persist" });
+    }
+    if (pathname.endsWith("/auth/me") && request.method() === "GET") {
+      return current ? json(route, 200, current) : json(route, 401, {});
+    }
+    if (pathname.endsWith("/auth/logout") && request.method() === "POST") {
+      current = null;
+      return route.fulfill({ status: 204, body: "" });
+    }
+    return route.fallback();
+  });
+}
+
+async function signOut(page: Page) {
+  await page.getByTestId("account-menu-trigger").first().click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByTestId("sign-in-page")).toBeVisible({ timeout: 15000 });
+}
+
+/** Signs in on the sign-in page already shown, without reloading (pending requests survive). */
+async function signInInPlace(page: Page, login: string) {
+  const field = page.getByLabel("Email or staff login");
+  await expect(field).toBeVisible({ timeout: 15000 });
+  await field.fill(login);
+  await page.getByRole("textbox", { name: "Password" }).fill("secret");
+  await page.getByTestId("sign-in-submit").click();
+  const startSelling = page.getByTestId("workspace-destination-start_selling");
+  await Promise.race([
+    page.getByTestId("sell-floor").waitFor({ state: "visible", timeout: 15000 }),
+    startSelling.waitFor({ state: "visible", timeout: 15000 }),
+    page.getByTestId("offline-pin-setup-page").waitFor({ state: "visible", timeout: 15000 }),
+  ]);
+  await completeOfflinePinSetupIfNeeded(page);
+  if (await startSelling.isVisible().catch(() => false)) {
+    await startSelling.click();
+  }
+  await waitForSellEntry(page);
+}
+
+/** Cashier B must see nothing of cashier A's sale and sell an identical cart normally. */
+async function expectCashierBUnaffected(page: Page, server: SalesServer, saleIdOfA: string) {
+  const saleNumberOfA = `S-${saleIdOfA.slice(0, 4)}`;
+  await expect(page.getByTestId("checkout-recovery")).toHaveCount(0);
+  await expect(page.getByText(saleNumberOfA)).toHaveCount(0);
+  await expect(page.getByTestId("checkout-confirm")).toBeEnabled();
+  await page.getByTestId("checkout-confirm").click();
+  await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(saleNumberOfA)).toHaveCount(0);
+  expect(server.recorded.size).toBe(2);
+  expect(server.stockOut).toHaveLength(2);
+}
+
+test.describe("B6.1.3 recovery stays with the cashier and branch it started in", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("cashier A's delayed Check again never shows A's sale to cashier B or holds B's identical cart", async ({
+    page,
+  }) => {
+    const server = createSalesServer();
+    await prepareCashier(page, server);
+    await allowTwoCashiers(page);
+    await signInAndBindCashier(page);
+    await openCheckout(page, COKE3);
+    await loseResponse(page, server, "network");
+    const saleIdOfA = server.posts[0]!.saleId;
+
+    // A asks again; the answer is slow. A leaves and signs out; B signs in on the same device.
+    server.lookupBehaviour = "hang";
+    await page.getByTestId("checkout-recovery-check").click();
+    await expect.poll(() => server.heldLookups.length).toBe(1);
+    await leaveCheckout(page);
+    await signOut(page);
+    await signInInPlace(page, "cashier2");
+    await openCheckout(page, COKE3);
+    await expect(page.getByTestId("checkout-confirm")).toBeEnabled();
+
+    // A's answer arrives while B is at checkout with the same items.
+    server.lookupBehaviour = "server";
+    server.heldLookups.splice(0).forEach((release) => release());
+    await page.waitForTimeout(1500);
+    await expectCashierBUnaffected(page, server, saleIdOfA);
+  });
+
+  test("cashier A's delayed sale response never finishes, holds or navigates cashier B's checkout", async ({
+    page,
+  }) => {
+    const server = createSalesServer();
+    await prepareCashier(page, server);
+    await allowTwoCashiers(page);
+    await signInAndBindCashier(page);
+    await openCheckout(page, COKE3);
+    server.postMode = "hang";
+    await page.getByTestId("checkout-confirm").click();
+    await expect.poll(() => server.posts.length).toBe(1);
+    const saleIdOfA = server.posts[0]!.saleId;
+
+    await leaveCheckout(page);
+    await signOut(page);
+    await signInInPlace(page, "cashier2");
+    await openCheckout(page, COKE3);
+
+    server.postMode = "respond";
+    server.release();
+    await page.waitForTimeout(1500);
+    await expect(page.getByTestId("checkout-cash-page")).toBeVisible();
+    await expectCashierBUnaffected(page, server, saleIdOfA);
+  });
+
+  test("cashier A's unresolved sale is recovered when A returns", async ({ page }) => {
+    const server = createSalesServer();
+    await prepareCashier(page, server);
+    await allowTwoCashiers(page);
+    await signInAndBindCashier(page);
+    await openCheckout(page, COKE3);
+    await loseResponse(page, server, "network");
+
+    server.lookupBehaviour = "hang";
+    await page.getByTestId("checkout-recovery-check").click();
+    await expect.poll(() => server.heldLookups.length).toBe(1);
+    await leaveCheckout(page);
+    await signOut(page);
+    await signInInPlace(page, "cashier2");
+    server.lookupBehaviour = "server";
+    server.heldLookups.splice(0).forEach((release) => release());
+    await page.waitForTimeout(1000);
+    await signOut(page);
+
+    // A is back and rings up the same items: the earlier sale is found and the cart is held.
+    await signInInPlace(page, "cashier");
+    await openCheckout(page, COKE3);
+    const notice = page.getByTestId("checkout-recovery");
+    await expect(notice).toHaveAttribute("data-recovery-status", "recorded");
+    await expect(notice).toHaveAttribute("data-recovery-confirmation", "required");
+    await expect(page.getByTestId("checkout-confirm")).toBeDisabled();
+    expect(server.recorded.size).toBe(1);
+  });
+});
+
+test.describe("B6.1.3 an undecided hold survives reloads and signing in again", () => {
+  test.use({ serviceWorkers: "block" });
+
+  async function expectHeld(page: Page, server: SalesServer) {
+    expect(server.recorded.size).toBe(1);
+    expect(server.stockOut).toHaveLength(1);
+    const notice = page.getByTestId("checkout-recovery");
+    await expect(notice).toHaveAttribute("data-recovery-status", "recorded", { timeout: 15000 });
+    await expect(notice).toHaveAttribute("data-recovery-confirmation", "required");
+    await expect(page.getByTestId("checkout-confirm")).toBeDisabled();
+  }
+
+  async function holdAfterReload(page: Page, server: SalesServer) {
+    await prepareCashier(page, server);
+    await allowTwoCashiers(page);
+    await signInAndBindCashier(page);
+    await openCheckout(page, COKE3);
+    await loseResponse(page, server, "network");
+    await page.reload();
+    await resumeAfterReload(page);
+    server.lookupBehaviour = "server";
+    await openCheckout(page, COKE3);
+    await expectHeld(page, server);
+  }
+
+  test("reloading again without deciding keeps the identical cart held", async ({ page }) => {
+    const server = createSalesServer();
+    await holdAfterReload(page, server);
+
+    await page.reload();
+    await resumeAfterReload(page);
+    await openCheckout(page, COKE3);
+    await pressEverything(page);
+    await expectHeld(page, server);
+    expect(server.posts).toHaveLength(1);
+  });
+
+  test("signing out and in again without deciding keeps the identical cart held", async ({
+    page,
+  }) => {
+    const server = createSalesServer();
+    await holdAfterReload(page, server);
+
+    await leaveCheckout(page);
+    await signOut(page);
+    await signInInPlace(page, "cashier");
+    await openCheckout(page, COKE3);
+    await pressEverything(page);
+    await expectHeld(page, server);
+    expect(server.posts).toHaveLength(1);
+  });
+
+  test("the hold is one decision: after 'Sell as a separate sale' identical purchases sell normally", async ({
+    page,
+  }) => {
+    const server = createSalesServer();
+    await holdAfterReload(page, server);
+
+    await page.getByTestId("checkout-recovery-sell-separately").click();
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 15000 });
+    expect(server.recorded.size).toBe(2);
+    await expect.poll(async () => (await readAttempts(page)).length).toBe(0);
+
+    await page.reload();
+    await resumeAfterReload(page);
+    await openCheckout(page, COKE3);
+    await expect(page.getByTestId("checkout-recovery")).toHaveCount(0);
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 15000 });
+    expect(server.recorded.size).toBe(3);
+    expect(server.stockOut).toHaveLength(3);
+  });
+
+  test("a different cart is never held by an undecided earlier sale", async ({ page }) => {
+    const server = createSalesServer();
+    await holdAfterReload(page, server);
+
+    await page.reload();
+    await resumeAfterReload(page);
+    await openCheckout(page, CHIPS5);
+    await expect(page.locator('[data-recovery-confirmation="required"]')).toHaveCount(0);
+    await expect(page.getByTestId("checkout-confirm")).toBeEnabled();
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 15000 });
     expect(server.recorded.size).toBe(2);
     expect(server.stockOut).toHaveLength(2);
   });

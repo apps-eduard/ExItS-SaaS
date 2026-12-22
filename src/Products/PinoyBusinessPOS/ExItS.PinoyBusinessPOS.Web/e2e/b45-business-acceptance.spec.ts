@@ -373,6 +373,25 @@ async function startCheckoutForOneItem(page: Page) {
   await expect(page.getByTestId("checkout-amount-to-pay")).toContainText("25");
 }
 
+/** Reloads the page and returns to the sell floor with an empty cart. */
+async function reloadToSellFloor(page: Page) {
+  await page.reload();
+  const startSelling = page.getByRole("button", { name: "Start selling" }).first();
+  await expect(page.getByTestId("sell-floor").or(startSelling)).toBeVisible({ timeout: 30000 });
+  if (await startSelling.isVisible()) {
+    await startSelling.click();
+    await expectSellEntryVisible(page);
+  }
+  await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+}
+
+/** The rebuilt cart is held for the cashier's decision: nothing can be confirmed. */
+async function expectHeldForDecision(page: Page) {
+  const notice = page.getByTestId("checkout-recovery");
+  await expect(notice).toHaveAttribute("data-recovery-confirmation", "required", { timeout: 60000 });
+  await expect(page.getByTestId("checkout-confirm")).toBeDisabled();
+}
+
 async function choosePayment(page: Page, testId: string) {
   const toggle = page.getByTestId("checkout-payment-collapse-toggle");
   if ((await toggle.getAttribute("aria-expanded")) !== "true") {
@@ -732,6 +751,53 @@ test.describe.serial("B4+B5 Business acceptance", () => {
     await expectDeductedOnce(posts[1]!);
   });
 
+  test("B6.1.3: an undecided hold survives a second reload and signing in again (real POS API)", async ({ page }) => {
+    await openSellAsCashier(page);
+    await startCheckoutForOneItem(page);
+    await page.getByTestId("checkout-cash-received").fill("50");
+    const posts: string[] = [];
+    let lookupsBlocked = true;
+    await loseSaleAnswers(page, posts);
+    await page.route("**/pos-api/api/v1/pos/sales/*", async (route) => {
+      if (route.request().method() !== "GET" || !lookupsBlocked) return route.fallback();
+      await route.abort("connectionreset");
+    });
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("checkout-recovery")).toHaveAttribute("data-recovery-status", "unknown", {
+      timeout: 60000,
+    });
+    lookupsBlocked = false;
+
+    // Held after the first reload; the cashier reloads again without deciding.
+    await reloadToSellFloor(page);
+    await startCheckoutForOneItem(page);
+    await expectHeldForDecision(page);
+    await reloadToSellFloor(page);
+    await startCheckoutForOneItem(page);
+    await expectHeldForDecision(page);
+    expect(posts).toHaveLength(1);
+
+    // Signing out and in again does not end the decision either.
+    await clientNavigate(page, "/sell");
+    await expect(page.getByTestId("sell-floor")).toBeVisible({ timeout: 30000 });
+    await signOut(page);
+    await openSellAsCashier(page);
+    await startCheckoutForOneItem(page);
+    await expectHeldForDecision(page);
+    expect(posts).toHaveLength(1);
+    await expectDeductedOnce(posts[0]!);
+
+    // The customer really is buying again: one explicit decision, then exactly one more sale.
+    await page.getByTestId("checkout-recovery-sell-separately").click();
+    await page.getByTestId("checkout-cash-received").fill("25");
+    await page.getByTestId("checkout-confirm").click();
+    await expect(page.getByTestId("transaction-summary-page")).toBeVisible({ timeout: 60000 });
+    expect(posts).toHaveLength(2);
+    expect(new Set(posts).size).toBe(2);
+    await expectDeductedOnce(posts[0]!);
+    await expectDeductedOnce(posts[1]!);
+  });
+
   test("B6.1.2: two intentional identical purchases are two sales (real POS API)", async ({ page }) => {
     await openSellAsCashier(page);
     const saleIds: string[] = [];
@@ -883,6 +949,33 @@ test.describe.serial("B4+B5 Business acceptance", () => {
       const lookups = await answeredByWorker(page, `/api/v1/pos/sales/${proxy.posts[0]}`);
       expect(lookups.length).toBeGreaterThanOrEqual(1);
       expect(lookups.every(Boolean)).toBe(true);
+    });
+
+    test("B6.1.3: an undecided hold survives reloads through the service worker", async ({ page }) => {
+      await openSellAsCashier(page);
+      await underServiceWorker(page);
+      await startCheckoutForOneItem(page);
+      await page.getByTestId("checkout-cash-received").fill("50");
+      proxy.dropPostAnswers = true;
+      proxy.failLookups = true;
+      await page.getByTestId("checkout-confirm").click();
+      await expect(page.getByTestId("checkout-recovery")).toHaveAttribute("data-recovery-status", "unknown", {
+        timeout: 60000,
+      });
+      proxy.dropPostAnswers = false;
+      proxy.failLookups = false;
+
+      for (let reload = 0; reload < 2; reload += 1) {
+        await reloadToSellFloor(page);
+        await underServiceWorker(page);
+        await startCheckoutForOneItem(page);
+        await expectHeldForDecision(page);
+        const lookups = await answeredByWorker(page, `/api/v1/pos/sales/${proxy.posts[0]}`);
+        expect(lookups.length).toBeGreaterThanOrEqual(1);
+        expect(lookups.every(Boolean)).toBe(true);
+      }
+      expect(proxy.posts).toHaveLength(1);
+      await expectOneDeduction(proxy.posts[0]!);
     });
 
     test("a delayed reconciliation through the service worker leaves cart B unchanged", async ({ page }) => {

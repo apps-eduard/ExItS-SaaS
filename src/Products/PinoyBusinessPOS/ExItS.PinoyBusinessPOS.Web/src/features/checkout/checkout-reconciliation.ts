@@ -120,6 +120,11 @@ export async function prepareCheckoutSubmission(input: {
   exclusive?: boolean;
   /** The attempt this caller has already shown the cashier; it must still be the open one. */
   expectSaleId?: string;
+  /**
+   * `false`: a recorded attempt is left in the journal for the caller, which removes it only once
+   * the cashier's cart is finished or ruled out (a held cart keeps it across reloads).
+   */
+  completeRecorded?: boolean;
 }): Promise<CheckoutSubmissionPlan> {
   const { journal, scope, summary, newSaleId, lookup } = input;
   let expectSaleId = input.expectSaleId;
@@ -150,7 +155,9 @@ export async function prepareCheckoutSubmission(input: {
       const outcome = await lookupCheckoutSale(lookup, attempt.saleId);
       switch (outcome.kind) {
         case "recorded":
-          await journal.complete(attempt.saleId, scope, { observed: attempt });
+          if (input.completeRecorded !== false) {
+            await journal.complete(attempt.saleId, scope, { observed: attempt });
+          }
           return { kind: "reconciled", attempt, outcome };
         case "unreachable":
           // Only a courtesy timestamp; a missing or advanced record changes nothing here.

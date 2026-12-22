@@ -401,7 +401,15 @@ test.describe("B6.1 transaction identity and multi-tab recovery", () => {
       "data-recovery-status",
       "recorded",
     );
-    expect(await readAttempts(tabA)).toEqual([]);
+    // B6.1.3: tab A's cart has the same items, so it is held and the entry is kept until its
+    // cashier decides; the decision removes it.
+    await expect(tabA.getByTestId("checkout-recovery")).toHaveAttribute(
+      "data-recovery-confirmation",
+      "required",
+    );
+    expect((await readAttempts(tabA)).map((row) => row.saleId)).toEqual([saleId]);
+    await tabA.getByTestId("checkout-recovery-sell-separately").click();
+    await expect.poll(() => readAttempts(tabA)).toEqual([]);
 
     // Tab B's lookup now fails with a delayed 403, then the cashier confirms.
     openGate();
@@ -446,7 +454,14 @@ test.describe("B6.1 transaction identity and multi-tab recovery", () => {
       "data-recovery-status",
       "recorded",
     );
-    expect(await readAttempts(tabA)).toEqual([]);
+    // B6.1.3: tab A's identical cart is held and the entry kept until its cashier decides.
+    await expect(tabA.getByTestId("checkout-recovery")).toHaveAttribute(
+      "data-recovery-confirmation",
+      "required",
+    );
+    expect((await readAttempts(tabA)).map((row) => row.saleId)).toEqual([saleId]);
+    await tabA.getByTestId("checkout-recovery-sell-separately").click();
+    await expect.poll(() => readAttempts(tabA)).toEqual([]);
 
     // Tab B still shows "unknown" and the cashier confirms: the attempt it showed is gone.
     await tabB.getByTestId("checkout-confirm").click();

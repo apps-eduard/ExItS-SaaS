@@ -82,11 +82,15 @@ const MAX_ROUNDS = 3;
  * inform; the page owns the view it shows. `pendingSaleId` is the sale id the live cart was sent
  * under whose outcome is unknown: it is checked even when no journal record is left (another window
  * removed it), so the cart can never be sent again under a new id.
+ *
+ * Each answer carries the scope (user, organization, branch) it was asked for (B6.1.3). With a
+ * settlement the page owns the journal record of a recorded sale: it removes it once the cart is
+ * finished or ruled out, and keeps it while the cart is held or the scope has changed.
  */
 export type CheckoutRecoverySettlement = {
   pendingSaleId: () => string | null;
-  recorded: (saleId: string, sale: PosSaleDto) => Promise<void>;
-  notRecorded: (saleId: string) => void;
+  recorded: (saleId: string, sale: PosSaleDto, scope: CheckoutAttemptScope) => Promise<unknown>;
+  notRecorded: (saleId: string, scope: CheckoutAttemptScope) => void;
 };
 
 /**
@@ -111,6 +115,9 @@ export function useCheckoutRecovery(input: {
   const settlementRef = useRef(input.settlement);
   settlementRef.current = input.settlement;
   const scopeKey = scope ? `${scope.userId}|${scope.organizationId}|${scope.branchId}` : null;
+  /** The scope rendered now; a run asked for another scope applies nothing. */
+  const liveScopeKeyRef = useRef(scopeKey);
+  liveScopeKeyRef.current = scopeKey;
   const runRef = useRef(0);
   /** The attempt this window last read (any state); the confirm button must still find it. */
   const observedSaleIdRef = useRef<string | null>(null);
@@ -127,7 +134,8 @@ export function useCheckoutRecovery(input: {
 
   const reconcile = useCallback(async (): Promise<void> => {
     const run = ++runRef.current;
-    const current = () => run === runRef.current;
+    const runScopeKey = scopeKey;
+    const current = () => run === runRef.current && liveScopeKeyRef.current === runScopeKey;
     const show = (next: CheckoutRecoveryView) => {
       if (current()) {
         setView(next);
@@ -142,10 +150,15 @@ export function useCheckoutRecovery(input: {
     /** One completion path for every recorded answer; without a page, only the notice. */
     const settleRecorded = async (saleId: string, sale: PosSaleDto) => {
       const settlement = settlementRef.current;
-      if (settlement) {
-        await settlement.recorded(saleId, sale);
+      if (settlement && scope) {
+        await settlement.recorded(saleId, sale, scope);
       } else {
         show({ status: "recorded", saleId, sale });
+      }
+    };
+    const notRecorded = (saleId: string) => {
+      if (scope) {
+        settlementRef.current?.notRecorded(saleId, scope);
       }
     };
     /** The live cart's own unresolved sale, when the journal holds nothing for it any more. */
@@ -164,7 +177,7 @@ export function useCheckoutRecovery(input: {
         return true;
       }
       if (outcome.kind === "not_recorded") {
-        settlementRef.current?.notRecorded(saleId);
+        notRecorded(saleId);
         show({ status: "none" });
         return true;
       }
@@ -204,7 +217,7 @@ export function useCheckoutRecovery(input: {
         return;
       }
       // The server never recorded it: nothing is owed, carry on with what the journal holds.
-      settlementRef.current?.notRecorded(pendingSaleId);
+      notRecorded(pendingSaleId);
       resolvedElsewhereRef.current = null;
       observedSaleIdRef.current = null;
     }
@@ -225,7 +238,7 @@ export function useCheckoutRecovery(input: {
       observe(attempt?.saleId ?? null);
       if (!attempt || attempt.state === "not_recorded") {
         if (attempt) {
-          settlementRef.current?.notRecorded(attempt.saleId);
+          notRecorded(attempt.saleId);
         }
         if (!(await reconcileCartSale()) && current()) {
           show({ status: "none" });
@@ -245,6 +258,12 @@ export function useCheckoutRecovery(input: {
       show({ status: "checking", saleId: attempt.saleId });
       const outcome = await lookupCheckoutSale(lookup, attempt.saleId);
       if (!current()) {
+        return;
+      }
+      if (outcome.kind === "recorded" && settlementRef.current) {
+        // The page removes the record once the cart is finished or ruled out, not before.
+        observe(null);
+        await settleRecorded(attempt.saleId, outcome.sale);
         return;
       }
       let moved: "applied" | "gone" | "changed" = "applied";
@@ -282,7 +301,7 @@ export function useCheckoutRecovery(input: {
         return;
       }
       if (outcome.kind === "not_recorded") {
-        settlementRef.current?.notRecorded(attempt.saleId);
+        notRecorded(attempt.saleId);
       }
       show(viewForOutcome(attempt.saleId, outcome));
       return;
