@@ -8,7 +8,7 @@
 | Date | 2026-12-22 |
 | Baseline | `main` `b2f4a8fc4` |
 | Worktrees | Business `C:\Users\speed\Desktop\ExItS-B6-POS`, Consumer (Agent 2) `C:\Users\speed\Desktop\ExItS-B6-PinoyOne`, integration `C:\Users\speed\Desktop\ExItS-B6-Integration` |
-| Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `integration/b6-storage` |
+| Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `integration/b6-storage` (merges `43885a343`, `c76632f01`; acceptance `90c3cdcd7`; docs `d4bdade0a`) |
 | Authorization | Owner authorized B6 implementation, verification, documentation and feature-branch pushes. B7, B8, production deployment and `main` merge are not authorized |
 
 ## Business POS — delivered
