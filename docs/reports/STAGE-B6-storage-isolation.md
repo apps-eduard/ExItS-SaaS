@@ -54,7 +54,7 @@
 | ESLint on changed files | Clean |
 | Vitest full | 3200 tests: 3129 passed, 70 failed, 1 skipped. All 70 failures are inherited (see below) |
 | New unit tests | Journal 15, reconciliation 11, storage health 7, static storage guards 5, offline rollback 4, PWA identity and ownership (30 PWA tests total) |
-| Playwright B6 (production build, SW on) | 10 / 10 passed |
+| Playwright B6 (production build): `b6-pwa-isolation` 2 with the service worker enabled; `b6-checkout-recovery` 8 with the worker blocked (corrected in B6.1.3, R-201) | 10 / 10 passed |
 
 Playwright B6 cases: manifest identity and POS-only caches; Refresh from server preserves a foreign service worker, cache, IndexedDB database and localStorage key; lost response reconciled without a second sale; unknown outcome survives reload; browser closed mid-checkout recovered in a new tab; second tab blocked; attempt survives sign-out and is invisible to another account; quota exhaustion refuses before sending; app update deferred during checkout; offline refusal with nothing queued or sent.
 
@@ -122,7 +122,7 @@ Verification:
 | Regression tests before the fix | Defect 1, 2 and 3 each failed on the B6 code (unit 9 tests, 5 failed; hook 13 tests, 4 failed; browser defect 1 and 2 failed) |
 | Recovery unit tests after the fix | 93 / 93 across six files; `src/features/checkout src/storage src/pwa src/offline` 294 / 294 |
 | Changed carts with identical totals, concurrent tabs, delayed 403/429/404/network, reload, sign-out, account switch, legacy records, with and without Web Locks | Covered in unit and browser tests |
-| Mocked browser (production build, SW on): `b6-pwa-isolation` 2, `b6-checkout-recovery` 8, `b61-checkout-identity` 6 | 16 / 16 |
+| Mocked browser (production build): `b6-pwa-isolation` 2 with the service worker enabled; `b6-checkout-recovery` 8 and `b61-checkout-identity` 6 with the worker blocked (corrected in B6.1.3, R-201) | 16 / 16 |
 | `tsc -b`, ESLint on changed files | Clean |
 | Real APIs on the disposable stack: lost response, one sale and one `SaleDeduction -1`, empty journal | Pass |
 | Real APIs: changed cart while an earlier sale is recorded (new test) | Pass: one POST, the earlier sale shown, no paid receipt, one `SaleDeduction -1` for the original sale id |
@@ -152,7 +152,7 @@ No backend, API contract, database, migration or dependency change. No automatic
 | Before the fix (baseline code) | Unit: `checkout-recovery-b611` 15 of 36 failed, cart identity 3 of 3 failed. Mocked browser B6.1.1: 8 of 10 failed. Real API (SW blocked and SW on): cart B cleared and A's summary opened |
 | After the fix: `src/cart` + `src/features/checkout` | 231 / 231 (25 files) |
 | `tsc -b` | Clean |
-| Mocked browser `b61-checkout-identity` (production build, SW on) | 16 / 16 |
+| Mocked browser `b61-checkout-identity` (production build, service worker blocked; corrected in B6.1.3, R-201) | 16 / 16 |
 | Mocked browser `b6-checkout-recovery` | 8 / 8 (one pre-existing intermittent sign-out case, R-193) |
 | Delayed direct success and delayed reconciliation with cart B; identical carts; normal checkout; offline, 429, 403, unexpected 404, 5xx | Covered in unit and browser tests; pass |
 | Full Business Vitest | 3242 passed, 69 failed (26 files), 1 skipped; the same failing set as the baseline (R-182, R-193) |
@@ -180,11 +180,38 @@ No backend, API contract, database, migration or dependency change; no journal f
 | After the fix: unit `checkout-completion-b612` | 12 / 12 |
 | `src/cart`, `src/features/checkout`, `src/storage`, `src/pwa`, `src/offline` | 381 / 381 (54 files) |
 | `tsc -b`; ESLint on changed files | Clean (4 pre-existing Fast Refresh warnings in `SessionCartProvider.tsx`, identical on the baseline) |
-| Mocked browser, production build: `b6-checkout-recovery`, `b61-checkout-identity`, `b6-pwa-isolation`, `b612-checkout-completion` | 43 / 43 |
+| Mocked browser, production build: `b6-checkout-recovery`, `b61-checkout-identity`, `b6-pwa-isolation`, `b612-checkout-completion` (checkout specs with the service worker blocked; only the 2 `b6-pwa-isolation` tests enable it) | 43 / 43 |
 | Full Business Vitest | 3255 passed, 70 failed (26 files), 1 skipped. The 26 files also fail on the baseline; run on the baseline they give 69 failures. The extra one (`ReceiveStockPage` in-place setup dialog) failed only under full-suite load and passes 3 of 3 alone; no cart, checkout or recovery file fails (R-182) |
 | Real APIs, disposable stack (PostgreSQL 18 on 25571), service worker blocked: B6, B6.1, B6.1.1 and three B6.1.2 cases | 6 / 6 |
 | Real APIs with the service worker on, through the delay proxy | 3 / 3, including a lost response finished once by **Check again** through the worker |
 | Persisted data after both passes (queried in PostgreSQL) | 13 sales, 13 distinct sale ids, each Completed with one `SaleDeduction -1` (13 deductions); stock 100 → 87; every sale Cash with tendered ≥ total (cash creates no provider payment attempt). Lost response + failed check + Confirm + **Check again**: 1 sale. Reload with an identical cart: held, then 2 sales after **Sell as a separate sale**. Two intentional identical purchases: 2 sales. Service-worker lost response: 1 sale |
+
+## B6.1.3 — Checkout recovery isolation and confirmation durability (2026-12-22)
+
+Baseline `e6404aaea` (`integration/b6-storage`). Branch `fix/b613-checkout-isolation`; `integration/b6-storage` and `main` were not changed. Each defect was reproduced with failing tests before the fix.
+
+| # | Defect | Root cause | Correction |
+|---|---|---|---|
+| Cross-scope recovery (High, R-199) | A delayed **Check again** started by cashier A, answered after cashier B signed in on the same device, showed "Sale … was recorded for ₱75.00" to B, disabled B's Confirm and offered **Sell as a separate sale** for B's identical cart; A's recovery was then gone when A returned. A branch or organization change behaved the same way | Recorded answers were settled against the cart that was live when the answer arrived; the cart flagged links without checking their scope; the hook's run guard ignored scope changes during an await | Every answer carries its origin scope (B6-P17). Settlement acts only while the live scope matches, before and after the stock refresh; stale answers show nothing, never touch the cart and keep the record for A |
+| Hold not durable (High, R-200) | Lose the response, reload and rebuild the identical cart (held), reload again without deciding (or sign out and in), rebuild and confirm: a second sale and a second deduction | The record was completed as soon as the hold was shown, and cart links live in memory, so nothing held the next rebuilt cart | The record is kept while a cart is held and completed only on finish, a different-cart notice or **Sell as a separate sale** (B6-P18). No journal field or schema change |
+| Evidence wording (R-201) | Reports described mocked checkout runs as "service worker on" | Every mocked checkout `describe` uses `serviceWorkers: "block"` (since B6) | Reports, runbook, architecture and project state now separate the three evidence classes below |
+
+No backend, API contract, database, migration, journal schema or dependency change. No automatic replay, no offline checkout. B3 authentication and B6 storage boundaries unchanged. Contract change in four older mocked tests (`b6-checkout-recovery` "unknown outcome survives reload" and "survives sign-out", `b61-checkout-identity` "tab B's delayed 403" and "stale unknown view in tab B"): each rebuilds a cart with the same items as the recorded sale, which is now held with its record kept, so each now asserts the hold and the kept record, takes the explicit **Sell as a separate sale** step, then keeps every original assertion (journal empty, no extra sale).
+
+| Check | Result |
+|---|---|
+| Before the fix (baseline code) | Unit `checkout-isolation-b613`: 4 of 6 failed (the 2 passing are own-scope controls). Mocked browser B6.1.3: 4 of 7 failed: cashier B saw A's sale and was held; A's recovery was lost; a second reload and a sign-out and sign-in each gave 2 sales for 1 intended checkout |
+| After the fix: unit `checkout-isolation-b613`; `checkout-completion-b612` | 6 / 6; 12 / 12 |
+| `src/cart`, `src/features/checkout`, `src/storage`, `src/pwa`, `src/offline` | 387 / 387 (55 files) |
+| `tsc -b`; ESLint on changed files | Clean (4 pre-existing Fast Refresh warnings in `SessionCartProvider.tsx`) |
+| Mocked browser, production build, service worker **blocked** for checkout: `b6-checkout-recovery` 8, `b61-checkout-identity` 16, `b612-checkout-completion` 24 (17 B6.1.2 + 7 B6.1.3) | 48 checkout tests: 47 passed; "401 on the status check" failed once in the serial run (sign-in stayed on Choose workspace, R-193) and passed 3 of 3 alone |
+| Browser with the service worker **enabled** (no checkout): `b6-pwa-isolation` | 2 / 2 |
+| Real APIs, disposable stack (PostgreSQL 18 on 25571), worker blocked: cash sale, B6, B6.1, B6.1.1, B6.1.2 and the B6.1.3 hold across a reload and a sign-in | 8 / 8 |
+| Real APIs with the worker **verified** (delay proxy; `controller` set, `workerStart > 0` for sale and lookup requests) | 4 / 4, including the B6.1.3 hold across two reloads (1 sale, 1 deduction) |
+| Persisted data after both passes (PostgreSQL) | 16 sales, 16 distinct sale ids, exactly 1 `SaleDeduction` per sale, no deduction without a sale |
+| Full Business Vitest | 3262 passed, 69 failed (26 files), 1 skipped: the inherited set; no cart, checkout or recovery file fails (R-182) |
+
+The disposable stack seeds one cashier and one branch, so the second cashier, branch and organization cases are covered by the mocked browser and unit tests only. Open: R-202 (unverified: a stale 401 for cashier A after B signed in), R-203 (a record with an empty cart waits for the next checkout in its scope), R-204 (a different-cart notice in one tab completes the record while another tab is held). The independent audit's NEW-5 (B6.2.2, a reused `not_recorded` id marked as inherited) is outside B6.1.3 and was not changed.
 
 ## Risks
 
@@ -209,8 +236,14 @@ No backend, API contract, database, migration or dependency change; no journal f
 | R-196 | Stale "could not be confirmed" beside the outcome (NEW-4) | Closed in B6.1.2 |
 | R-197 | Cart sale links live in memory; after a reload or a new sign-in only matching items can hold a cart | Open (deliberate) |
 | R-198 | A genuinely new identical purchase rung up while an earlier identical sale was unresolved needs one extra confirmation | Open (deliberate) |
+| R-199 | Cross-scope recovery answers shown to another cashier or branch | Closed in B6.1.3 |
+| R-200 | Undecided hold lost after a second reload or sign-in | Closed in B6.1.3 |
+| R-201 | Mocked checkout runs described as "service worker on" | Closed in B6.1.3 |
+| R-202 | Stale 401 for cashier A after B signed in (unverified) | Open (investigation) |
+| R-203 | A recorded sale with an emptied cart stays until the next checkout in its scope | Open (deliberate) |
+| R-204 | Different-cart notice in one tab ends another tab's hold after reload | Open (deliberate) |
 
-Decisions: B6-P01…B6-P16, B6-C01, B6-C02 and B6-I01 in the [decision register](../architecture/stage-a2-decision-register.md#b6-storage-isolation-overlay-2026-12-22).
+Decisions: B6-P01…B6-P18, B6-C01, B6-C02 and B6-I01 in the [decision register](../architecture/stage-a2-decision-register.md#b6-storage-isolation-overlay-2026-12-22).
 
 ## Not done
 
@@ -220,4 +253,4 @@ Decisions: B6-P01…B6-P16, B6-C01, B6-C02 and B6-I01 in the [decision register]
 
 ## Next step
 
-Owner review of `integration/b6-storage`. If accepted, the owner authorizes the merge into `main`; B7 and B8 need their own authorization.
+Independent acceptance of B6.1.3 on `fix/b613-checkout-isolation` (not merged into `integration/b6-storage`), then owner review of `integration/b6-storage`. If accepted, the owner authorizes the merge into `main`; B7 and B8 need their own authorization.
