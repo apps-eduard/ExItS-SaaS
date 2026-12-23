@@ -393,7 +393,8 @@ public sealed class CheckoutSale
         Guid? quotationId = null,
         CancellationToken cancellationToken = default,
         bool propagateTransientConflicts = false,
-        Guid? generatedSaleId = null)
+        Guid? generatedSaleId = null,
+        Action<Sale>? onDomainSaleReplayed = null)
     {
         if (actorId == Guid.Empty)
         {
@@ -448,13 +449,36 @@ public sealed class CheckoutSale
                     .ConfigureAwait(false);
                 if (existing is not null)
                 {
-                    if (!ExistingSaleMatchesRequest(existing, lines, paymentMethod, customerId, branchId, quotationId))
+                    var matches = await ExistingSaleMatchesRequestAsync(
+                            orgId,
+                            existing,
+                            lines,
+                            paymentMethod,
+                            amountTendered,
+                            gcashReference,
+                            customerId,
+                            dueDate,
+                            creditEntryId,
+                            buyerPartyKind,
+                            buyerDisplayNameSnapshot,
+                            buyerPersonalPublicUserId,
+                            buyerOrganizationId,
+                            buyerPublicOrganizationId,
+                            branchId,
+                            discounts,
+                            priceOverrides,
+                            buyerConnectionId,
+                            quotationId,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    if (!matches)
                     {
                         return ApplicationResult<Sale>.Failure(
                             ApplicationErrorCodes.SaleIdPayloadMismatch,
                             "A completed sale with the supplied SaleId already exists with different checkout details.");
                     }
 
+                    onDomainSaleReplayed?.Invoke(existing);
                     return ApplicationResult<Sale>.Success(existing);
                 }
             }
@@ -1081,23 +1105,31 @@ public sealed class CheckoutSale
             return;
         }
 
-        var tasks = new List<Task>(4);
-        if (_branches is not null)
+        async Task WarmBranchesSequentialAsync()
         {
-            tasks.Add(BranchRetailSalesGuard.RejectIfWarehouseAsync(_branches, organizationId, branchId, cancellationToken));
-            tasks.Add(_branches.GetPrimaryBranchIdAsync(organizationId, cancellationToken));
+            if (_branches is null)
+            {
+                return;
+            }
+
+            await BranchRetailSalesGuard
+                .RejectIfWarehouseAsync(_branches, organizationId, branchId, cancellationToken)
+                .ConfigureAwait(false);
+            await _branches
+                .GetPrimaryBranchIdAsync(organizationId, cancellationToken)
+                .ConfigureAwait(false);
             if (branchId is Guid activeBranch && activeBranch != Guid.Empty)
             {
-                tasks.Add(_branches.GetNamesAsync(organizationId, [activeBranch], cancellationToken));
+                await _branches
+                    .GetNamesAsync(organizationId, [activeBranch], cancellationToken)
+                    .ConfigureAwait(false);
             }
         }
 
-        tasks.Add(_taxConfiguration.IsTaxConfigurationEnabledAsync(organizationId, cancellationToken));
-
-        if (tasks.Count > 0)
-        {
-            await Task.WhenAll(tasks).ConfigureAwait(false);
-        }
+        await Task.WhenAll(
+                WarmBranchesSequentialAsync(),
+                _taxConfiguration.IsTaxConfigurationEnabledAsync(organizationId, cancellationToken))
+            .ConfigureAwait(false);
     }
 
     public async Task<ApplicationResult<Sale>?> TryReconcileDirectSaleAsync(
@@ -1105,8 +1137,20 @@ public sealed class CheckoutSale
         Guid saleId,
         IReadOnlyList<CheckoutSaleLineRequest>? lines,
         string paymentMethod,
+        decimal? amountTendered,
+        string? gcashReference,
         Guid? customerId,
+        DateOnly? dueDate,
+        Guid? creditEntryId,
+        string? buyerPartyKind,
+        string? buyerDisplayNameSnapshot,
+        string? buyerPersonalPublicUserId,
+        Guid? buyerOrganizationId,
+        string? buyerPublicOrganizationId,
         Guid? branchId,
+        IReadOnlyList<CommercialDiscountIntentRequest>? discounts,
+        IReadOnlyList<SalePriceOverrideIntentRequest>? priceOverrides,
+        Guid? buyerConnectionId,
         Guid? quotationId,
         CancellationToken cancellationToken = default)
     {
@@ -1115,15 +1159,38 @@ public sealed class CheckoutSale
             return null;
         }
 
+        var orgId = PosOrganizationId.From(organizationId);
         var existing = await _sales
-            .GetByIdAsync(PosOrganizationId.From(organizationId), SaleId.From(saleId), cancellationToken)
+            .GetByIdAsync(orgId, SaleId.From(saleId), cancellationToken)
             .ConfigureAwait(false);
         if (existing is null)
         {
             return null;
         }
 
-        if (!ExistingSaleMatchesRequest(existing, lines, paymentMethod, customerId, branchId, quotationId))
+        var matches = await ExistingSaleMatchesRequestAsync(
+                orgId,
+                existing,
+                lines,
+                paymentMethod,
+                amountTendered,
+                gcashReference,
+                customerId,
+                dueDate,
+                creditEntryId,
+                buyerPartyKind,
+                buyerDisplayNameSnapshot,
+                buyerPersonalPublicUserId,
+                buyerOrganizationId,
+                buyerPublicOrganizationId,
+                branchId,
+                discounts,
+                priceOverrides,
+                buyerConnectionId,
+                quotationId,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (!matches)
         {
             return ApplicationResult<Sale>.Failure(
                 ApplicationErrorCodes.SaleIdPayloadMismatch,
@@ -1133,13 +1200,27 @@ public sealed class CheckoutSale
         return ApplicationResult<Sale>.Success(existing);
     }
 
-    private static bool ExistingSaleMatchesRequest(
+    private async Task<bool> ExistingSaleMatchesRequestAsync(
+        PosOrganizationId orgId,
         Sale existing,
         IReadOnlyList<CheckoutSaleLineRequest>? lines,
         string paymentMethod,
+        decimal? amountTendered,
+        string? gcashReference,
         Guid? customerId,
+        DateOnly? dueDate,
+        Guid? creditEntryId,
+        string? buyerPartyKind,
+        string? buyerDisplayNameSnapshot,
+        string? buyerPersonalPublicUserId,
+        Guid? buyerOrganizationId,
+        string? buyerPublicOrganizationId,
         Guid? branchId,
-        Guid? quotationId)
+        IReadOnlyList<CommercialDiscountIntentRequest>? discounts,
+        IReadOnlyList<SalePriceOverrideIntentRequest>? priceOverrides,
+        Guid? buyerConnectionId,
+        Guid? quotationId,
+        CancellationToken cancellationToken)
     {
         if (!SalePaymentMethods.TryParse(paymentMethod, out var requestedMethod)
             || existing.PaymentMethod != requestedMethod)
@@ -1147,41 +1228,420 @@ public sealed class CheckoutSale
             return false;
         }
 
-        if (customerId != existing.CustomerId?.Value)
+        var requestedBranch = branchId is Guid reqBranch && reqBranch != Guid.Empty ? reqBranch : (Guid?)null;
+        if (existing.BranchId?.Value != requestedBranch)
         {
             return false;
         }
 
-        if (branchId is Guid reqBranch && reqBranch != Guid.Empty && existing.BranchId?.Value != reqBranch)
+        if (requestedMethod == SalePaymentMethod.ManualGCash)
+        {
+            var expectedGcash = string.IsNullOrWhiteSpace(gcashReference) ? null : gcashReference.Trim();
+            if (!string.Equals(existing.GCashReference, expectedGcash, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(gcashReference))
         {
             return false;
         }
 
-        if (quotationId is Guid qid && qid != Guid.Empty && (lines is null || lines.Count == 0))
+        if (requestedMethod == SalePaymentMethod.Cash)
         {
-            return existing.SourceQuotationId == qid;
+            if (amountTendered is decimal tendered)
+            {
+                if (existing.AmountTendered != SaleMoney.RoundMoney(tendered))
+                {
+                    return false;
+                }
+            }
+            else if (existing.AmountTendered != existing.Total)
+            {
+                return false;
+            }
         }
-
-        if (lines is null || lines.Count == 0)
+        else if (amountTendered is not null)
         {
             return false;
         }
 
-        var requestedQuantities = lines
-            .GroupBy(l => l.ProductId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
-        var existingQuantities = existing.Lines
-            .GroupBy(l => l.ProductId.Value)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
-
-        if (requestedQuantities.Count != existingQuantities.Count)
+        var requestedQuotationId = quotationId is Guid qid && qid != Guid.Empty ? qid : (Guid?)null;
+        if (existing.SourceQuotationId != requestedQuotationId)
         {
             return false;
         }
 
-        foreach (var (productId, qty) in requestedQuantities)
+        var isUtang = SalePaymentMethods.CreatesReceivable(requestedMethod);
+        POSCustomer? loadedCustomer = null;
+        if (customerId is Guid cid && cid != Guid.Empty)
         {
-            if (!existingQuantities.TryGetValue(productId, out var existingQty) || existingQty != qty)
+            loadedCustomer = await _customers
+                .GetByIdAsync(orgId, POSCustomerId.From(cid), cancellationToken)
+                .ConfigureAwait(false);
+            if (loadedCustomer is null)
+            {
+                return false;
+            }
+        }
+
+        POSCustomerId? expectedCustomerId;
+        SaleBuyerParty expectedBuyerParty;
+        if (buyerConnectionId is Guid connId && connId != Guid.Empty)
+        {
+            if (_connectedRelationships is null)
+            {
+                return false;
+            }
+
+            var b2b = await B2bCheckoutBuyerAuthorization
+                .ResolveAsync(
+                    orgId,
+                    _connectedRelationships,
+                    connId,
+                    requestedBuyerOrganizationId: null,
+                    customerId,
+                    isUtang,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (!b2b.IsSuccess || b2b.Value is null)
+            {
+                return false;
+            }
+
+            expectedBuyerParty = b2b.Value.BuyerParty;
+            expectedCustomerId = null;
+        }
+        else
+        {
+            var buyerPartyResult = SaleBuyerPartyFactory.TryCreate(
+                buyerPartyKind,
+                buyerDisplayNameSnapshot,
+                buyerPersonalPublicUserId,
+                buyerOrganizationId,
+                buyerPublicOrganizationId,
+                loadedCustomer);
+            if (!buyerPartyResult.IsSuccess || buyerPartyResult.Value is null)
+            {
+                return false;
+            }
+
+            expectedBuyerParty = buyerPartyResult.Value;
+            if (expectedBuyerParty.Kind == SaleBuyerPartyKind.Organization)
+            {
+                if (_connectedRelationships is null)
+                {
+                    return false;
+                }
+
+                var b2b = await B2bCheckoutBuyerAuthorization
+                    .ResolveAsync(
+                        orgId,
+                        _connectedRelationships,
+                        buyerConnectionId: null,
+                        expectedBuyerParty.BuyerOrganizationId ?? buyerOrganizationId,
+                        customerId,
+                        isUtang,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                if (!b2b.IsSuccess || b2b.Value is null)
+                {
+                    return false;
+                }
+
+                expectedBuyerParty = b2b.Value.BuyerParty;
+                expectedCustomerId = null;
+            }
+            else
+            {
+                expectedCustomerId = loadedCustomer?.Id;
+            }
+        }
+
+        if (existing.CustomerId?.Value != expectedCustomerId?.Value
+            || existing.BuyerParty.Kind != expectedBuyerParty.Kind
+            || existing.BuyerParty.BuyerOrganizationId != expectedBuyerParty.BuyerOrganizationId
+            || !string.Equals(
+                existing.BuyerParty.BuyerPublicOrganizationId,
+                expectedBuyerParty.BuyerPublicOrganizationId,
+                StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(
+                existing.BuyerParty.PersonalPublicUserId,
+                expectedBuyerParty.PersonalPublicUserId,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(buyerDisplayNameSnapshot)
+            && !string.Equals(
+                existing.BuyerParty.DisplayNameSnapshot,
+                buyerDisplayNameSnapshot.Trim(),
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (!isUtang)
+        {
+            if (dueDate is not null || (creditEntryId is Guid unexpectedCe && unexpectedCe != Guid.Empty))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            if (creditEntryId is Guid reqCreditEntryId && reqCreditEntryId != Guid.Empty)
+            {
+                var actualCreditEntryId = existing.BuyerParty.Kind == SaleBuyerPartyKind.Organization
+                    ? existing.LinkedBusinessCreditEntryId?.Value
+                    : existing.LinkedCreditEntryId?.Value;
+                if (actualCreditEntryId != reqCreditEntryId)
+                {
+                    return false;
+                }
+            }
+
+            if (dueDate is DateOnly reqDueDate)
+            {
+                if (existing.LinkedCreditEntryId is CreditEntryId linkedPersonCreditId)
+                {
+                    var personCredit = await _credits
+                        .GetByIdForOrganizationAsync(orgId, linkedPersonCreditId, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (personCredit?.CurrentDueDate != reqDueDate)
+                    {
+                        return false;
+                    }
+                }
+                else if (existing.LinkedBusinessCreditEntryId is BusinessCreditEntryId linkedBizCreditId)
+                {
+                    var bizCredit = await _businessCredits
+                        .GetByIdAsync(orgId, linkedBizCreditId, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (bizCredit?.CurrentDueDate != reqDueDate)
+                    {
+                        return false;
+                    }
+                }
+                else
+                {
+                    return false;
+                }
+            }
+        }
+
+        var orderedExistingLines = existing.Lines
+            .OrderBy(l => l.LineNumber)
+            .ToList();
+        var lineById = orderedExistingLines.ToDictionary(l => l.Id, l => l);
+
+        var discountIntentsResult = TryParseIntents(discounts);
+        if (!discountIntentsResult.IsSuccess)
+        {
+            return false;
+        }
+
+        var requestedDiscounts = discountIntentsResult.Value ?? [];
+        if (existing.CommercialDiscounts.Count != requestedDiscounts.Count)
+        {
+            return false;
+        }
+
+        if (requestedDiscounts.Count > 0)
+        {
+            var matchedDiscounts = new bool[existing.CommercialDiscounts.Count];
+            foreach (var intent in requestedDiscounts)
+            {
+                string normalizedReason;
+                try
+                {
+                    normalizedReason = SaleCommercialDiscountRules.NormalizeReason(intent.Reason);
+                }
+                catch (DomainException)
+                {
+                    return false;
+                }
+
+                var foundMatch = false;
+                for (var i = 0; i < existing.CommercialDiscounts.Count; i++)
+                {
+                    if (matchedDiscounts[i])
+                    {
+                        continue;
+                    }
+
+                    var stored = existing.CommercialDiscounts[i];
+                    if (stored.Scope != intent.Scope
+                        || stored.Method != intent.Method
+                        || stored.RequestedValue != intent.Value
+                        || !string.Equals(stored.Reason, normalizedReason, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    if (intent.Scope == SaleDiscountScope.Sale)
+                    {
+                        if (stored.SaleLineId is not null)
+                        {
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        if (stored.SaleLineId is null || !lineById.TryGetValue(stored.SaleLineId, out var targetLine))
+                        {
+                            continue;
+                        }
+
+                        if (intent.LineNumber is int reqLineNumber && targetLine.LineNumber != reqLineNumber)
+                        {
+                            continue;
+                        }
+
+                        if (intent.ProductId is not null && targetLine.ProductId != intent.ProductId)
+                        {
+                            continue;
+                        }
+                    }
+
+                    matchedDiscounts[i] = true;
+                    foundMatch = true;
+                    break;
+                }
+
+                if (!foundMatch)
+                {
+                    return false;
+                }
+            }
+        }
+
+        var overrideIntentsResult = TryParsePriceOverrideIntents(priceOverrides);
+        if (!overrideIntentsResult.IsSuccess)
+        {
+            return false;
+        }
+
+        var requestedOverrides = overrideIntentsResult.Value ?? [];
+        if (existing.PriceOverrides.Count != requestedOverrides.Count)
+        {
+            return false;
+        }
+
+        if (requestedOverrides.Count > 0)
+        {
+            var matchedOverrides = new bool[existing.PriceOverrides.Count];
+            foreach (var intent in requestedOverrides)
+            {
+                string normalizedReason;
+                decimal roundedRequestedPrice;
+                try
+                {
+                    normalizedReason = SalePriceOverrideRules.NormalizeReason(intent.Reason);
+                    roundedRequestedPrice = SaleMoney.RoundMoney(intent.RequestedUnitPrice);
+                }
+                catch (DomainException)
+                {
+                    return false;
+                }
+
+                var foundMatch = false;
+                for (var i = 0; i < existing.PriceOverrides.Count; i++)
+                {
+                    if (matchedOverrides[i])
+                    {
+                        continue;
+                    }
+
+                    var stored = existing.PriceOverrides[i];
+                    if (stored.AppliedUnitPrice != roundedRequestedPrice
+                        || !string.Equals(stored.Reason, normalizedReason, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    if (intent.ExpectedBaselineUnitPrice is decimal expectedBaseline
+                        && stored.BaselineUnitPrice != SaleMoney.RoundMoney(expectedBaseline))
+                    {
+                        continue;
+                    }
+
+                    if (!lineById.TryGetValue(stored.SaleLineId, out var targetLine))
+                    {
+                        continue;
+                    }
+
+                    if (intent.LineNumber is int reqLineNumber && targetLine.LineNumber != reqLineNumber)
+                    {
+                        continue;
+                    }
+
+                    if (intent.ProductId is not null && targetLine.ProductId != intent.ProductId)
+                    {
+                        continue;
+                    }
+
+                    matchedOverrides[i] = true;
+                    foundMatch = true;
+                    break;
+                }
+
+                if (!foundMatch)
+                {
+                    return false;
+                }
+            }
+        }
+
+        if (requestedQuotationId is not null && (lines is null || lines.Count == 0))
+        {
+            return true;
+        }
+
+        if (lines is null || lines.Count == 0 || lines.Count != orderedExistingLines.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var reqLine = lines[i];
+            var exLine = orderedExistingLines[i];
+            if (reqLine is null || reqLine.ProductId != exLine.ProductId.Value)
+            {
+                return false;
+            }
+
+            var reqSellingUnit = reqLine.SellingUnitId is Guid su && su != Guid.Empty ? su : (Guid?)null;
+            if (exLine.SellingUnitId?.Value != reqSellingUnit)
+            {
+                return false;
+            }
+
+            var exEnteredOrBase = exLine.SellingUnitId is not null && exLine.EnteredQuantity is not null
+                ? exLine.EnteredQuantity.Value
+                : exLine.Quantity;
+            var reqEnteredOrBase = reqSellingUnit is not null && reqLine.EnteredQuantity is not null
+                ? reqLine.EnteredQuantity.Value
+                : reqLine.Quantity;
+            if (exEnteredOrBase != reqEnteredOrBase)
+            {
+                return false;
+            }
+
+            var hasPriceOverrideOnLine = existing.PriceOverrides.Any(o => o.SaleLineId == exLine.Id);
+            if (reqLine.UnitPriceSnapshot is decimal snapUnitPrice
+                && !hasPriceOverrideOnLine
+                && SaleMoney.RoundMoney(snapUnitPrice) != exLine.UnitPrice)
+            {
+                return false;
+            }
+
+            if (reqLine.LineTotal is decimal snapLineTotal
+                && !hasPriceOverrideOnLine
+                && exLine.TotalLineDiscount == 0m
+                && SaleMoney.RoundMoney(snapLineTotal) != exLine.LineTotal)
             {
                 return false;
             }

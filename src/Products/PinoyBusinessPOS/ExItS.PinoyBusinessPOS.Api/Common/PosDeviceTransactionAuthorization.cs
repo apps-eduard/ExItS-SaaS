@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ExItS.PinoyBusinessPOS.Application.Options;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace ExItS.PinoyBusinessPOS.Api.Common;
@@ -25,9 +26,13 @@ internal sealed class PosDeviceTransactionAuthorizer(
     IHttpContextAccessor httpContextAccessor,
     IOptions<PlatformAuthOptions> options,
     IOptions<PosDeviceAuthorizationOptions> deviceAuthorizationOptions,
-    IHostEnvironment environment) : IPosDeviceTransactionAuthorizer
+    IHostEnvironment environment,
+    PosPlatformOutboundCoordinator? coordinator = null,
+    IConfiguration? configuration = null) : IPosDeviceTransactionAuthorizer
 {
     internal const string DeviceHeaderName = "X-Pos-Installation-Device-Id";
+    private readonly PosPlatformOutboundCoordinator _coordinator =
+        PosPlatformOutboundCoordinator.Resolve(coordinator, configuration);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -79,52 +84,68 @@ internal sealed class PosDeviceTransactionAuthorizer(
             client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/", UriKind.Absolute);
         }
 
-        using var platformRequest = new HttpRequestMessage(
-            HttpMethod.Post,
-            $"api/v1/platform/organizations/{organizationId:D}/pos-devices/authorize")
-        {
-            Content = JsonContent.Create(new
-            {
-                installationDeviceId = deviceId,
-                branchId = ParseOptionalBranchId(request)
-            })
-        };
-        ForwardAuthenticationHeaders(platformRequest, httpContextAccessor.HttpContext?.Request ?? request);
+        var branchId = ParseOptionalBranchId(request);
+        var http = httpContextAccessor.HttpContext;
+        var sourceReq = http?.Request ?? request;
+        var capturedAuth = CaptureDeviceAuthHeaders(sourceReq);
+        var scopeKey = PosPlatformOutboundCoordinator.BuildCallerScopedKey(
+            http,
+            organizationId,
+            $"pos-device-auth:{deviceId}:{branchId?.ToString("N") ?? "none"}");
 
         try
         {
-            using var response = await client.SendAsync(platformRequest, ct).ConfigureAwait(false);
-            if (response.IsSuccessStatusCode)
-            {
-                return null;
-            }
-
-            var errorCode = await ReadErrorCodeAsync(response, ct).ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.Forbidden
-                && errorCode is "application.pos_device.not_authorized"
-                    or "application.pos_device.revoked"
-                    or "application.pos_device.registration_required")
-            {
-                return Denied(
-                    errorCode,
-                    errorCode switch
+            return await _coordinator.ExecuteAsync<IResult?>(
+                scopeKey,
+                allowShortTtlCache: false,
+                async leaderCt =>
+                {
+                    using var platformRequest = new HttpRequestMessage(
+                        HttpMethod.Post,
+                        $"api/v1/platform/organizations/{organizationId:D}/pos-devices/authorize")
                     {
-                        "application.pos_device.revoked" => "This POS device has been revoked.",
-                        "application.pos_device.registration_required" =>
-                            "Register this device before executing POS sales.",
-                        _ => "This POS device is not authorized for transactions.",
-                    });
-            }
+                        Content = JsonContent.Create(new
+                        {
+                            installationDeviceId = deviceId,
+                            branchId
+                        })
+                    };
+                    capturedAuth(platformRequest);
 
-            // Do not disguise a Platform outage as a device rejection. The mobile client must retain
-            // its offline grant unless it receives an explicit server authorization denial.
-            return Unavailable();
+                    using var response = await client.SendAsync(platformRequest, leaderCt).ConfigureAwait(false);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        return new PosPlatformFetchOutcome<IResult?>(null, Cacheable: false);
+                    }
+
+                    var errorCode = await ReadErrorCodeAsync(response, leaderCt).ConfigureAwait(false);
+                    if (response.StatusCode == HttpStatusCode.Forbidden
+                        && errorCode is "application.pos_device.not_authorized"
+                            or "application.pos_device.revoked"
+                            or "application.pos_device.registration_required")
+                    {
+                        return new PosPlatformFetchOutcome<IResult?>(
+                            Denied(
+                                errorCode,
+                                errorCode switch
+                                {
+                                    "application.pos_device.revoked" => "This POS device has been revoked.",
+                                    "application.pos_device.registration_required" =>
+                                        "Register this device before executing POS sales.",
+                                    _ => "This POS device is not authorized for transactions.",
+                                }),
+                            Cacheable: false);
+                    }
+
+                    return new PosPlatformFetchOutcome<IResult?>(Unavailable(), Cacheable: false);
+                },
+                ct).ConfigureAwait(false);
         }
         catch (HttpRequestException)
         {
             return Unavailable();
         }
-        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             return Unavailable();
         }
@@ -177,6 +198,42 @@ internal sealed class PosDeviceTransactionAuthorizer(
         {
             destination.Headers.TryAddWithoutValidation("X-ExItS-Session-Token", sessionToken);
         }
+    }
+
+    private static Action<HttpRequestMessage> CaptureDeviceAuthHeaders(HttpRequest? source)
+    {
+        if (source is null)
+        {
+            return static _ => { };
+        }
+
+        var copiedHeaders = new List<(string Name, string?[] Values)>(3);
+        foreach (var name in new[] { "Authorization", "X-ExItS-Session-Token", "X-Dev-Platform-User-Id" })
+        {
+            if (source.Headers.TryGetValue(name, out var value))
+            {
+                copiedHeaders.Add((name, value.ToArray()));
+            }
+        }
+
+        var sessionToken = PlatformCallerCredentialForwarder.ResolvePlatformSessionToken(source);
+        return destination =>
+        {
+            foreach (var (name, values) in copiedHeaders)
+            {
+                destination.Headers.TryAddWithoutValidation(name, values);
+            }
+
+            if (!string.IsNullOrWhiteSpace(sessionToken))
+            {
+                destination.Headers.Remove("Authorization");
+                destination.Headers.Authorization = new AuthenticationHeaderValue("PlatformSession", sessionToken);
+                if (!destination.Headers.Contains("X-ExItS-Session-Token"))
+                {
+                    destination.Headers.TryAddWithoutValidation("X-ExItS-Session-Token", sessionToken);
+                }
+            }
+        };
     }
 
     private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response, CancellationToken ct)

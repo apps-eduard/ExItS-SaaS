@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ExItS.PinoyBusinessPOS.Api.Common;
 using ExItS.PinoyBusinessPOS.Application.OperationalSetup;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace ExItS.PinoyBusinessPOS.Api.OperationalSetup;
@@ -11,15 +12,20 @@ namespace ExItS.PinoyBusinessPOS.Api.OperationalSetup;
 /// <summary>
 /// Reads Platform-owned TaxConfigurationEnabled via compliance-status.
 /// Fail-closed: unreachable/malformed → disabled.
-/// Memoizes per-request within <see cref="HttpContext"/> so pre-transaction warm-up is shared across transient consumers.
+/// Memoizes per-request within <see cref="HttpContext"/> and coalesces concurrent identical reads
+/// with a short verified-tenant TTL so checkout bursts never fan out on Platform.
 /// </summary>
 public sealed class PlatformOrganizationTaxConfigurationCapabilityClient(
     HttpClient httpClient,
     IHttpContextAccessor httpContextAccessor,
-    IOptions<PlatformAuthOptions> options) : IOrganizationTaxConfigurationCapabilityReader
+    IOptions<PlatformAuthOptions> options,
+    PosPlatformOutboundCoordinator? coordinator = null,
+    IConfiguration? configuration = null) : IOrganizationTaxConfigurationCapabilityReader
 {
     private static readonly object RequestCacheItemKey = new();
     private readonly ConcurrentDictionary<Guid, bool> _fallbackInstanceCache = new();
+    private readonly PosPlatformOutboundCoordinator _coordinator =
+        PosPlatformOutboundCoordinator.Resolve(coordinator, configuration);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -64,23 +70,39 @@ public sealed class PlatformOrganizationTaxConfigurationCapabilityClient(
             return cached;
         }
 
+        var http = httpContextAccessor.HttpContext;
+        var sessionToken = ResolveSessionToken(http);
+        var scopeKey = PosPlatformOutboundCoordinator.BuildOrgVerifiedOrCallerKey(
+            http,
+            organizationId,
+            "compliance-status");
+
         try
         {
             EnsureBaseAddress();
-            var path = $"api/v1/platform/organizations/{organizationId:D}/compliance-status";
-            using var request = CreateRequest(HttpMethod.Get, path);
-            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                cache[organizationId] = false;
-                return false;
-            }
+            var enabled = await _coordinator.ExecuteAsync(
+                scopeKey,
+                allowShortTtlCache: true,
+                async leaderCt =>
+                {
+                    var path = $"api/v1/platform/organizations/{organizationId:D}/compliance-status";
+                    using var request = CreateRequest(HttpMethod.Get, path, sessionToken);
+                    using var response = await httpClient.SendAsync(request, leaderCt).ConfigureAwait(false);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        return new PosPlatformFetchOutcome<bool>(false, Cacheable: false);
+                    }
 
-            var body = await response.Content
-                .ReadFromJsonAsync<ComplianceStatusResponse>(JsonOptions, cancellationToken)
-                .ConfigureAwait(false);
+                    var body = await response.Content
+                        .ReadFromJsonAsync<ComplianceStatusResponse>(JsonOptions, leaderCt)
+                        .ConfigureAwait(false);
 
-            var enabled = body?.TaxConfigurationEnabled == true;
+                    return new PosPlatformFetchOutcome<bool>(
+                        body?.TaxConfigurationEnabled == true,
+                        Cacheable: body is not null);
+                },
+                cancellationToken).ConfigureAwait(false);
+
             cache[organizationId] = enabled;
             return enabled;
         }
@@ -119,22 +141,20 @@ public sealed class PlatformOrganizationTaxConfigurationCapabilityClient(
         httpClient.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/", UriKind.Absolute);
     }
 
-    private HttpRequestMessage CreateRequest(HttpMethod method, string relativePath)
+    private static HttpRequestMessage CreateRequest(HttpMethod method, string relativePath, string? sessionToken)
     {
         var request = new HttpRequestMessage(method, relativePath);
-        var token = ResolveSessionToken();
-        if (!string.IsNullOrWhiteSpace(token))
+        if (!string.IsNullOrWhiteSpace(sessionToken))
         {
-            request.Headers.Authorization = new AuthenticationHeaderValue("PlatformSession", token);
-            request.Headers.TryAddWithoutValidation("X-ExItS-Session-Token", token);
+            request.Headers.Authorization = new AuthenticationHeaderValue("PlatformSession", sessionToken);
+            request.Headers.TryAddWithoutValidation("X-ExItS-Session-Token", sessionToken);
         }
 
         return request;
     }
 
-    private string? ResolveSessionToken()
+    private static string? ResolveSessionToken(HttpContext? http)
     {
-        var http = httpContextAccessor.HttpContext;
         if (http is null)
         {
             return null;
@@ -153,7 +173,7 @@ public sealed class PlatformOrganizationTaxConfigurationCapabilityClient(
             return auth["PlatformSession ".Length..].Trim();
         }
 
-        return null;
+        return PlatformCallerCredentialForwarder.ResolvePlatformSessionToken(http.Request);
     }
 
     private sealed record ComplianceStatusResponse(bool TaxConfigurationEnabled);

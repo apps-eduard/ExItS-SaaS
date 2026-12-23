@@ -5,6 +5,8 @@ using ExItS.PinoyBusinessPOS.Domain.Parties;
 using ExItS.PinoyBusinessPOS.Domain.Suppliers;
 using ExItS.PinoyBusinessPOS.Infrastructure.Persistence.Parties;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace ExItS.PinoyBusinessPOS.Infrastructure.Persistence.Repositories;
 
@@ -66,6 +68,17 @@ internal sealed class CustomerBranchAccessRepository : ICustomerBranchAccessRepo
     public async Task GrantAsync(CustomerBranchAccess access, CancellationToken cancellationToken = default)
     {
         var record = PartyBranchAccessEntityMapper.ToRecord(access);
+        var alreadyTracked = _db.ChangeTracker.Entries<CustomerBranchAccessRecord>()
+            .Any(e => e.State is EntityState.Added or EntityState.Unchanged or EntityState.Modified
+                      && e.Entity.OrganizationId == record.OrganizationId
+                      && e.Entity.BranchId == record.BranchId
+                      && e.Entity.CustomerId == record.CustomerId
+                      && e.Entity.GrantSource == record.GrantSource);
+        if (alreadyTracked)
+        {
+            return;
+        }
+
         var exists = await _db.CustomerBranchAccess.AsNoTracking()
             .AnyAsync(
                 a => a.OrganizationId == record.OrganizationId
@@ -79,8 +92,80 @@ internal sealed class CustomerBranchAccessRepository : ICustomerBranchAccessRepo
             return;
         }
 
-        _db.CustomerBranchAccess.Add(record);
+        var hasOtherPendingEntries = _db.ChangeTracker.Entries()
+            .Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted);
+        if (!_db.Database.IsRelational() || hasOtherPendingEntries)
+        {
+            _db.CustomerBranchAccess.Add(record);
+            return;
+        }
+
+        await PersistGrantIdempotentlyAsync(_db, record, "pk_customer_branch_access", cancellationToken)
+            .ConfigureAwait(false);
     }
+
+    internal static async Task PersistGrantIdempotentlyAsync<TRecord>(
+        PosDbContext db,
+        TRecord record,
+        string constraintName,
+        CancellationToken cancellationToken)
+        where TRecord : class
+    {
+        if (db.Database.CurrentTransaction is IDbContextTransaction ambientTx)
+        {
+            var savepoint = $"sp_party_grant_{Guid.NewGuid():N}";
+            await ambientTx.CreateSavepointAsync(savepoint, cancellationToken).ConfigureAwait(false);
+            db.Add(record);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await ambientTx.ReleaseSavepointAsync(savepoint, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+            catch (DbUpdateException ex) when (IsPartyBranchAccessDuplicateKey(ex, constraintName))
+            {
+                db.Entry(record).State = EntityState.Detached;
+                await ambientTx.RollbackToSavepointAsync(savepoint, CancellationToken.None).ConfigureAwait(false);
+                await ambientTx.ReleaseSavepointAsync(savepoint, CancellationToken.None).ConfigureAwait(false);
+                return;
+            }
+            catch
+            {
+                db.Entry(record).State = EntityState.Detached;
+                try
+                {
+                    await ambientTx.RollbackToSavepointAsync(savepoint, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Ambient transaction already aborted by PostgreSQL (e.g. 40001 serialization failure).
+                }
+
+                throw;
+            }
+        }
+
+        db.Add(record);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (IsPartyBranchAccessDuplicateKey(ex, constraintName))
+        {
+            db.Entry(record).State = EntityState.Detached;
+        }
+        catch
+        {
+            db.Entry(record).State = EntityState.Detached;
+            throw;
+        }
+    }
+
+    private static bool IsPartyBranchAccessDuplicateKey(DbUpdateException exception, string expectedConstraintName) =>
+        exception.InnerException is PostgresException pg
+        && pg.SqlState == PostgresErrorCodes.UniqueViolation
+        && (string.Equals(pg.ConstraintName, expectedConstraintName, StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrEmpty(pg.ConstraintName));
 
     public async Task RevokeGrantAsync(
         PosOrganizationId organizationId,
@@ -172,6 +257,17 @@ internal sealed class SupplierBranchAccessRepository : ISupplierBranchAccessRepo
     public async Task GrantAsync(SupplierBranchAccess access, CancellationToken cancellationToken = default)
     {
         var record = PartyBranchAccessEntityMapper.ToRecord(access);
+        var alreadyTracked = _db.ChangeTracker.Entries<SupplierBranchAccessRecord>()
+            .Any(e => e.State is EntityState.Added or EntityState.Unchanged or EntityState.Modified
+                      && e.Entity.OrganizationId == record.OrganizationId
+                      && e.Entity.BranchId == record.BranchId
+                      && e.Entity.SupplierId == record.SupplierId
+                      && e.Entity.GrantSource == record.GrantSource);
+        if (alreadyTracked)
+        {
+            return;
+        }
+
         var exists = await _db.SupplierBranchAccess.AsNoTracking()
             .AnyAsync(
                 a => a.OrganizationId == record.OrganizationId
@@ -185,7 +281,17 @@ internal sealed class SupplierBranchAccessRepository : ISupplierBranchAccessRepo
             return;
         }
 
-        _db.SupplierBranchAccess.Add(record);
+        var hasOtherPendingEntries = _db.ChangeTracker.Entries()
+            .Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted);
+        if (!_db.Database.IsRelational() || hasOtherPendingEntries)
+        {
+            _db.SupplierBranchAccess.Add(record);
+            return;
+        }
+
+        await CustomerBranchAccessRepository
+            .PersistGrantIdempotentlyAsync(_db, record, "pk_supplier_branch_access", cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task RevokeGrantAsync(

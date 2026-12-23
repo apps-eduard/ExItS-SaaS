@@ -4,6 +4,7 @@ using System.Text.Json;
 using ExItS.PinoyBusinessPOS.Api.Common;
 using ExItS.PinoyBusinessPOS.Application.Inventory;
 using ExItS.PinoyBusinessPOS.Application.Platform;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace ExItS.PinoyBusinessPOS.Api.Inventory;
@@ -13,17 +14,21 @@ namespace ExItS.PinoyBusinessPOS.Api.Inventory;
 /// <see cref="GetNamesAsync"/> resolves org-wide display labels (not staff-access filtered) for history UI.
 /// Operational pickers and <see cref="ListAuthorizedAsync"/> stay on caller-access-filtered branch lists.
 /// <see cref="GetPrimaryBranchIdAsync"/> uses structural primary lookup (not assignment-filtered).
-/// Memoizes read-only lookups within the active <see cref="HttpContext"/> so transient typed HttpClient
-/// consumers in the same request reuse pre-warmed Platform metadata without making HTTP calls inside DB transactions.
+/// Memoizes read-only lookups within the active <see cref="HttpContext"/> and coalesces concurrent identical
+/// Platform reads with strict caller/verified-org scoping so checkout bursts never exhaust Platform connections.
 /// </summary>
 internal sealed class PosOrganizationBranchDirectory(
     HttpClient client,
     IHttpContextAccessor httpContextAccessor,
     IOptions<PlatformAuthOptions> options,
-    IHostEnvironment environment) : IOrganizationBranchDirectory, IAuthorizedBranchGroupingDirectory
+    IHostEnvironment environment,
+    PosPlatformOutboundCoordinator? coordinator = null,
+    IConfiguration? configuration = null) : IOrganizationBranchDirectory, IAuthorizedBranchGroupingDirectory
 {
     private static readonly object RequestCacheItemKey = new();
     private readonly RequestBranchDirectoryCache _fallbackInstanceCache = new();
+    private readonly PosPlatformOutboundCoordinator _coordinator =
+        PosPlatformOutboundCoordinator.Resolve(coordinator, configuration);
 
     private sealed class RequestBranchDirectoryCache
     {
@@ -151,26 +156,45 @@ internal sealed class PosOrganizationBranchDirectory(
             return new Dictionary<Guid, string>();
         }
 
+        var sortedIds = branchIds.OrderBy(static id => id).ToArray();
         var query = string.Join(
             "&",
-            branchIds.Select(id => "branchId=" + Uri.EscapeDataString(id.ToString("D"))));
-        using var platformRequest = new HttpRequestMessage(
-            HttpMethod.Get,
-            $"api/v1/platform/organizations/{organizationId:D}/branch-display-names?{query}");
-        ApplyCallerCredentials(platformRequest);
+            sortedIds.Select(static id => "branchId=" + Uri.EscapeDataString(id.ToString("D"))));
+        var http = httpContextAccessor.HttpContext;
+        var applyAuth = PlatformCallerCredentialForwarder.Capture(http?.Request);
+        var scopeKey = PosPlatformOutboundCoordinator.BuildOrgVerifiedOrCallerKey(
+            http,
+            organizationId,
+            $"branch-display-names:{string.Join(',', sortedIds.Select(static id => id.ToString("N")))}");
 
         try
         {
-            using var response = await client.SendAsync(platformRequest, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                return new Dictionary<Guid, string>();
-            }
+            return await _coordinator.ExecuteAsync<IReadOnlyDictionary<Guid, string>>(
+                scopeKey,
+                allowShortTtlCache: true,
+                async leaderCt =>
+                {
+                    using var platformRequest = new HttpRequestMessage(
+                        HttpMethod.Get,
+                        $"api/v1/platform/organizations/{organizationId:D}/branch-display-names?{query}");
+                    applyAuth(platformRequest);
 
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-            return ParseBranchDisplayNames(document.RootElement);
+                    using var response = await client.SendAsync(platformRequest, leaderCt).ConfigureAwait(false);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        return new PosPlatformFetchOutcome<IReadOnlyDictionary<Guid, string>>(
+                            new Dictionary<Guid, string>(),
+                            Cacheable: false);
+                    }
+
+                    await using var stream = await response.Content.ReadAsStreamAsync(leaderCt).ConfigureAwait(false);
+                    using var document = await JsonDocument.ParseAsync(stream, cancellationToken: leaderCt)
+                        .ConfigureAwait(false);
+                    return new PosPlatformFetchOutcome<IReadOnlyDictionary<Guid, string>>(
+                        ParseBranchDisplayNames(document.RootElement),
+                        Cacheable: true);
+                },
+                cancellationToken).ConfigureAwait(false);
         }
         catch (HttpRequestException)
         {
@@ -180,7 +204,7 @@ internal sealed class PosOrganizationBranchDirectory(
         {
             return new Dictionary<Guid, string>();
         }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return new Dictionary<Guid, string>();
         }
@@ -309,29 +333,45 @@ internal sealed class PosOrganizationBranchDirectory(
             return false;
         }
 
-        using var platformRequest = new HttpRequestMessage(
-            HttpMethod.Get,
-            $"api/v1/platform/organizations/{organizationId:D}/branches/my-access");
-        ApplyCallerCredentials(platformRequest);
+        var http = httpContextAccessor.HttpContext;
+        var applyAuth = PlatformCallerCredentialForwarder.Capture(http?.Request);
+        var scopeKey = PosPlatformOutboundCoordinator.BuildCallerScopedKey(
+            http,
+            organizationId,
+            "branches-my-access");
 
         try
         {
-            using var response = await client.SendAsync(platformRequest, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                return false;
-            }
+            return await _coordinator.ExecuteAsync(
+                scopeKey,
+                allowShortTtlCache: true,
+                async leaderCt =>
+                {
+                    using var platformRequest = new HttpRequestMessage(
+                        HttpMethod.Get,
+                        $"api/v1/platform/organizations/{organizationId:D}/branches/my-access");
+                    applyAuth(platformRequest);
 
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-            if (document.RootElement.TryGetProperty("organizationWide", out var orgWide)
-                || document.RootElement.TryGetProperty("OrganizationWide", out orgWide))
-            {
-                return orgWide.ValueKind == JsonValueKind.True;
-            }
+                    using var response = await client.SendAsync(platformRequest, leaderCt).ConfigureAwait(false);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        return new PosPlatformFetchOutcome<bool>(false, Cacheable: false);
+                    }
 
-            return false;
+                    await using var stream = await response.Content.ReadAsStreamAsync(leaderCt).ConfigureAwait(false);
+                    using var document = await JsonDocument.ParseAsync(stream, cancellationToken: leaderCt)
+                        .ConfigureAwait(false);
+                    if (document.RootElement.TryGetProperty("organizationWide", out var orgWide)
+                        || document.RootElement.TryGetProperty("OrganizationWide", out orgWide))
+                    {
+                        return new PosPlatformFetchOutcome<bool>(
+                            orgWide.ValueKind == JsonValueKind.True,
+                            Cacheable: true);
+                    }
+
+                    return new PosPlatformFetchOutcome<bool>(false, Cacheable: true);
+                },
+                cancellationToken).ConfigureAwait(false);
         }
         catch (HttpRequestException)
         {
@@ -341,7 +381,7 @@ internal sealed class PosOrganizationBranchDirectory(
         {
             return false;
         }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return false;
         }
@@ -371,25 +411,43 @@ internal sealed class PosOrganizationBranchDirectory(
             return [];
         }
 
-        using var platformRequest = new HttpRequestMessage(
-            HttpMethod.Get,
-            $"api/v1/platform/organizations/{organizationId:D}/branches");
-        ApplyCallerCredentials(platformRequest);
+        var http = httpContextAccessor.HttpContext;
+        var applyAuth = PlatformCallerCredentialForwarder.Capture(http?.Request);
+        var scopeKey = PosPlatformOutboundCoordinator.BuildCallerScopedKey(
+            http,
+            organizationId,
+            "branches-list");
 
         try
         {
-            using var response = await client.SendAsync(platformRequest, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                cache.BranchesByOrg[organizationId] = [];
-                return [];
-            }
+            var parsed = await _coordinator.ExecuteAsync<IReadOnlyList<OrganizationBranchDto>>(
+                scopeKey,
+                allowShortTtlCache: true,
+                async leaderCt =>
+                {
+                    using var platformRequest = new HttpRequestMessage(
+                        HttpMethod.Get,
+                        $"api/v1/platform/organizations/{organizationId:D}/branches");
+                    applyAuth(platformRequest);
 
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-            var parsed = ParseBranchList(document.RootElement);
-            cache.BranchesByOrg[organizationId] = parsed;
+                    using var response = await client.SendAsync(platformRequest, leaderCt).ConfigureAwait(false);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        return new PosPlatformFetchOutcome<IReadOnlyList<OrganizationBranchDto>>(
+                            [],
+                            Cacheable: false);
+                    }
+
+                    await using var stream = await response.Content.ReadAsStreamAsync(leaderCt).ConfigureAwait(false);
+                    using var document = await JsonDocument.ParseAsync(stream, cancellationToken: leaderCt)
+                        .ConfigureAwait(false);
+                    return new PosPlatformFetchOutcome<IReadOnlyList<OrganizationBranchDto>>(
+                        ParseBranchList(document.RootElement),
+                        Cacheable: true);
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            PopulateDerivedRequestCachesFromBranches(cache, organizationId, parsed);
             return parsed;
         }
         catch (HttpRequestException)
@@ -400,9 +458,39 @@ internal sealed class PosOrganizationBranchDirectory(
         {
             return [];
         }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return [];
+        }
+    }
+
+    private static void PopulateDerivedRequestCachesFromBranches(
+        RequestBranchDirectoryCache cache,
+        Guid organizationId,
+        IReadOnlyList<OrganizationBranchDto> branches)
+    {
+        cache.BranchesByOrg[organizationId] = branches;
+        if (branches.Count == 0)
+        {
+            return;
+        }
+
+        var orgNameCache = cache.DisplayNamesByOrg.GetOrAdd(
+            organizationId,
+            static _ => new ConcurrentDictionary<Guid, string>());
+        foreach (var branch in branches)
+        {
+            var label = !string.IsNullOrWhiteSpace(branch.Name) ? branch.Name.Trim() : branch.Code.Trim();
+            if (!string.IsNullOrWhiteSpace(label))
+            {
+                orgNameCache[branch.Id] = label;
+            }
+        }
+
+        var primary = branches.FirstOrDefault(static b => b.IsPrimary);
+        if (primary is not null)
+        {
+            cache.PrimaryBranchByOrg[organizationId] = primary.Id;
         }
     }
 
@@ -439,29 +527,43 @@ internal sealed class PosOrganizationBranchDirectory(
             return null;
         }
 
-        using var platformRequest = new HttpRequestMessage(
-            HttpMethod.Get,
-            $"api/v1/platform/organizations/{organizationId:D}/primary-branch");
-        ApplyCallerCredentials(platformRequest);
+        var http = httpContextAccessor.HttpContext;
+        var applyAuth = PlatformCallerCredentialForwarder.Capture(http?.Request);
+        var scopeKey = PosPlatformOutboundCoordinator.BuildOrgVerifiedOrCallerKey(
+            http,
+            organizationId,
+            "primary-branch");
 
         try
         {
-            using var response = await client.SendAsync(platformRequest, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                return null;
-            }
+            return await _coordinator.ExecuteAsync<Guid?>(
+                scopeKey,
+                allowShortTtlCache: true,
+                async leaderCt =>
+                {
+                    using var platformRequest = new HttpRequestMessage(
+                        HttpMethod.Get,
+                        $"api/v1/platform/organizations/{organizationId:D}/primary-branch");
+                    applyAuth(platformRequest);
 
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-            if (TryReadGuid(document.RootElement, "branchId", out var branchId)
-                || TryReadGuid(document.RootElement, "BranchId", out branchId))
-            {
-                return branchId;
-            }
+                    using var response = await client.SendAsync(platformRequest, leaderCt).ConfigureAwait(false);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        return new PosPlatformFetchOutcome<Guid?>(null, Cacheable: false);
+                    }
 
-            return null;
+                    await using var stream = await response.Content.ReadAsStreamAsync(leaderCt).ConfigureAwait(false);
+                    using var document = await JsonDocument.ParseAsync(stream, cancellationToken: leaderCt)
+                        .ConfigureAwait(false);
+                    if (TryReadGuid(document.RootElement, "branchId", out var branchId)
+                        || TryReadGuid(document.RootElement, "BranchId", out branchId))
+                    {
+                        return new PosPlatformFetchOutcome<Guid?>(branchId, Cacheable: true);
+                    }
+
+                    return new PosPlatformFetchOutcome<Guid?>(null, Cacheable: true);
+                },
+                cancellationToken).ConfigureAwait(false);
         }
         catch (HttpRequestException)
         {
@@ -471,7 +573,7 @@ internal sealed class PosOrganizationBranchDirectory(
         {
             return null;
         }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return null;
         }

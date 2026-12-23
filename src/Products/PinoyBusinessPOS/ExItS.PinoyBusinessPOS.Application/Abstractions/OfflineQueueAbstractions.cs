@@ -223,7 +223,8 @@ public sealed record PosIdempotencyRequest(
     string PayloadHash,
     Guid? OperationId = null,
     bool AllowTransientTransactionRetry = false,
-    string? LegacyClientPayloadHash = null);
+    string? LegacyClientPayloadHash = null,
+    string? RawBodyPayloadHash = null);
 
 public sealed record PosIdempotencyExecutionResult(
     string OutcomeCode,

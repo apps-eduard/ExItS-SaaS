@@ -25,6 +25,9 @@ public sealed class PosIdempotencyService(
     public const int DefaultMaxTransientRetries = 28;
     public const int DefaultRetryTimeBudgetMs = 3500;
     private const int AmbiguousCommitReconcileTimeoutMs = 2000;
+    private const string OutcomeV2TagSeparator = "|v2:";
+    private const int EmbeddedV2HexLength = 48;
+    private const int OutcomeCodeColumnMaxLength = 64;
 
     public async Task<PosIdempotencyOutcome> ExecuteAsync(
         PosIdempotencyRequest request,
@@ -46,6 +49,9 @@ public sealed class PosIdempotencyService(
         var normalizedLegacyHash = string.IsNullOrWhiteSpace(request.LegacyClientPayloadHash)
             ? null
             : request.LegacyClientPayloadHash.Trim().ToLowerInvariant();
+        var normalizedRawBodyHash = string.IsNullOrWhiteSpace(request.RawBodyPayloadHash)
+            ? null
+            : request.RawBodyPayloadHash.Trim().ToLowerInvariant();
 
         var normalizedRequest = request with
         {
@@ -53,7 +59,8 @@ public sealed class PosIdempotencyService(
             OperationType = normalizedOpType,
             IdempotencyKey = normalizedKey,
             PayloadHash = normalizedHash,
-            LegacyClientPayloadHash = normalizedLegacyHash
+            LegacyClientPayloadHash = normalizedLegacyHash,
+            RawBodyPayloadHash = normalizedRawBodyHash
         };
 
         // Immutable winner rows never mutate after commit; fast-path replays without opening a write transaction.
@@ -112,6 +119,9 @@ public sealed class PosIdempotencyService(
                     {
                         var execution = await execute(ct).ConfigureAwait(false);
                         var now = clock.UtcNow;
+                        var (storedPayloadHash, storedOutcomeCode) = EncodeStoredRecordFields(
+                            normalizedRequest,
+                            execution.OutcomeCode);
                         var record = new PosIdempotencyRecord
                         {
                             Id = Guid.NewGuid(),
@@ -119,9 +129,9 @@ public sealed class PosIdempotencyService(
                             ProductCode = normalizedRequest.ProductCode,
                             OperationType = normalizedRequest.OperationType,
                             IdempotencyKey = normalizedRequest.IdempotencyKey,
-                            PayloadHash = normalizedRequest.PayloadHash,
+                            PayloadHash = storedPayloadHash,
                             OperationId = normalizedRequest.OperationId,
-                            OutcomeCode = execution.OutcomeCode,
+                            OutcomeCode = storedOutcomeCode,
                             OutcomeBodyJson = execution.OutcomeBodyJson,
                             ServerReference = execution.ServerReference,
                             CreatedAtUtc = now,
@@ -217,14 +227,15 @@ public sealed class PosIdempotencyService(
 
                 if (reconciledWinner is not null)
                 {
-                    if (PayloadMatches(reconciledWinner.PayloadHash, normalizedRequest)
+                    if (RecordMatchesRequest(reconciledWinner, normalizedRequest)
                         && (normalizedRequest.OperationId is null
                             || reconciledWinner.OperationId == normalizedRequest.OperationId))
                     {
+                        var (logicalOutcomeCode, _) = SplitStoredOutcomeCode(reconciledWinner.OutcomeCode);
                         return new PosIdempotencyOutcome(
                             IsReplay: false,
                             IsConflict: false,
-                            OutcomeCode: reconciledWinner.OutcomeCode,
+                            OutcomeCode: logicalOutcomeCode,
                             OutcomeBodyJson: reconciledWinner.OutcomeBodyJson,
                             ServerReference: reconciledWinner.ServerReference,
                             RetryCount: attempt);
@@ -452,7 +463,7 @@ public sealed class PosIdempotencyService(
         PosIdempotencyRequest request,
         int retryCount)
     {
-        if (!PayloadMatches(winner.PayloadHash, request))
+        if (!RecordMatchesRequest(winner, request))
         {
             return new PosIdempotencyOutcome(
                 IsReplay: false,
@@ -463,27 +474,110 @@ public sealed class PosIdempotencyService(
                 RetryCount: retryCount);
         }
 
+        var (logicalOutcomeCode, _) = SplitStoredOutcomeCode(winner.OutcomeCode);
         return new PosIdempotencyOutcome(
             IsReplay: true,
             IsConflict: false,
-            OutcomeCode: winner.OutcomeCode,
+            OutcomeCode: logicalOutcomeCode,
             OutcomeBodyJson: winner.OutcomeBodyJson,
             ServerReference: winner.ServerReference,
             RetryCount: retryCount);
     }
 
-    internal static bool PayloadMatches(string storedHash, PosIdempotencyRequest request)
+    internal static (string StoredPayloadHash, string StoredOutcomeCode) EncodeStoredRecordFields(
+        PosIdempotencyRequest normalizedRequest,
+        string logicalOutcomeCode)
     {
+        var baseOutcome = string.IsNullOrWhiteSpace(logicalOutcomeCode) ? "succeeded" : logicalOutcomeCode.Trim();
+
+        // Dual-compatible persistence bridge (M31-AUD-02):
+        // Keep payload_hash populated with the client's 64-hex X-Pos-Payload-Hash so a direct binary rollback
+        // to pre-M3.1 (e6404aaea7) preserves legitimate replay and payload-mismatch detection without a schema
+        // migration, while embedding the 192-bit server-verified canonical v2 tag inside outcome_code (<= 64 chars).
+        var authenticLegacyHash = !string.IsNullOrWhiteSpace(normalizedRequest.RawBodyPayloadHash)
+            ? normalizedRequest.RawBodyPayloadHash
+            : normalizedRequest.LegacyClientPayloadHash;
+
+        if (normalizedRequest.PayloadHash.StartsWith("v2:", StringComparison.OrdinalIgnoreCase)
+            && normalizedRequest.PayloadHash.Length >= 3 + EmbeddedV2HexLength
+            && !string.IsNullOrWhiteSpace(authenticLegacyHash)
+            && authenticLegacyHash.Length <= 128
+            && !authenticLegacyHash.StartsWith("v2:", StringComparison.OrdinalIgnoreCase))
+        {
+            var v2HexPrefix = normalizedRequest.PayloadHash.Substring(3, EmbeddedV2HexLength);
+            var candidateOutcome = $"{baseOutcome}{OutcomeV2TagSeparator}{v2HexPrefix}";
+            if (candidateOutcome.Length <= OutcomeCodeColumnMaxLength)
+            {
+                return (authenticLegacyHash, candidateOutcome);
+            }
+        }
+
+        return (normalizedRequest.PayloadHash, baseOutcome);
+    }
+
+    internal static (string LogicalOutcomeCode, string? EmbeddedV2HexPrefix) SplitStoredOutcomeCode(string? storedOutcomeCode)
+    {
+        if (string.IsNullOrEmpty(storedOutcomeCode))
+        {
+            return ("succeeded", null);
+        }
+
+        var idx = storedOutcomeCode.IndexOf(OutcomeV2TagSeparator, StringComparison.OrdinalIgnoreCase);
+        if (idx <= 0)
+        {
+            return (storedOutcomeCode, null);
+        }
+
+        var logical = storedOutcomeCode[..idx];
+        var v2Hex = storedOutcomeCode[(idx + OutcomeV2TagSeparator.Length)..];
+        return v2Hex.Length >= EmbeddedV2HexLength
+            ? (logical, v2Hex[..EmbeddedV2HexLength])
+            : (logical, null);
+    }
+
+    internal static bool RecordMatchesRequest(PosIdempotencyRecord winner, PosIdempotencyRequest request) =>
+        PayloadMatches(winner.PayloadHash, request, winner.OutcomeCode);
+
+    internal static bool PayloadMatches(
+        string storedHash,
+        PosIdempotencyRequest request,
+        string? storedOutcomeCode = null)
+    {
+        var (_, embeddedV2Hex) = SplitStoredOutcomeCode(storedOutcomeCode);
+
+        // 1. M-3.1.1 dual-compatible record: enforce server-computed canonical v2 verifier when active,
+        //    while remaining directly readable by pre-M3.1 rollback binaries that compare storedHash == clientHash.
+        if (embeddedV2Hex is not null)
+        {
+            if (request.PayloadHash.StartsWith("v2:", StringComparison.OrdinalIgnoreCase)
+                && request.PayloadHash.Length >= 3 + EmbeddedV2HexLength)
+            {
+                return request.PayloadHash.AsSpan(3, EmbeddedV2HexLength)
+                    .Equals(embeddedV2Hex.AsSpan(), StringComparison.OrdinalIgnoreCase);
+            }
+
+            return string.Equals(storedHash, request.PayloadHash, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // 2. Historical M-3.1 record (payload_hash = "v2:<64-hex>") or direct service-level exact match.
         if (string.Equals(storedHash, request.PayloadHash, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        // Backward-compatible verification for pre-M3.1 rows stored with raw 64-hex client hash.
+        // 3. Pre-M3.1 legacy record (payload_hash = "<64-hex>", no embedded v2 tag):
+        //    Match client X-Pos-Payload-Hash AND verify raw HTTP body SHA-256 when present so a spoofed static
+        //    X-Pos-Payload-Hash cannot smuggle a mutated request body against a legacy idempotency record.
         if (!storedHash.StartsWith("v2:", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(request.LegacyClientPayloadHash))
         {
-            return string.Equals(storedHash, request.LegacyClientPayloadHash, StringComparison.OrdinalIgnoreCase);
+            if (!string.Equals(storedHash, request.LegacyClientPayloadHash, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            return string.IsNullOrWhiteSpace(request.RawBodyPayloadHash)
+                || string.Equals(storedHash, request.RawBodyPayloadHash, StringComparison.OrdinalIgnoreCase);
         }
 
         return false;

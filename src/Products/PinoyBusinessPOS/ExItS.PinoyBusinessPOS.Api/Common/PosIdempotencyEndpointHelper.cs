@@ -30,7 +30,8 @@ internal static class PosIdempotencyEndpointHelper
         CancellationToken ct,
         bool allowTransientTransactionRetry = false,
         Func<CancellationToken, Task>? beforeFirstTransaction = null,
-        Func<CancellationToken, Task<ApplicationResult<TDomain>?>>? reconcileAmbiguousDirectCommit = null)
+        Func<CancellationToken, Task<ApplicationResult<TDomain>?>>? reconcileAmbiguousDirectCommit = null,
+        Func<TDomain, bool>? isDomainReplay = null)
     {
         if (!PosIdempotencyRequestHeaders.TryRead(request, out var headers, out var validationProblem))
         {
@@ -76,8 +77,12 @@ internal static class PosIdempotencyEndpointHelper
         }
 
         var normalizedClientHash = headers.PayloadHash!.Trim().ToLowerInvariant();
-        var verifiedPayloadHash = await ComputeVerifiedPayloadHashAsync(request, normalizedClientHash, ct)
+        var (verifiedPayloadHash, rawBodyHash) = await ComputeVerifiedPayloadHashesAsync(
+                request,
+                normalizedClientHash,
+                ct)
             .ConfigureAwait(false);
+        var domainAlreadyExisted = false;
 
         try
         {
@@ -90,15 +95,18 @@ internal static class PosIdempotencyEndpointHelper
                         verifiedPayloadHash,
                         headers.OperationId,
                         AllowTransientTransactionRetry: allowTransientTransactionRetry,
-                        LegacyClientPayloadHash: normalizedClientHash),
+                        LegacyClientPayloadHash: normalizedClientHash,
+                        RawBodyPayloadHash: rawBodyHash),
                     async ct2 =>
                     {
+                        domainAlreadyExisted = false;
                         var result = await executeUseCase(ct2).ConfigureAwait(false);
                         if (!result.IsSuccess)
                         {
                             throw new PosIdempotencyAbortException(result.ErrorCode!, result.ErrorMessage!);
                         }
 
+                        domainAlreadyExisted = isDomainReplay?.Invoke(result.Value!) == true;
                         var dto = map(result.Value!);
                         var reference = ExtractServerReference(dto);
                         return new PosIdempotencyExecutionResult(
@@ -124,7 +132,7 @@ internal static class PosIdempotencyEndpointHelper
                 });
             }
 
-            if (outcome.IsReplay)
+            if (outcome.IsReplay || domainAlreadyExisted)
             {
                 var replay = DeserializeOutcome<TDto>(outcome.OutcomeBodyJson);
                 return replay is null
@@ -178,9 +186,19 @@ internal static class PosIdempotencyEndpointHelper
         string normalizedClientHash,
         CancellationToken ct)
     {
+        var (verified, _) = await ComputeVerifiedPayloadHashesAsync(request, normalizedClientHash, ct)
+            .ConfigureAwait(false);
+        return verified;
+    }
+
+    internal static async Task<(string VerifiedCompositeHash, string? RawBodySha256)> ComputeVerifiedPayloadHashesAsync(
+        HttpRequest request,
+        string normalizedClientHash,
+        CancellationToken ct)
+    {
         if (!request.Body.CanSeek)
         {
-            return normalizedClientHash;
+            return (normalizedClientHash, null);
         }
 
         request.Body.Position = 0;
@@ -215,14 +233,16 @@ internal static class PosIdempotencyEndpointHelper
             }
         }
 
-        var canonicalBodyHash = ComputeCanonicalBodyDigest(ms.GetBuffer().AsSpan(0, (int)ms.Length));
+        var rawSpan = ms.GetBuffer().AsSpan(0, (int)ms.Length);
+        var rawBodySha256 = Convert.ToHexString(SHA256.HashData(rawSpan)).ToLowerInvariant();
+        var canonicalBodyHash = ComputeCanonicalBodyDigest(rawSpan);
         var method = (request.Method ?? string.Empty).Trim().ToUpperInvariant();
         var path = (request.Path.Value ?? string.Empty).Trim();
         var branchScope = request.Headers[PosOrganizationHeaders.BranchHeaderName].FirstOrDefault()?.Trim() ?? string.Empty;
 
         var composite = $"{normalizedClientHash}\n{method}\n{path}\n{branchScope}\n{canonicalBodyHash}";
         var digest = SHA256.HashData(Encoding.UTF8.GetBytes(composite));
-        return "v2:" + Convert.ToHexString(digest).ToLowerInvariant();
+        return ("v2:" + Convert.ToHexString(digest).ToLowerInvariant(), rawBodySha256);
     }
 
     internal static string ComputeCanonicalBodyDigest(ReadOnlySpan<byte> rawBody)

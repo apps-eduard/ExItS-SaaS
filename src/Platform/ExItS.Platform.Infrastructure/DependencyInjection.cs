@@ -37,17 +37,25 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace ExItS.Platform.Infrastructure;
 
 public static class DependencyInjection
 {
+    /// <summary>
+    /// Explicit Platform Npgsql pool budget sized so Platform (32) + POS (48) = 80 stays strictly below
+    /// PostgreSQL default max_connections=100 (97 non-superuser slots), leaving 17 slots headroom.
+    /// </summary>
+    public const int DefaultMaxPoolSize = 32;
+
     public static IServiceCollection AddPlatformPersistence(
         this IServiceCollection services,
         IConfiguration config)
     {
-        var connectionString = config.GetConnectionString("PlatformDatabase")
+        var rawConnectionString = config.GetConnectionString("PlatformDatabase")
             ?? throw new InvalidOperationException("Connection string 'PlatformDatabase' is not configured.");
+        var connectionString = ApplyDefaultPoolBudget(rawConnectionString, config);
 
         services.AddDbContext<PlatformDbContext>(options =>
             options.UseNpgsql(connectionString));
@@ -198,4 +206,28 @@ public static class DependencyInjection
 
         return services;
     }
+
+    public static string ApplyDefaultPoolBudget(string rawConnectionString, IConfiguration config)
+    {
+        if (HasExplicitMaxPoolSize(rawConnectionString))
+        {
+            return rawConnectionString;
+        }
+
+        var maxPoolSize = DefaultMaxPoolSize;
+        if (int.TryParse(config["DatabasePool:MaxPoolSize"], out var configured))
+        {
+            maxPoolSize = Math.Clamp(configured, 1, 90);
+        }
+
+        var builder = new NpgsqlConnectionStringBuilder(rawConnectionString)
+        {
+            MaxPoolSize = maxPoolSize
+        };
+        return builder.ConnectionString;
+    }
+
+    private static bool HasExplicitMaxPoolSize(string rawConnectionString) =>
+        rawConnectionString.Contains("MaxPoolSize", StringComparison.OrdinalIgnoreCase)
+        || rawConnectionString.Contains("Maximum Pool Size", StringComparison.OrdinalIgnoreCase);
 }

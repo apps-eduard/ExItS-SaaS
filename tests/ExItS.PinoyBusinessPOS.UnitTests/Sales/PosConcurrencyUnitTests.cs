@@ -1,11 +1,25 @@
+using System.Collections.Concurrent;
+using System.Net;
 using System.Text;
 using ExItS.PinoyBusinessPOS.Api.Common;
+using ExItS.PinoyBusinessPOS.Api.Inventory;
+using ExItS.PinoyBusinessPOS.Api.OperationalSetup;
 using ExItS.PinoyBusinessPOS.Application.Abstractions;
 using ExItS.PinoyBusinessPOS.Application.Auth;
+using ExItS.PinoyBusinessPOS.Application.Branches;
 using ExItS.PinoyBusinessPOS.Application.Common;
+using ExItS.PinoyBusinessPOS.Infrastructure;
 using ExItS.PinoyBusinessPOS.Infrastructure.Idempotency;
+using ExItS.PinoyBusinessPOS.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace ExItS.PinoyBusinessPOS.UnitTests.Sales;
 
@@ -109,5 +123,312 @@ public sealed class PosConcurrencyUnitTests
         Assert.False(PosIdempotencyService.IsTransientConcurrencyException(
             new PersistenceConflictException(ApplicationErrorCodes.MobileConflict, "duplicate mobile"),
             allowPersistenceConflictRetry: true));
+    }
+
+    [Fact]
+    public async Task M31_AUD_01_Concurrent_branch_and_tax_metadata_bursts_coalesce_and_reuse_branch_data_without_fanout()
+    {
+        var orgId = Guid.Parse("aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb");
+        var branchId = Guid.Parse("cccccccc-1111-2222-3333-dddddddddddd");
+        var userId = Guid.Parse("eeeeeeee-1111-2222-3333-ffffffffffff");
+        var pathCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        var handler = new CountingPlatformHandler(async req =>
+        {
+            var path = req.RequestUri?.AbsolutePath ?? string.Empty;
+            pathCounts.AddOrUpdate(path, 1, (_, count) => count + 1);
+            await Task.Delay(40);
+
+            if (path.EndsWith("/branches", StringComparison.OrdinalIgnoreCase))
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        $$"""[{"id":"{{branchId:D}}","name":"Main Store","code":"MAIN","isPrimary":true,"status":"Active","branchType":"RetailStore"}]""",
+                        Encoding.UTF8,
+                        "application/json")
+                };
+            }
+
+            if (path.EndsWith("/primary-branch", StringComparison.OrdinalIgnoreCase))
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        $$"""{"branchId":"{{branchId:D}}"}""",
+                        Encoding.UTF8,
+                        "application/json")
+                };
+            }
+
+            if (path.EndsWith("/branch-display-names", StringComparison.OrdinalIgnoreCase))
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        $$"""[{"id":"{{branchId:D}}","displayName":"Main Store"}]""",
+                        Encoding.UTF8,
+                        "application/json")
+                };
+            }
+
+            if (path.EndsWith("/compliance-status", StringComparison.OrdinalIgnoreCase))
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """{"taxConfigurationEnabled":true}""",
+                        Encoding.UTF8,
+                        "application/json")
+                };
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+
+        var accessor = new AsyncLocalHttpContextAccessor();
+        var services = new ServiceCollection();
+        services.AddSingleton<IHttpContextAccessor>(accessor);
+        services.AddSingleton<IHttpClientFactory>(new SingleHandlerHttpClientFactory(handler));
+        services.AddTransient(_ => new HttpClient(handler, disposeHandler: false)
+        {
+            BaseAddress = new Uri("http://platform.local")
+        });
+        services.AddSingleton<IOptions<PlatformAuthOptions>>(
+            Options.Create(new PlatformAuthOptions { BaseUrl = "http://platform.local" }));
+        services.AddSingleton<IHostEnvironment>(new StubHostEnvironment());
+        services.AddLogging();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["PosPlatformClient:MaxConcurrentRequests"] = "16",
+            ["PosPlatformClient:MetadataCacheTtlSeconds"] = "5"
+        }).Build();
+        services.AddSingleton<IConfiguration>(config);
+        using var sp = services.BuildServiceProvider();
+
+        var branchDir = ActivatorUtilities.CreateInstance<PosOrganizationBranchDirectory>(sp);
+        var taxClient = ActivatorUtilities.CreateInstance<PlatformOrganizationTaxConfigurationCapabilityClient>(sp);
+
+        var callers = Enumerable.Range(0, 20).Select(_ => Task.Run(async () =>
+        {
+            var ctx = new DefaultHttpContext();
+            ctx.Request.Headers.Authorization = "Bearer valid-session-token-1";
+            _ = ctx.Request.Cookies.Count;
+            ctx.Items[PosAuthItems.ProductAccessAllowed] = true;
+            ctx.Items[PosAuthItems.OrganizationId] = orgId;
+            ctx.Items[PosAuthItems.UserId] = userId;
+            accessor.HttpContext = ctx;
+
+            async Task WarmBranchAsync()
+            {
+                await BranchRetailSalesGuard.RejectIfWarehouseAsync(branchDir, orgId, branchId);
+                var primary = await branchDir.GetPrimaryBranchIdAsync(orgId);
+                var names = await branchDir.GetNamesAsync(orgId, [branchId]);
+                Assert.Equal(branchId, primary);
+                Assert.Equal("Main Store", names[branchId]);
+            }
+
+            async Task WarmTaxAsync()
+            {
+                var enabled = await taxClient.IsTaxConfigurationEnabledAsync(orgId);
+                Assert.True(enabled);
+            }
+
+            await Task.WhenAll(WarmBranchAsync(), WarmTaxAsync());
+        }));
+
+        await Task.WhenAll(callers);
+
+        Assert.Equal(1, pathCounts.GetValueOrDefault($"/api/v1/platform/organizations/{orgId:D}/branches"));
+        Assert.Equal(0, pathCounts.GetValueOrDefault($"/api/v1/platform/organizations/{orgId:D}/primary-branch"));
+        Assert.Equal(0, pathCounts.GetValueOrDefault($"/api/v1/platform/organizations/{orgId:D}/branch-display-names"));
+        Assert.Equal(1, pathCounts.GetValueOrDefault($"/api/v1/platform/organizations/{orgId:D}/compliance-status"));
+    }
+
+    [Fact]
+    public void M31_AUD_01_Pos_infrastructure_applies_explicit_default_pool_budget_for_postgres_100_limit()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:PosDatabase"] = "Host=127.0.0.1;Port=5432;Database=exits_pos_test;Username=exits;Password=exits"
+            })
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddPosPersistence(config);
+        using var sp = services.BuildServiceProvider();
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PosDbContext>();
+        var csb = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString()!);
+
+        Assert.Equal(48, csb.MaxPoolSize);
+    }
+
+    [Fact]
+    public async Task M31_AUD_01_Coordinator_isolates_aborted_waiters_isolates_sessions_and_never_caches_error_responses()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["PosPlatformClient:MaxConcurrentRequests"] = "4",
+                ["PosPlatformClient:MetadataCacheTtlSeconds"] = "5"
+            })
+            .Build();
+        var coordinator = new PosPlatformOutboundCoordinator(config);
+
+        // 1. Aborted waiter must NOT cancel sibling waiter sharing singleflight leader.
+        var leaderCalls = 0;
+        using var abortedCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(15));
+        var abortedTask = coordinator.ExecuteAsync(
+            "caller:branches:org-1:session-a",
+            allowShortTtlCache: true,
+            async ct =>
+            {
+                Interlocked.Increment(ref leaderCalls);
+                await Task.Delay(80, ct);
+                return new PosPlatformFetchOutcome<string>("ok-payload", Cacheable: true);
+            },
+            abortedCts.Token);
+
+        var survivingTask = coordinator.ExecuteAsync(
+            "caller:branches:org-1:session-a",
+            allowShortTtlCache: true,
+            async ct =>
+            {
+                Interlocked.Increment(ref leaderCalls);
+                await Task.Delay(80, ct);
+                return new PosPlatformFetchOutcome<string>("ok-payload", Cacheable: true);
+            },
+            CancellationToken.None);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => abortedTask);
+        Assert.Equal("ok-payload", await survivingTask);
+        Assert.Equal(1, leaderCalls);
+
+        // 2. Non-2xx / denied / transient error responses (Cacheable: false) are NEVER cached.
+        var errorCalls = 0;
+        var firstErr = await coordinator.ExecuteAsync(
+            "caller:branches:org-1:revoked-session",
+            allowShortTtlCache: true,
+            _ =>
+            {
+                Interlocked.Increment(ref errorCalls);
+                return Task.FromResult(new PosPlatformFetchOutcome<string?>("denied", Cacheable: false));
+            },
+            CancellationToken.None);
+        var secondErr = await coordinator.ExecuteAsync(
+            "caller:branches:org-1:revoked-session",
+            allowShortTtlCache: true,
+            _ =>
+            {
+                Interlocked.Increment(ref errorCalls);
+                return Task.FromResult(new PosPlatformFetchOutcome<string?>("denied-again", Cacheable: false));
+            },
+            CancellationToken.None);
+        Assert.Equal("denied", firstErr);
+        Assert.Equal("denied-again", secondErr);
+        Assert.Equal(2, errorCalls);
+
+        // 3. Different session credentials produce distinct caller-scoped keys; revoked/denied contexts return null key (no cache).
+        var orgId = Guid.NewGuid();
+        var ctxA = new DefaultHttpContext();
+        ctxA.Request.Headers.Authorization = "Bearer session-alpha";
+        var ctxB = new DefaultHttpContext();
+        ctxB.Request.Headers.Authorization = "Bearer session-beta";
+        var ctxDenied = new DefaultHttpContext();
+        ctxDenied.Request.Headers.Authorization = "Bearer session-alpha";
+        ctxDenied.Items[PosAuthItems.Denied] = true;
+
+        var keyA = PosPlatformOutboundCoordinator.BuildCallerScopedKey(ctxA, orgId, "branches");
+        var keyB = PosPlatformOutboundCoordinator.BuildCallerScopedKey(ctxB, orgId, "branches");
+        var keyDenied = PosPlatformOutboundCoordinator.BuildCallerScopedKey(ctxDenied, orgId, "branches");
+
+        Assert.NotNull(keyA);
+        Assert.NotNull(keyB);
+        Assert.NotEqual(keyA, keyB);
+        Assert.Null(keyDenied);
+    }
+
+    [Fact]
+    public void M31_AUD_02_EncodeStoredRecordFields_supports_dual_compatible_v2_and_legacy_rollback_and_blocks_spoofed_tampering()
+    {
+        var orgId = Guid.NewGuid();
+        var rawOriginal = "9c195d1111111111111111111111111111111111111111111111111111111111";
+        var rawTampered = "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
+        var v2Composite = "v2:a331172222222222222222222222222222222222222222222222222222222222";
+        var v2DiffBranch = "v2:b442283333333333333333333333333333333333333333333333333333333333";
+
+        var createReq = new PosIdempotencyRequest(
+            orgId,
+            PosProductCodes.PinoyBusinessPos,
+            "pos.sale.checkout",
+            "idem-dual-1",
+            PayloadHash: v2Composite,
+            LegacyClientPayloadHash: rawOriginal,
+            RawBodyPayloadHash: rawOriginal);
+
+        var (storedPayloadHash, storedOutcomeCode) = PosIdempotencyService.EncodeStoredRecordFields(createReq, "succeeded");
+
+        // Pre-M3.1 rollback invariant: stored payload_hash is exact 64-hex raw body hash, outcome_code <= 64 chars.
+        Assert.Equal(rawOriginal, storedPayloadHash);
+        Assert.True(storedOutcomeCode.Length <= 64);
+
+        var (logicalOutcome, embeddedVerifier) = PosIdempotencyService.SplitStoredOutcomeCode(storedOutcomeCode);
+        Assert.Equal("succeeded", logicalOutcome);
+        Assert.Contains("|v2:", storedOutcomeCode, StringComparison.Ordinal);
+        Assert.Equal(48, embeddedVerifier?.Length);
+
+        // Honest M-3.1.1 replay -> matches.
+        Assert.True(PosIdempotencyService.PayloadMatches(storedPayloadHash, createReq, storedOutcomeCode));
+
+        // Branch header tampered with identical body -> rejected via embedded v2 verifier!
+        var branchTamperedReq = createReq with { PayloadHash = v2DiffBranch };
+        Assert.False(PosIdempotencyService.PayloadMatches(storedPayloadHash, branchTamperedReq, storedOutcomeCode));
+
+        // Pre-M3.1 legacy row ("succeeded" without embedded v2) replayed honestly vs spoofed static X-Pos-Payload-Hash:
+        Assert.True(PosIdempotencyService.PayloadMatches(rawOriginal, createReq, "succeeded"));
+        var spoofedLegacyReplay = createReq with
+        {
+            PayloadHash = v2DiffBranch,
+            LegacyClientPayloadHash = rawOriginal, // attacker reuses original X-Pos-Payload-Hash
+            RawBodyPayloadHash = rawTampered       // but sends a modified JSON body
+        };
+        Assert.False(PosIdempotencyService.PayloadMatches(rawOriginal, spoofedLegacyReplay, "succeeded"));
+    }
+
+    private sealed class AsyncLocalHttpContextAccessor : IHttpContextAccessor
+    {
+        private static readonly AsyncLocal<HttpContext?> Current = new();
+
+        public HttpContext? HttpContext
+        {
+            get => Current.Value;
+            set => Current.Value = value;
+        }
+    }
+
+    private sealed class SingleHandlerHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) =>
+            new(handler, disposeHandler: false)
+            {
+                BaseAddress = new Uri("http://platform.local")
+            };
+    }
+
+    private sealed class StubHostEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = Environments.Production;
+        public string ApplicationName { get; set; } = "PosUnitTests";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
+    private sealed class CountingPlatformHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> responder) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            responder(request);
     }
 }
