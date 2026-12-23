@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Merged into `main` under **Stage B6.4** at `07c59f002`. **B6 closure pending Agent 2 independent verification of B6.4.** B7 and B8 remain unauthorized |
+| Status | **Formally closed** 2026-12-23. Merged into `main` under Stage B6.4 at `07c59f002`. B6.4 independent acceptance **PASS** on `ab2cb4c0f`. Remaining items are non-blocking risks and inherited test debt. B7 architecture planning is authorized; B7 implementation and B8 remain unauthorized |
 | Date | 2026-12-22 (updated 2026-12-23 for B6.1.5, B6.1.6, M-3.1.2, B6.2, B6.3 and B6.4) |
 | Baseline | previous `main` `b2f4a8fc4`; B6.2 integration baseline `e6404aaea7`; B6.3 accepted HEAD `e9fd232585`; B6.4 hygiene/merge HEAD `07c59f002` |
 | Worktrees | Business `C:\Users\speed\Desktop\ExItS-B6-POS` / `ExItS-B613`, Consumer (Agent 2) `C:\Users\speed\Desktop\ExItS-B6-PinoyOne`, Backend `C:\Users\speed\Desktop\ExItS-M31`, integration `C:\Users\speed\Desktop\ExItS-B6-Integration`, canonical `C:\Users\speed\Desktop\ExItS-SaaS` |
 | Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `fix/m3-pos-checkout-concurrency` (`f67aadbce`, merged at `93a8bffb2`), `fix/b613-checkout-isolation` (`a4b56771f`, merged at `dd32f36ec`), `integration/b6-storage` (B6.4 hygiene `07c59f002`), `main` (fast-forwarded to the B6.4 tree) |
-| Authorization | Owner authorized B6 implementation, M-3.1.2, B6.2 integration, and B6.4 final main integration after B6.3 **PASS**. B6 closure awaits Agent 2 independent verification. B7, B8 and production deployment are **not** authorized |
+| Authorization | Owner authorized B6 implementation, M-3.1.2, B6.2 integration, B6.4 final main integration after B6.3 **PASS**, and formal B6 closure after B6.4 independent acceptance **PASS**. B7 architecture planning is authorized. B7 implementation, B8 and production deployment are **not** authorized |
 
 ## Business POS — delivered
 
@@ -345,12 +345,17 @@ Owner authorized Stage B6.4 after B6.3 independent acceptance **PASS** on `e9fd2
 | **3. Main verification** | Release build 0 errors; ArchitectureTests 235/235; ExternalAuth 10/10; Deployment 38/38; POS concurrency unit 11/11; Platform PG18 integration 26/26; POS PG18 integration 33/33; Business POS Web typecheck/build/`validate-pwa`/`verify:bundle` PASS; targeted Vitest 71/71 files (538/538); mocked Playwright 58/58; Pinoy One typecheck/`guard:boundaries`/build/`test:pwa`/`guard:bundle` PASS; B6 Vitest 9/9 files (46/46) |
 | **4. Live PG18 PWA smoke** | Disposable `postgres:18.4` (`max_connections=100`) + Release APIs + active Service Worker production PWA: `b615-real-acceptance` 4/4 + `b616-real-acceptance` 3/3 = **7/7**. SQL: 43 sales, 43 distinct ids, 43 `SaleDeduction`, 0 duplicate sale numbers, 0 negative stock, 0 unattributed sales, 0 Utang credit mismatches, `non_rollback_v2_rows = 0`. Disposable resources released. Protected 2030 / 5177 / 5178 / LV databases untouched |
 
+## B6 formal closure (2026-12-23)
+
+B6.4 independent acceptance of `main` `ab2cb4c0f` is **PASS** (`B64_INDEPENDENT_ACCEPTANCE.md`: 0 Critical/High/Medium; `B64-OBS-01` low historical naming leftover). Owner authorized formal B6 closure.
+
+Remaining non-blocking items preserved: `B64-OBS-01`; inherited Business Vitest 69 in 26 files; Pinoy One Vitest 19 in 12 files; combined-client `org-ehg-isolation` 2 tests; stale Playwright `R-182`/`R-193`; open operational risks including `R-153`, `R-155`, `R-170`, `R-174`, `R-178`, `R-180`, `R-181`, `R-203`, `R-221`.
+
 ## Not done
 
-- **B6 is not declared closed** until Agent 2 independently verifies B6.4.
 - No deployment, no production cutover, no new migrations, no new dependencies, no Design System integration, no offline checkout activation, no B7 database extraction and no B8 retirement.
 - The legacy combined client (5178/5177), protected 2030 (`ExItS-Shadcn`), and existing Local Validation services/databases (`15533`/`15534`) are unchanged.
 
 ## Next step
 
-**STOP for Agent 2 independent verification of Stage B6.4** (`B64_CLOSURE_READY.md`). Do not start B7 or B8 without explicit owner authorization.
+B6 is closed. B7 architecture planning is authorized. **STOP for owner architecture approval.** Do not start B7 implementation or B8 without explicit owner authorization.

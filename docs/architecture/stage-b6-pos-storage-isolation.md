@@ -1,6 +1,6 @@
 # Stage B6 — Business POS storage isolation and transaction recovery
 
-**Status:** Implemented on `feat/b6-pos-storage` (Agent 1). Integrated, independently accepted, and merged into `main` under Stage B6.4 (`07c59f002`). B6 closure pending Agent 2 independent verification.
+**Status:** Implemented on `feat/b6-pos-storage` (Agent 1). Integrated, independently accepted, merged into `main` under Stage B6.4 (`07c59f002`), and **formally closed** 2026-12-23 after B6.4 independent acceptance **PASS** on `ab2cb4c0f`.
 **Scope:** The independent Pinoy Business POS Web package (`src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`). The legacy combined client (5178, 5177) and protected 2030 are unchanged.
 **Policy kept:** ORG-PWA-ONLINE-ONLY-01. No offline selling, no queue activation, no background financial replay, no payment-policy change. No backend contract change and no new dependency.
 

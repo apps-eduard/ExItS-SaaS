@@ -10,7 +10,7 @@ Enforcement: `.cursor/rules/exits-database-{architecture,migrations,integrity,pe
 | Owner | Database | Schemas | Holds |
 | --- | --- | --- | --- |
 | Platform | Platform database | `platform`, `catalog` | Identity, organizations, memberships, plans, subscriptions, entitlements, global catalog, audit |
-| Consumer (Personal Finance) | Platform database today | `platform` (`personal_*` tables) | Personal contacts, Utang relationships and entries, reminders, todos, notifications |
+| Consumer (Personal Finance) | Platform database today; dedicated Consumer database required before production | `platform` (`personal_*` tables) today | Personal contacts, Utang relationships and entries, reminders, todos, notifications |
 | PinoyBusinessPOS | POS database | `pos` | Sales, inventory, purchasing, business credit, seller orders, POS staff roles |
 | Other products (for example BNPL) | Their own database | Their own schema | Their own operational data |
 
@@ -93,7 +93,7 @@ Changing a registry requires a reviewer to confirm the object is intentional and
 
 ## 10. Future independent databases
 
-The target state is one database per owner: Platform identity, Consumer, and each product. A dedicated Consumer database is **not yet approved**.
+The target state is one database per owner: Platform identity, Consumer, and each product. A dedicated Consumer database is a **mandatory pre-production requirement**. B7 architecture planning is authorized; implementation is not. Proposed name: `ExItS_Consumer` (live lowercase convention `exits_consumer`).
 
 Design now so the split stays mechanical:
 

@@ -1,6 +1,6 @@
 # Legacy .NET MAUI Decommissioning Report (Stage M-3.1.2)
 
-- **Status:** Complete. Independently accepted on `fix/m3-pos-checkout-concurrency` (`f67aadbce`, `M312_INDEPENDENT_ACCEPTANCE.md` `PASS`) and integrated onto `integration/b6-storage` in Stage B6.2 (`93a8bffb2`). Stage B6.3 independent acceptance is **PASS**. Stage B6.4 merged the accepted tree into `main` at `07c59f002`. B6 closure remains pending Agent 2 independent verification of B6.4.
+- **Status:** Complete. Independently accepted on `fix/m3-pos-checkout-concurrency` (`f67aadbce`, `M312_INDEPENDENT_ACCEPTANCE.md` `PASS`) and integrated onto `integration/b6-storage` in Stage B6.2 (`93a8bffb2`). Stage B6.3 independent acceptance is **PASS**. Stage B6.4 merged the accepted tree into `main` at `07c59f002`. B6.4 independent acceptance **PASS**. B6 is formally closed.
 - **Date:** 2026-12-23
 - **Owner Architecture Decision:** `.NET MAUI` was an abandoned initial application attempt. All MAUI-specific components are permanently removed from the active ExItS solution. The sole supported ExItS application architecture is **React/TypeScript Web/PWA with `.NET` backend APIs and PostgreSQL**.
 - **Pre-M-3.1.2 Baseline Commit:** `a0b8a7d2a574c8e87b283b2d984689a0265c9f55` (historical Git history preserved intact; zero history rewrites).
