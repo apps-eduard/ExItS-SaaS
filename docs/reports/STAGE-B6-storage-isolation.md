@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented and integrated under **Stage B6.2** on `integration/b6-storage`; **not merged into `main`**, **B6 not closed** (awaiting B6.2 independent acceptance) |
-| Date | 2026-12-22 (updated 2026-12-23 for B6.1.5, B6.1.6, M-3.1.2 and B6.2 controlled integration) |
-| Baseline | `main` `b2f4a8fc4`; B6.2 integration baseline `e6404aaea7` |
-| Worktrees | Business `C:\Users\speed\Desktop\ExItS-B6-POS` / `ExItS-B613`, Consumer (Agent 2) `C:\Users\speed\Desktop\ExItS-B6-PinoyOne`, Backend `C:\Users\speed\Desktop\ExItS-M31`, integration `C:\Users\speed\Desktop\ExItS-B6-Integration` |
-| Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `fix/m3-pos-checkout-concurrency` (`f67aadbce`, merged at `93a8bffb2`), `fix/b613-checkout-isolation` (`a4b56771f`, merged at `dd32f36ec`), `integration/b6-storage` (B6.2 docs `127bd3f3b`) |
-| Authorization | Owner authorized B6 implementation, M-3.1.2 MAUI retirement + POS backend concurrency, and B6.2 controlled integration into `integration/b6-storage` only. B6 closure, `main` merge, B7, B8 and production deployment are **not** authorized |
+| Status | Merged into `main` under **Stage B6.4** at `07c59f002`. **B6 closure pending Agent 2 independent verification of B6.4.** B7 and B8 remain unauthorized |
+| Date | 2026-12-22 (updated 2026-12-23 for B6.1.5, B6.1.6, M-3.1.2, B6.2, B6.3 and B6.4) |
+| Baseline | previous `main` `b2f4a8fc4`; B6.2 integration baseline `e6404aaea7`; B6.3 accepted HEAD `e9fd232585`; B6.4 hygiene/merge HEAD `07c59f002` |
+| Worktrees | Business `C:\Users\speed\Desktop\ExItS-B6-POS` / `ExItS-B613`, Consumer (Agent 2) `C:\Users\speed\Desktop\ExItS-B6-PinoyOne`, Backend `C:\Users\speed\Desktop\ExItS-M31`, integration `C:\Users\speed\Desktop\ExItS-B6-Integration`, canonical `C:\Users\speed\Desktop\ExItS-SaaS` |
+| Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `fix/m3-pos-checkout-concurrency` (`f67aadbce`, merged at `93a8bffb2`), `fix/b613-checkout-isolation` (`a4b56771f`, merged at `dd32f36ec`), `integration/b6-storage` (B6.4 hygiene `07c59f002`), `main` (fast-forwarded to the B6.4 tree) |
+| Authorization | Owner authorized B6 implementation, M-3.1.2, B6.2 integration, and B6.4 final main integration after B6.3 **PASS**. B6 closure awaits Agent 2 independent verification. B7, B8 and production deployment are **not** authorized |
 
 ## Business POS — delivered
 
@@ -334,11 +334,23 @@ Following independent `PASS` acceptance of both `fix/m3-pos-checkout-concurrency
 | **6. Live disposable PostgreSQL 18 (`max_connections=100`) + active-SW Production PWA smoke** | `e2e/b615-real-acceptance.spec.ts` (`4/4`) + `e2e/b616-real-acceptance.spec.ts` (`3/3`) = **`7/7` passed** against integrated Release Platform/POS APIs and active Service Worker `/sw.js`; integrated backend smoke (`c=25` simultaneous mixed-reverse-order checkouts -> `25/25` `HTTP 201`, `0` `5xx`, peak `31/97` connections; query canonicalization `200`/`409`, `%26`/`%3D` smuggling `409`, `%FF%FE` invalid UTF-8 `201`/`409`; fresh-key `Idempotency-Key` replay `200` + direct `SaleId` `201` + `BankTransfer` reference / Walk-In / empty-line quotation `409 pos.sale.id_payload_mismatch`; cross-branch `404`; `non_rollback_v2_rows = 0`; `0` discrepancies across all 8 PostgreSQL 18 financial conservation invariants). All disposable containers, ports (`25641–25643`, `6788`, `6790`, `6791`, `6731`, `4231`), processes and temporary credentials released (`B62_STACK_CLAIM.txt` `STATUS: RELEASED`) |
 | **7. Inherited failures & non-blocking observations** | Inherited unchanged: Business Vitest `70` in `26–27` files (`OBS-B616-03` `sign-out.test.tsx`), Pinoy One Vitest `19` in `12` files, Business stale Playwright `9` (`R-182`) + `rmap-21` `5` (`R-193`), `.NET` `96` analyzer/`SSH.NET` warnings (`R-220` test helper). Non-blocking acceptance observations preserved transparently: frontend `OBS-B616-01`, `OBS-B616-02`; backend `M312-OBS-01..04` |
 
+## B6.4 — Final main integration (2026-12-23)
+
+Owner authorized Stage B6.4 after B6.3 independent acceptance **PASS** on `e9fd232585`.
+
+| Step | Details |
+|---|---|
+| **1. Hygiene** | `07c59f002` `chore(b6): resolve B6.3 hygiene notes on integration/b6-storage` removed unused `PosExternalAuth.CallbackUrl`, leftover `--maui-api` / `EXITS_MAUI_POS_API_BASE_URL`, and outdated historical risk IDs/status. Active PWA IndexedDB, outbox, recovery journal and shared offline contracts were preserved |
+| **2. Main merge** | `main` fast-forwarded from `b2f4a8fc44f0bca74cebfc880104b5b2a8ac1e94` to `07c59f002`. `main` had 0 unique commits |
+| **3. Main verification** | Release build 0 errors; ArchitectureTests 235/235; ExternalAuth 10/10; Deployment 38/38; POS concurrency unit 11/11; Platform PG18 integration 26/26; POS PG18 integration 33/33; Business POS Web typecheck/build/`validate-pwa`/`verify:bundle` PASS; targeted Vitest 71/71 files (538/538); mocked Playwright 58/58; Pinoy One typecheck/`guard:boundaries`/build/`test:pwa`/`guard:bundle` PASS; B6 Vitest 9/9 files (46/46) |
+| **4. Live PG18 PWA smoke** | Disposable `postgres:18.4` (`max_connections=100`) + Release APIs + active Service Worker production PWA: `b615-real-acceptance` 4/4 + `b616-real-acceptance` 3/3 = **7/7**. SQL: 43 sales, 43 distinct ids, 43 `SaleDeduction`, 0 duplicate sale numbers, 0 negative stock, 0 unattributed sales, 0 Utang credit mismatches, `non_rollback_v2_rows = 0`. Disposable resources released. Protected 2030 / 5177 / 5178 / LV databases untouched |
+
 ## Not done
 
-- **No merge into `main`** (`main` remains at `b2f4a8fc44f0bca74cebfc880104b5b2a8ac1e94`), **Stage B6 is NOT closed**, no deployment, no production cutover, no new migrations, no new dependencies, no Design System integration, no offline checkout activation, no B7 database extraction and no B8 retirement.
-- The legacy combined client (5178/5177), protected 2030 (`ExItS-Shadcn`), Pinoy One Consumer implementation and existing Local Validation services/databases (`15533`/`15534`) are unchanged.
+- **B6 is not declared closed** until Agent 2 independently verifies B6.4.
+- No deployment, no production cutover, no new migrations, no new dependencies, no Design System integration, no offline checkout activation, no B7 database extraction and no B8 retirement.
+- The legacy combined client (5178/5177), protected 2030 (`ExItS-Shadcn`), and existing Local Validation services/databases (`15533`/`15534`) are unchanged.
 
 ## Next step
 
-**STOP for independent acceptance of Stage B6.2 on `integration/b6-storage`** (`B62_INTEGRATION_READY.md`). Any declaration closing B6 or merging `integration/b6-storage` into `main` requires separate independent acceptance and explicit owner authorization. B7 and B8 need their own authorization.
+**STOP for Agent 2 independent verification of Stage B6.4** (`B64_CLOSURE_READY.md`). Do not start B7 or B8 without explicit owner authorization.

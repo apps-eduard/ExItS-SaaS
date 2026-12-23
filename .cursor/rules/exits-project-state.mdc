@@ -21,6 +21,6 @@ Stage A2 design is documented. Stage B0–B5 are complete on `main` (B4+B5 merge
 - The legacy combined client (5178, 5177) and protected 2030 remain the rollback path.
 - Database separation and production cutover have not happened.
 
-B6 (storage, PWA and checkout recovery isolation) is implemented on `integration/b6-storage` and is not merged into `main`. Each app owns only its named service worker, caches, IndexedDB and storage keys. Do not merge B6 into `main`, or start B7, B8, further application extraction or database separation, unless the owner explicitly authorizes that step.
+B6 (storage, PWA and checkout recovery isolation) is merged into `main` under Stage B6.4. Closure remains pending Agent 2 independent verification. Each app owns only its named service worker, caches, IndexedDB and storage keys. Do not declare B6 closed, or start B7, B8, further application extraction or database separation, unless the owner explicitly authorizes that step.
 
 Port 2030 is the current Personal implementation and is protected. Never replace it with legacy Personal from 5178.
