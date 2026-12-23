@@ -2,6 +2,8 @@
 
 [Home](../index.md) | [Security](security.md) | [Phase 7](../phases/phase-07-offline-sync.md)
 
+> **Architecture Supersession Note (2026-12-23, Stage M-3.1.2 Owner Decision):** `.NET MAUI`, `ExItS.PinoyBusinessPOS.LocalStore` (`Microsoft.Data.Sqlite`), and C# MAUI `IOfflineOperationDispatcher` implementations were permanently decommissioned in Stage M-3.1.2 ([ADR-024](../decisions/ADR-024-react-only-client-standard-and-legacy-ui-retirement.md), [MAUI Decommission Report](../reports/MAUI_DECOMMISSION_REPORT.md)). Client-side offline persistence and outbox processing now live exclusively in the React/TypeScript Web/PWA IndexedDB layer (`idb`), while server-side PostgreSQL idempotency (`pos.idempotency_records`, `PosIdempotencyService`), `OfflineOperationTypes`, `OfflinePriceAuthority*`, and `ServerSignedOfflineOperatingGrant*` remain active in the `.NET` backend. Sections below referencing SQLite/SecureStorage record historical Phase 7 design provenance.
+
 ## Purpose
 
 Safe offline-first operation and synchronization for PinoyBusinessPOS. Work packages are sequenced; do not implement later WP scope early.

@@ -27,7 +27,7 @@
 | ADR-021 | Linked customer statements and Personal monetization | **Accepted** (architecture contract; not implemented) — [Open](ADR-021-linked-customer-statements-and-personal-monetization.md) |
 | ADR-022 | Separated AntDesign browser hosts and unified authentication | **Accepted** — [Open](ADR-022-separated-antdesign-web-hosts-and-unified-auth.md) |
 | ADR-023 | Organization Supplier Payables (AP) vs Customer Utang (AR) | **Accepted** — [Open](ADR-023-organization-supplier-payables.md) |
-| ADR-024 | React-only client standard and legacy UI retirement | **Accepted** — [Open](ADR-024-react-only-client-standard-and-legacy-ui-retirement.md) |
+| ADR-024 | React-only client standard and legacy UI / `.NET MAUI` decommissioning | **Accepted (amended 2026-12-23, M-3.1.2)** — [Open](ADR-024-react-only-client-standard-and-legacy-ui-retirement.md) |
 | ADR-025 | Consumer independence and Business product separation | **Recorded direction** — not implemented — [Open](ADR-025-consumer-independence-and-business-product-separation.md) |
 | A2 register | Stage A2 architecture recommendations | Design only — not implemented — [Open](../architecture/stage-a2-decision-register.md) |
 | B0 overlay | Stage B0 authorization freeze | Docs/baseline only — [Open](../architecture/stage-a2-decision-register.md) |

@@ -49,8 +49,8 @@ src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Domain/ (POSCustomer + Cred
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Application/ (+ Auth; Customers; Credit; due dates/overdue; Payments/ledger; Statements/receipts; Catalog; Suppliers; **Purchasing**; ConnectedSuppliers client contracts + `ConnectedPoDisplayStatus` + linked-product delta sync; Commercial/UtangCapabilityPolicy; Reporting batch lookups)
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Infrastructure/ (PosDbContext schema `pos`; migrations through **`20260818223000_AddSaleBranchId`**; Magick.NET WebP merchant-override pipeline + local/dev filesystem object store; `Health/PosDatabaseReadyHealthCheck`)
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Api/ (`/health` + `/health/ready` + customers + credit + repayments/ledger + due dates/overdue + statements/receipts + catalog + sales + inventory + expenses + suppliers + purchase-orders/goods-receipts + cashier-shifts + sale-returns + permissions + registers + dashboard/reports; commercial header gates; Production security pipeline; phase marker `P10-WP08-phase-10-closeout`)
-src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.ApiClient/ (+ Platform access client incl. org public-identity, `/api/v1/qr/resolve`, POS device registration-token create/redeem; PosCommercialHeaderHandler; PosCustomerClient; PosSaleClient/PosExpenseClient/**PosPurchaseOrderClient** idempotency headers; PosCatalogClient online-only; PosSupplierClient online-only)
-src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.LocalStore/ (Microsoft.Data.Sqlite schema v9 + generic encrypted offline_operations outbox + BlockedByAccess reclaim + encrypted customer/credit/repayment projections + selective connected-supplier linked products and local PO drafts + product usage/sell-unit offline cache; never a full supplier catalog; **not** part of server backup sets)
+src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.ApiClient/ (+ Platform access client incl. org public-identity, `/api/v1/qr/resolve`, POS device registration-token create/redeem; PosCommercialHeaderHandler; PosCustomerClient; PosSaleClient/PosExpenseClient/**PosPurchaseOrderClient** HTTP clients and idempotency headers; PosCatalogClient online-only; PosSupplierClient online-only; legacy C# MAUI offline dispatchers removed in Stage M-3.1.2)
+src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.LocalStore/ — **decommissioned and removed in Stage M-3.1.2 (`201dacbf8f`, 2026-12-23)** per explicit Owner Architecture Decision retiring all `.NET MAUI` / `Microsoft.Data.Sqlite` client components; recoverable from Git history (`a0b8a7d2a5`). Enforced by `tests/ExItS.ArchitectureTests/MauiDecommissionArchitectureTests.cs`.
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/ (canonical React Organization, Personal, and POS client; Organization Web Blazor removed; Local Validation :5177)
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/ (React Mobile Client host; Gate C/D shell + IMPL-02A product chrome + IMPL-03A same-origin cookie Sign In; not workspace/PIN/Capacitor/selling)
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/ — the former Blazor Organization Web was removed. Stage B5 (on `main` since 2026-12-22) reuses this path for the independent React + Vite Pinoy Business POS application (Business-only, `pos.exits.localhost:2031`; no Consumer modules, CSS or routes)
@@ -309,8 +309,9 @@ docs/reports/P6-WP06-utang-mvp-closeout.md
 docs/reports/P7-WP01-sqlite-and-device-identity.md
 docs/reports/P7-WP02-offline-queue-and-idempotency.md
 docs/reports/P7-WP03-customer-and-credit-sync.md
-tests/ExItS.PinoyBusinessPOS.UnitTests/Offline/PaymentOfflineStoreTests.cs
 tests/ExItS.PinoyBusinessPOS.IntegrationTests/PosPaymentOfflineIdempotencyApiTests.cs
+docs/reports/MAUI_DECOMMISSION_REPORT.md
+docs/reports/STAGE-M31-pos-checkout-concurrency-reliability.md
 docs/reports/P7-WP04-payment-sync-and-recovery.md
 docs/reports/P7-WP05-offline-closeout.md
 docs/reports/P8-WP01-catalog-and-barcode.md

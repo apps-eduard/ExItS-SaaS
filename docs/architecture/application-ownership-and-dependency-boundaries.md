@@ -25,7 +25,7 @@ The active top level of `src/` is exactly four folders. `ExItS.ArchitectureTests
 |---|---|---|
 | `src/Platform/` | Identity, organizations, plans, subscriptions, entitlements, Platform Admin | Platform Domain, Application, Infrastructure, API; `ExItS.Platform.Admin.Web` |
 | `src/Consumer/` | The independent Pinoy One ecosystem | `PinoyOne/ExItS.PinoyOne.Web` |
-| `src/Products/` | Independent Business products, each with its own API and database | `PinoyBusinessPOS` (API, layers, combined React client, Business Web), `PinoyBuyNowPayLater`, `PinoyLoanManager`, `PinoyPawnManager`, `PinoyServicePro` |
+| `src/Products/` | Independent Business products, each with its own API and database | `PinoyBusinessPOS` (API, Domain/Application/Infrastructure, `ApiClient` HTTP contract boundary, combined React rollback client, Business Web; legacy MAUI `LocalStore` removed in M-3.1.2), `PinoyBuyNowPayLater`, `PinoyLoanManager`, `PinoyPawnManager`, `PinoyServicePro` |
 | `src/Shared/` | Approved technical contracts and genuinely reusable infrastructure only | `ExItS.BackupRestore`, `ExItS.Deployment` |
 
 `Shared` must not hold product features, UI applications or product data. Consumer and Products do not import each other; they meet through Platform and product API contracts.

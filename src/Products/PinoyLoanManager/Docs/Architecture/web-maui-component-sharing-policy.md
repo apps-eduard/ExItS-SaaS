@@ -1,8 +1,8 @@
 # Pinoy Loan Manager — Web / MAUI Component Sharing Policy
 
-**Status:** Accepted architecture policy (PLM-DOC-09); **PLM-D-00-09 Closed**
+**Status:** Superseded as to `.NET MAUI` by Owner Architecture Decision (2026-12-23, Stage M-3.1.2; [ADR-024](../../../../docs/decisions/ADR-024-react-only-client-standard-and-legacy-ui-retirement.md)): `.NET MAUI` is permanently decommissioned across the ExItS portfolio; supported client architecture is **React/TypeScript Web/PWA with `.NET` backend APIs and PostgreSQL**. Server-authoritative Domain/Application/API boundary rules below remain valid.
 **Implementation present:** No
-**Last updated:** 2026-08-19
+**Last updated:** 2026-12-23
 
 Approved sharing and isolation strategy between Organization Web and MAUI Hybrid. Closes **PLM-D-00-09**. Complements [application-surface-model.md](application-surface-model.md), [source-and-project-layout.md](source-and-project-layout.md), and [../architecture.md](../architecture.md).
 
