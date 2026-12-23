@@ -8,7 +8,7 @@
 | Date | 2026-12-22 (updated 2026-12-23 for B6.1.5, B6.1.6, M-3.1.2 and B6.2 controlled integration) |
 | Baseline | `main` `b2f4a8fc4`; B6.2 integration baseline `e6404aaea7` |
 | Worktrees | Business `C:\Users\speed\Desktop\ExItS-B6-POS` / `ExItS-B613`, Consumer (Agent 2) `C:\Users\speed\Desktop\ExItS-B6-PinoyOne`, Backend `C:\Users\speed\Desktop\ExItS-M31`, integration `C:\Users\speed\Desktop\ExItS-B6-Integration` |
-| Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `fix/m3-pos-checkout-concurrency` (`f67aadbce`, merged at `93a8bffb2`), `fix/b613-checkout-isolation` (`a4b56771f`, merged at `dd32f36ec`), `integration/b6-storage` |
+| Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `fix/m3-pos-checkout-concurrency` (`f67aadbce`, merged at `93a8bffb2`), `fix/b613-checkout-isolation` (`a4b56771f`, merged at `dd32f36ec`), `integration/b6-storage` (B6.2 docs `127bd3f3b`) |
 | Authorization | Owner authorized B6 implementation, M-3.1.2 MAUI retirement + POS backend concurrency, and B6.2 controlled integration into `integration/b6-storage` only. B6 closure, `main` merge, B7, B8 and production deployment are **not** authorized |
 
 ## Business POS — delivered
