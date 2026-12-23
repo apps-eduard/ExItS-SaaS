@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented and verified on `integration/b6-storage`; **not merged into `main`**; awaiting owner acceptance |
-| Date | 2026-12-22 |
-| Baseline | `main` `b2f4a8fc4` |
-| Worktrees | Business `C:\Users\speed\Desktop\ExItS-B6-POS`, Consumer (Agent 2) `C:\Users\speed\Desktop\ExItS-B6-PinoyOne`, integration `C:\Users\speed\Desktop\ExItS-B6-Integration` |
-| Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `integration/b6-storage` (merges `43885a343`, `c76632f01`; acceptance `90c3cdcd7`; docs `d4bdade0a`) |
-| Authorization | Owner authorized B6 implementation, verification, documentation and feature-branch pushes. B7, B8, production deployment and `main` merge are not authorized |
+| Status | Implemented and integrated under **Stage B6.2** on `integration/b6-storage`; **not merged into `main`**, **B6 not closed** (awaiting B6.2 independent acceptance) |
+| Date | 2026-12-22 (updated 2026-12-23 for B6.1.5, B6.1.6, M-3.1.2 and B6.2 controlled integration) |
+| Baseline | `main` `b2f4a8fc4`; B6.2 integration baseline `e6404aaea7` |
+| Worktrees | Business `C:\Users\speed\Desktop\ExItS-B6-POS` / `ExItS-B613`, Consumer (Agent 2) `C:\Users\speed\Desktop\ExItS-B6-PinoyOne`, Backend `C:\Users\speed\Desktop\ExItS-M31`, integration `C:\Users\speed\Desktop\ExItS-B6-Integration` |
+| Branches | `feat/b6-pos-storage` (`f3dc14816`), `feat/b6-consumer-storage` (`1daecbcce`), `fix/m3-pos-checkout-concurrency` (`f67aadbce`, merged at `93a8bffb2`), `fix/b613-checkout-isolation` (`a4b56771f`, merged at `dd32f36ec`), `integration/b6-storage` |
+| Authorization | Owner authorized B6 implementation, M-3.1.2 MAUI retirement + POS backend concurrency, and B6.2 controlled integration into `integration/b6-storage` only. B6 closure, `main` merge, B7, B8 and production deployment are **not** authorized |
 
 ## Business POS — delivered
 
@@ -268,7 +268,7 @@ Contract updates in two earlier mocked test helpers (no assertions weakened or r
 | R-204 | Different-cart notice in one tab ended another tab's hold after reload | Closed in B6.1.4 |
 | R-205 | NEW-5 duplicate sale after stock rejection (Scenarios A & B) | Closed in B6.1.4 |
 | R-206 | Cashier/session/workspace switch or failed shift refresh during checkout submission | Closed in B6.1.4 |
-| R-207 | Backend `SERIALIZABLE` contention until M-3.1 (`fix/m3-pos-checkout-concurrency`) integrates alongside B6.1.4/B6.1.5 | Open (client compatible; awaiting M-3.1 integration) |
+| R-207 | Backend `SERIALIZABLE` contention until M-3.1 (`fix/m3-pos-checkout-concurrency`) integrates alongside B6.1.4–B6.1.6 | Closed on `integration/b6-storage` in B6.2 (`93a8bffb2` + `dd32f36ec`; `R-216..R-219`) |
 | R-208 | Unscoped `pending-quotation-convert` PII in `sessionStorage`, repeat seeding, cross-scope survival, and non-convertible checkout wedging (`DEF-B614-01`) | Closed in B6.1.5 |
 | R-209 | Cart, customer and quotation retention across organization/branch switches (`DEF-B614-02`) | Closed in B6.1.5 |
 | R-210 | Silent 24 h TTL expiry / 5-row eviction of `awaiting_decision` holds, `updatedAt` mutation on passive reads, and non-dismissible informational banners (`DEF-B614-03`) | Closed in B6.1.5 |
@@ -320,12 +320,25 @@ Baseline `6e517a91c5d6a044ac1caef8b27ca85e9af139bd` (`fix/b613-checkout-isolatio
 | **2. Mocked browser E2E (`serviceWorkers: "block"`, plus SW-enabled PWA isolation)** | Production build on `127.0.0.1:4231`: `b6-checkout-recovery.spec.ts` (8), `b61-checkout-identity.spec.ts` (16), `b612-checkout-completion.spec.ts` (24), `b614-checkout-integrity.spec.ts` (8), and `b6-pwa-isolation.spec.ts` (2, SW enabled) | **58 / 58 passed (0 failed)** |
 | **4. Real APIs + disposable PostgreSQL 18 + verified active Service Worker (`serviceWorkers: "allow"`)** | Disposable `postgres:18` (`25581`, PostgreSQL 18.4), Mailpit (`25582`/`25583`), Platform API (`6588`), POS API (`6590`, verified against isolated M-3.1.2 `201dacbf8` binary), fault/delay proxy (`6591`), preview `pos.exits.localhost:6531` (`controller.scriptURL === "http://pos.exits.localhost:6531/sw.js"`, `apiCachedUrls === []`): `e2e/b615-real-acceptance.spec.ts` (`4/4`) + `e2e/b616-real-acceptance.spec.ts` (`3/3`) | **7 / 7 passed (0 failed)**; PostgreSQL 18 SQL ledger audit: `94` `pos.sales` == `94` `Sale` `pos.stock_movements` (`1:1`), `5` Utang sales == `5` `pos.credit_entries` (`source_sale_id` == `linked_credit_entry_id`), `Check` `7/7` `Pending`, `BankTransfer` (`11` with ref, `4` empty), `ManualGCash` (`10` with ref), `ManualMaya` (`7` with ref, `7` empty), `Cash` (`43` null ref), exact `recorded_by` across 3 operators (`MarcoAudit` Manager `43`, `sofia.ramos` Owner `29`, `BeaAudit` Cashier `22`), live `409 pos.sale.id_payload_mismatch` held across reload, and >20 overflow held across mounted-tab submit race, unrelated sale confirmation, removal of all 20 retained holds, and sign-out/sign-in. Disposable stack torn down cleanly |
 
+## B6.2 — Controlled integration onto `integration/b6-storage` (2026-12-23)
+
+Following independent `PASS` acceptance of both `fix/m3-pos-checkout-concurrency` (`f67aadbce0e09c2c222e29ef6fb1710dd1b001f9`, `M312_INDEPENDENT_ACCEPTANCE.md`) and `fix/b613-checkout-isolation` (`a4b56771f632528f426d13c346c19c65aa0f7cc1`, `B616_INDEPENDENT_ACCEPTANCE.md`), the owner authorized **Stage B6.2** controlled integration into `integration/b6-storage` only from baseline `e6404aaea74b6068fb84b89c92f084b5120ddf49`.
+
+| Step | Details |
+|---|---|
+| **1. Backend merge (first)** | `93a8bffb20a58cac4a3f2293e894c61488524f29` — `merge(b6): integrate accepted M-3.1.2 POS concurrency and MAUI decommissioning (fix/m3-pos-checkout-concurrency f67aadbce)` (`0` conflicts) |
+| **2. Frontend merge (second)** | `dd32f36ec7312acecb48b35bd07d7f4b16bcc6b5` — `merge(b6): integrate accepted B6.1.6 PWA financial integrity (fix/b613-checkout-isolation a4b56771f)` (`0` runtime/test/guard conflicts; documentation conflicts resolved in `PROJECT_STATE.md` and `docs/risks-and-issues.md` preserving contiguous `R-199..R-225` and closing `R-207` on `integration/b6-storage`) |
+| **3. Code & boundary preservation** | `git diff` against `f67aadbce0` across all backend/solution/tools/deploy/tests and against `a4b56771f6` across `ExItS.PinoyBusinessPOS.Web`, `ExItS.PinoyOne.Web` and `.cursor/rules` is empty (`0` bytes changed). Platform `102` / POS `148` migrations and `package.json`/`package-lock.json` are unchanged; `0` `Maui`/`Sqlite`/`SQLitePCLRaw` packages remain in `ExItS.slnx`; active PWA offline infrastructure (`src/offline/db.ts`, `src/offline/outbox-processor.ts`, `checkout-recovery-journal.ts`) and shared `ExItS.PinoyBusinessPOS.ApiClient` HTTP contracts are preserved |
+| **4. Integrated `.NET` build & tests** | `dotnet build ExItS.slnx -c Release`: `0` errors (`96` existing warnings); `ExItS.ArchitectureTests` `235/235` (`MauiDecommissionArchitectureTests` `3/3`, `SourceTreeStructureArchitectureTests`); all 10 unit/contract/deployment projects `4,289/4,289` passed; targeted Testcontainers PostgreSQL 18 integration suites `POS` `29/29` and `Platform` `23/23` (`5,317/5,317` full backend baseline unchanged since zero `.cs` files differed from `f67aadbce0`) |
+| **5. Integrated PWA builds, Vitest & mocked E2E** | Business POS Web: `typecheck` pass, `build` pass, `test:pwa` (`validate-pwa`) pass, `verify:bundle` OK (`JS 8264.0 KiB, CSS 1006.0 KiB, 31 files`), targeted Vitest `70/70` files (`534/534` tests), mocked B6/B6.1/B6.1.2/B6.1.3/B6.1.4 + SW-enabled `b6-pwa-isolation` Playwright `58/58`. Pinoy One Web: `typecheck` pass, `guard:boundaries` pass, `build` pass, `test:pwa` pass, `guard:bundle` OK, targeted B6 Vitest `9/9` files (`46/46` tests) |
+| **6. Live disposable PostgreSQL 18 (`max_connections=100`) + active-SW Production PWA smoke** | `e2e/b615-real-acceptance.spec.ts` (`4/4`) + `e2e/b616-real-acceptance.spec.ts` (`3/3`) = **`7/7` passed** against integrated Release Platform/POS APIs and active Service Worker `/sw.js`; integrated backend smoke (`c=25` simultaneous mixed-reverse-order checkouts -> `25/25` `HTTP 201`, `0` `5xx`, peak `31/97` connections; query canonicalization `200`/`409`, `%26`/`%3D` smuggling `409`, `%FF%FE` invalid UTF-8 `201`/`409`; fresh-key `Idempotency-Key` replay `200` + direct `SaleId` `201` + `BankTransfer` reference / Walk-In / empty-line quotation `409 pos.sale.id_payload_mismatch`; cross-branch `404`; `non_rollback_v2_rows = 0`; `0` discrepancies across all 8 PostgreSQL 18 financial conservation invariants). All disposable containers, ports (`25641–25643`, `6788`, `6790`, `6791`, `6731`, `4231`), processes and temporary credentials released (`B62_STACK_CLAIM.txt` `STATUS: RELEASED`) |
+| **7. Inherited failures & non-blocking observations** | Inherited unchanged: Business Vitest `70` in `26–27` files (`OBS-B616-03` `sign-out.test.tsx`), Pinoy One Vitest `19` in `12` files, Business stale Playwright `9` (`R-182`) + `rmap-21` `5` (`R-193`), `.NET` `96` analyzer/`SSH.NET` warnings (`R-220` test helper). Non-blocking acceptance observations preserved transparently: frontend `OBS-B616-01`, `OBS-B616-02`; backend `M312-OBS-01..04` |
+
 ## Not done
 
-- No merge into `integration/b6-storage` or `main`, no deployment, no production cutover, no B7 database extraction and no B8 retirement.
-- The legacy combined client (5178/5177), protected 2030 and existing Local Validation services/databases (`15533`/`15534`) are unchanged.
-- No overlapping `.NET MAUI` cleanup on this branch (owned by Agent 2). The stale inherited specs (R-182) were not fixed or weakened.
+- **No merge into `main`** (`main` remains at `b2f4a8fc44f0bca74cebfc880104b5b2a8ac1e94`), **Stage B6 is NOT closed**, no deployment, no production cutover, no new migrations, no new dependencies, no Design System integration, no offline checkout activation, no B7 database extraction and no B8 retirement.
+- The legacy combined client (5178/5177), protected 2030 (`ExItS-Shadcn`), Pinoy One Consumer implementation and existing Local Validation services/databases (`15533`/`15534`) are unchanged.
 
 ## Next step
 
-Independent re-acceptance of B6.1.6 on `fix/b613-checkout-isolation` (alongside Agent 2's `fix/m3-pos-checkout-concurrency`), then owner-authorized integration onto `integration/b6-storage` and owner review before any merge into `main`. B7 and B8 need their own authorization.
+**STOP for independent acceptance of Stage B6.2 on `integration/b6-storage`** (`B62_INTEGRATION_READY.md`). Any declaration closing B6 or merging `integration/b6-storage` into `main` requires separate independent acceptance and explicit owner authorization. B7 and B8 need their own authorization.
