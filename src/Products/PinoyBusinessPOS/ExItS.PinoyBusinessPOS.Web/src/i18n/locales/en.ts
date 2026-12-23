@@ -444,6 +444,9 @@ export const en = {
   "checkout.recovery.recordedTitle": "An earlier sale was recorded",
   "checkout.recovery.recordedDetail":
     "Sale {sale} was recorded for {amount}. Check its items before you take payment again.",
+  "checkout.recovery.overflowTitle": "Earlier recorded sales require confirmation",
+  "checkout.recovery.overflowDetail":
+    "Too many unresolved sales accumulated on this device to compare every earlier sale automatically. Check Sales before you take payment again.",
   "checkout.recovery.unknownTitle": "An earlier sale is not confirmed yet",
   "checkout.recovery.unknownDetail":
     "Payment status is unknown. Check the transaction before charging again. Confirming again reuses the same sale reference, so it cannot be recorded twice.",
@@ -467,6 +470,7 @@ export const en = {
   "checkout.recovery.busyDetail": "Wait for it to finish in the other window, then check again.",
   "checkout.recovery.reference": "Sale reference {reference}",
   "checkout.recovery.viewSale": "View sale",
+  "checkout.recovery.dismiss": "Dismiss",
   "checkout.recovery.checkAgain": "Check again",
   "checkout.recovery.recordedConfirmDetail":
     "This cart may be the same purchase, so it was kept and not sent again. Open the sale to compare its items. Sell the cart only if the customer is buying these items again.",

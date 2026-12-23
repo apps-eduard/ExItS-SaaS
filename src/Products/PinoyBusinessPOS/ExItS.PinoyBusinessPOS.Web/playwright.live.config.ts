@@ -8,6 +8,7 @@ export default defineConfig({
     "**/workspace-live-runtime.spec.ts",
     "**/pos-branch-fulfillment-ui-closure-01.spec.ts",
     "**/b5-authenticated-live.spec.ts",
+    "**/b614-real-acceptance.spec.ts",
   ],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,

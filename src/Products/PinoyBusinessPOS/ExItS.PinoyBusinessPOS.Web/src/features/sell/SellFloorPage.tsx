@@ -9,7 +9,12 @@ import {
   listCatalogCategories,
   listCatalogProducts,
 } from "@/api/pos/pos-catalog-client";
-import { readPendingQuotationConvert } from "@/api/pos/pos-quotations-client";
+import {
+  bindPendingQuotationCartInstance,
+  clearPendingQuotationConvert,
+  consumePendingQuotationSeed,
+  writePendingQuotationConvert,
+} from "@/api/pos/pos-quotations-client";
 import type {
   PosCatalogProductDto,
   PosCatalogProductUnitDto,
@@ -67,6 +72,7 @@ import { syncCatalogCacheIfNeeded } from "@/offline/catalog-cache-sync";
 import { refreshPriceAuthoritiesIfNeeded } from "@/offline/price-authority-sync";
 import { useSellOfflineReadiness } from "@/features/sell/use-sell-offline-readiness";
 import { useSellingMode } from "@/selling/SellingModeProvider";
+import { useSession } from "@/session/SessionProvider";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -120,6 +126,7 @@ export function SellFloorPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { returnRoute, exit } = useSellingMode();
+  const { session, status: sessionStatus } = useSession();
   const { boundWorkspace, sessionGrant, posDevice, deviceEnforcementEnabled } = useWorkspace();
   const cart = useSessionCart();
   const { readiness, hasOpenShift, currentShift } = useShiftContext();
@@ -171,7 +178,6 @@ export function SellFloorPage() {
   const [flashedProductId, setFlashedProductId] = useState<string | null>(null);
   const lastExactScanRef = useRef<string | null>(null);
   const flashTimeoutRef = useRef<number | null>(null);
-  const quotationSeededRef = useRef(false);
 
   const flashProduct = useCallback((productId: string) => {
     setFlashedProductId(productId);
@@ -193,34 +199,69 @@ export function SellFloorPage() {
   }, []);
 
   useEffect(() => {
-    if (quotationSeededRef.current || !boundWorkspace?.organizationId) {
+    if (
+      sessionStatus !== "authenticated" ||
+      !session?.userId ||
+      !boundWorkspace?.organizationId ||
+      !boundWorkspace?.branchId
+    ) {
       return;
     }
-    const pending = readPendingQuotationConvert();
-    if (!pending || pending.lines.length === 0) {
+    const seedScope = {
+      userId: session.userId,
+      organizationId: boundWorkspace.organizationId,
+      branchId: boundWorkspace.branchId,
+    };
+    const expectedScopeKey = `${seedScope.userId}|${seedScope.organizationId}|${seedScope.branchId}`;
+    const seed = consumePendingQuotationSeed(seedScope);
+    if (!seed || seed.lines.length === 0) {
       return;
     }
-    quotationSeededRef.current = true;
     const workspace = {
       organizationId: boundWorkspace.organizationId,
-      branchId: boundWorkspace.branchId ?? undefined,
+      branchId: boundWorkspace.branchId,
     };
+    let cancelled = false;
     void (async () => {
       cart.clear();
-      for (const line of pending.lines) {
+      writePendingQuotationConvert({
+        ...seed,
+        seeded: true,
+        cartInstanceId: null,
+      });
+      let addedCount = 0;
+      for (const line of seed.lines) {
+        if (cancelled || cart.identity().scopeKey !== expectedScopeKey) {
+          return;
+        }
         try {
           const product = await getCatalogProduct(workspace, line.productId);
+          if (cancelled || cart.identity().scopeKey !== expectedScopeKey) {
+            return;
+          }
           cart.addLine(product, {
             quantity: line.quantity,
             replaceQuantity: true,
           });
+          addedCount += 1;
         } catch {
           // Skip missing products; cashier can adjust before checkout.
         }
       }
+      if (cancelled || cart.identity().scopeKey !== expectedScopeKey) {
+        return;
+      }
+      if (addedCount === 0 || cart.currentLines().length === 0) {
+        clearPendingQuotationConvert();
+        return;
+      }
+      bindPendingQuotationCartInstance(seedScope, seed.quotationId, cart.identity().instanceId);
       setCartSheetOpen(true);
     })();
-  }, [boundWorkspace?.branchId, boundWorkspace?.organizationId, cart]);
+    return () => {
+      cancelled = true;
+    };
+  }, [boundWorkspace?.branchId, boundWorkspace?.organizationId, cart, session?.userId, sessionStatus]);
 
   useEffect(() => {
     const hideNav = cartSheetOpen && !sideCartLayout;

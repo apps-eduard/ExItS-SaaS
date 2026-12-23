@@ -13,6 +13,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { BrowserSessionSnapshot } from "@/api/platform/browser-session";
 import { clearPosAccessToken } from "@/api/platform/pos-access-token";
 import { clearPosSessionGrant } from "@/api/platform/pos-session-grant";
+import { clearPendingQuotationConvert } from "@/api/pos/pos-quotations-client";
 import {
   fetchCurrentSession,
   loginWithPassword,
@@ -47,7 +48,9 @@ import {
 } from "@/diagnostics/auth-login-failure";
 import { clearGlobalClientErrorOverlay } from "@/diagnostics/global-error-reporter";
 import {
-  resetAuthenticationLostLatch,
+  advanceAuthenticatedSessionEpoch,
+  captureSessionEpoch,
+  invalidateSessionEpoch,
   setAuthenticationLostHandler,
 } from "@/session/session-expiry";
 
@@ -74,6 +77,7 @@ export type SignInResult = { ok: true } | { ok: false; failure: AuthLoginFailure
 type SessionContextValue = {
   status: SessionStatus;
   session: BrowserSessionSnapshot | null;
+  sessionEpoch: number;
   coldStartGrant: StoredOfflineOperatingGrant | null;
   coldStartDenial: ColdStartGrantDenialReason | null;
   signIn: (usernameOrEmail: string, password: string) => Promise<SignInResult>;
@@ -138,6 +142,7 @@ export function OfflinePinSetupGate({ children }: { children: ReactNode }) {
 function clearPosCredentialArtifacts(): void {
   clearPosAccessToken();
   clearPosSessionGrant();
+  clearPendingQuotationConvert();
 }
 
 function clearClientSessionArtifacts(queryClient: { clear: () => void }): void {
@@ -245,12 +250,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const signInLock = useRef(false);
   const signOutLock = useRef(false);
+  const refreshSeqRef = useRef(0);
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [session, setSession] = useState<BrowserSessionSnapshot | null>(null);
+  const [sessionEpoch, setSessionEpoch] = useState<number>(() => captureSessionEpoch());
   const [coldStartGrant, setColdStartGrant] = useState<StoredOfflineOperatingGrant | null>(null);
   const [coldStartDenial, setColdStartDenial] = useState<ColdStartGrantDenialReason | null>(null);
+  const statusRef = useRef<SessionStatus>(status);
+  const sessionRef = useRef<BrowserSessionSnapshot | null>(session);
+  statusRef.current = status;
+  sessionRef.current = session;
 
   const markSessionExpired = useCallback(() => {
+    refreshSeqRef.current += 1;
+    setSessionEpoch(invalidateSessionEpoch());
     setSession(null);
     setStatus("expired");
     setColdStartGrant(null);
@@ -270,10 +283,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void prefetchPlatformAntiforgeryToken();
     let cancelled = false;
+    const bootEpoch = captureSessionEpoch();
     void resolveBootstrapSession().then((resolved) => {
-      if (cancelled) {
+      if (cancelled || captureSessionEpoch() !== bootEpoch) {
         return;
       }
+      setSessionEpoch(
+        resolved.status === "authenticated"
+          ? advanceAuthenticatedSessionEpoch()
+          : invalidateSessionEpoch(),
+      );
       setSession(resolved.session);
       setStatus(resolved.status);
       setColdStartGrant(resolved.coldStartGrant);
@@ -288,6 +307,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!coldStartGrant) {
       return;
     }
+    refreshSeqRef.current += 1;
+    setSessionEpoch(advanceAuthenticatedSessionEpoch());
     setSession(synthesizeSessionFromGrant(coldStartGrant));
     setStatus("cold_start_offline");
   }, [coldStartGrant]);
@@ -307,6 +328,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!unlocked) {
         return false;
       }
+      refreshSeqRef.current += 1;
+      setSessionEpoch(advanceAuthenticatedSessionEpoch());
       setColdStartGrant(grant);
       setSession(synthesizeSessionFromGrant(grant));
       setStatus("cold_start_offline");
@@ -325,17 +348,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         };
       }
       signInLock.current = true;
+      refreshSeqRef.current += 1;
       try {
+        setSessionEpoch(invalidateSessionEpoch());
         queryClient.clear();
         clearPosCredentialArtifacts();
         clearUnlockedDek();
         clearPendingRemoteLogout();
-        resetAuthenticationLostLatch();
         const result = await loginWithPassword(usernameOrEmail, password);
         if (!result.ok) {
           return result;
         }
         await refreshPlatformAntiforgeryToken();
+        refreshSeqRef.current += 1;
+        setSessionEpoch(advanceAuthenticatedSessionEpoch());
         setSession(result.session);
         setStatus("authenticated");
         setColdStartGrant(null);
@@ -355,7 +381,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return { ok: false, detail: "Sign out is already in progress." };
     }
     signOutLock.current = true;
+    refreshSeqRef.current += 1;
     try {
+      setSessionEpoch(invalidateSessionEpoch());
       clearClientSessionArtifacts(queryClient);
       clearUnlockedDek();
       setSession(null);
@@ -391,7 +419,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const refreshSession = useCallback(async () => {
+    const reqSeq = ++refreshSeqRef.current;
+    const startEpoch = captureSessionEpoch();
+    const prevStatus = statusRef.current;
+    const prevUserId = sessionRef.current?.userId ?? null;
     const resolved = await resolveBootstrapSession();
+    if (
+      reqSeq !== refreshSeqRef.current ||
+      captureSessionEpoch() !== startEpoch ||
+      signInLock.current ||
+      signOutLock.current
+    ) {
+      return statusRef.current === "expired" ? "expired" : statusRef.current;
+    }
+    if (resolved.status === "authenticated") {
+      if (prevStatus !== "authenticated" || resolved.session?.userId !== prevUserId) {
+        setSessionEpoch(advanceAuthenticatedSessionEpoch());
+      }
+    } else if (resolved.status === "unauthenticated" || resolved.status === "expired") {
+      setSessionEpoch(invalidateSessionEpoch());
+    }
     setSession(resolved.session);
     setStatus(resolved.status);
     setColdStartGrant(resolved.coldStartGrant);
@@ -407,6 +454,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       session,
+      sessionEpoch,
       coldStartGrant,
       coldStartDenial,
       signIn,
@@ -423,6 +471,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       prepareOfflinePinUnlock,
       refreshSession,
       session,
+      sessionEpoch,
       signIn,
       signOut,
       status,

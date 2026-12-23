@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { clearPendingQuotationConvert } from "@/api/pos/pos-quotations-client";
 import type { PosCatalogProductDto, PosCatalogProductUnitDto } from "@/api/pos/pos-catalog-types";
 import type { PosSaleDto } from "@/api/pos/pos-sales-client";
 import {
@@ -84,10 +85,35 @@ type SessionCartContextValue = {
   bindScope: (scopeKey: string | null) => void;
   /** This cart (as it was at `at`) was sent to the server under `saleId`. */
   noteSaleSent: (saleId: string, at: SessionCartIdentity, details: CartSaleSendDetails) => void;
-  /** The server confirmed that `saleId` is not recorded; the id stays this cart's to reuse. */
-  noteSaleNotRecorded: (saleId: string) => void;
-  /** A recorded sale that may be this cart's purchase: the cart is held until the cashier decides. */
-  flagRecordedSale: (sale: PosSaleDto) => void;
+  /**
+   * The server definitively rejected a submission (`at`, `terms`) without recording `saleId`, or
+   * the request was aborted before dispatch. Removes that send from `sends` so a historical
+   * rejected revision never blocks ownership of a later valid purchase.
+   */
+  noteSaleRejected: (
+    saleId: string,
+    at: SessionCartIdentity,
+    options: { terms: string; keepReserved: boolean },
+  ) => void;
+  /**
+   * Authoritative HTTP 201 Created proof that `at` + `details.terms` created `saleId` on the
+   * server (not an HTTP 200 idempotent replay of an earlier submission).
+   */
+  noteSaleCreated: (
+    saleId: string,
+    at: SessionCartIdentity,
+    details: { terms: string; quotationId: string | null },
+  ) => void;
+  /**
+   * The server confirmed that `saleId` is not recorded; the id stays this cart's to reuse. Applied
+   * only to a link of `scopeKey`, the scope the answer was asked for.
+   */
+  noteSaleNotRecorded: (saleId: string, scopeKey: string | null) => void;
+  /**
+   * A recorded sale that may be this cart's purchase: the cart is held until the cashier decides.
+   * Ignored unless `scopeKey` (the scope the answer was asked for) is the cart's scope now.
+   */
+  flagRecordedSale: (sale: PosSaleDto, scopeKey: string | null) => void;
   /** The cashier confirmed the cart is a separate purchase from `saleId`. */
   acknowledgeSale: (saleId: string) => void;
   /** This cart's link to `saleId`, or `null` if this cart (in this scope) never touched it. */
@@ -238,6 +264,7 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
     const previous = identityRef.current;
     // An emptied cart that is filled again is a separate transaction.
     const refilled = current.length === 0 && next.length > 0;
+    const emptied = current.length > 0 && next.length === 0;
     identityRef.current = {
       instanceId: refilled ? newCartInstanceId() : previous.instanceId,
       revision: previous.revision + 1,
@@ -245,6 +272,9 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
     if (refilled && saleLinksRef.current.size > 0) {
       saleLinksRef.current = new Map();
       setSaleLinksVersion((version) => version + 1);
+    }
+    if (emptied) {
+      clearPendingQuotationConvert();
     }
     linesRef.current = next;
     setLines(next);
@@ -281,10 +311,73 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
     [writeSaleLink],
   );
 
-  const noteSaleNotRecorded = useCallback(
-    (saleId: string) => {
+  const noteSaleRejected = useCallback(
+    (
+      saleId: string,
+      at: SessionCartIdentity,
+      options: { terms: string; keepReserved: boolean },
+    ) => {
+      if (at.instanceId !== identityRef.current.instanceId) {
+        return;
+      }
       const link = saleLinksRef.current.get(saleId);
-      if (link?.status === "sent") {
+      if (!link || link.scopeKey !== at.scopeKey) {
+        return;
+      }
+      const nextSends = [...link.sends];
+      let matchIdx = -1;
+      for (let idx = nextSends.length - 1; idx >= 0; idx -= 1) {
+        if (nextSends[idx]!.revision === at.revision && nextSends[idx]!.terms === options.terms) {
+          matchIdx = idx;
+          break;
+        }
+      }
+      if (matchIdx >= 0) {
+        nextSends.splice(matchIdx, 1);
+      }
+      if (nextSends.length === 0 && !options.keepReserved) {
+        const next = new Map(saleLinksRef.current);
+        next.delete(saleId);
+        saleLinksRef.current = next;
+        setSaleLinksVersion((version) => version + 1);
+        return;
+      }
+      writeSaleLink({
+        ...link,
+        sends: nextSends,
+        status: link.status === "recorded" ? "recorded" : "not_recorded",
+      });
+    },
+    [writeSaleLink],
+  );
+
+  const noteSaleCreated = useCallback(
+    (
+      saleId: string,
+      at: SessionCartIdentity,
+      details: { terms: string; quotationId: string | null },
+    ) => {
+      if (at.instanceId !== identityRef.current.instanceId) {
+        return;
+      }
+      const existing = saleLinksRef.current.get(saleId);
+      writeSaleLink({
+        saleId,
+        scopeKey: at.scopeKey,
+        sends: [{ revision: at.revision, terms: details.terms }],
+        inherited: false,
+        quotationId: details.quotationId ?? existing?.quotationId ?? null,
+        status: "sent",
+        sale: null,
+      });
+    },
+    [writeSaleLink],
+  );
+
+  const noteSaleNotRecorded = useCallback(
+    (saleId: string, scopeKey: string | null) => {
+      const link = saleLinksRef.current.get(saleId);
+      if (link?.status === "sent" && link.scopeKey === scopeKey) {
         writeSaleLink({ ...link, status: "not_recorded" });
       }
     },
@@ -292,14 +385,18 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
   );
 
   const flagRecordedSale = useCallback(
-    (sale: PosSaleDto) => {
+    (sale: PosSaleDto, scopeKey: string | null) => {
+      if (scopeKey === null || scopeKey !== scopeKeyRef.current) {
+        return;
+      }
       const link = saleLinksRef.current.get(sale.saleId);
+      const own = link?.scopeKey === scopeKey ? link : null;
       writeSaleLink({
         saleId: sale.saleId,
-        scopeKey: link?.scopeKey ?? scopeKeyRef.current,
-        sends: link?.sends ?? [],
-        inherited: link?.inherited ?? false,
-        quotationId: link?.quotationId ?? null,
+        scopeKey,
+        sends: own?.sends ?? [],
+        inherited: own?.inherited ?? false,
+        quotationId: own?.quotationId ?? null,
         status: "recorded",
         sale,
       });
@@ -309,12 +406,12 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
 
   const acknowledgeSale = useCallback(
     (saleId: string) => {
-      const link = saleLinksRef.current.get(saleId);
+      const link = saleLink(saleId);
       if (link) {
         writeSaleLink({ ...link, status: "acknowledged", sale: null });
       }
     },
-    [writeSaleLink],
+    [saleLink, writeSaleLink],
   );
 
   const ownsSale = useCallback(
@@ -484,6 +581,7 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
   );
 
   const clear = useCallback(() => {
+    clearPendingQuotationConvert();
     apply((current) => (current.length === 0 ? current : []));
   }, [apply]);
 
@@ -551,6 +649,8 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
       clearIfCurrent,
       bindScope,
       noteSaleSent,
+      noteSaleRejected,
+      noteSaleCreated,
       noteSaleNotRecorded,
       flagRecordedSale,
       acknowledgeSale,
@@ -576,7 +676,9 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
       currentLines,
       flagRecordedSale,
       identity,
+      noteSaleCreated,
       noteSaleNotRecorded,
+      noteSaleRejected,
       noteSaleSent,
       ownsSale,
       reservedSaleId,

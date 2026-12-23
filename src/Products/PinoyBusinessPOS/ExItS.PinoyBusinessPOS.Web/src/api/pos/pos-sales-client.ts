@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PosWorkspaceScope } from "@/api/pos/pos-http";
-import { posRequest } from "@/api/pos/pos-http";
+import { posRequest, posRequestWithStatus } from "@/api/pos/pos-http";
 import {
   buildPosMutationIdempotencyHeaders,
   OFFLINE_OPERATION_TYPES,
@@ -106,7 +106,7 @@ export const checkoutSaleRequestSchema = z.object({
   lines: z.array(checkoutSaleLineRequestSchema).min(1),
   paymentMethod: checkoutPaymentMethodSchema,
   amountTendered: z.number().optional(),
-  gCashReference: z.string().max(GCASH_REFERENCE_MAX_LENGTH).optional(),
+  gCashReference: z.string().trim().max(GCASH_REFERENCE_MAX_LENGTH).optional(),
   saleId: guidSchema,
   shiftId: guidSchema,
   customerId: guidSchema.optional(),
@@ -395,6 +395,38 @@ function serializePriceOverrides(
   });
 }
 
+export const MANUAL_REFERENCE_PAYMENT_METHODS = [
+  "ManualGCash",
+  "BankTransfer",
+  "Check",
+  "ManualMaya",
+] as const satisfies readonly CheckoutPaymentMethod[];
+
+export function acceptsManualPaymentReference(method: CheckoutPaymentMethod): boolean {
+  return (
+    method === "ManualGCash" ||
+    method === "BankTransfer" ||
+    method === "Check" ||
+    method === "ManualMaya"
+  );
+}
+
+/**
+ * Canonical payment-reference normalization shared across wire serialization, payload hashing,
+ * transaction identity and live-terms reconciliation. Only manual-confirmation payment methods
+ * (`ManualGCash`, `BankTransfer`, `Check`, `ManualMaya`) carry `gCashReference`, trimmed to non-empty.
+ */
+export function normalizeCheckoutPaymentReference(
+  method: CheckoutPaymentMethod,
+  reference: string | null | undefined,
+): string | null {
+  if (!acceptsManualPaymentReference(method) || typeof reference !== "string") {
+    return null;
+  }
+  const trimmed = reference.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 /**
  * Wire body for POST /api/v1/pos/sales.
  * Shared with the offline outbox so a queued sale replays the exact online contract.
@@ -412,8 +444,12 @@ export function buildCheckoutSalePayload(body: CheckoutSaleRequest): Record<stri
     payload.amountTendered = validated.amountTendered ?? 0;
   }
 
-  if (validated.paymentMethod === "ManualGCash" && validated.gCashReference) {
-    payload.gCashReference = validated.gCashReference;
+  const normalizedReference = normalizeCheckoutPaymentReference(
+    validated.paymentMethod,
+    validated.gCashReference,
+  );
+  if (normalizedReference) {
+    payload.gCashReference = normalizedReference;
   }
 
   if (validated.customerId) {
@@ -451,7 +487,63 @@ export function buildCheckoutSalePayload(body: CheckoutSaleRequest): Record<stri
     payload.priceOverrides = priceOverrides;
   }
 
+  if (validated.quotationId) {
+    payload.quotationId = validated.quotationId;
+  }
+
   return payload;
+}
+
+export type CheckoutSaleHttpOutcome = "created" | "replayed";
+
+export type CheckoutSaleSubmissionResult = {
+  sale: PosSaleDto;
+  status: number;
+  outcome: CheckoutSaleHttpOutcome;
+};
+
+export type CheckoutSaleDispatchGuard = {
+  expectedSessionEpoch?: number;
+  expectedAccessToken?: string | null;
+  beforeDispatch?: () => void;
+  onDispatch?: () => void;
+};
+
+export async function checkoutSaleWithOutcome(
+  workspace: PosWorkspaceScope,
+  body: CheckoutSaleRequest,
+  options?: {
+    signal?: AbortSignal;
+    guard?: CheckoutSaleDispatchGuard;
+  },
+): Promise<CheckoutSaleSubmissionResult> {
+  const validated = checkoutSaleRequestSchema.parse(body);
+  const payload = buildCheckoutSalePayload(validated);
+  const payloadJson = JSON.stringify(payload);
+  options?.guard?.beforeDispatch?.();
+  const headers = await buildPosMutationIdempotencyHeaders(
+    validated.saleId,
+    payloadJson,
+    OFFLINE_OPERATION_TYPES.SaleCheckout,
+  );
+
+  const response = await posRequestWithStatus<unknown>({
+    method: "POST",
+    workspace,
+    signal: options?.signal,
+    path: SALES_PATH,
+    body: payload,
+    headers,
+    expectedSessionEpoch: options?.guard?.expectedSessionEpoch,
+    expectedAccessToken: options?.guard?.expectedAccessToken,
+    beforeDispatch: options?.guard?.beforeDispatch,
+    onDispatch: options?.guard?.onDispatch,
+  });
+  return {
+    sale: parseSale(response.data),
+    status: response.status,
+    outcome: response.status === 201 ? "created" : "replayed",
+  };
 }
 
 /**
@@ -468,24 +560,8 @@ export async function checkoutSale(
   body: CheckoutSaleRequest,
   signal?: AbortSignal,
 ): Promise<PosSaleDto> {
-  const validated = checkoutSaleRequestSchema.parse(body);
-  const payload = buildCheckoutSalePayload(validated);
-  const payloadJson = JSON.stringify(payload);
-  const headers = await buildPosMutationIdempotencyHeaders(
-    validated.saleId,
-    payloadJson,
-    OFFLINE_OPERATION_TYPES.SaleCheckout,
-  );
-
-  const raw = await posRequest<unknown>({
-    method: "POST",
-    workspace,
-    signal,
-    path: SALES_PATH,
-    body: payload,
-    headers,
-  });
-  return parseSale(raw);
+  const result = await checkoutSaleWithOutcome(workspace, body, { signal });
+  return result.sale;
 }
 
 /**

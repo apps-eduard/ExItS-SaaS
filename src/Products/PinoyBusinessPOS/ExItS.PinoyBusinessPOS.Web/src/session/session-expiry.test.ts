@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  advanceAuthenticatedSessionEpoch,
+  captureSessionEpoch,
+  invalidateSessionEpoch,
   isAuthenticationLostFailure,
   maybeNotifyAuthenticationLost,
   notifyAuthenticationLost,
@@ -88,6 +91,55 @@ describe("session expiry", () => {
     resetAuthenticationLostLatch();
     notifyAuthenticationLost();
     expect(handler).toHaveBeenCalledTimes(2);
+    setAuthenticationLostHandler(null);
+  });
+
+  it("ignores stale session-epoch or superseded-credential 401 while notifying on current epoch (R-202)", () => {
+    const handler = vi.fn();
+    setAuthenticationLostHandler(handler);
+    const epochA = advanceAuthenticatedSessionEpoch();
+    expect(captureSessionEpoch()).toBe(epochA);
+
+    invalidateSessionEpoch();
+    const epochB = advanceAuthenticatedSessionEpoch();
+    expect(epochB).toBeGreaterThan(epochA);
+
+    // Delayed 401 from epochA must not expire epochB:
+    maybeNotifyAuthenticationLost({
+      status: 401,
+      errorCode: SESSION_EXPIRED_ERROR_CODE,
+      path: "/api/v1/pos/sales/123",
+      requestSessionEpoch: epochA,
+      isCurrentCredential: false,
+    });
+    expect(handler).not.toHaveBeenCalled();
+
+    // Superseded POS bearer token in same epoch must not expire newer token:
+    maybeNotifyAuthenticationLost({
+      status: 401,
+      errorCode: SESSION_EXPIRED_ERROR_CODE,
+      path: "/api/v1/pos/sales/123",
+      requestSessionEpoch: epochB,
+      isCurrentCredential: false,
+    });
+    expect(handler).not.toHaveBeenCalled();
+
+    // Genuine 401 on current epoch & current credential notifies once and coalesces duplicates:
+    maybeNotifyAuthenticationLost({
+      status: 401,
+      errorCode: SESSION_EXPIRED_ERROR_CODE,
+      path: "/api/v1/pos/sales/123",
+      requestSessionEpoch: epochB,
+      isCurrentCredential: true,
+    });
+    maybeNotifyAuthenticationLost({
+      status: 401,
+      errorCode: SESSION_EXPIRED_ERROR_CODE,
+      path: "/api/v1/pos/cashier-shifts/current",
+      requestSessionEpoch: epochB,
+      isCurrentCredential: true,
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
     setAuthenticationLostHandler(null);
   });
 });

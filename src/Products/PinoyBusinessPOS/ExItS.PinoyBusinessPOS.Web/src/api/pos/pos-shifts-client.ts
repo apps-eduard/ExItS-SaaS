@@ -117,14 +117,23 @@ export function isOpenCashierShift(shift: PosCashierShiftDto | null | undefined)
 export async function getCurrentCashierShift(
   workspace: PosWorkspaceScope,
   signal?: AbortSignal,
+  guard?: {
+    expectedSessionEpoch?: number;
+    expectedAccessToken?: string | null;
+    beforeDispatch?: () => void;
+  },
 ): Promise<PosCashierShiftDto | null> {
   try {
-    return await posRequest<PosCashierShiftDto>({
+    const shift = await posRequest<PosCashierShiftDto | undefined>({
       method: "GET",
       workspace,
       signal,
       path: `${SHIFTS_PATH}/current`,
+      expectedSessionEpoch: guard?.expectedSessionEpoch,
+      expectedAccessToken: guard?.expectedAccessToken,
+      beforeDispatch: guard?.beforeDispatch,
     });
+    return shift ?? null;
   } catch (error) {
     if (error instanceof PosApiError && error.status === 404) {
       return null;

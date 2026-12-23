@@ -182,7 +182,7 @@ export function describeCheckoutSaleError(error: unknown, t: (key: MessageKey) =
 
   const key = mapCheckoutSaleErrorKey(error);
   if (key === "checkout.errorGeneric" && error instanceof PosApiError) {
-    return error.problem.detail ?? error.message ?? t(key);
+    return error.problem.detail || t(key);
   }
   return t(key);
 }

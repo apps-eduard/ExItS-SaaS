@@ -13,6 +13,8 @@ import {
 export const SALE_NOT_FOUND_ERROR_CODE = "pos.sale.not_found";
 /** Idempotency outcome when the same sale id was already recorded with a different payload. */
 export const IDEMPOTENCY_PAYLOAD_MISMATCH = "conflict_payload_mismatch";
+/** Domain error code when the same sale id was already recorded with a different payload. */
+export const SALE_ID_PAYLOAD_MISMATCH_ERROR_CODE = "pos.sale.id_payload_mismatch";
 
 /**
  * What a checkout POST failure means for the money:
@@ -25,7 +27,11 @@ export type CheckoutFailureClass =
 
 export function classifyCheckoutFailure(error: unknown, saleId: string): CheckoutFailureClass {
   if (error instanceof PosApiError) {
-    if (error.status === 409 && error.problem.outcomeCode === IDEMPOTENCY_PAYLOAD_MISMATCH) {
+    if (
+      error.status === 409 &&
+      (error.problem.outcomeCode === IDEMPOTENCY_PAYLOAD_MISMATCH ||
+        error.problem.errorCode === SALE_ID_PAYLOAD_MISMATCH_ERROR_CODE)
+    ) {
       return { kind: "recorded_elsewhere", saleId: error.problem.serverReference ?? saleId };
     }
     // A gateway or server error can arrive after the sale committed.
@@ -120,6 +126,11 @@ export async function prepareCheckoutSubmission(input: {
   exclusive?: boolean;
   /** The attempt this caller has already shown the cashier; it must still be the open one. */
   expectSaleId?: string;
+  /**
+   * `false`: a recorded attempt is left in the journal for the caller, which removes it only once
+   * the cashier's cart is finished or ruled out (a held cart keeps it across reloads).
+   */
+  completeRecorded?: boolean;
 }): Promise<CheckoutSubmissionPlan> {
   const { journal, scope, summary, newSaleId, lookup } = input;
   let expectSaleId = input.expectSaleId;
@@ -150,7 +161,9 @@ export async function prepareCheckoutSubmission(input: {
       const outcome = await lookupCheckoutSale(lookup, attempt.saleId);
       switch (outcome.kind) {
         case "recorded":
-          await journal.complete(attempt.saleId, scope, { observed: attempt });
+          if (input.completeRecorded !== false) {
+            await journal.complete(attempt.saleId, scope, { observed: attempt });
+          }
           return { kind: "reconciled", attempt, outcome };
         case "unreachable":
           // Only a courtesy timestamp; a missing or advanced record changes nothing here.

@@ -128,7 +128,7 @@ describe("cart sale links", () => {
     const { result } = renderHook(() => useSessionCart(), { wrapper: cartWrapper });
     act(() => result.current.bindScope(scopeKey));
     act(() => result.current.addProduct(product("coke", 25)));
-    act(() => result.current.flagRecordedSale(recordedSale("sale-1", [])));
+    act(() => result.current.flagRecordedSale(recordedSale("sale-1", []), scopeKey));
     expect(result.current.saleNeedingConfirmation()?.saleId).toBe("sale-1");
     act(() => result.current.acknowledgeSale("sale-1"));
     expect(result.current.saleNeedingConfirmation()).toBeNull();
@@ -146,7 +146,7 @@ describe("cart sale links", () => {
       }),
     );
     expect(result.current.unresolvedSaleId()).toBe("sale-1");
-    act(() => result.current.flagRecordedSale(recordedSale("sale-1", [])));
+    act(() => result.current.flagRecordedSale(recordedSale("sale-1", []), scopeKey));
     for (const other of ["user-b|org-1|br-1", "user-a|org-2|br-1", "user-a|org-1|br-2"]) {
       act(() => result.current.bindScope(other));
       expect(result.current.unresolvedSaleId()).toBeNull();
@@ -169,7 +169,7 @@ describe("cart sale links", () => {
         quotationId: null,
       }),
     );
-    act(() => result.current.noteSaleNotRecorded("sale-1"));
+    act(() => result.current.noteSaleNotRecorded("sale-1", scopeKey));
     expect(result.current.unresolvedSaleId()).toBeNull();
     expect(result.current.reservedSaleId()).toBe("sale-1");
   });
@@ -246,7 +246,7 @@ describe("recovery hook hands every recorded sale to one completion path", () =>
       await result.current.checkNow();
     });
     expect(recorded).toHaveBeenCalledTimes(1);
-    expect(recorded).toHaveBeenCalledWith("sale-1", expect.objectContaining({ saleId: "sale-1" }));
+    expect(recorded).toHaveBeenCalledWith("sale-1", expect.objectContaining({ saleId: "sale-1" }), scope);
     expect(result.current.observedSaleId()).toBeNull();
   });
 
@@ -264,7 +264,11 @@ describe("recovery hook hands every recorded sale to one completion path", () =>
     );
     await waitFor(() => expect(recorded).toHaveBeenCalledTimes(1));
     expect(lookup).toHaveBeenCalledWith("sale-own");
-    expect(recorded).toHaveBeenCalledWith("sale-own", expect.objectContaining({ saleId: "sale-own" }));
+    expect(recorded).toHaveBeenCalledWith(
+      "sale-own",
+      expect.objectContaining({ saleId: "sale-own" }),
+      scope,
+    );
   });
 
   it("the cart's own sale confirmed absent is reported, and stays reserved", async () => {
@@ -278,7 +282,7 @@ describe("recovery hook hands every recorded sale to one completion path", () =>
         settlement: { pendingSaleId: () => "sale-own", recorded: async () => undefined, notRecorded },
       }),
     );
-    await waitFor(() => expect(notRecorded).toHaveBeenCalledWith("sale-own"));
+    await waitFor(() => expect(notRecorded).toHaveBeenCalledWith("sale-own", scope));
   });
 
   it("forget clears a reference the page has settled itself", async () => {
