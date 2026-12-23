@@ -209,7 +209,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B6 Pinoy One (`feat/b6-consumer-storage`, Agent 2) | `972c53914`, `690b5b774`, `ee4ef5a1a`, `1daecbcce` |
 | Stage B6 integration (`integration/b6-storage`, not merged into `main`) | merges `43885a343` (Business), `c76632f01` (Consumer); acceptance `90c3cdcd7`; docs `d4bdade0a`; B6.1 fix `b1c782a2d`, B6.1 docs `f24915750`; B6.1.1 fix `3a331766c`, B6.1.1 docs `46d3fc65a`; B6.1.2 fix `03d4a4328`, B6.1.2 docs `ad3c14439` |
 | Stage M-3.1 + M-3.1.1 POS checkout concurrency & acceptance hardening (`fix/m3-pos-checkout-concurrency`, not merged) | M-3.1 `8fad3087c`, docs `75f47cb8b`; M-3.1.1 `7124b0fa1`, docs `a0b8a7d2a` |
-| Stage M-3.1.2 legacy `.NET MAUI` decommissioning & backend contract remediation (`fix/m3-pos-checkout-concurrency`, not merged) | Part A MAUI decommissioning `201dacbf8f`; Part B backend remediation `208982338b` ([M-3.1.2 report](docs/reports/STAGE-M31-pos-checkout-concurrency-reliability.md), [MAUI Decommission Report](docs/reports/MAUI_DECOMMISSION_REPORT.md)) |
+| Stage M-3.1.2 legacy `.NET MAUI` decommissioning & backend contract remediation (`fix/m3-pos-checkout-concurrency`, not merged) | Part A MAUI decommissioning `201dacbf8f`; Part B backend remediation `208982338b`; docs `e26f3c928` ([M-3.1.2 report](docs/reports/STAGE-M31-pos-checkout-concurrency-reliability.md), [MAUI Decommission Report](docs/reports/MAUI_DECOMMISSION_REPORT.md)) |
 
 ## Canonical documents
 

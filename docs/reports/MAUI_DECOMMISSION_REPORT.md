@@ -6,6 +6,7 @@
 - **Pre-M-3.1.2 Baseline Commit:** `a0b8a7d2a574c8e87b283b2d984689a0265c9f55` (historical Git history preserved intact; zero history rewrites).
 - **Part A Decommissioning Commit:** `201dacbf8fd5415b0f4e66beadcc324b82b6487b` (`refactor(portfolio): decommission legacy .NET MAUI local store and offline dispatchers`, `81` files changed, `+492 / -17,200` lines).
 - **Part B Backend Remediation Commit:** `208982338ba41778e08b503eed8736ef65378943` (`fix(pos): harden idempotency query canonicalization and sale replay validation`, `8` files changed, `+978 / -45` lines).
+- **Canonical Docs & Governance Commit:** `e26f3c92801491e01131a4a40aa0326f67af7a3f` (`docs(pos): record M-3.1.2 backend remediation and owner MAUI decommissioning decision`).
 
 ---
 
