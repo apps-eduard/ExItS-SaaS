@@ -221,7 +221,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage M-3.1.2 legacy `.NET MAUI` decommissioning & backend contract remediation (`fix/m3-pos-checkout-concurrency`, integrated into `integration/b6-storage`, not merged into `main`) | Part A MAUI decommissioning `201dacbf8f`; Part B backend remediation `208982338b`; docs `e26f3c928`, hash record `f67aadbce` ([M-3.1.2 report](docs/reports/STAGE-M31-pos-checkout-concurrency-reliability.md), [MAUI Decommission Report](docs/reports/MAUI_DECOMMISSION_REPORT.md)) |
 | Stage B6.2 controlled integration (`integration/b6-storage`, later independently accepted in B6.3) | baseline `e6404aaea7`; backend merge `93a8bffb2` (`f67aadbce`); frontend merge `dd32f36ec` (`a4b56771f`); docs `127bd3f3b` ([B6 report](docs/reports/STAGE-B6-storage-isolation.md#b62--controlled-integration-onto-integrationb6-storage-2026-12-23)) |
 | Stage B6.3 independent acceptance of `integration/b6-storage` | **PASS** on `e9fd232585` (`B63_INDEPENDENT_ACCEPTANCE.md`) |
-| Stage B6.4 hygiene, `main` fast-forward, and B6.4 verification | hygiene `07c59f002`; `main` fast-forwarded from `b2f4a8fc4` to `07c59f002`; B6 closure pending Agent 2 verification ([B6 report](docs/reports/STAGE-B6-storage-isolation.md#b64--final-main-integration-2026-12-23)) |
+| Stage B6.4 hygiene, `main` fast-forward, and B6.4 verification | hygiene `07c59f002`; `main` fast-forwarded from `b2f4a8fc4` to `07c59f002`; docs `e6b013a1f`; B6 closure pending Agent 2 verification ([B6 report](docs/reports/STAGE-B6-storage-isolation.md#b64--final-main-integration-2026-12-23)) |
 
 ## Canonical documents
 

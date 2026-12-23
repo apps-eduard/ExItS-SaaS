@@ -341,7 +341,7 @@ Owner authorized Stage B6.4 after B6.3 independent acceptance **PASS** on `e9fd2
 | Step | Details |
 |---|---|
 | **1. Hygiene** | `07c59f002` `chore(b6): resolve B6.3 hygiene notes on integration/b6-storage` removed unused `PosExternalAuth.CallbackUrl`, leftover `--maui-api` / `EXITS_MAUI_POS_API_BASE_URL`, and outdated historical risk IDs/status. Active PWA IndexedDB, outbox, recovery journal and shared offline contracts were preserved |
-| **2. Main merge** | `main` fast-forwarded from `b2f4a8fc44f0bca74cebfc880104b5b2a8ac1e94` to `07c59f002`. `main` had 0 unique commits |
+| **2. Main merge** | `main` fast-forwarded from `b2f4a8fc44f0bca74cebfc880104b5b2a8ac1e94` to `07c59f002`. `main` had 0 unique commits. Canonical B6.4 status docs recorded at `e6b013a1f` |
 | **3. Main verification** | Release build 0 errors; ArchitectureTests 235/235; ExternalAuth 10/10; Deployment 38/38; POS concurrency unit 11/11; Platform PG18 integration 26/26; POS PG18 integration 33/33; Business POS Web typecheck/build/`validate-pwa`/`verify:bundle` PASS; targeted Vitest 71/71 files (538/538); mocked Playwright 58/58; Pinoy One typecheck/`guard:boundaries`/build/`test:pwa`/`guard:bundle` PASS; B6 Vitest 9/9 files (46/46) |
 | **4. Live PG18 PWA smoke** | Disposable `postgres:18.4` (`max_connections=100`) + Release APIs + active Service Worker production PWA: `b615-real-acceptance` 4/4 + `b616-real-acceptance` 3/3 = **7/7**. SQL: 43 sales, 43 distinct ids, 43 `SaleDeduction`, 0 duplicate sale numbers, 0 negative stock, 0 unattributed sales, 0 Utang credit mismatches, `non_rollback_v2_rows = 0`. Disposable resources released. Protected 2030 / 5177 / 5178 / LV databases untouched |
 
