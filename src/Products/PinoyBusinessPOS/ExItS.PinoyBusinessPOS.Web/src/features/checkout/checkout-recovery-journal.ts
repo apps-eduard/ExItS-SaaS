@@ -18,9 +18,18 @@ const BY_SCOPE_INDEX = "byScope";
 /** How long a tab's claim protects an in-flight submission if the tab dies without releasing it. */
 export const CHECKOUT_RECOVERY_LEASE_MS = 120_000;
 
-/** Bounded retention for confirmed-recorded decision holds so stale orphans do not accumulate forever. */
+/**
+ * Diagnostic reference horizon (not used for automatic deletion: unresolved `awaiting_decision`
+ * holds never silently expire by wall clock — B6.1.5 / DEF-B614-03).
+ */
 export const CHECKOUT_DECISION_HOLD_TTL_MS = 24 * 60 * 60 * 1000;
-export const CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE = 5;
+/**
+ * Bounded per-scope storage cap for `awaiting_decision` records. If capacity is ever exceeded,
+ * `holdOverflowed: true` is persisted on the newest retained hold so checkout fails safely by
+ * requiring explicit cashier confirmation (`Sell as a separate sale`) rather than silently
+ * permitting duplicate checkout.
+ */
+export const CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE = 20;
 
 /**
  * `submitting`: the request may be on the wire. `unknown`: the request was sent and the outcome is
@@ -44,14 +53,6 @@ function isReusable(state: CheckoutAttemptState): boolean {
 
 function isDecisionHoldState(state: CheckoutAttemptState): boolean {
   return state === "awaiting_decision";
-}
-
-function isDecisionHoldExpired(record: CheckoutAttemptRecord, nowMs: number): boolean {
-  if (!isDecisionHoldState(record.state)) {
-    return false;
-  }
-  const updatedMs = Date.parse(record.updatedAt);
-  return Number.isFinite(updatedMs) && nowMs - updatedMs > CHECKOUT_DECISION_HOLD_TTL_MS;
 }
 
 export type CheckoutAttemptScope = {
@@ -102,6 +103,10 @@ export type CheckoutAttemptRecord = CheckoutAttemptScope &
     everAmbiguous?: true;
     /** Prior reusable state before an in-progress claim, so an unsent abort can restore it. */
     priorReusableState?: "not_recorded" | "unverified";
+    /** Set when the cashier explicitly dismisses a non-blocking informational banner for this hold. */
+    infoDismissedAt?: string;
+    /** Set when per-scope decision holds overflowed bounded storage capacity (fail-safe hold). */
+    holdOverflowed?: true;
   };
 
 /** Revision of a record, with records from before B6.1 counting as revision 0. */
@@ -340,18 +345,15 @@ export class CheckoutRecoveryJournal {
     return db.transaction(ATTEMPTS_STORE, "readwrite", { durability: "strict" });
   }
 
-  /** Attempts in this scope, oldest first (excluding expired decision holds). */
+  /** Attempts in this scope, oldest first. Passive read — never mutates records. */
   async listAttempts(scope: CheckoutAttemptScope): Promise<CheckoutAttemptRecord[]> {
     const db = await this.open();
-    const nowMs = this.now();
     const rows = await db.getAllFromIndex(
       ATTEMPTS_STORE,
       BY_SCOPE_INDEX,
       checkoutAttemptScopeKey(scope),
     );
-    return rows
-      .filter((row) => !isDecisionHoldExpired(row, nowMs))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
   /** Active submission attempt in this scope (excludes confirmed `awaiting_decision` holds). */
@@ -362,29 +364,19 @@ export class CheckoutRecoveryJournal {
 
   /**
    * Confirmed-recorded sales in this scope awaiting an explicit cashier decision or owning-cart
-   * completion, newest first. Prunes expired holds opportunistically.
+   * completion, newest first. Strictly read-only so passive reads never extend retention.
    */
   async listDecisionHolds(scope: CheckoutAttemptScope): Promise<CheckoutAttemptRecord[]> {
     const db = await this.open();
     const scopeKey = checkoutAttemptScopeKey(scope);
-    const nowMs = this.now();
     try {
-      const tx = this.writeTx(db);
-      const store = tx.objectStore(ATTEMPTS_STORE);
-      const rows = await store.index(BY_SCOPE_INDEX).getAll(scopeKey);
-      const liveHolds: CheckoutAttemptRecord[] = [];
-      for (const row of rows) {
-        if (!isDecisionHoldState(row.state)) {
-          continue;
-        }
-        if (isDecisionHoldExpired(row, nowMs)) {
-          await store.delete(row.saleId);
-        } else {
-          liveHolds.push(row);
-        }
-      }
-      await tx.done;
-      return liveHolds.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const rows = await db.getAllFromIndex(ATTEMPTS_STORE, BY_SCOPE_INDEX, scopeKey);
+      return rows
+        .filter((row) => isDecisionHoldState(row.state))
+        .sort(
+          (a, b) =>
+            b.createdAt.localeCompare(a.createdAt) || b.saleId.localeCompare(a.saleId),
+        );
     } catch (error) {
       throw classifyStorageError(error);
     }
@@ -429,11 +421,6 @@ export class CheckoutRecoveryJournal {
       const existing = (await store.index(BY_SCOPE_INDEX).getAll(scopeKey)).sort((a, b) =>
         a.createdAt.localeCompare(b.createdAt),
       );
-      for (const row of existing) {
-        if (isDecisionHoldExpired(row, nowMs)) {
-          await store.delete(row.saleId);
-        }
-      }
       const activeRows = existing.filter((row) => !isDecisionHoldState(row.state));
       const current = activeRows[0];
       let result: CheckoutClaimResult;
@@ -727,7 +714,9 @@ export class CheckoutRecoveryJournal {
   /**
    * Transition a confirmed-recorded sale into `awaiting_decision` so an informational notice in
    * another tab never wipes out a held cart's protection, while allowing different carts to check
-   * out freely. Bounds per-scope decision holds by TTL and count.
+   * out freely. Already-held records are returned untouched so passive reconciliation never
+   * extends retention. If bounded storage capacity is exceeded, `holdOverflowed: true` is
+   * persisted so checkout fails safely by requiring explicit confirmation.
    */
   async markAwaitingDecision(
     saleId: string,
@@ -756,7 +745,17 @@ export class CheckoutRecoveryJournal {
           guard.owned !== true && record.state === "submitting" && this.leaseIsLiveElsewhere(record);
         if (stale || submittingElsewhere) {
           result = { kind: "changed", attempt: record };
+        } else if (record.state === "awaiting_decision") {
+          result = { kind: "updated", attempt: record };
         } else {
+          const scopeRows = await store.index(BY_SCOPE_INDEX).getAll(scopeKey);
+          const existingHolds = scopeRows.filter(
+            (row) => isDecisionHoldState(row.state) && row.saleId !== saleId,
+          );
+          const willOverflow =
+            existingHolds.length + 1 > CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE ||
+            existingHolds.some((row) => row.holdOverflowed === true);
+
           const { priorReusableState: _unused, ...rest } = record;
           void _unused;
           const next: CheckoutAttemptRecord = {
@@ -767,26 +766,70 @@ export class CheckoutRecoveryJournal {
             updatedAt: nowIso,
             lastCheckedAt: nowIso,
             revision: attemptRevision(record) + 1,
+            ...(willOverflow ? { holdOverflowed: true as const } : {}),
           };
           await store.put(next);
 
-          const scopeRows = await store.index(BY_SCOPE_INDEX).getAll(scopeKey);
-          const holds = scopeRows
-            .filter((row) => isDecisionHoldState(row.state))
-            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-          for (let idx = 0; idx < holds.length; idx += 1) {
-            const candidate = holds[idx]!;
-            if (
-              isDecisionHoldExpired(candidate, nowMs) ||
-              idx >= CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE
-            ) {
-              if (candidate.saleId !== saleId) {
-                await store.delete(candidate.saleId);
+          if (existingHolds.length + 1 > CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE) {
+            // Trim excess rows oldest-first (preferring dismissed informational rows first),
+            // while `next.holdOverflowed = true` ensures checkout requires explicit confirmation.
+            const evictionCandidates = [...existingHolds].sort((a, b) => {
+              const aDismissed = a.infoDismissedAt ? 0 : 1;
+              const bDismissed = b.infoDismissedAt ? 0 : 1;
+              if (aDismissed !== bDismissed) {
+                return aDismissed - bDismissed;
               }
+              return (
+                a.createdAt.localeCompare(b.createdAt) || a.saleId.localeCompare(b.saleId)
+              );
+            });
+            const toDeleteCount =
+              existingHolds.length + 1 - CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE;
+            for (let idx = 0; idx < toDeleteCount && idx < evictionCandidates.length; idx += 1) {
+              await store.delete(evictionCandidates[idx]!.saleId);
             }
           }
           result = { kind: "updated", attempt: next };
         }
+      }
+      await tx.done;
+      return result;
+    } catch (error) {
+      throw classifyStorageError(error);
+    }
+  }
+
+  /**
+   * Record that the cashier dismissed a non-blocking informational recovery banner for an
+   * `awaiting_decision` sale, without deleting the hold or advancing `updatedAt`. Any matching
+   * cart across reloads or tabs still requires explicit confirmation.
+   */
+  async dismissInformationalNotice(
+    saleId: string,
+    scope: CheckoutAttemptScope,
+  ): Promise<CheckoutTransitionResult> {
+    const db = await this.open();
+    const scopeKey = checkoutAttemptScopeKey(scope);
+    const nowIso = new Date(this.now()).toISOString();
+    try {
+      const tx = this.writeTx(db);
+      const store = tx.objectStore(ATTEMPTS_STORE);
+      const record = await store.get(saleId);
+      let result: CheckoutTransitionResult;
+      if (!record) {
+        result = { kind: "gone" };
+      } else if (record.scopeKey !== scopeKey || record.state !== "awaiting_decision") {
+        result = { kind: "changed", attempt: record };
+      } else if (record.infoDismissedAt) {
+        result = { kind: "updated", attempt: record };
+      } else {
+        const next: CheckoutAttemptRecord = {
+          ...record,
+          infoDismissedAt: nowIso,
+          revision: attemptRevision(record) + 1,
+        };
+        await store.put(next);
+        result = { kind: "updated", attempt: next };
       }
       await tx.done;
       return result;
@@ -847,6 +890,19 @@ export class CheckoutRecoveryJournal {
           result = { kind: "changed", attempt: record };
         } else {
           await store.delete(saleId);
+          if (record.state === "awaiting_decision" && record.holdOverflowed) {
+            const siblings = await store.index(BY_SCOPE_INDEX).getAll(record.scopeKey);
+            for (const sibling of siblings) {
+              if (sibling.saleId !== saleId && sibling.holdOverflowed) {
+                const { holdOverflowed: _cleared, ...siblingRest } = sibling;
+                void _cleared;
+                await store.put({
+                  ...siblingRest,
+                  revision: attemptRevision(sibling) + 1,
+                });
+              }
+            }
+          }
           result = { kind: "removed" };
         }
       }

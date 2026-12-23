@@ -237,27 +237,206 @@ export async function cancelQuotation(
 
 export const PENDING_QUOTATION_CONVERT_KEY = "exits.pos.pending-quotation-convert.v1";
 
-export type PendingQuotationConvert = {
+export type PendingQuotationConvertScope = {
+  userId: string;
+  organizationId: string;
+  branchId: string;
+};
+
+export type PendingQuotationConvert = PendingQuotationConvertScope & {
   quotationId: string;
   customerId: string;
-  customerDisplayName: string;
+  customerDisplayName?: string;
+  cartInstanceId?: string | null;
+  seeded?: boolean;
   lines: Array<{ productId: string; quantity: number; unitPrice: number; name?: string }>;
 };
 
-export function writePendingQuotationConvert(payload: PendingQuotationConvert): void {
-  sessionStorage.setItem(PENDING_QUOTATION_CONVERT_KEY, JSON.stringify(payload));
+type StoredPendingQuotationConvert = PendingQuotationConvertScope & {
+  version: 2;
+  quotationId: string;
+  customerId: string;
+  cartInstanceId: string | null;
+  seeded: boolean;
+  lines: Array<{ productId: string; quantity: number; unitPrice: number }>;
+};
+
+let inMemoryPendingQuotationCustomer: {
+  scopeKey: string;
+  quotationId: string;
+  customerDisplayName: string;
+} | null = null;
+
+function pendingQuotationScopeKey(scope: PendingQuotationConvertScope): string {
+  return `${scope.userId}|${scope.organizationId}|${scope.branchId}`;
 }
 
-export function readPendingQuotationConvert(): PendingQuotationConvert | null {
+function isValidStoredPendingQuotation(value: unknown): value is StoredPendingQuotationConvert {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Partial<StoredPendingQuotationConvert>;
+  return (
+    candidate.version === 2 &&
+    typeof candidate.userId === "string" &&
+    candidate.userId.length > 0 &&
+    typeof candidate.organizationId === "string" &&
+    candidate.organizationId.length > 0 &&
+    typeof candidate.branchId === "string" &&
+    candidate.branchId.length > 0 &&
+    typeof candidate.quotationId === "string" &&
+    candidate.quotationId.length > 0 &&
+    typeof candidate.customerId === "string" &&
+    candidate.customerId.length > 0 &&
+    (candidate.cartInstanceId === null || typeof candidate.cartInstanceId === "string") &&
+    typeof candidate.seeded === "boolean" &&
+    Array.isArray(candidate.lines)
+  );
+}
+
+export function writePendingQuotationConvert(payload: PendingQuotationConvert): void {
+  if (
+    !payload.userId ||
+    !payload.organizationId ||
+    !payload.branchId ||
+    !payload.quotationId ||
+    !payload.customerId
+  ) {
+    clearPendingQuotationConvert();
+    return;
+  }
+  const stored: StoredPendingQuotationConvert = {
+    version: 2,
+    userId: payload.userId,
+    organizationId: payload.organizationId,
+    branchId: payload.branchId,
+    quotationId: payload.quotationId,
+    customerId: payload.customerId,
+    cartInstanceId: payload.cartInstanceId ?? null,
+    seeded: payload.seeded ?? false,
+    lines: payload.lines.map((line) => ({
+      productId: line.productId,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+    })),
+  };
+  inMemoryPendingQuotationCustomer =
+    typeof payload.customerDisplayName === "string" && payload.customerDisplayName.trim().length > 0
+      ? {
+          scopeKey: pendingQuotationScopeKey(payload),
+          quotationId: payload.quotationId,
+          customerDisplayName: payload.customerDisplayName,
+        }
+      : null;
   try {
-    const raw = sessionStorage.getItem(PENDING_QUOTATION_CONVERT_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as PendingQuotationConvert;
+    sessionStorage.setItem(PENDING_QUOTATION_CONVERT_KEY, JSON.stringify(stored));
   } catch {
-    return null;
+    // Ignore storage write errors in restricted browsing contexts.
   }
 }
 
+export function readPendingQuotationConvert(
+  expectedScope?: PendingQuotationConvertScope | null,
+  expectedCartInstanceId?: string | null,
+): PendingQuotationConvert | null {
+  let raw: string | null = null;
+  try {
+    raw = sessionStorage.getItem(PENDING_QUOTATION_CONVERT_KEY);
+  } catch {
+    return null;
+  }
+  if (!raw) {
+    return null;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    clearPendingQuotationConvert();
+    return null;
+  }
+  if (!isValidStoredPendingQuotation(parsed)) {
+    clearPendingQuotationConvert();
+    return null;
+  }
+  if (expectedScope !== undefined) {
+    if (
+      !expectedScope ||
+      parsed.userId !== expectedScope.userId ||
+      parsed.organizationId !== expectedScope.organizationId ||
+      parsed.branchId !== expectedScope.branchId
+    ) {
+      clearPendingQuotationConvert();
+      return null;
+    }
+  }
+  if (
+    expectedCartInstanceId !== undefined &&
+    parsed.cartInstanceId !== null &&
+    parsed.cartInstanceId !== expectedCartInstanceId
+  ) {
+    clearPendingQuotationConvert();
+    return null;
+  }
+  const scopeKey = pendingQuotationScopeKey(parsed);
+  const customerDisplayName =
+    inMemoryPendingQuotationCustomer &&
+    inMemoryPendingQuotationCustomer.scopeKey === scopeKey &&
+    inMemoryPendingQuotationCustomer.quotationId === parsed.quotationId
+      ? inMemoryPendingQuotationCustomer.customerDisplayName
+      : undefined;
+  return {
+    userId: parsed.userId,
+    organizationId: parsed.organizationId,
+    branchId: parsed.branchId,
+    quotationId: parsed.quotationId,
+    customerId: parsed.customerId,
+    customerDisplayName,
+    cartInstanceId: parsed.cartInstanceId,
+    seeded: parsed.seeded,
+    lines: parsed.lines,
+  };
+}
+
+export function consumePendingQuotationSeed(
+  expectedScope: PendingQuotationConvertScope,
+): PendingQuotationConvert | null {
+  const pending = readPendingQuotationConvert(expectedScope);
+  if (!pending || pending.seeded || pending.lines.length === 0) {
+    return null;
+  }
+  writePendingQuotationConvert({
+    ...pending,
+    seeded: true,
+  });
+  return {
+    ...pending,
+    seeded: true,
+  };
+}
+
+export function bindPendingQuotationCartInstance(
+  expectedScope: PendingQuotationConvertScope,
+  quotationId: string,
+  cartInstanceId: string,
+): boolean {
+  const pending = readPendingQuotationConvert(expectedScope);
+  if (!pending || pending.quotationId !== quotationId) {
+    return false;
+  }
+  writePendingQuotationConvert({
+    ...pending,
+    seeded: true,
+    cartInstanceId,
+  });
+  return true;
+}
+
 export function clearPendingQuotationConvert(): void {
-  sessionStorage.removeItem(PENDING_QUOTATION_CONVERT_KEY);
+  inMemoryPendingQuotationCustomer = null;
+  try {
+    sessionStorage.removeItem(PENDING_QUOTATION_CONVERT_KEY);
+  } catch {
+    // Ignore storage removal errors in restricted browsing contexts.
+  }
 }

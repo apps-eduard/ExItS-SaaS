@@ -467,6 +467,7 @@ export const en = {
   "checkout.recovery.busyDetail": "Wait for it to finish in the other window, then check again.",
   "checkout.recovery.reference": "Sale reference {reference}",
   "checkout.recovery.viewSale": "View sale",
+  "checkout.recovery.dismiss": "Dismiss",
   "checkout.recovery.checkAgain": "Check again",
   "checkout.recovery.recordedConfirmDetail":
     "This cart may be the same purchase, so it was kept and not sent again. Open the sale to compare its items. Sell the cart only if the customer is buying these items again.",

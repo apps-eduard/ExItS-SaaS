@@ -42,7 +42,7 @@ import {
   type SalePriceOverrideIntentRequest,
 } from "@/api/pos/pos-sales-client";
 import { getPosAccessToken } from "@/api/platform/pos-access-token";
-import { PosPreDispatchAbortError } from "@/api/pos/pos-http";
+import { PosApiError, PosPreDispatchAbortError } from "@/api/pos/pos-http";
 import { isOpenCashierShift } from "@/api/pos/pos-shifts-client";
 import {
   DEFAULT_CHECKOUT_METHOD_CODES,
@@ -68,6 +68,7 @@ import { MoneyDisplay } from "@/components/exits/MoneyQuantity";
 import { StatusChip } from "@/components/exits/StatusChip";
 import { useToast } from "@/components/exits/ToastProvider";
 import {
+  bindPendingQuotationCartInstance,
   clearPendingQuotationConvert,
   readPendingQuotationConvert,
 } from "@/api/pos/pos-quotations-client";
@@ -126,8 +127,26 @@ import {
   useCheckoutRecovery,
   viewForOutcome,
   type CheckoutRecoveryView,
+  type CheckoutSettlementOptions,
 } from "@/features/checkout/use-checkout-recovery";
 import { CheckoutRecoveryNotice } from "@/features/checkout/CheckoutRecoveryNotice";
+
+function isTerminalQuotationConversionError(error: unknown): boolean {
+  if (!(error instanceof PosApiError)) {
+    return false;
+  }
+  const code = error.problem.errorCode ?? "";
+  if (code.startsWith("pos.quotation.")) {
+    return true;
+  }
+  if (![400, 404, 409, 422].includes(error.status)) {
+    return false;
+  }
+  const combined = `${error.problem.title ?? ""} ${error.problem.detail ?? ""} ${error.message}`;
+  return /only sent or accepted quotations|quotation.*(not found|not convertible|already converted|cancelled|expired|customer)/i.test(
+    combined,
+  );
+}
 
 type DiscountScope = CommercialDiscountIntentRequest["scope"];
 type DiscountMethod = CommercialDiscountIntentRequest["method"];
@@ -206,6 +225,7 @@ export function CheckoutCashPage() {
   const [customersError, setCustomersError] = useState(false);
   const [customersReloadToken, setCustomersReloadToken] = useState(0);
   const [selectedCustomer, setSelectedCustomer] = useState<CheckoutCustomerOption | null>(null);
+  const [pendingQuotationId, setPendingQuotationId] = useState<string | null>(null);
   const pendingQuotationIdRef = useRef<string | null>(null);
   const [customerPanelOpen, setCustomerPanelOpen] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -238,17 +258,33 @@ export function CheckoutCashPage() {
   }, []);
   const tenderEditedRef = useRef(false);
 
-  useEffect(() => {
-    const pending = readPendingQuotationConvert();
-    if (!pending) return;
-    pendingQuotationIdRef.current = pending.quotationId;
-    setSelectedCustomer({
-      kind: "Customer",
-      customerId: pending.customerId,
-      displayName: pending.customerDisplayName,
-      status: "Active",
-    });
+  const disarmPendingQuotation = useCallback(() => {
+    pendingQuotationIdRef.current = null;
+    setPendingQuotationId(null);
+    clearPendingQuotationConvert();
   }, []);
+
+  const clearSelectedCustomer = useCallback(() => {
+    setSelectedCustomer(null);
+    disarmPendingQuotation();
+  }, [disarmPendingQuotation]);
+
+  const selectCheckoutCustomer = useCallback(
+    (customer: CheckoutCustomerOption) => {
+      if (pendingQuotationIdRef.current) {
+        const currentPending = readPendingQuotationConvert();
+        if (
+          isCheckoutBusiness(customer) ||
+          !currentPending ||
+          customer.customerId !== currentPending.customerId
+        ) {
+          disarmPendingQuotation();
+        }
+      }
+      setSelectedCustomer(customer);
+    },
+    [disarmPendingQuotation],
+  );
 
   const workspaceScope = useMemo(() => {
     if (!boundWorkspace?.branchId) {
@@ -272,6 +308,101 @@ export function CheckoutCashPage() {
       branchId: workspaceScope.branchId,
     };
   }, [sessionUserId, workspaceScope]);
+
+  const activeCheckoutContextKey = recoveryScope
+    ? `${sessionEpoch}|${recoveryScope.userId}|${recoveryScope.organizationId}|${recoveryScope.branchId}`
+    : null;
+  const prevCheckoutContextKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const prevKey = prevCheckoutContextKeyRef.current;
+    prevCheckoutContextKeyRef.current = activeCheckoutContextKey;
+    if (prevKey !== null && prevKey !== activeCheckoutContextKey) {
+      setSelectedCustomer(null);
+      setCustomerSearch("");
+      setCustomerPanelOpen(false);
+      setAppliedDiscounts([]);
+      setGcashReference("");
+      setCashReceived("");
+      setSubmitError(null);
+      setQuote(null);
+      setQuoteError(null);
+      pendingQuotationIdRef.current = null;
+      setPendingQuotationId(null);
+      attemptSaleIdRef.current = null;
+      clearPendingQuotationConvert();
+    }
+  }, [activeCheckoutContextKey]);
+
+  const cartInstanceId = cart.identity().instanceId;
+  useEffect(() => {
+    if (!recoveryScope) {
+      if (sessionStatus === "unauthenticated" || sessionStatus === "expired") {
+        disarmPendingQuotation();
+      }
+      return;
+    }
+    if (cart.lineCount === 0) {
+      if (pendingQuotationIdRef.current !== null) {
+        disarmPendingQuotation();
+      } else {
+        // Also purge any foreign-scope conversion state on entry.
+        readPendingQuotationConvert(recoveryScope);
+      }
+      return;
+    }
+    const pending = readPendingQuotationConvert(recoveryScope, cartInstanceId);
+    if (!pending) {
+      if (pendingQuotationIdRef.current !== null) {
+        pendingQuotationIdRef.current = null;
+        setPendingQuotationId(null);
+      }
+      return;
+    }
+    bindPendingQuotationCartInstance(recoveryScope, pending.quotationId, cartInstanceId);
+    pendingQuotationIdRef.current = pending.quotationId;
+    setPendingQuotationId(pending.quotationId);
+    const initialDisplayName = pending.customerDisplayName?.trim() || t("checkout.customerSection");
+    setSelectedCustomer((current) => {
+      if (
+        current &&
+        current.kind === "Customer" &&
+        !isCheckoutBusiness(current) &&
+        current.customerId === pending.customerId
+      ) {
+        return current;
+      }
+      return {
+        kind: "Customer",
+        customerId: pending.customerId,
+        displayName: initialDisplayName,
+        status: "Active",
+      };
+    });
+    if (!pending.customerDisplayName && online && workspaceScope) {
+      const controller = new AbortController();
+      void searchCheckoutCustomers(workspaceScope, { pageSize: 50 }, controller.signal)
+        .then((res) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          const matched = res.items.find(
+            (item) => item.kind === "Customer" && item.customerId === pending.customerId,
+          );
+          if (matched) {
+            setSelectedCustomer((current) =>
+              current &&
+              current.kind === "Customer" &&
+              !isCheckoutBusiness(current) &&
+              current.customerId === pending.customerId
+                ? mapCheckoutSearchItemToOption(matched)
+                : current,
+            );
+          }
+        })
+        .catch(() => undefined);
+      return () => controller.abort();
+    }
+  }, [cart.lineCount, cartInstanceId, disarmPendingQuotation, online, recoveryScope, sessionStatus, t, workspaceScope]);
   const lookupSale = useCallback(
     (saleId: string): Promise<PosSaleDto> =>
       workspaceScope
@@ -286,7 +417,7 @@ export function CheckoutCashPage() {
     lookup: workspaceScope ? lookupSale : null,
     settlement: {
       pendingSaleId: () => cart.unresolvedSaleId(),
-      recorded: (saleId, sale, scope) => settleRecordedSale(saleId, sale, scope),
+      recorded: (saleId, sale, scope, options) => settleRecordedSale(saleId, sale, scope, options),
       notRecorded: (saleId, scope) =>
         cart.noteSaleNotRecorded(saleId, checkoutAttemptScopeKey(scope)),
     },
@@ -535,9 +666,15 @@ export function CheckoutCashPage() {
     zeroTotal ||
     (gcashRefTrimmed.length > 0 && gcashRefTrimmed.length <= GCASH_REFERENCE_MAX_LENGTH);
 
+  const transmittedManualPaymentReference =
+    isManualReferencePaymentChoice(paymentChoice) && !zeroTotal && gcashRefTrimmed.length > 0
+      ? gcashRefTrimmed.slice(0, GCASH_REFERENCE_MAX_LENGTH)
+      : null;
+
   /**
    * What the cashier agreed to for this cart apart from the cash handed over: a recorded sale is
-   * this cart's only if it was sent with these terms.
+   * this cart's only if it was sent with these terms (including any transmitted optional payment
+   * reference).
    */
   const termsRef = useRef("");
   termsRef.current = JSON.stringify([
@@ -549,16 +686,35 @@ export function CheckoutCashPage() {
       : null,
     discountIntents,
     priceOverrideIntents,
-    pendingQuotationIdRef.current,
-    manualReferenceRequired ? gcashRefTrimmed : null,
+    pendingQuotationId,
+    transmittedManualPaymentReference,
   ]);
+
+  const recordedSaleMatchesLiveTerms = (sale: PosSaleDto): boolean => {
+    const liveLines = cart.currentLines();
+    if (Array.isArray(sale.lines) && sale.lines.length > 0 && !saleMatchesCartLines(sale, liveLines)) {
+      return false;
+    }
+    if (typeof sale.paymentMethod === "string" && sale.paymentMethod !== apiPaymentMethod) {
+      return false;
+    }
+    if (isManualReferencePaymentChoice(paymentChoice) && "gCashReference" in sale) {
+      const recordedRef = sale.gCashReference ?? null;
+      if (recordedRef !== transmittedManualPaymentReference) {
+        return false;
+      }
+    }
+    return true;
+  };
 
   /**
    * The one place a sale the server confirmed as recorded is finished, whichever path learned of
    * it: the direct response, the status check after a lost response, Check again, reconnecting,
    * re-entering checkout or another window. The live cart is finished only if it provably is that
-   * sale (`ownsSale`). A cart that may be the same purchase (it was sent under this id, or has the
-   * same items) is held until the cashier confirms a separate sale. Any other cart is untouched.
+   * sale (`ownsSale`) with matching recorded terms and no payload-mismatch conflict. A cart that
+   * may be the same purchase (it was sent under this id, has the same items, or sits in a scope
+   * whose bounded decision-hold storage overflowed) is held until the cashier confirms a separate
+   * sale. Any other cart is untouched.
    *
    * `origin` is the user, organization and branch the answer was asked for. While another scope is
    * in use (another cashier signed in, another branch or organization chosen) nothing is shown,
@@ -570,11 +726,15 @@ export function CheckoutCashPage() {
     saleId: string,
     sale: PosSaleDto,
     origin: CheckoutAttemptScope,
-  ): Promise<"finished" | "held" | "informed" | "undecided" | "elsewhere"> {
+    options?: CheckoutSettlementOptions & { payloadMismatch?: boolean },
+  ): Promise<"finished" | "held" | "informed" | "dismissed" | "undecided" | "elsewhere"> {
     const journal = recovery.journal;
     const originKey = checkoutAttemptScopeKey(origin);
     const inOrigin = () => cart.identity().scopeKey === originKey;
     const holdRecord = async () => {
+      if (options?.passiveHoldRead) {
+        return;
+      }
       await journal.markAwaitingDecision(saleId, origin).catch(() => null);
     };
     if (!inOrigin()) {
@@ -592,16 +752,19 @@ export function CheckoutCashPage() {
     };
     const onCheckout = mountedRef.current;
     const link = cart.saleLink(saleId);
-    if (
+    const canAutoFinish =
+      !options?.payloadMismatch &&
+      !options?.forceHold &&
       cart.ownsSale(saleId, onCheckout ? termsRef.current : null) &&
-      cart.clearIfCurrent(cart.identity())
-    ) {
+      (!onCheckout || recordedSaleMatchesLiveTerms(sale));
+    if (canAutoFinish && cart.clearIfCurrent(cart.identity())) {
       const quotationId = link?.quotationId ?? null;
-      if (quotationId && readPendingQuotationConvert()?.quotationId === quotationId) {
+      if (quotationId) {
         clearPendingQuotationConvert();
       }
       if (quotationId && pendingQuotationIdRef.current === quotationId) {
         pendingQuotationIdRef.current = null;
+        setPendingQuotationId(null);
       }
       attemptSaleIdRef.current = null;
       if (onCheckout) {
@@ -619,30 +782,38 @@ export function CheckoutCashPage() {
       await removeRecord();
       return "finished";
     }
-    // A cart rebuilt with the same items after an earlier cart's outcome was unknown is exactly how
-    // a sale gets charged twice, so the same items are enough to hold it.
+    // A cart rebuilt with the same items after an earlier cart's outcome was unknown — or a
+    // payload-mismatch conflict or bounded-storage overflow — holds the cart until explicit decision.
     const lines = cart.currentLines();
     const mayBeThisCart =
       lines.length > 0 &&
       link?.status !== "acknowledged" &&
-      ((link?.sends.length ?? 0) > 0 || saleMatchesCartLines(sale, lines));
+      (options?.payloadMismatch === true ||
+        options?.forceHold === true ||
+        (link?.sends.length ?? 0) > 0 ||
+        saleMatchesCartLines(sale, lines));
     if (mayBeThisCart) {
       cart.flagRecordedSale(sale, originKey);
     }
+    await holdRecord();
+    if (!mayBeThisCart && options?.infoDismissed) {
+      return "dismissed";
+    }
     if (onCheckout) {
-      recovery.setView(
-        mayBeThisCart
-          ? { status: "recorded", saleId, sale, confirmation: "required" }
-          : { status: "recorded", saleId, sale },
-      );
+      if (mayBeThisCart || !options?.passiveHoldRead) {
+        recovery.setView(
+          mayBeThisCart
+            ? { status: "recorded", saleId, sale, confirmation: "required" }
+            : { status: "recorded", saleId, sale },
+        );
+      }
       setSubmitError(null);
-    } else {
+    } else if (!options?.passiveHoldRead) {
       showToast(
         t("checkout.recovery.recordedAfterLeaving").replace("{sale}", sale.saleNumber),
         "info",
       );
     }
-    await holdRecord();
     if (mayBeThisCart) {
       return "held";
     }
@@ -661,6 +832,13 @@ export function CheckoutCashPage() {
       await recovery.journal.complete(saleId, recoveryScope, {}).catch(() => undefined);
     }
     cart.acknowledgeSale(saleId);
+    recovery.setView({ status: "none" });
+  }
+
+  async function dismissInformationalRecovery(saleId: string) {
+    if (recoveryScope) {
+      await recovery.journal.dismissInformationalNotice(saleId, recoveryScope).catch(() => null);
+    }
     recovery.setView({ status: "none" });
   }
 
@@ -1238,8 +1416,37 @@ export function CheckoutCashPage() {
     // The cart and quotation this confirmation is for. Completion is checked against the live
     // cart, never against this render: the cashier may have left and started another cart.
     const submittedCart = cart.identity();
-    const submittedQuotationId = pendingQuotationIdRef.current;
-    const submittedTerms = termsRef.current;
+    const liveValidatedQuotation =
+      pendingQuotationIdRef.current && attemptScope
+        ? readPendingQuotationConvert(attemptScope, submittedCart.instanceId)
+        : null;
+    if (pendingQuotationIdRef.current && !liveValidatedQuotation) {
+      pendingQuotationIdRef.current = null;
+      setPendingQuotationId(null);
+    }
+    const submittedQuotationId =
+      liveValidatedQuotation &&
+      liveValidatedQuotation.quotationId === pendingQuotationIdRef.current &&
+      selectedCustomer?.kind === "Customer" &&
+      !isCheckoutBusiness(selectedCustomer) &&
+      selectedCustomer.customerId === liveValidatedQuotation.customerId
+        ? liveValidatedQuotation.quotationId
+        : null;
+    if (!submittedQuotationId && pendingQuotationIdRef.current) {
+      disarmPendingQuotation();
+    }
+    const submittedTerms = JSON.stringify([
+      apiPaymentMethod,
+      selectedCustomer
+        ? isCheckoutBusiness(selectedCustomer)
+          ? `connection:${selectedCustomer.connectionId}`
+          : `customer:${selectedCustomer.customerId}`
+        : null,
+      discountIntents,
+      priceOverrideIntents,
+      submittedQuotationId,
+      transmittedManualPaymentReference,
+    ]);
     const isOriginSessionAndScopeLive = () => {
       const live = liveCheckoutBindingRef.current;
       return (
@@ -1324,10 +1531,8 @@ export function CheckoutCashPage() {
         ...(paymentChoice === "Cash"
           ? { amountTendered: zeroTotal ? 0 : Number((parsedTender as number).toFixed(2)) }
           : {}),
-        ...(isManualReferencePaymentChoice(paymentChoice) &&
-        !zeroTotal &&
-        gcashRefTrimmed
-          ? { gCashReference: gcashRefTrimmed.slice(0, GCASH_REFERENCE_MAX_LENGTH) }
+        ...(transmittedManualPaymentReference
+          ? { gCashReference: transmittedManualPaymentReference }
           : {}),
         ...(selectedCustomer && isCheckoutBusiness(selectedCustomer) && online
           ? {
@@ -1497,15 +1702,28 @@ export function CheckoutCashPage() {
           terms: submittedTerms,
           keepReserved: released.kind === "retained",
         });
+        if (submittedQuotationId && isTerminalQuotationConversionError(error)) {
+          clearPendingQuotationConvert();
+          if (inSubmittedScope() && pendingQuotationIdRef.current === submittedQuotationId) {
+            pendingQuotationIdRef.current = null;
+            setPendingQuotationId(null);
+          }
+        }
         showError(describeCheckoutSaleError(error, t));
         return;
       }
       if (failure.kind === "recorded_elsewhere") {
-        // The reserved sale id already holds an earlier request; what it recorded is settled by
-        // the same rules as any recorded sale.
+        // The reserved sale id already holds an earlier request under DIFFERENT payload terms;
+        // prune this mismatched send and require explicit cashier decision before charging again.
+        cart.noteSaleRejected(saleId, submittedCart, {
+          terms: submittedTerms,
+          keepReserved: true,
+        });
         const earlier = await lookupCheckoutSale(scopedLookupSale, failure.saleId);
         if (earlier.kind === "recorded") {
-          await settleRecordedSale(failure.saleId, earlier.sale, attemptScope);
+          await settleRecordedSale(failure.saleId, earlier.sale, attemptScope, {
+            payloadMismatch: true,
+          });
           return;
         }
         await journal.complete(saleId, attemptScope, { owned: true }).catch(() => undefined);
@@ -1760,6 +1978,7 @@ export function CheckoutCashPage() {
         disabled={saving}
         onCheckAgain={() => void recovery.checkNow()}
         onSellSeparately={sellAsSeparateSale}
+        onDismiss={dismissInformationalRecovery}
       />
 
       {submitError ? (
@@ -2213,7 +2432,7 @@ export function CheckoutCashPage() {
                   className="checkout-customer-clear"
                   data-testid="checkout-customer-clear"
                   disabled={saving}
-                  onClick={() => setSelectedCustomer(null)}
+                  onClick={clearSelectedCustomer}
                 >
                   <UserRoundX className="size-3.5 shrink-0" aria-hidden />
                   {t("checkout.customerClear")}
@@ -2230,7 +2449,7 @@ export function CheckoutCashPage() {
                   customer={selectedCustomer}
                   overlay={customerLinkOverlay}
                   disabled={saving}
-                  onClear={() => setSelectedCustomer(null)}
+                  onClear={clearSelectedCustomer}
                 />
               </div>
             ) : null}
@@ -2241,7 +2460,7 @@ export function CheckoutCashPage() {
                 canLinkCustomer={allowCreateCustomer}
                 returnTo={location.pathname}
                 onCustomerSelected={(customer) => {
-                  setSelectedCustomer(customer);
+                  selectCheckoutCustomer(customer);
                   setCustomerPanelOpen(false);
                 }}
               />
@@ -2265,7 +2484,7 @@ export function CheckoutCashPage() {
                 onSelect={(customer) => {
                   // Pending relationships may complete immediate (non-debt) sales.
                   // Utang remains blocked via payment-method disable + directory select.
-                  setSelectedCustomer(customer);
+                  selectCheckoutCustomer(customer);
                   setCustomerPanelOpen(false);
                 }}
               />
@@ -2322,7 +2541,7 @@ export function CheckoutCashPage() {
                       className="checkout-customer-clear shrink-0"
                       data-testid="checkout-customer-clear"
                       disabled={saving}
-                      onClick={() => setSelectedCustomer(null)}
+                      onClick={clearSelectedCustomer}
                     >
                       <UserRoundX className="size-3.5 shrink-0" aria-hidden />
                       {t("checkout.customerClear")}
@@ -2388,7 +2607,7 @@ export function CheckoutCashPage() {
                     customer={selectedCustomer}
                     overlay={customerLinkOverlay}
                     disabled={saving}
-                    onClear={() => setSelectedCustomer(null)}
+                    onClear={clearSelectedCustomer}
                   />
                 </div>
               ) : null}
@@ -2408,7 +2627,7 @@ export function CheckoutCashPage() {
                       showToast(utangDirectorySelectToastMessage(block, t), "error");
                       return;
                     }
-                    setSelectedCustomer(customer);
+                    selectCheckoutCustomer(customer);
                   }}
                 />
               ) : null}
@@ -2441,7 +2660,7 @@ export function CheckoutCashPage() {
                       showToast(utangDirectorySelectToastMessage(block, t), "error");
                       return;
                     }
-                    setSelectedCustomer(customer);
+                    selectCheckoutCustomer(customer);
                   }}
                 />
               ) : null}

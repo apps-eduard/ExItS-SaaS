@@ -32,6 +32,7 @@ import { formatPeso } from "@/lib/format-money";
 import { useI18n } from "@/i18n/I18nProvider";
 import { AppLinkWithReturn } from "@/navigation/AppLinkWithReturn";
 import { usePageSmartBack } from "@/navigation/useSmartBack";
+import { useSession } from "@/session/SessionProvider";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
 
 type DraftLine = CreateQuotationLineInput & { name: string };
@@ -44,6 +45,7 @@ export function QuotationEditorPage() {
   const online = useBrowserOnline();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
+  const { session, status: sessionStatus } = useSession();
   const { boundWorkspace } = useWorkspace();
   const organizationId = boundWorkspace?.organizationId ?? null;
   const branchId = boundWorkspace?.branchId ?? null;
@@ -200,7 +202,14 @@ export function QuotationEditorPage() {
 
   function convertToSale() {
     if (!quotation || !customerId) return;
+    if (sessionStatus !== "authenticated" || !session?.userId || !organizationId || !branchId) {
+      navigate("/workspace", { replace: false });
+      return;
+    }
     writePendingQuotationConvert({
+      userId: session.userId,
+      organizationId,
+      branchId,
       quotationId: quotation.quotationId,
       customerId: quotation.customerId,
       customerDisplayName: quotation.customerDisplayName,
@@ -208,7 +217,6 @@ export function QuotationEditorPage() {
         productId: l.productId,
         quantity: l.quantity,
         unitPrice: l.unitPrice,
-        name: l.nameSnapshot ?? undefined,
       })),
     });
     navigate("/sell", { replace: false });

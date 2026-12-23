@@ -507,7 +507,7 @@ function createBackendHarness(initialUser: ActiveIdentity | null = {
       const authHeader = headers.get("authorization");
       const branchHeader = headers.get("x-pos-branch-id");
       const payloadHash =
-        headers.get("x-idempotency-payload-hash") ?? JSON.stringify(body.lines);
+        headers.get("x-pos-payload-hash") ?? JSON.stringify(body.lines);
       postCalls.push({
         saleId: body.saleId,
         authHeader,
@@ -1489,7 +1489,7 @@ describe("B6.1.4 Issue 4 — R-204 durable multi-tab confirmation", () => {
     },
   );
 
-  it("prunes expired awaiting_decision holds past CHECKOUT_DECISION_HOLD_TTL_MS so orphaned records never accumulate indefinitely", async () => {
+  it("retains unresolved awaiting_decision holds past 24h without silent TTL deletion and without mutating updatedAt on passive reads", async () => {
     let clock = 1_700_000_000_000;
     const journal = new CheckoutRecoveryJournal({
       tabId: "ttl-tab",
@@ -1510,12 +1510,16 @@ describe("B6.1.4 Issue 4 — R-204 durable multi-tab confirmation", () => {
     await journal.markAwaitingDecision("11111111-2222-4333-8444-555555555555", SCOPE_A, {
       owned: true,
     });
-    expect(await journal.listDecisionHolds(SCOPE_A)).toHaveLength(1);
+    const initialHolds = await journal.listDecisionHolds(SCOPE_A);
+    expect(initialHolds).toHaveLength(1);
+    const initialUpdatedAt = initialHolds[0]!.updatedAt;
 
-    // Advance past 24h TTL + 1s:
+    // Advance past 24h + 1s: unresolved hold MUST remain durable and passive reads MUST NOT advance updatedAt
     clock += 24 * 60 * 60 * 1000 + 1_000;
-    expect(await journal.listDecisionHolds(SCOPE_A)).toEqual([]);
-    expect(await journal.listAttempts(SCOPE_A)).toEqual([]);
+    const afterHolds = await journal.listDecisionHolds(SCOPE_A);
+    expect(afterHolds).toHaveLength(1);
+    expect(afterHolds[0]!.updatedAt).toBe(initialUpdatedAt);
+    expect(await journal.listAttempts(SCOPE_A)).toHaveLength(1);
     journal.close();
   });
 
@@ -1535,19 +1539,21 @@ describe("B6.1.4 Issue 4 — R-204 durable multi-tab confirmation", () => {
     });
     vi.stubGlobal("fetch", backend.fetchImpl);
 
-    writePendingQuotationConvert({
-      quotationId: quot1,
-      customerId: cust1,
-      customerDisplayName: "Ana Santos",
-      lines: [{ productId: COKE_ID, quantity: 2, unitPrice: 25, name: "Coke" }],
-    });
-
     let api!: ControllerApi;
     render(<CheckoutHarness onReady={(next) => (api = next)} />);
     await waitForBoundCashier(() => api);
 
     act(() => {
       api.cart.clear();
+      writePendingQuotationConvert({
+        userId: USER_A,
+        organizationId: ORG_ID,
+        branchId: BRANCH_1,
+        quotationId: quot1,
+        customerId: cust1,
+        customerDisplayName: "Ana Santos",
+        lines: [{ productId: COKE_ID, quantity: 2, unitPrice: 25, name: "Coke" }],
+      });
       api.cart.addProduct(COKE, 2);
       api.cart.setLinePriceOverride(`${COKE_ID}::base`, {
         requestedUnitPrice: 22,

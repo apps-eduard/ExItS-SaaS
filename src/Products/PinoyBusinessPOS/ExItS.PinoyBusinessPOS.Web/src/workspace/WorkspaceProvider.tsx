@@ -31,6 +31,7 @@ import {
 import { clearPlatformAntiforgeryToken } from "@/api/platform/platform-http";
 import { selectOperationalBranch } from "@/api/pos/operational-branch-client";
 import { PosApiError } from "@/api/pos/pos-http";
+import { clearPendingQuotationConvert } from "@/api/pos/pos-quotations-client";
 import { getPosDeviceAuthorizationPolicy } from "@/api/pos/pos-runtime-policy-client";
 import { issueOfflineOperatingGrant } from "@/api/pos/pos-offline-operating-grant-client";
 import {
@@ -335,6 +336,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [coldStartGrant, sessionStatus]);
 
   const clearBoundWorkspace = useCallback(() => {
+    clearPendingQuotationConvert();
     setBoundWorkspace(null);
     setSessionGrantState(null);
     clearPosAccessToken();

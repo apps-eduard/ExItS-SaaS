@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { clearPendingQuotationConvert } from "@/api/pos/pos-quotations-client";
 import { useSessionCartOptional } from "@/cart/SessionCartProvider";
 import { useSession } from "@/session/SessionProvider";
 import { useWorkspace } from "@/workspace/WorkspaceProvider";
 
 /**
- * Clears the in-memory session cart when the browser session ends, and keeps the cart's identity
- * bound to the signed-in user, organization and branch it is being used in.
+ * Clears the in-memory session cart and pending quotation conversion state when the browser
+ * session ends or when the bound `{ userId, organizationId, branchId }` workspace changes, so
+ * items, buyers and quotation links never cross organizations, branches or accounts.
  */
 export function SessionCartLifecycle() {
   const { status, session } = useSession();
@@ -18,13 +20,21 @@ export function SessionCartLifecycle() {
     userId && boundWorkspace?.branchId
       ? `${userId}|${boundWorkspace.organizationId}|${boundWorkspace.branchId}`
       : null;
+  const prevScopeKeyRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
+    const prevScopeKey = prevScopeKeyRef.current;
+    prevScopeKeyRef.current = scopeKey;
+    if (prevScopeKey !== null && prevScopeKey !== scopeKey) {
+      clearPendingQuotationConvert();
+      clearCart?.();
+    }
     bindScope?.(scopeKey);
-  }, [bindScope, scopeKey]);
+  }, [bindScope, clearCart, scopeKey]);
 
   useEffect(() => {
     if (status === "unauthenticated" || status === "expired") {
+      clearPendingQuotationConvert();
       clearCart?.();
     }
   }, [clearCart, status]);

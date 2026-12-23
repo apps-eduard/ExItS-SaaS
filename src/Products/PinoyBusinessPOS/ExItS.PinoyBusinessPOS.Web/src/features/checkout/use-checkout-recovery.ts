@@ -87,9 +87,20 @@ const MAX_ROUNDS = 3;
  * settlement the page owns the journal record of a recorded sale: it removes it once the cart is
  * finished or ruled out, and keeps it while the cart is held or the scope has changed.
  */
+export type CheckoutSettlementOptions = {
+  forceHold?: boolean;
+  infoDismissed?: boolean;
+  passiveHoldRead?: boolean;
+};
+
 export type CheckoutRecoverySettlement = {
   pendingSaleId: () => string | null;
-  recorded: (saleId: string, sale: PosSaleDto, scope: CheckoutAttemptScope) => Promise<unknown>;
+  recorded: (
+    saleId: string,
+    sale: PosSaleDto,
+    scope: CheckoutAttemptScope,
+    options?: CheckoutSettlementOptions,
+  ) => Promise<unknown>;
   notRecorded: (saleId: string, scope: CheckoutAttemptScope) => void;
 };
 
@@ -155,13 +166,21 @@ export function useCheckoutRecovery(input: {
       }
     };
     /** One completion path for every recorded answer; without a page, only the notice. */
-    const settleRecorded = async (saleId: string, sale: PosSaleDto): Promise<unknown> => {
+    const settleRecorded = async (
+      saleId: string,
+      sale: PosSaleDto,
+      options?: CheckoutSettlementOptions,
+    ): Promise<unknown> => {
       const settlement = settlementRef.current;
       if (settlement && scope) {
-        return settlement.recorded(saleId, sale, scope);
+        return options !== undefined
+          ? settlement.recorded(saleId, sale, scope, options)
+          : settlement.recorded(saleId, sale, scope);
       }
-      show({ status: "recorded", saleId, sale });
-      return "informed";
+      if (!options?.infoDismissed) {
+        show({ status: "recorded", saleId, sale });
+      }
+      return options?.infoDismissed ? "dismissed" : "informed";
     };
     const notRecorded = (saleId: string) => {
       if (scope) {
@@ -209,9 +228,12 @@ export function useCheckoutRecovery(input: {
         show({ status: "unknown", saleId: holds[0]!.saleId, reason: "offline" });
         return true;
       }
+      const scopeOverflowed = holds.some((hold) => hold.holdOverflowed === true);
       let informationalSale: { saleId: string; sale: PosSaleDto } | null = null;
       for (const hold of holds) {
-        show({ status: "checking", saleId: hold.saleId });
+        if (!hold.infoDismissedAt || scopeOverflowed) {
+          show({ status: "checking", saleId: hold.saleId });
+        }
         const outcome = await lookupCheckoutSale(lookup, hold.saleId);
         if (!current()) {
           return true;
@@ -224,14 +246,21 @@ export function useCheckoutRecovery(input: {
           show(viewForOutcome(hold.saleId, outcome));
           return true;
         }
-        const settled = await settleRecorded(hold.saleId, outcome.sale);
+        const infoDismissed = Boolean(hold.infoDismissedAt) && !scopeOverflowed;
+        const settled = await settleRecorded(hold.saleId, outcome.sale, {
+          forceHold: scopeOverflowed,
+          infoDismissed,
+          passiveHoldRead: true,
+        });
         if (!current()) {
           return true;
         }
         if (settled === "finished" || settled === "held") {
           return true;
         }
-        informationalSale ??= { saleId: hold.saleId, sale: outcome.sale };
+        if (!infoDismissed) {
+          informationalSale ??= { saleId: hold.saleId, sale: outcome.sale };
+        }
       }
       if (informationalSale) {
         show({

@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { clearPendingQuotationConvert } from "@/api/pos/pos-quotations-client";
 import type { PosCatalogProductDto, PosCatalogProductUnitDto } from "@/api/pos/pos-catalog-types";
 import type { PosSaleDto } from "@/api/pos/pos-sales-client";
 import {
@@ -263,6 +264,7 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
     const previous = identityRef.current;
     // An emptied cart that is filled again is a separate transaction.
     const refilled = current.length === 0 && next.length > 0;
+    const emptied = current.length > 0 && next.length === 0;
     identityRef.current = {
       instanceId: refilled ? newCartInstanceId() : previous.instanceId,
       revision: previous.revision + 1,
@@ -270,6 +272,9 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
     if (refilled && saleLinksRef.current.size > 0) {
       saleLinksRef.current = new Map();
       setSaleLinksVersion((version) => version + 1);
+    }
+    if (emptied) {
+      clearPendingQuotationConvert();
     }
     linesRef.current = next;
     setLines(next);
@@ -576,6 +581,7 @@ export function SessionCartProvider({ children }: { children: ReactNode }) {
   );
 
   const clear = useCallback(() => {
+    clearPendingQuotationConvert();
     apply((current) => (current.length === 0 ? current : []));
   }, [apply]);
 
