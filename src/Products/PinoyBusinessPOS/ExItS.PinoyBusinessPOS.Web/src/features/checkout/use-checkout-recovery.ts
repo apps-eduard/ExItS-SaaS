@@ -5,6 +5,7 @@ import {
   type CheckoutAttemptRecord,
   type CheckoutAttemptScope,
   type CheckoutRecoveryJournal,
+  type CheckoutScopeOverflowRecord,
 } from "@/features/checkout/checkout-recovery-journal";
 import {
   lookupCheckoutSale,
@@ -35,6 +36,12 @@ export type CheckoutRecoveryView =
    * confirms a separate sale.
    */
   | { status: "recorded"; saleId: string; sale: PosSaleDto; confirmation?: "required" }
+  | {
+      status: "overflow";
+      saleId: string;
+      evictedCount: number;
+      confirmation: "required";
+    }
   | { status: "unknown"; saleId: string; reason: CheckoutUnknownReason }
   | { status: "unverified"; saleId: string; reason: CheckoutUnverifiedReason }
   | { status: "resolved_elsewhere"; saleId: string }
@@ -102,6 +109,7 @@ export type CheckoutRecoverySettlement = {
     options?: CheckoutSettlementOptions,
   ) => Promise<unknown>;
   notRecorded: (saleId: string, scope: CheckoutAttemptScope) => void;
+  overflow?: (overflow: CheckoutScopeOverflowRecord, scope: CheckoutAttemptScope) => boolean;
 };
 
 /**
@@ -215,23 +223,45 @@ export function useCheckoutRecovery(input: {
         return false;
       }
       let holds: CheckoutAttemptRecord[];
+      let scopeOverflow: CheckoutScopeOverflowRecord | null;
       try {
-        holds = await journal.listDecisionHolds(scope);
+        [holds, scopeOverflow] = await Promise.all([
+          journal.listDecisionHolds(scope),
+          journal.getScopeOverflow(scope),
+        ]);
       } catch {
         return false;
       }
-      if (!current() || holds.length === 0) {
+      if (!current() || (holds.length === 0 && !scopeOverflow)) {
         return false;
       }
       void requestPersistentStorageIfJustified({ hasUnresolvedCheckout: true });
       if (!online || !lookup) {
-        show({ status: "unknown", saleId: holds[0]!.saleId, reason: "offline" });
-        return true;
+        if (holds.length > 0) {
+          show({ status: "unknown", saleId: holds[0]!.saleId, reason: "offline" });
+          return true;
+        }
+        if (scopeOverflow && settlementRef.current?.overflow) {
+          const handled = settlementRef.current.overflow(scopeOverflow, scope);
+          if (handled) {
+            return true;
+          }
+          return false;
+        }
+        if (scopeOverflow) {
+          show({
+            status: "overflow",
+            saleId: scopeOverflow.lastEvictedSaleId,
+            evictedCount: scopeOverflow.evictedCount,
+            confirmation: "required",
+          });
+          return true;
+        }
+        return false;
       }
-      const scopeOverflowed = holds.some((hold) => hold.holdOverflowed === true);
       let informationalSale: { saleId: string; sale: PosSaleDto } | null = null;
       for (const hold of holds) {
-        if (!hold.infoDismissedAt || scopeOverflowed) {
+        if (!hold.infoDismissedAt) {
           show({ status: "checking", saleId: hold.saleId });
         }
         const outcome = await lookupCheckoutSale(lookup, hold.saleId);
@@ -246,9 +276,8 @@ export function useCheckoutRecovery(input: {
           show(viewForOutcome(hold.saleId, outcome));
           return true;
         }
-        const infoDismissed = Boolean(hold.infoDismissedAt) && !scopeOverflowed;
+        const infoDismissed = Boolean(hold.infoDismissedAt);
         const settled = await settleRecorded(hold.saleId, outcome.sale, {
-          forceHold: scopeOverflowed,
           infoDismissed,
           passiveHoldRead: true,
         });
@@ -260,6 +289,25 @@ export function useCheckoutRecovery(input: {
         }
         if (!infoDismissed) {
           informationalSale ??= { saleId: hold.saleId, sale: outcome.sale };
+        }
+      }
+      if (scopeOverflow) {
+        if (settlementRef.current?.overflow) {
+          const handled = settlementRef.current.overflow(scopeOverflow, scope);
+          if (!current()) {
+            return true;
+          }
+          if (handled) {
+            return true;
+          }
+        } else {
+          show({
+            status: "overflow",
+            saleId: scopeOverflow.lastEvictedSaleId,
+            evictedCount: scopeOverflow.evictedCount,
+            confirmation: "required",
+          });
+          return true;
         }
       }
       if (informationalSale) {

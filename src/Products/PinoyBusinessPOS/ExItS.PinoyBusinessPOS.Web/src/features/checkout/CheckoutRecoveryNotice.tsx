@@ -27,7 +27,9 @@ export function CheckoutRecoveryNotice({
   }
 
   const reference = "saleId" in view ? view.saleId.slice(0, 8).toUpperCase() : null;
-  const confirmationRequired = view.status === "recorded" && view.confirmation === "required";
+  const confirmationRequired =
+    (view.status === "recorded" || view.status === "overflow") &&
+    view.confirmation === "required";
   let title: string;
   let detail: string;
   switch (view.status) {
@@ -40,6 +42,10 @@ export function CheckoutRecoveryNotice({
       detail = t("checkout.recovery.recordedDetail")
         .replace("{sale}", view.sale.saleNumber)
         .replace("{amount}", formatPeso(view.sale.total));
+      break;
+    case "overflow":
+      title = t("checkout.recovery.overflowTitle");
+      detail = t("checkout.recovery.overflowDetail");
       break;
     case "unknown":
       title = t("checkout.recovery.unknownTitle");
@@ -104,7 +110,9 @@ export function CheckoutRecoveryNotice({
             </Link>
           </Button>
         ) : null}
-        {view.status === "recorded" && confirmationRequired && onSellSeparately ? (
+        {(view.status === "recorded" || view.status === "overflow") &&
+        confirmationRequired &&
+        onSellSeparately ? (
           <Button
             type="button"
             variant="outline"

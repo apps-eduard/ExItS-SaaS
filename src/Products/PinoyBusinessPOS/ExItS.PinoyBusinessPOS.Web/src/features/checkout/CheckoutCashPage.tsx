@@ -33,6 +33,7 @@ import {
   checkoutSaleWithOutcome,
   GCASH_REFERENCE_MAX_LENGTH,
   getSale,
+  normalizeCheckoutPaymentReference,
   quoteSale,
   type CheckoutSaleRequest,
   type CheckoutSaleSubmissionResult,
@@ -58,7 +59,11 @@ import {
 } from "@/features/checkout/checkout-customer-option";
 import type { KindFilter } from "@/features/customers/customers-kind";
 import { roundMoney } from "@/cart/sell-cart-helpers";
-import { lineAmount, useSessionCart } from "@/cart/SessionCartProvider";
+import {
+  lineAmount,
+  useSessionCart,
+  type SessionCartIdentity,
+} from "@/cart/SessionCartProvider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { OnlineRequiredCard } from "@/components/exits/OnlineRequiredCard";
@@ -114,6 +119,7 @@ import { beginCheckoutSubmission } from "@/pwa/apply-pwa-update";
 import {
   checkoutAttemptScopeKey,
   type CheckoutAttemptScope,
+  type CheckoutScopeOverflowRecord,
 } from "@/features/checkout/checkout-recovery-journal";
 import { saleMatchesCartLines } from "@/features/checkout/checkout-completion";
 import { computeCheckoutTransactionFingerprint } from "@/features/checkout/checkout-transaction-identity";
@@ -312,11 +318,30 @@ export function CheckoutCashPage() {
   const activeCheckoutContextKey = recoveryScope
     ? `${sessionEpoch}|${recoveryScope.userId}|${recoveryScope.organizationId}|${recoveryScope.branchId}`
     : null;
+  const authorizedOverflowCartRef = useRef<{
+    scopeKey: string;
+    instanceId: string;
+    revision: number;
+  } | null>(null);
+  const isOverflowAuthorizedForCart = useCallback(
+    (scopeKey: string | null, id: SessionCartIdentity): boolean => {
+      const auth = authorizedOverflowCartRef.current;
+      return (
+        scopeKey !== null &&
+        auth !== null &&
+        auth.scopeKey === scopeKey &&
+        auth.instanceId === id.instanceId &&
+        auth.revision === id.revision
+      );
+    },
+    [],
+  );
   const prevCheckoutContextKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const prevKey = prevCheckoutContextKeyRef.current;
     prevCheckoutContextKeyRef.current = activeCheckoutContextKey;
     if (prevKey !== null && prevKey !== activeCheckoutContextKey) {
+      authorizedOverflowCartRef.current = null;
       setSelectedCustomer(null);
       setCustomerSearch("");
       setCustomerPanelOpen(false);
@@ -420,6 +445,26 @@ export function CheckoutCashPage() {
       recorded: (saleId, sale, scope, options) => settleRecordedSale(saleId, sale, scope, options),
       notRecorded: (saleId, scope) =>
         cart.noteSaleNotRecorded(saleId, checkoutAttemptScopeKey(scope)),
+      overflow: (scopeOverflow: CheckoutScopeOverflowRecord, scope: CheckoutAttemptScope) => {
+        const originKey = checkoutAttemptScopeKey(scope);
+        const liveId = cart.identity();
+        if (liveId.scopeKey !== originKey) {
+          return false;
+        }
+        if (cart.currentLines().length === 0 || isOverflowAuthorizedForCart(originKey, liveId)) {
+          return false;
+        }
+        if (mountedRef.current) {
+          recovery.setView({
+            status: "overflow",
+            saleId: scopeOverflow.lastEvictedSaleId,
+            evictedCount: scopeOverflow.evictedCount,
+            confirmation: "required",
+          });
+          setSubmitError(null);
+        }
+        return true;
+      },
     },
   });
   /** A recorded sale that may be this cart's purchase: the cart is held until the cashier decides. */
@@ -431,7 +476,11 @@ export function CheckoutCashPage() {
 
   useEffect(() => {
     // Once the outcome is known, earlier "could not be confirmed" messages are obsolete.
-    if (recovery.view.status !== "none" && recovery.view.status !== "recorded") {
+    if (
+      recovery.view.status !== "none" &&
+      recovery.view.status !== "recorded" &&
+      recovery.view.status !== "overflow"
+    ) {
       return;
     }
     const obsolete = new Set([
@@ -524,20 +573,31 @@ export function CheckoutCashPage() {
     if (!recoveryScope || cart.lines.length === 0) {
       return;
     }
+    const scopeKeyNow = checkoutAttemptScopeKey(recoveryScope);
+    const overflowAuthInvalidated =
+      authorizedOverflowCartRef.current !== null &&
+      !isOverflowAuthorizedForCart(scopeKeyNow, cart.identity());
+    if (overflowAuthInvalidated) {
+      authorizedOverflowCartRef.current = null;
+    }
     if (
       recovery.view.status === "recorded" &&
       recovery.view.confirmation !== "required" &&
       cart.saleLink(recovery.view.saleId)?.status !== "acknowledged" &&
       saleMatchesCartLines(recovery.view.sale, cart.lines)
     ) {
-      cart.flagRecordedSale(recovery.view.sale, checkoutAttemptScopeKey(recoveryScope));
+      cart.flagRecordedSale(recovery.view.sale, scopeKeyNow);
       recovery.setView({ ...recovery.view, confirmation: "required" });
       return;
     }
-    if (wasEmpty && recovery.view.status === "none") {
+    if (
+      (wasEmpty || overflowAuthInvalidated) &&
+      (recovery.view.status === "none" ||
+        (recovery.view.status === "recorded" && recovery.view.confirmation !== "required"))
+    ) {
       void recovery.checkNow();
     }
-  }, [cart, cartSignature, recovery, recoveryScope]);
+  }, [cart, cartSignature, isOverflowAuthorizedForCart, recovery, recoveryScope]);
 
   /** Offline keeps Cash only: no provider reference, no live credit decision, no server money math. */
   const offlineDiscountBlocked = !online && discountIntents.length > 0;
@@ -666,10 +726,12 @@ export function CheckoutCashPage() {
     zeroTotal ||
     (gcashRefTrimmed.length > 0 && gcashRefTrimmed.length <= GCASH_REFERENCE_MAX_LENGTH);
 
-  const transmittedManualPaymentReference =
-    isManualReferencePaymentChoice(paymentChoice) && !zeroTotal && gcashRefTrimmed.length > 0
-      ? gcashRefTrimmed.slice(0, GCASH_REFERENCE_MAX_LENGTH)
-      : null;
+  const transmittedManualPaymentReference = zeroTotal
+    ? null
+    : normalizeCheckoutPaymentReference(
+        apiPaymentMethod,
+        gcashRefTrimmed.slice(0, GCASH_REFERENCE_MAX_LENGTH),
+      );
 
   /**
    * What the cashier agreed to for this cart apart from the cash handed over: a recorded sale is
@@ -698,8 +760,11 @@ export function CheckoutCashPage() {
     if (typeof sale.paymentMethod === "string" && sale.paymentMethod !== apiPaymentMethod) {
       return false;
     }
-    if (isManualReferencePaymentChoice(paymentChoice) && "gCashReference" in sale) {
-      const recordedRef = sale.gCashReference ?? null;
+    if ("gCashReference" in sale) {
+      const recordedRef =
+        typeof sale.gCashReference === "string" && sale.gCashReference.trim().length > 0
+          ? sale.gCashReference.trim()
+          : null;
       if (recordedRef !== transmittedManualPaymentReference) {
         return false;
       }
@@ -758,6 +823,7 @@ export function CheckoutCashPage() {
       cart.ownsSale(saleId, onCheckout ? termsRef.current : null) &&
       (!onCheckout || recordedSaleMatchesLiveTerms(sale));
     if (canAutoFinish && cart.clearIfCurrent(cart.identity())) {
+      authorizedOverflowCartRef.current = null;
       const quotationId = link?.quotationId ?? null;
       if (quotationId) {
         clearPendingQuotationConvert();
@@ -796,6 +862,25 @@ export function CheckoutCashPage() {
       cart.flagRecordedSale(sale, originKey);
     }
     await holdRecord();
+    if (!mayBeThisCart && lines.length > 0) {
+      const scopeOverflow = await journal.getScopeOverflow(origin).catch(() => null);
+      if (
+        scopeOverflow &&
+        inOrigin() &&
+        !isOverflowAuthorizedForCart(originKey, cart.identity())
+      ) {
+        if (onCheckout) {
+          recovery.setView({
+            status: "overflow",
+            saleId: scopeOverflow.lastEvictedSaleId,
+            evictedCount: scopeOverflow.evictedCount,
+            confirmation: "required",
+          });
+          setSubmitError(null);
+        }
+        return "held";
+      }
+    }
     if (!mayBeThisCart && options?.infoDismissed) {
       return "dismissed";
     }
@@ -824,14 +909,26 @@ export function CheckoutCashPage() {
   }
 
   /**
-   * The cashier confirmed the held cart is a separate purchase from the recorded sale. That ends
-   * the decision for good: the journal record is removed before the cart may be confirmed.
+   * The cashier confirmed the held cart is a separate purchase. When the hold belongs to a
+   * specific retained recorded sale (`status === "recorded"`), that matched hold is completed;
+   * when raised by durable scope-level overflow (`status === "overflow"`), no retained hold or
+   * scope-overflow marker is removed, and confirmation authorizes only this exact cart revision.
    */
   async function sellAsSeparateSale(saleId: string) {
-    if (recoveryScope) {
-      await recovery.journal.complete(saleId, recoveryScope, {}).catch(() => undefined);
+    const liveId = cart.identity();
+    if (recoveryScope && cart.currentLines().length > 0) {
+      authorizedOverflowCartRef.current = {
+        scopeKey: checkoutAttemptScopeKey(recoveryScope),
+        instanceId: liveId.instanceId,
+        revision: liveId.revision,
+      };
     }
-    cart.acknowledgeSale(saleId);
+    if (recoveryView.status === "recorded") {
+      if (recoveryScope) {
+        await recovery.journal.complete(saleId, recoveryScope, {}).catch(() => undefined);
+      }
+      cart.acknowledgeSale(saleId);
+    }
     recovery.setView({ status: "none" });
   }
 
@@ -1271,7 +1368,11 @@ export function CheckoutCashPage() {
     if (submittingRef.current || saving || !workspaceScope || !shiftId) {
       return;
     }
-    if (cart.saleNeedingConfirmation()) {
+    if (
+      cart.saleNeedingConfirmation() ||
+      recoveryView.status === "overflow" ||
+      (recoveryView.status === "recorded" && recoveryView.confirmation === "required")
+    ) {
       // The cart may already be sold: only the cashier's explicit decision releases it.
       return;
     }
@@ -1726,8 +1827,24 @@ export function CheckoutCashPage() {
           });
           return;
         }
-        await journal.complete(saleId, attemptScope, { owned: true }).catch(() => undefined);
-        showView({ status: "none" });
+        const conflictUnknown = await journal.markUnknown(saleId, { owned: true }).catch(() => null);
+        void requestPersistentStorageIfJustified({ hasUnresolvedCheckout: true });
+        if (earlier.kind === "cannot_verify") {
+          if (conflictUnknown?.kind === "updated") {
+            await journal
+              .markUnverified(saleId, { observed: conflictUnknown.attempt })
+              .catch(() => null);
+          }
+          showView(viewForOutcome(failure.saleId, earlier));
+          showError(t("checkout.transactionStatusUnknown"));
+          return;
+        }
+        if (earlier.kind === "unreachable") {
+          showView(viewForOutcome(failure.saleId, earlier));
+          showError(t("checkout.transactionStatusUnknown"));
+          return;
+        }
+        showView({ status: "unknown", saleId: failure.saleId, reason: "network" });
         showError(t("checkout.recovery.recordedEarlier"));
         return;
       }
@@ -1776,7 +1893,10 @@ export function CheckoutCashPage() {
         if (!isOriginCheckoutReady()) {
           return;
         }
-        const decisionHolds = await journal.listDecisionHolds(attemptScope);
+        const [decisionHolds, scopeOverflow] = await Promise.all([
+          journal.listDecisionHolds(attemptScope),
+          journal.getScopeOverflow(attemptScope),
+        ]);
         for (const hold of decisionHolds) {
           if (!isOriginCheckoutReady()) {
             return;
@@ -1809,6 +1929,19 @@ export function CheckoutCashPage() {
             await settleRecordedSale(hold.saleId, holdOutcome.sale, attemptScope);
             return;
           }
+        }
+        if (
+          scopeOverflow &&
+          cart.currentLines().length > 0 &&
+          !isOverflowAuthorizedForCart(checkoutAttemptScopeKey(attemptScope), cart.identity())
+        ) {
+          showView({
+            status: "overflow",
+            saleId: scopeOverflow.lastEvictedSaleId,
+            evictedCount: scopeOverflow.evictedCount,
+            confirmation: "required",
+          });
+          return;
         }
         const plan = await prepareCheckoutSubmission({
           journal,
@@ -1909,6 +2042,8 @@ export function CheckoutCashPage() {
   const confirmDisabled =
     saving ||
     heldSale !== null ||
+    recoveryView.status === "overflow" ||
+    (recoveryView.status === "recorded" && recoveryView.confirmation === "required") ||
     recovery.view.status === "checking" ||
     recovery.view.status === "resolved_elsewhere" ||
     cart.lineCount === 0 ||

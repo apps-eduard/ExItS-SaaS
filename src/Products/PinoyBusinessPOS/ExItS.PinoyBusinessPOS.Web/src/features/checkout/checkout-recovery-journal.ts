@@ -25,11 +25,16 @@ export const CHECKOUT_RECOVERY_LEASE_MS = 120_000;
 export const CHECKOUT_DECISION_HOLD_TTL_MS = 24 * 60 * 60 * 1000;
 /**
  * Bounded per-scope storage cap for `awaiting_decision` records. If capacity is ever exceeded,
- * `holdOverflowed: true` is persisted on the newest retained hold so checkout fails safely by
- * requiring explicit cashier confirmation (`Sell as a separate sale`) rather than silently
- * permitting duplicate checkout.
+ * a durable scope-level overflow record (`CheckoutScopeOverflowRecord`) is persisted in the same
+ * IndexedDB transaction — independent of individual holds — so completing, dismissing or confirming
+ * one sale never removes overflow protection for evicted unresolved transactions.
  */
 export const CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE = 20;
+const SCOPE_OVERFLOW_KEY_PREFIX = "__scope_overflow__|";
+
+export function scopeOverflowRecordId(scopeKey: string): string {
+  return `${SCOPE_OVERFLOW_KEY_PREFIX}${scopeKey}`;
+}
 
 /**
  * `submitting`: the request may be on the wire. `unknown`: the request was sent and the outcome is
@@ -129,10 +134,38 @@ export function attemptBelongsToCart(
   );
 }
 
+export type CheckoutScopeOverflowRecord = CheckoutAttemptScope & {
+  recordVersion: 1;
+  saleId: string;
+  scopeKey: string;
+  recordKind: "scope_overflow";
+  overflowedAt: string;
+  updatedAt: string;
+  evictedCount: number;
+  lastEvictedSaleId: string;
+  revision: number;
+};
+
+type StoredRecoveryRow = CheckoutAttemptRecord | CheckoutScopeOverflowRecord;
+
+function isScopeOverflowRow(
+  row: StoredRecoveryRow | undefined,
+): row is CheckoutScopeOverflowRecord {
+  return (
+    row !== undefined &&
+    (("recordKind" in row && row.recordKind === "scope_overflow") ||
+      row.saleId.startsWith(SCOPE_OVERFLOW_KEY_PREFIX))
+  );
+}
+
+function isAttemptRow(row: StoredRecoveryRow | undefined): row is CheckoutAttemptRecord {
+  return row !== undefined && !isScopeOverflowRow(row);
+}
+
 interface CheckoutRecoverySchema extends DBSchema {
   attempts: {
     key: string;
-    value: CheckoutAttemptRecord;
+    value: StoredRecoveryRow;
     indexes: { byScope: string };
   };
 }
@@ -353,7 +386,7 @@ export class CheckoutRecoveryJournal {
       BY_SCOPE_INDEX,
       checkoutAttemptScopeKey(scope),
     );
-    return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return rows.filter(isAttemptRow).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
   /** Active submission attempt in this scope (excludes confirmed `awaiting_decision` holds). */
@@ -372,11 +405,50 @@ export class CheckoutRecoveryJournal {
     try {
       const rows = await db.getAllFromIndex(ATTEMPTS_STORE, BY_SCOPE_INDEX, scopeKey);
       return rows
-        .filter((row) => isDecisionHoldState(row.state))
+        .filter((row): row is CheckoutAttemptRecord => isAttemptRow(row) && isDecisionHoldState(row.state))
         .sort(
           (a, b) =>
             b.createdAt.localeCompare(a.createdAt) || b.saleId.localeCompare(a.saleId),
         );
+    } catch (error) {
+      throw classifyStorageError(error);
+    }
+  }
+
+  /**
+   * Durable scope-level overflow status, independent of individual `awaiting_decision` holds.
+   * Once any hold in `scope` was evicted under bounded capacity, this marker remains persisted
+   * across partial completions, informational dismissals, reloads, sign-out/sign-in and tabs.
+   */
+  async getScopeOverflow(scope: CheckoutAttemptScope): Promise<CheckoutScopeOverflowRecord | null> {
+    const db = await this.open();
+    const scopeKey = checkoutAttemptScopeKey(scope);
+    try {
+      const direct = await db.get(ATTEMPTS_STORE, scopeOverflowRecordId(scopeKey));
+      if (isScopeOverflowRow(direct)) {
+        return direct;
+      }
+      const rows = await db.getAllFromIndex(ATTEMPTS_STORE, BY_SCOPE_INDEX, scopeKey);
+      const legacyOverflowHold = rows.find(
+        (row): row is CheckoutAttemptRecord => isAttemptRow(row) && row.holdOverflowed === true,
+      );
+      if (legacyOverflowHold) {
+        return {
+          recordVersion: 1,
+          saleId: scopeOverflowRecordId(scopeKey),
+          scopeKey,
+          userId: scope.userId,
+          organizationId: scope.organizationId,
+          branchId: scope.branchId,
+          recordKind: "scope_overflow",
+          overflowedAt: legacyOverflowHold.updatedAt,
+          updatedAt: legacyOverflowHold.updatedAt,
+          evictedCount: 1,
+          lastEvictedSaleId: legacyOverflowHold.saleId,
+          revision: 1,
+        };
+      }
+      return null;
     } catch (error) {
       throw classifyStorageError(error);
     }
@@ -418,9 +490,9 @@ export class CheckoutRecoveryJournal {
     try {
       const tx = this.writeTx(db);
       const store = tx.objectStore(ATTEMPTS_STORE);
-      const existing = (await store.index(BY_SCOPE_INDEX).getAll(scopeKey)).sort((a, b) =>
-        a.createdAt.localeCompare(b.createdAt),
-      );
+      const existing = (await store.index(BY_SCOPE_INDEX).getAll(scopeKey))
+        .filter(isAttemptRow)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       const activeRows = existing.filter((row) => !isDecisionHoldState(row.state));
       const current = activeRows[0];
       let result: CheckoutClaimResult;
@@ -509,7 +581,7 @@ export class CheckoutRecoveryJournal {
       const store = tx.objectStore(ATTEMPTS_STORE);
       const record = await store.get(saleId);
       let result: CheckoutTransitionResult;
-      if (!record) {
+      if (!isAttemptRow(record)) {
         result = { kind: "gone" };
       } else {
         const stale =
@@ -613,7 +685,7 @@ export class CheckoutRecoveryJournal {
       const store = tx.objectStore(ATTEMPTS_STORE);
       const record = await store.get(saleId);
       let result: CheckoutReleaseResult;
-      if (!record) {
+      if (!isAttemptRow(record)) {
         result = { kind: "gone" };
       } else if (record.scopeKey !== checkoutAttemptScopeKey(scope)) {
         result = { kind: "changed", attempt: record };
@@ -674,7 +746,7 @@ export class CheckoutRecoveryJournal {
       const store = tx.objectStore(ATTEMPTS_STORE);
       const record = await store.get(saleId);
       let result: CheckoutReleaseResult;
-      if (!record) {
+      if (!isAttemptRow(record)) {
         result = { kind: "gone" };
       } else if (record.scopeKey !== checkoutAttemptScopeKey(scope)) {
         result = { kind: "changed", attempt: record };
@@ -732,7 +804,7 @@ export class CheckoutRecoveryJournal {
       const store = tx.objectStore(ATTEMPTS_STORE);
       const record = await store.get(saleId);
       let result: CheckoutTransitionResult;
-      if (!record) {
+      if (!isAttemptRow(record)) {
         result = { kind: "gone" };
       } else if (record.scopeKey !== scopeKey) {
         result = { kind: "changed", attempt: record };
@@ -750,10 +822,18 @@ export class CheckoutRecoveryJournal {
         } else {
           const scopeRows = await store.index(BY_SCOPE_INDEX).getAll(scopeKey);
           const existingHolds = scopeRows.filter(
-            (row) => isDecisionHoldState(row.state) && row.saleId !== saleId,
+            (row): row is CheckoutAttemptRecord =>
+              isAttemptRow(row) && isDecisionHoldState(row.state) && row.saleId !== saleId,
           );
+          const overflowKey = scopeOverflowRecordId(scopeKey);
+          const existingOverflowRaw = await store.get(overflowKey);
+          const existingOverflow = isScopeOverflowRow(existingOverflowRaw)
+            ? existingOverflowRaw
+            : null;
+          const willEvict = existingHolds.length + 1 > CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE;
           const willOverflow =
-            existingHolds.length + 1 > CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE ||
+            willEvict ||
+            existingOverflow !== null ||
             existingHolds.some((row) => row.holdOverflowed === true);
 
           const { priorReusableState: _unused, ...rest } = record;
@@ -770,9 +850,9 @@ export class CheckoutRecoveryJournal {
           };
           await store.put(next);
 
-          if (existingHolds.length + 1 > CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE) {
+          if (willEvict) {
             // Trim excess rows oldest-first (preferring dismissed informational rows first),
-            // while `next.holdOverflowed = true` ensures checkout requires explicit confirmation.
+            // while persisting a durable scope-level overflow record independent of individual holds.
             const evictionCandidates = [...existingHolds].sort((a, b) => {
               const aDismissed = a.infoDismissedAt ? 0 : 1;
               const bDismissed = b.infoDismissedAt ? 0 : 1;
@@ -785,8 +865,28 @@ export class CheckoutRecoveryJournal {
             });
             const toDeleteCount =
               existingHolds.length + 1 - CHECKOUT_MAX_DECISION_HOLDS_PER_SCOPE;
+            const evictedIds: string[] = [];
             for (let idx = 0; idx < toDeleteCount && idx < evictionCandidates.length; idx += 1) {
-              await store.delete(evictionCandidates[idx]!.saleId);
+              const victim = evictionCandidates[idx]!;
+              evictedIds.push(victim.saleId);
+              await store.delete(victim.saleId);
+            }
+            if (evictedIds.length > 0) {
+              const nextOverflow: CheckoutScopeOverflowRecord = {
+                recordVersion: 1,
+                saleId: overflowKey,
+                scopeKey,
+                userId: scope.userId,
+                organizationId: scope.organizationId,
+                branchId: scope.branchId,
+                recordKind: "scope_overflow",
+                overflowedAt: existingOverflow?.overflowedAt ?? nowIso,
+                updatedAt: nowIso,
+                evictedCount: (existingOverflow?.evictedCount ?? 0) + evictedIds.length,
+                lastEvictedSaleId: evictedIds[evictedIds.length - 1]!,
+                revision: (existingOverflow?.revision ?? 0) + 1,
+              };
+              await store.put(nextOverflow);
             }
           }
           result = { kind: "updated", attempt: next };
@@ -816,7 +916,7 @@ export class CheckoutRecoveryJournal {
       const store = tx.objectStore(ATTEMPTS_STORE);
       const record = await store.get(saleId);
       let result: CheckoutTransitionResult;
-      if (!record) {
+      if (!isAttemptRow(record)) {
         result = { kind: "gone" };
       } else if (record.scopeKey !== scopeKey || record.state !== "awaiting_decision") {
         result = { kind: "changed", attempt: record };
@@ -867,7 +967,7 @@ export class CheckoutRecoveryJournal {
       const store = tx.objectStore(ATTEMPTS_STORE);
       const record = await store.get(saleId);
       let result: CheckoutCompletionResult;
-      if (!record) {
+      if (!isAttemptRow(record)) {
         result = { kind: "gone" };
       } else if (record.scopeKey !== checkoutAttemptScopeKey(scope)) {
         result = { kind: "changed", attempt: record };
@@ -890,19 +990,6 @@ export class CheckoutRecoveryJournal {
           result = { kind: "changed", attempt: record };
         } else {
           await store.delete(saleId);
-          if (record.state === "awaiting_decision" && record.holdOverflowed) {
-            const siblings = await store.index(BY_SCOPE_INDEX).getAll(record.scopeKey);
-            for (const sibling of siblings) {
-              if (sibling.saleId !== saleId && sibling.holdOverflowed) {
-                const { holdOverflowed: _cleared, ...siblingRest } = sibling;
-                void _cleared;
-                await store.put({
-                  ...siblingRest,
-                  revision: attemptRevision(sibling) + 1,
-                });
-              }
-            }
-          }
           result = { kind: "removed" };
         }
       }

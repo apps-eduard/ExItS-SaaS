@@ -106,7 +106,7 @@ export const checkoutSaleRequestSchema = z.object({
   lines: z.array(checkoutSaleLineRequestSchema).min(1),
   paymentMethod: checkoutPaymentMethodSchema,
   amountTendered: z.number().optional(),
-  gCashReference: z.string().max(GCASH_REFERENCE_MAX_LENGTH).optional(),
+  gCashReference: z.string().trim().max(GCASH_REFERENCE_MAX_LENGTH).optional(),
   saleId: guidSchema,
   shiftId: guidSchema,
   customerId: guidSchema.optional(),
@@ -395,6 +395,38 @@ function serializePriceOverrides(
   });
 }
 
+export const MANUAL_REFERENCE_PAYMENT_METHODS = [
+  "ManualGCash",
+  "BankTransfer",
+  "Check",
+  "ManualMaya",
+] as const satisfies readonly CheckoutPaymentMethod[];
+
+export function acceptsManualPaymentReference(method: CheckoutPaymentMethod): boolean {
+  return (
+    method === "ManualGCash" ||
+    method === "BankTransfer" ||
+    method === "Check" ||
+    method === "ManualMaya"
+  );
+}
+
+/**
+ * Canonical payment-reference normalization shared across wire serialization, payload hashing,
+ * transaction identity and live-terms reconciliation. Only manual-confirmation payment methods
+ * (`ManualGCash`, `BankTransfer`, `Check`, `ManualMaya`) carry `gCashReference`, trimmed to non-empty.
+ */
+export function normalizeCheckoutPaymentReference(
+  method: CheckoutPaymentMethod,
+  reference: string | null | undefined,
+): string | null {
+  if (!acceptsManualPaymentReference(method) || typeof reference !== "string") {
+    return null;
+  }
+  const trimmed = reference.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 /**
  * Wire body for POST /api/v1/pos/sales.
  * Shared with the offline outbox so a queued sale replays the exact online contract.
@@ -412,8 +444,12 @@ export function buildCheckoutSalePayload(body: CheckoutSaleRequest): Record<stri
     payload.amountTendered = validated.amountTendered ?? 0;
   }
 
-  if (validated.paymentMethod === "ManualGCash" && validated.gCashReference) {
-    payload.gCashReference = validated.gCashReference;
+  const normalizedReference = normalizeCheckoutPaymentReference(
+    validated.paymentMethod,
+    validated.gCashReference,
+  );
+  if (normalizedReference) {
+    payload.gCashReference = normalizedReference;
   }
 
   if (validated.customerId) {
