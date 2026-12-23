@@ -74,6 +74,20 @@ public sealed class CustomerCreditAuthorizationService
             new AuthorizationResult(policy, outstanding, available, requestedCreditAmount, due));
     }
 
+    public async Task<DateOnly?> TryGetDefaultDueDateAsync(
+        PosOrganizationId organizationId,
+        POSCustomerId customerId,
+        DateOnly businessDate,
+        CancellationToken cancellationToken = default)
+    {
+        var policy = await _policies
+            .GetByCustomerAsync(organizationId, customerId, cancellationToken)
+            .ConfigureAwait(false);
+        return policy is null
+            ? null
+            : CustomerCreditPolicy.ComputeDefaultDueDate(businessDate, policy.DefaultTermDays);
+    }
+
     /// <summary>
     /// Personal online Utang: Available = CreditLimit − outstanding − ActiveOnlineUtangCommitment
     /// (Submitted + Accepted Utang CustomerOrders). Call after credit lock inside ambient transaction.

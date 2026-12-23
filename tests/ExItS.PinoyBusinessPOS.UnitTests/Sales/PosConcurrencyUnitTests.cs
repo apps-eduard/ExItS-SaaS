@@ -398,6 +398,125 @@ public sealed class PosConcurrencyUnitTests
         Assert.False(PosIdempotencyService.PayloadMatches(rawOriginal, spoofedLegacyReplay, "succeeded"));
     }
 
+    [Fact]
+    public void M311_DEF_01_EncodeStoredRecordFields_and_PayloadMatches_preserve_web_pwa_wire_and_empty_outbox_contracts_without_weakening_verification()
+    {
+        var orgId = Guid.NewGuid();
+        var emptyBodyHash = PosIdempotencyEndpointHelper.EmptyBodySha256;
+        var emptyJsonObjHash = PosIdempotencyEndpointHelper.EmptyJsonObjectSha256;
+        var nonEmptyBodyHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        var v2EmptyDelete = "v2:1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef";
+
+        // Web/PWA outbox-processor.ts hashes "{}" when envelope.body === undefined (0-byte HTTP body):
+        var pwaOutboxEmptyReq = new PosIdempotencyRequest(
+            orgId,
+            PosProductCodes.PinoyBusinessPos,
+            "credit.due_date.clear",
+            "idem-empty-outbox",
+            PayloadHash: v2EmptyDelete,
+            LegacyClientPayloadHash: emptyJsonObjHash,
+            RawBodyPayloadHash: emptyBodyHash);
+
+        var (storedHash, storedOutcome) = PosIdempotencyService.EncodeStoredRecordFields(pwaOutboxEmptyReq, "succeeded");
+        Assert.Equal(emptyJsonObjHash, storedHash); // Rollback to Pre-M3.1 matches Web/PWA X-Pos-Payload-Hash!
+        Assert.Contains("|v2:", storedOutcome, StringComparison.Ordinal);
+
+        // Pre-M3.1 legacy row created by Web/PWA outbox with "{}" hash and 0-byte body upgrades cleanly:
+        Assert.True(PosIdempotencyService.PayloadMatches(emptyJsonObjHash, pwaOutboxEmptyReq, "succeeded"));
+
+        // Attacker smuggling a non-empty JSON body onto that Pre-M3.1 legacy row with static "{}" header is REJECTED:
+        var smuggledBodyReplay = pwaOutboxEmptyReq with { RawBodyPayloadHash = nonEmptyBodyHash };
+        Assert.False(PosIdempotencyService.PayloadMatches(emptyJsonObjHash, smuggledBodyReplay, "succeeded"));
+
+        // Spoofed arbitrary client hash on a non-empty body is NEVER trusted over RawBodyPayloadHash:
+        var spoofedHeaderReq = new PosIdempotencyRequest(
+            orgId,
+            PosProductCodes.PinoyBusinessPos,
+            "customer.create",
+            "idem-spoof",
+            PayloadHash: v2EmptyDelete,
+            LegacyClientPayloadHash: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            RawBodyPayloadHash: nonEmptyBodyHash);
+        var (storedNonEmptyHash, _) = PosIdempotencyService.EncodeStoredRecordFields(spoofedHeaderReq, "succeeded");
+        Assert.Equal(nonEmptyBodyHash, storedNonEmptyHash);
+        Assert.False(PosIdempotencyService.PayloadMatches(
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            spoofedHeaderReq,
+            "succeeded"));
+    }
+
+    [Fact]
+    public async Task M311_DEF_02_CanonicalQueryDigest_covers_empty_tampering_encoding_repeated_params_and_equivalent_requests()
+    {
+        // 1. Empty / bare '?' / empty delimiters are equivalent.
+        Assert.Equal("empty", PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(QueryString.Empty));
+        Assert.Equal("empty", PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(new QueryString("?")));
+        Assert.Equal("empty", PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(new QueryString("?&&")));
+
+        // 2. Encoding equivalence: '+' vs '%20', hex case '%c3%a9' vs '%C3%A9' vs UTF-8 'é', unreserved '%43' vs 'C', and distinct key reordering.
+        var qFormEncoded = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(
+            new QueryString("?reason=Cleared+by+caf%c3%a9&checkExpectedDueDate=true&expectedCurrentDueDate=2027-01-15"));
+        var qPercentReordered = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(
+            new QueryString("?expectedCurrentDueDate=2027-01-15&%72eason=%43leared%20by%20caf%C3%A9&checkExpectedDueDate=true&"));
+        var qLiteralUtf8 = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(
+            new QueryString("?checkExpectedDueDate=true&reason=Cleared%20by%20café&expectedCurrentDueDate=2027-01-15"));
+        Assert.Equal(qFormEncoded, qPercentReordered);
+        Assert.Equal(qFormEncoded, qLiteralUtf8);
+
+        // 3. '%2B' (literal '+') must NOT collapse into '+' (space).
+        var qPlusSpace = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(new QueryString("?reason=A+B"));
+        var qEncodedPlus = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(new QueryString("?reason=A%2BB"));
+        Assert.NotEqual(qPlusSpace, qEncodedPlus);
+
+        // 4. Delimiter smuggling ('%26' / '%3D' inside value vs real '&' / '=') must NOT collide.
+        var qSmuggled = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(
+            new QueryString("?reason=ok%26checkExpectedDueDate%3Dtrue"));
+        var qSeparateParams = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(
+            new QueryString("?reason=ok&checkExpectedDueDate=true"));
+        Assert.NotEqual(qSmuggled, qSeparateParams);
+
+        // 5. Repeated parameters: preserved in value order; extra or reordered repeated values conflict.
+        var qRepeatAB1 = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(new QueryString("?tag=alpha&other=1&tag=beta"));
+        var qRepeatAB2 = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(new QueryString("?other=1&tag=alpha&tag=beta"));
+        var qRepeatBA = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(new QueryString("?other=1&tag=beta&tag=alpha"));
+        var qSingleA = PosIdempotencyEndpointHelper.ComputeCanonicalQueryDigest(new QueryString("?other=1&tag=alpha"));
+        Assert.Equal(qRepeatAB1, qRepeatAB2);
+        Assert.NotEqual(qRepeatAB1, qRepeatBA);
+        Assert.NotEqual(qRepeatAB1, qSingleA);
+
+        // 6. VerifiedPayloadHash on empty-body DELETE request binds QueryString and supports equivalent JSON/empty wire hashes.
+        var delCtx1 = new DefaultHttpContext();
+        delCtx1.Request.Method = "DELETE";
+        delCtx1.Request.Path = "/api/v1/pos/credit/11111111-1111-1111-1111-111111111111/due-date";
+        delCtx1.Request.QueryString = new QueryString("?reason=Cleared+by+owner");
+
+        var delCtxTampered = new DefaultHttpContext();
+        delCtxTampered.Request.Method = "DELETE";
+        delCtxTampered.Request.Path = delCtx1.Request.Path;
+        delCtxTampered.Request.QueryString = new QueryString("?reason=Tampered+reason");
+
+        var delCtxEquivalent = new DefaultHttpContext();
+        delCtxEquivalent.Request.Method = "DELETE";
+        delCtxEquivalent.Request.Path = delCtx1.Request.Path;
+        delCtxEquivalent.Request.QueryString = new QueryString("?reason=Cleared%20by%20owner");
+
+        var v2Del1 = await PosIdempotencyEndpointHelper.ComputeVerifiedPayloadHashAsync(
+            delCtx1.Request,
+            PosIdempotencyEndpointHelper.EmptyBodySha256,
+            CancellationToken.None);
+        var v2DelTampered = await PosIdempotencyEndpointHelper.ComputeVerifiedPayloadHashAsync(
+            delCtxTampered.Request,
+            PosIdempotencyEndpointHelper.EmptyBodySha256,
+            CancellationToken.None);
+        var v2DelEquivalent = await PosIdempotencyEndpointHelper.ComputeVerifiedPayloadHashAsync(
+            delCtxEquivalent.Request,
+            PosIdempotencyEndpointHelper.EmptyJsonObjectSha256,
+            CancellationToken.None);
+
+        Assert.NotEqual(v2Del1, v2DelTampered);
+        Assert.Equal(v2Del1, v2DelEquivalent);
+    }
+
     private sealed class AsyncLocalHttpContextAccessor : IHttpContextAccessor
     {
         private static readonly AsyncLocal<HttpContext?> Current = new();

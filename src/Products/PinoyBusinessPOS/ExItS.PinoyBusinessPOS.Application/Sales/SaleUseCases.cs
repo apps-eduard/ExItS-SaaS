@@ -1234,10 +1234,13 @@ public sealed class CheckoutSale
             return false;
         }
 
-        if (requestedMethod == SalePaymentMethod.ManualGCash)
+        if (requestedMethod is SalePaymentMethod.ManualGCash
+            or SalePaymentMethod.BankTransfer
+            or SalePaymentMethod.ManualMaya
+            or SalePaymentMethod.Check)
         {
-            var expectedGcash = string.IsNullOrWhiteSpace(gcashReference) ? null : gcashReference.Trim();
-            if (!string.Equals(existing.GCashReference, expectedGcash, StringComparison.Ordinal))
+            var expectedReference = string.IsNullOrWhiteSpace(gcashReference) ? null : gcashReference.Trim();
+            if (!string.Equals(existing.GCashReference, expectedReference, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -1373,11 +1376,30 @@ public sealed class CheckoutSale
             return false;
         }
 
-        if (!string.IsNullOrWhiteSpace(buyerDisplayNameSnapshot)
-            && !string.Equals(
-                existing.BuyerParty.DisplayNameSnapshot,
-                buyerDisplayNameSnapshot.Trim(),
-                StringComparison.Ordinal))
+        var requestedBuyerName = string.IsNullOrWhiteSpace(buyerDisplayNameSnapshot)
+            ? null
+            : buyerDisplayNameSnapshot.Trim();
+        var existingBuyerName = string.IsNullOrWhiteSpace(existing.BuyerParty.DisplayNameSnapshot)
+            ? null
+            : existing.BuyerParty.DisplayNameSnapshot.Trim();
+        if (requestedBuyerName is not null)
+        {
+            if (!string.Equals(existingBuyerName, requestedBuyerName, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+        else if (existing.CustomerId is null && existing.BuyerParty.Kind != SaleBuyerPartyKind.Organization)
+        {
+            if (existingBuyerName is not null)
+            {
+                return false;
+            }
+        }
+        else if (existing.CustomerId is not null
+                 && loadedCustomer is not null
+                 && loadedCustomer.UpdatedAtUtc <= existing.RecordedAtUtc
+                 && !string.Equals(existingBuyerName, loadedCustomer.DisplayName.Trim(), StringComparison.Ordinal))
         {
             return false;
         }
@@ -1402,32 +1424,110 @@ public sealed class CheckoutSale
                 }
             }
 
-            if (dueDate is DateOnly reqDueDate)
+            if (existing.LinkedCreditEntryId is CreditEntryId linkedPersonCreditId)
             {
-                if (existing.LinkedCreditEntryId is CreditEntryId linkedPersonCreditId)
+                var personCredit = await _credits
+                    .GetByIdForOrganizationAsync(orgId, linkedPersonCreditId, cancellationToken)
+                    .ConfigureAwait(false);
+                if (personCredit is null)
                 {
-                    var personCredit = await _credits
-                        .GetByIdForOrganizationAsync(orgId, linkedPersonCreditId, cancellationToken)
+                    return false;
+                }
+
+                CreditDueDateChange? initialDueDateChange = null;
+                var (firstPage, changeTotal) = await _dueDateChanges
+                    .ListByCreditAsync(orgId, linkedPersonCreditId, 0, 1, cancellationToken)
+                    .ConfigureAwait(false);
+                if (changeTotal == 1 && firstPage.Count > 0)
+                {
+                    initialDueDateChange = firstPage[0];
+                }
+                else if (changeTotal > 1)
+                {
+                    var (earliestPage, _) = await _dueDateChanges
+                        .ListByCreditAsync(orgId, linkedPersonCreditId, changeTotal - 1, 1, cancellationToken)
                         .ConfigureAwait(false);
-                    if (personCredit?.CurrentDueDate != reqDueDate)
+                    if (earliestPage.Count > 0)
+                    {
+                        initialDueDateChange = earliestPage[0];
+                    }
+                }
+
+                var recordedCheckoutDueDate = initialDueDateChange is not null
+                    ? initialDueDateChange.NewDueDate
+                    : personCredit.CurrentDueDate;
+                if (dueDate is DateOnly reqDueDate)
+                {
+                    if (recordedCheckoutDueDate != reqDueDate)
                     {
                         return false;
                     }
                 }
-                else if (existing.LinkedBusinessCreditEntryId is BusinessCreditEntryId linkedBizCreditId)
+                else if (initialDueDateChange is not null)
                 {
-                    var bizCredit = await _businessCredits
-                        .GetByIdAsync(orgId, linkedBizCreditId, cancellationToken)
-                        .ConfigureAwait(false);
-                    if (bizCredit?.CurrentDueDate != reqDueDate)
+                    if (string.Equals(
+                            initialDueDateChange.Reason,
+                            ProductBasedUtangRemarks.ManualDueDateOverrideReason,
+                            StringComparison.Ordinal))
                     {
                         return false;
                     }
                 }
                 else
                 {
+                    if (existing.CustomerId is null)
+                    {
+                        return false;
+                    }
+
+                    var expectedDefaultDue = await _creditAuthorization
+                        .TryGetDefaultDueDateAsync(
+                            orgId,
+                            existing.CustomerId,
+                            SaleNumbers.BusinessDateOf(existing.RecordedAtUtc),
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    if (personCredit.CurrentDueDate != expectedDefaultDue)
+                    {
+                        return false;
+                    }
+                }
+            }
+            else if (existing.LinkedBusinessCreditEntryId is BusinessCreditEntryId linkedBizCreditId)
+            {
+                var bizCredit = await _businessCredits
+                    .GetByIdAsync(orgId, linkedBizCreditId, cancellationToken)
+                    .ConfigureAwait(false);
+                if (bizCredit is null || existing.BuyerParty.BuyerOrganizationId is null)
+                {
                     return false;
                 }
+
+                if (dueDate is DateOnly reqBizDueDate)
+                {
+                    if (bizCredit.CurrentDueDate != reqBizDueDate)
+                    {
+                        return false;
+                    }
+                }
+                else
+                {
+                    var expectedBizDefaultDue = await _businessCreditAuthorization
+                        .TryGetDefaultDueDateAsync(
+                            orgId,
+                            PosOrganizationId.From(existing.BuyerParty.BuyerOrganizationId.Value),
+                            SaleNumbers.BusinessDateOf(existing.RecordedAtUtc),
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    if (bizCredit.CurrentDueDate != expectedBizDefaultDue)
+                    {
+                        return false;
+                    }
+                }
+            }
+            else
+            {
+                return false;
             }
         }
 
@@ -1592,11 +1692,6 @@ public sealed class CheckoutSale
                     return false;
                 }
             }
-        }
-
-        if (requestedQuotationId is not null && (lines is null || lines.Count == 0))
-        {
-            return true;
         }
 
         if (lines is null || lines.Count == 0 || lines.Count != orderedExistingLines.Count)

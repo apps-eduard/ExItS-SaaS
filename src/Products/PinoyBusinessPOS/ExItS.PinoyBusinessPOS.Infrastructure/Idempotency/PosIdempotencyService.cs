@@ -28,6 +28,8 @@ public sealed class PosIdempotencyService(
     private const string OutcomeV2TagSeparator = "|v2:";
     private const int EmbeddedV2HexLength = 48;
     private const int OutcomeCodeColumnMaxLength = 64;
+    private const string EmptyBodySha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    private const string EmptyJsonObjectSha256 = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a";
 
     public async Task<PosIdempotencyOutcome> ExecuteAsync(
         PosIdempotencyRequest request,
@@ -490,13 +492,23 @@ public sealed class PosIdempotencyService(
     {
         var baseOutcome = string.IsNullOrWhiteSpace(logicalOutcomeCode) ? "succeeded" : logicalOutcomeCode.Trim();
 
-        // Dual-compatible persistence bridge (M31-AUD-02):
-        // Keep payload_hash populated with the client's 64-hex X-Pos-Payload-Hash so a direct binary rollback
-        // to pre-M3.1 (e6404aaea7) preserves legitimate replay and payload-mismatch detection without a schema
-        // migration, while embedding the 192-bit server-verified canonical v2 tag inside outcome_code (<= 64 chars).
-        var authenticLegacyHash = !string.IsNullOrWhiteSpace(normalizedRequest.RawBodyPayloadHash)
-            ? normalizedRequest.RawBodyPayloadHash
-            : normalizedRequest.LegacyClientPayloadHash;
+        // Dual-compatible persistence bridge for supported Web/PWA and ApiClient callers (M31-AUD-02 / M311-DEF-01):
+        // Keep payload_hash populated with the verified 64-hex wire hash (or the Web/PWA empty-body "{}" SHA-256
+        // convention when the wire body is genuinely 0 bytes) so a direct binary rollback to pre-M3.1 (e6404aaea7)
+        // preserves legitimate replay and payload-mismatch detection without schema migrations or MAUI carve-outs,
+        // while embedding the 192-bit server-verified canonical v2 tag inside outcome_code (<= 64 chars).
+        string? authenticLegacyHash;
+        if (!string.IsNullOrWhiteSpace(normalizedRequest.RawBodyPayloadHash))
+        {
+            authenticLegacyHash = string.Equals(normalizedRequest.RawBodyPayloadHash, EmptyBodySha256, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(normalizedRequest.LegacyClientPayloadHash, EmptyJsonObjectSha256, StringComparison.OrdinalIgnoreCase)
+                    ? EmptyJsonObjectSha256
+                    : normalizedRequest.RawBodyPayloadHash;
+        }
+        else
+        {
+            authenticLegacyHash = normalizedRequest.LegacyClientPayloadHash;
+        }
 
         if (normalizedRequest.PayloadHash.StartsWith("v2:", StringComparison.OrdinalIgnoreCase)
             && normalizedRequest.PayloadHash.Length >= 3 + EmbeddedV2HexLength
@@ -568,6 +580,7 @@ public sealed class PosIdempotencyService(
         // 3. Pre-M3.1 legacy record (payload_hash = "<64-hex>", no embedded v2 tag):
         //    Match client X-Pos-Payload-Hash AND verify raw HTTP body SHA-256 when present so a spoofed static
         //    X-Pos-Payload-Hash cannot smuggle a mutated request body against a legacy idempotency record.
+        //    For genuinely 0-byte HTTP bodies, also accept the Web/PWA outbox empty-body "{}" SHA-256 constant.
         if (!storedHash.StartsWith("v2:", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(request.LegacyClientPayloadHash))
         {
@@ -576,8 +589,14 @@ public sealed class PosIdempotencyService(
                 return false;
             }
 
-            return string.IsNullOrWhiteSpace(request.RawBodyPayloadHash)
-                || string.Equals(storedHash, request.RawBodyPayloadHash, StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(request.RawBodyPayloadHash)
+                || string.Equals(storedHash, request.RawBodyPayloadHash, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return string.Equals(request.RawBodyPayloadHash, EmptyBodySha256, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(storedHash, EmptyJsonObjectSha256, StringComparison.OrdinalIgnoreCase);
         }
 
         return false;

@@ -84,7 +84,7 @@ public sealed class PosPurchaseOrderClient(HttpClient httpClient, IConnectivityS
         return SendAsync<PosPurchaseOrderDto>(
             HttpMethod.Post,
             $"{PurchaseOrdersPath}/{purchaseOrderId:D}/submit",
-            null,
+            new { },
             headers,
             ct);
     }

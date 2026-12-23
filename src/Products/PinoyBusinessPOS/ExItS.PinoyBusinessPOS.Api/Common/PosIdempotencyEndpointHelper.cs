@@ -11,7 +11,10 @@ namespace ExItS.PinoyBusinessPOS.Api.Common;
 internal static class PosIdempotencyEndpointHelper
 {
     public const string TransactionRetriesHeader = "X-Pos-Transaction-Retries";
+    internal const string EmptyBodySha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    internal const string EmptyJsonObjectSha256 = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a";
     private const int MaxBufferedPayloadBytes = 1_048_576;
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -196,14 +199,35 @@ internal static class PosIdempotencyEndpointHelper
         string normalizedClientHash,
         CancellationToken ct)
     {
+        var method = (request.Method ?? string.Empty).Trim().ToUpperInvariant();
+        var path = (request.Path.Value ?? string.Empty).Trim();
+        var canonicalQueryHash = ComputeCanonicalQueryDigest(request.QueryString);
+        var branchScope = request.Headers[PosOrganizationHeaders.BranchHeaderName].FirstOrDefault()?.Trim() ?? string.Empty;
+
         if (!request.Body.CanSeek)
         {
-            return (normalizedClientHash, null);
+            request.EnableBuffering();
+        }
+
+        if (!request.Body.CanSeek)
+        {
+            if (request.ContentLength is 0)
+            {
+                var emptyComposite = $"v2-canonical\n{method}\n{path}\n{canonicalQueryHash}\n{branchScope}\nempty";
+                var emptyDigest = SHA256.HashData(Encoding.UTF8.GetBytes(emptyComposite));
+                return ("v2:" + Convert.ToHexString(emptyDigest).ToLowerInvariant(), EmptyBodySha256);
+            }
+
+            var unbufferedComposite = $"{normalizedClientHash}\n{method}\n{path}\n{canonicalQueryHash}\n{branchScope}\nunbuffered";
+            var unbufferedDigest = SHA256.HashData(Encoding.UTF8.GetBytes(unbufferedComposite));
+            return ("v2:" + Convert.ToHexString(unbufferedDigest).ToLowerInvariant(), null);
         }
 
         request.Body.Position = 0;
         using var ms = new MemoryStream();
+        using var incrementalRawHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = ArrayPool<byte>.Shared.Rent(8192);
+        var exceededBufferCap = false;
         try
         {
             var totalRead = 0;
@@ -215,13 +239,19 @@ internal static class PosIdempotencyEndpointHelper
                     break;
                 }
 
+                incrementalRawHash.AppendData(buffer, 0, read);
                 totalRead += read;
-                if (totalRead > MaxBufferedPayloadBytes)
+                if (!exceededBufferCap)
                 {
-                    break;
+                    if (totalRead <= MaxBufferedPayloadBytes)
+                    {
+                        ms.Write(buffer, 0, read);
+                    }
+                    else
+                    {
+                        exceededBufferCap = true;
+                    }
                 }
-
-                ms.Write(buffer, 0, read);
             }
         }
         finally
@@ -233,16 +263,203 @@ internal static class PosIdempotencyEndpointHelper
             }
         }
 
-        var rawSpan = ms.GetBuffer().AsSpan(0, (int)ms.Length);
-        var rawBodySha256 = Convert.ToHexString(SHA256.HashData(rawSpan)).ToLowerInvariant();
-        var canonicalBodyHash = ComputeCanonicalBodyDigest(rawSpan);
-        var method = (request.Method ?? string.Empty).Trim().ToUpperInvariant();
-        var path = (request.Path.Value ?? string.Empty).Trim();
-        var branchScope = request.Headers[PosOrganizationHeaders.BranchHeaderName].FirstOrDefault()?.Trim() ?? string.Empty;
+        var rawBodySha256 = Convert.ToHexString(incrementalRawHash.GetHashAndReset()).ToLowerInvariant();
+        var canonicalBodyHash = exceededBufferCap
+            ? rawBodySha256
+            : ComputeCanonicalBodyDigest(ms.GetBuffer().AsSpan(0, (int)ms.Length));
 
-        var composite = $"{normalizedClientHash}\n{method}\n{path}\n{branchScope}\n{canonicalBodyHash}";
+        var composite = $"v2-canonical\n{method}\n{path}\n{canonicalQueryHash}\n{branchScope}\n{canonicalBodyHash}";
         var digest = SHA256.HashData(Encoding.UTF8.GetBytes(composite));
         return ("v2:" + Convert.ToHexString(digest).ToLowerInvariant(), rawBodySha256);
+    }
+
+    internal static string ComputeCanonicalQueryDigest(QueryString queryString)
+    {
+        var raw = queryString.Value;
+        if (string.IsNullOrEmpty(raw))
+        {
+            return "empty";
+        }
+
+        var span = raw.AsSpan();
+        if (span.StartsWith("?", StringComparison.Ordinal))
+        {
+            span = span[1..];
+        }
+
+        if (span.IsEmpty)
+        {
+            return "empty";
+        }
+
+        List<(DecodedQueryAtom Key, List<DecodedQueryAtom> Values)>? groups = null;
+        while (!span.IsEmpty)
+        {
+            var ampIdx = span.IndexOf('&');
+            ReadOnlySpan<char> segment;
+            if (ampIdx < 0)
+            {
+                segment = span;
+                span = ReadOnlySpan<char>.Empty;
+            }
+            else
+            {
+                segment = span[..ampIdx];
+                span = span[(ampIdx + 1)..];
+            }
+
+            if (segment.IsEmpty)
+            {
+                continue;
+            }
+
+            var eqIdx = segment.IndexOf('=');
+            var rawKey = eqIdx >= 0 ? segment[..eqIdx] : segment;
+            var rawValue = eqIdx >= 0 ? segment[(eqIdx + 1)..] : ReadOnlySpan<char>.Empty;
+            var decodedKey = DecodeQueryComponent(rawKey);
+            var decodedValue = DecodeQueryComponent(rawValue);
+
+            groups ??= [];
+            var existingIdx = groups.FindIndex(g => g.Key == decodedKey);
+            if (existingIdx >= 0)
+            {
+                groups[existingIdx].Values.Add(decodedValue);
+            }
+            else
+            {
+                groups.Add((decodedKey, [decodedValue]));
+            }
+        }
+
+        if (groups is null || groups.Count == 0)
+        {
+            return "empty";
+        }
+
+        groups.Sort(static (a, b) => a.Key.CompareTo(b.Key));
+
+        var buffer = new ArrayBufferWriter<byte>(Math.Max(128, raw.Length * 2));
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartArray();
+            foreach (var (key, values) in groups)
+            {
+                writer.WriteStartArray();
+                WriteQueryAtom(writer, key);
+                writer.WriteStartArray();
+                foreach (var val in values)
+                {
+                    WriteQueryAtom(writer, val);
+                }
+
+                writer.WriteEndArray();
+                writer.WriteEndArray();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        return Convert.ToHexString(SHA256.HashData(buffer.WrittenSpan)).ToLowerInvariant();
+    }
+
+    private readonly record struct DecodedQueryAtom(bool IsValidUtf8, string Value) : IComparable<DecodedQueryAtom>
+    {
+        public int CompareTo(DecodedQueryAtom other)
+        {
+            var validityOrder = other.IsValidUtf8.CompareTo(IsValidUtf8);
+            return validityOrder != 0
+                ? validityOrder
+                : string.CompareOrdinal(Value, other.Value);
+        }
+    }
+
+    private static DecodedQueryAtom DecodeQueryComponent(ReadOnlySpan<char> raw)
+    {
+        if (raw.IsEmpty)
+        {
+            return new DecodedQueryAtom(IsValidUtf8: true, string.Empty);
+        }
+
+        using var bytes = new MemoryStream(raw.Length);
+        Span<byte> utf8CharBuf = stackalloc byte[4];
+        for (var i = 0; i < raw.Length; i++)
+        {
+            var ch = raw[i];
+            if (ch == '+')
+            {
+                bytes.WriteByte((byte)' ');
+            }
+            else if (ch == '%'
+                     && i + 2 < raw.Length
+                     && TryParseHexByte(raw[i + 1], raw[i + 2], out var decodedByte))
+            {
+                bytes.WriteByte(decodedByte);
+                i += 2;
+            }
+            else if (Rune.TryGetRuneAt(raw.ToString(), i, out var rune))
+            {
+                var written = rune.EncodeToUtf8(utf8CharBuf);
+                bytes.Write(utf8CharBuf[..written]);
+                if (rune.Utf16SequenceLength == 2)
+                {
+                    i++;
+                }
+            }
+            else
+            {
+                // Unpaired UTF-16 surrogate: preserve deterministic byte representation as invalid UTF-8.
+                var hi = (byte)(ch >> 8);
+                var lo = (byte)(ch & 0xFF);
+                return new DecodedQueryAtom(
+                    IsValidUtf8: false,
+                    Convert.ToHexString(bytes.ToArray()) + $"_SURR_{hi:X2}{lo:X2}");
+            }
+        }
+
+        var decodedSpan = bytes.GetBuffer().AsSpan(0, (int)bytes.Length);
+        try
+        {
+            return new DecodedQueryAtom(IsValidUtf8: true, StrictUtf8.GetString(decodedSpan));
+        }
+        catch (DecoderFallbackException)
+        {
+            return new DecodedQueryAtom(IsValidUtf8: false, Convert.ToHexString(decodedSpan));
+        }
+    }
+
+    private static bool TryParseHexByte(char hi, char lo, out byte value)
+    {
+        var hiNibble = HexNibble(hi);
+        var loNibble = HexNibble(lo);
+        if (hiNibble < 0 || loNibble < 0)
+        {
+            value = 0;
+            return false;
+        }
+
+        value = (byte)((hiNibble << 4) | loNibble);
+        return true;
+    }
+
+    private static int HexNibble(char c) => c switch
+    {
+        >= '0' and <= '9' => c - '0',
+        >= 'a' and <= 'f' => c - 'a' + 10,
+        >= 'A' and <= 'F' => c - 'A' + 10,
+        _ => -1
+    };
+
+    private static void WriteQueryAtom(Utf8JsonWriter writer, DecodedQueryAtom atom)
+    {
+        if (atom.IsValidUtf8)
+        {
+            writer.WriteStringValue(atom.Value);
+            return;
+        }
+
+        writer.WriteStartObject();
+        writer.WriteString("invalidUtf8Hex", atom.Value);
+        writer.WriteEndObject();
     }
 
     internal static string ComputeCanonicalBodyDigest(ReadOnlySpan<byte> rawBody)

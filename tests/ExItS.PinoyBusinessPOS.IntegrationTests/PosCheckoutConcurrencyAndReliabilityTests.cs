@@ -5,14 +5,17 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using ExItS.PinoyBusinessPOS.Api.Common;
+using ExItS.PinoyBusinessPOS.Api.Credit;
 using ExItS.PinoyBusinessPOS.Api.Customers;
 using ExItS.PinoyBusinessPOS.Application.Abstractions;
 using ExItS.PinoyBusinessPOS.Application.Auth;
 using ExItS.PinoyBusinessPOS.Application.Catalog;
 using ExItS.PinoyBusinessPOS.Application.Common;
+using ExItS.PinoyBusinessPOS.Application.Credit;
 using ExItS.PinoyBusinessPOS.Application.Customers;
 using ExItS.PinoyBusinessPOS.Application.Inventory;
 using ExItS.PinoyBusinessPOS.Application.Offline;
+using ExItS.PinoyBusinessPOS.Application.Quotations;
 using ExItS.PinoyBusinessPOS.Application.Sales;
 using ExItS.PinoyBusinessPOS.Domain.Abstractions;
 using ExItS.PinoyBusinessPOS.Domain.Customers;
@@ -1227,6 +1230,458 @@ public sealed class PosCheckoutConcurrencyAndReliabilityTests(PosPostgreSqlFixtu
                 a => a.OrganizationId == org && a.BranchId == PrimaryBranch && a.SupplierId == supplierId && a.GrantSource == "Transaction");
             Assert.Equal(1, custGrantCount);
             Assert.Equal(1, suppGrantCount);
+        }
+    }
+
+    [Fact]
+    public async Task M311_DEF_01_and_DEF_02_Idempotency_covers_query_params_empty_body_tampering_encoding_repeated_params_and_equivalent_replays()
+    {
+        await using var factory = new PosApiFactory(fixture.ConnectionString);
+        var client = factory.CreateClient();
+        var org = Guid.NewGuid();
+
+        // Seed customer + approved credit policy + credit entry with a due date so DELETE /api/v1/pos/credit/{id}/due-date exercises live empty-body query mutations.
+        var customerId = Guid.NewGuid();
+        using (var createCust = Scoped(HttpMethod.Post, "/api/v1/pos/customers", org, DefaultActor, PrimaryBranch))
+        {
+            createCust.Content = JsonContent.Create(
+                new CreateCustomerRequest("Due Date Query Suki", "09170001122", null, null, customerId),
+                options: JsonOptions);
+            using var createCustRes = await client.SendAsync(createCust);
+            Assert.Equal(HttpStatusCode.Created, createCustRes.StatusCode);
+        }
+
+        using (var putPol = Scoped(HttpMethod.Put, $"/api/v1/pos/customers/{customerId:D}/credit-policy", org, DefaultActor, PrimaryBranch))
+        {
+            putPol.Content = JsonContent.Create(
+                new UpsertCustomerCreditPolicyRequest(10_000m, 30, "Configure credit for due-date test"),
+                options: JsonOptions);
+            using var putPolRes = await client.SendAsync(putPol);
+            putPolRes.EnsureSuccessStatusCode();
+        }
+
+        DateTimeOffset polUpdatedAt;
+        using (var getPol = Scoped(HttpMethod.Get, $"/api/v1/pos/customers/{customerId:D}/credit-policy", org, DefaultActor, PrimaryBranch))
+        {
+            using var getPolRes = await client.SendAsync(getPol);
+            getPolRes.EnsureSuccessStatusCode();
+            polUpdatedAt = (await getPolRes.Content.ReadFromJsonAsync<CustomerCreditPolicyReadDto>(JsonOptions))!.ExpectedUpdatedAtUtc!.Value;
+        }
+
+        using (var appPol = Scoped(HttpMethod.Post, $"/api/v1/pos/customers/{customerId:D}/credit-policy/approve", org, DefaultActor, PrimaryBranch))
+        {
+            appPol.Content = JsonContent.Create(
+                new ApproveCustomerCreditPolicyRequest("Approve credit for due-date test", polUpdatedAt),
+                options: JsonOptions);
+            using var appPolRes = await client.SendAsync(appPol);
+            appPolRes.EnsureSuccessStatusCode();
+        }
+
+        var creditEntryId = Guid.NewGuid();
+        using (var createCredit = Scoped(HttpMethod.Post, $"/api/v1/pos/customers/{customerId:D}/credit-entries", org, DefaultActor, PrimaryBranch))
+        {
+            createCredit.Content = JsonContent.Create(
+                new { amount = 120m, remarks = "Initial ledger item", creditEntryId },
+                options: JsonOptions);
+            using var createCreditRes = await client.SendAsync(createCredit);
+            Assert.Equal(HttpStatusCode.Created, createCreditRes.StatusCode);
+        }
+
+        var initialDue = new DateOnly(2027, 1, 20);
+        using (var setDue = Scoped(HttpMethod.Put, $"/api/v1/pos/credit/{creditEntryId:D}/due-date", org, DefaultActor, PrimaryBranch))
+        {
+            setDue.Content = JsonContent.Create(
+                new SetCreditDueDateRequest(initialDue, "Initial agreement"),
+                options: JsonOptions);
+            using var setDueRes = await client.SendAsync(setDue);
+            Assert.Equal(HttpStatusCode.OK, setDueRes.StatusCode);
+        }
+
+        var emptyHash = Convert.ToHexString(SHA256.HashData([])).ToLowerInvariant();
+        var emptyJsonHash = Convert.ToHexString(SHA256.HashData("{}"u8)).ToLowerInvariant();
+        var clearIdemKey = $"clear-due-{Guid.NewGuid():N}";
+        var clearPath = $"/api/v1/pos/credit/{creditEntryId:D}/due-date";
+
+        // 1. Initial empty-body DELETE with query params succeeds (200 OK).
+        using (var del1 = Scoped(
+            HttpMethod.Delete,
+            $"{clearPath}?reason=Cleared+by+caf%c3%a9&checkExpectedDueDate=true&expectedCurrentDueDate=2027-01-20",
+            org,
+            DefaultActor,
+            PrimaryBranch))
+        {
+            del1.Headers.TryAddWithoutValidation("Idempotency-Key", clearIdemKey);
+            del1.Headers.TryAddWithoutValidation("X-Pos-Payload-Hash", emptyHash);
+            del1.Headers.TryAddWithoutValidation("X-Pos-Operation-Id", Guid.NewGuid().ToString("D"));
+            del1.Headers.TryAddWithoutValidation("X-Pos-Operation-Type", OfflineOperationTypes.CreditDueDateClear);
+            using var res1 = await client.SendAsync(del1);
+            Assert.Equal(HttpStatusCode.OK, res1.StatusCode);
+        }
+
+        // 2. Legitimate equivalent replay: reordered distinct params + '%20' vs '+' + uppercase '%C3%A9' + Web/PWA "{}" empty-body hash -> 200 OK!
+        using (var delEquivalent = Scoped(
+            HttpMethod.Delete,
+            $"{clearPath}?expectedCurrentDueDate=2027-01-20&reason=Cleared%20by%20caf%C3%A9&checkExpectedDueDate=true",
+            org,
+            DefaultActor,
+            PrimaryBranch))
+        {
+            delEquivalent.Headers.TryAddWithoutValidation("Idempotency-Key", clearIdemKey);
+            delEquivalent.Headers.TryAddWithoutValidation("X-Pos-Payload-Hash", emptyJsonHash);
+            delEquivalent.Headers.TryAddWithoutValidation("X-Pos-Operation-Id", Guid.NewGuid().ToString("D"));
+            delEquivalent.Headers.TryAddWithoutValidation("X-Pos-Operation-Type", OfflineOperationTypes.CreditDueDateClear);
+            using var eqRes = await client.SendAsync(delEquivalent);
+            Assert.Equal(HttpStatusCode.OK, eqRes.StatusCode);
+        }
+
+        // 3. Query tampering (?reason=TamperedReason with identical static X-Pos-Payload-Hash) -> 409 Conflict!
+        foreach (var tamperedQuery in new[]
+        {
+            "?reason=TamperedDifferentReason&checkExpectedDueDate=true&expectedCurrentDueDate=2027-01-20",
+            "?reason=Cleared+by+caf%c3%a9&checkExpectedDueDate=true&expectedCurrentDueDate=2027-02-28",
+            "?reason=Cleared+by+caf%c3%a9&checkExpectedDueDate=false&expectedCurrentDueDate=2027-01-20",
+            "?reason=Cleared+by+caf%c3%a9&reason=InjectedDuplicate&checkExpectedDueDate=true&expectedCurrentDueDate=2027-01-20",
+            "?reason=Cleared+by+caf%c3%a9%26checkExpectedDueDate%3Dtrue&expectedCurrentDueDate=2027-01-20"
+        })
+        {
+            using var delTampered = Scoped(HttpMethod.Delete, clearPath + tamperedQuery, org, DefaultActor, PrimaryBranch);
+            delTampered.Headers.TryAddWithoutValidation("Idempotency-Key", clearIdemKey);
+            delTampered.Headers.TryAddWithoutValidation("X-Pos-Payload-Hash", emptyHash);
+            delTampered.Headers.TryAddWithoutValidation("X-Pos-Operation-Id", Guid.NewGuid().ToString("D"));
+            delTampered.Headers.TryAddWithoutValidation("X-Pos-Operation-Type", OfflineOperationTypes.CreditDueDateClear);
+            using var tamperedRes = await client.SendAsync(delTampered);
+            Assert.Equal(HttpStatusCode.Conflict, tamperedRes.StatusCode);
+            var conflictJson = await tamperedRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+            Assert.Equal("conflict_payload_mismatch", conflictJson.GetProperty("outcomeCode").GetString());
+        }
+
+        // 4. Legitimate equivalent JSON body replay (reordered keys, whitespace, omitted null) with honest wire SHA-256 -> 200 OK!
+        var eqCustId = Guid.NewGuid();
+        var eqCustKey = eqCustId.ToString("N");
+        var rawJson1 = $$"""{"displayName":"Equivalent JSON Customer","mobileNumber":"09178889999","address":null,"notes":null,"customerId":"{{eqCustId:D}}"}""";
+        var rawJson2 = $$"""
+            {
+              "customerId": "{{eqCustId:D}}",
+              "mobileNumber": "09178889999",
+              "displayName": "Equivalent JSON Customer"
+            }
+            """;
+        using (var postJson1 = Scoped(HttpMethod.Post, "/api/v1/pos/customers", org, DefaultActor, PrimaryBranch))
+        {
+            postJson1.Headers.TryAddWithoutValidation("Idempotency-Key", eqCustKey);
+            postJson1.Headers.TryAddWithoutValidation("X-Pos-Payload-Hash", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawJson1))).ToLowerInvariant());
+            postJson1.Headers.TryAddWithoutValidation("X-Pos-Operation-Id", eqCustId.ToString("D"));
+            postJson1.Headers.TryAddWithoutValidation("X-Pos-Operation-Type", OfflineOperationTypes.CustomerCreate);
+            postJson1.Content = new StringContent(rawJson1, Encoding.UTF8, "application/json");
+            using var resJson1 = await client.SendAsync(postJson1);
+            Assert.Equal(HttpStatusCode.Created, resJson1.StatusCode);
+        }
+
+        using (var postJson2 = Scoped(HttpMethod.Post, "/api/v1/pos/customers?", org, DefaultActor, PrimaryBranch))
+        {
+            postJson2.Headers.TryAddWithoutValidation("Idempotency-Key", eqCustKey);
+            postJson2.Headers.TryAddWithoutValidation("X-Pos-Payload-Hash", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawJson2))).ToLowerInvariant());
+            postJson2.Headers.TryAddWithoutValidation("X-Pos-Operation-Id", eqCustId.ToString("D"));
+            postJson2.Headers.TryAddWithoutValidation("X-Pos-Operation-Type", OfflineOperationTypes.CustomerCreate);
+            postJson2.Content = new StringContent(rawJson2, Encoding.UTF8, "application/json");
+            using var resJson2 = await client.SendAsync(postJson2);
+            Assert.Equal(HttpStatusCode.OK, resJson2.StatusCode);
+        }
+
+        // Verify rollback gate stays 0 across all newly written M-3.1.2 rows!
+        await using (var db = CreateDbContext())
+        {
+            var v2PrefixRows = await db.IdempotencyRecords.CountAsync(
+                r => r.OrganizationId == org && EF.Functions.Like(r.PayloadHash, "v2:%"));
+            Assert.Equal(0, v2PrefixRows);
+        }
+    }
+
+    [Fact]
+    public async Task M311_DEF_03_SaleId_replay_closes_quotation_empty_line_omitted_utang_due_date_omitted_walkin_buyer_name_and_manual_ref_gaps()
+    {
+        await using var factory = new PosApiFactory(fixture.ConnectionString);
+        var client = factory.CreateClient();
+        var org = Guid.NewGuid();
+        var product = await CreateTrackedProductAsync(client, org, "Cooking Oil", 80m, openingQty: 100m, PrimaryBranch);
+        await PosShiftIntegrationSupport.EnsureOpenShiftAsync(client, org, DefaultActor);
+
+        // Prepare an approved Utang customer (30-day default term).
+        var customerId = Guid.NewGuid();
+        using (var createCust = Scoped(HttpMethod.Post, "/api/v1/pos/customers", org, DefaultActor, PrimaryBranch))
+        {
+            createCust.Content = JsonContent.Create(
+                new CreateCustomerRequest("Suki Replay Guard", "09171112233", null, null, customerId),
+                options: JsonOptions);
+            using var res = await client.SendAsync(createCust);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        }
+
+        using (var putPolicy = Scoped(HttpMethod.Put, $"/api/v1/pos/customers/{customerId:D}/credit-policy", org, DefaultActor, PrimaryBranch))
+        {
+            putPolicy.Content = JsonContent.Create(
+                new UpsertCustomerCreditPolicyRequest(50_000m, 30, "Configure replay guard"),
+                options: JsonOptions);
+            using var res = await client.SendAsync(putPolicy);
+            res.EnsureSuccessStatusCode();
+        }
+
+        DateTimeOffset expectedPolicyUpdatedAt;
+        using (var getPolicy = Scoped(HttpMethod.Get, $"/api/v1/pos/customers/{customerId:D}/credit-policy", org, DefaultActor, PrimaryBranch))
+        {
+            using var res = await client.SendAsync(getPolicy);
+            res.EnsureSuccessStatusCode();
+            var policyDto = (await res.Content.ReadFromJsonAsync<CustomerCreditPolicyReadDto>(JsonOptions))!;
+            expectedPolicyUpdatedAt = policyDto.ExpectedUpdatedAtUtc!.Value;
+        }
+
+        using (var approvePolicy = Scoped(HttpMethod.Post, $"/api/v1/pos/customers/{customerId:D}/credit-policy/approve", org, DefaultActor, PrimaryBranch))
+        {
+            approvePolicy.Content = JsonContent.Create(
+                new ApproveCustomerCreditPolicyRequest("Approve replay guard", expectedPolicyUpdatedAt),
+                options: JsonOptions);
+            using var res = await client.SendAsync(approvePolicy);
+            res.EnsureSuccessStatusCode();
+        }
+
+        // --- M311-DEF-03a: Quotation-converted sale replayed with empty lines MUST return 409 pos.sale.id_payload_mismatch ---
+        var quotationId = Guid.NewGuid();
+        using (var createQuote = Scoped(HttpMethod.Post, "/api/v1/pos/quotations", org, DefaultActor, PrimaryBranch))
+        {
+            createQuote.Content = JsonContent.Create(
+                new CreateQuotationRequest(
+                    customerId,
+                    PrimaryBranch,
+                    [new CreateQuotationLineRequest(product.ProductId, 2m, 80m)],
+                    QuotationId: quotationId),
+                options: JsonOptions);
+            using var res = await client.SendAsync(createQuote);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        }
+
+        using (var issueQuote = Scoped(HttpMethod.Post, $"/api/v1/pos/quotations/{quotationId:D}/issue", org, DefaultActor, PrimaryBranch))
+        {
+            using var res = await client.SendAsync(issueQuote);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        }
+
+        var quoteSaleId = Guid.NewGuid();
+        var quoteSaleBody = new CheckoutSaleRequest(
+            [new CheckoutSaleLineRequest(product.ProductId, 2m)],
+            PosSaleOptions.CashPaymentMethod,
+            160m,
+            SaleId: quoteSaleId,
+            CustomerId: customerId,
+            QuotationId: quotationId);
+
+        using (var createQuoteSale = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            createQuoteSale.Content = JsonContent.Create(quoteSaleBody, options: JsonOptions);
+            using var res = await client.SendAsync(createQuoteSale);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        }
+
+        // Replay with empty lines -> 409 pos.sale.id_payload_mismatch (NOT 201!)
+        using (var emptyLinesQuoteReplay = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            emptyLinesQuoteReplay.Content = JsonContent.Create(
+                quoteSaleBody with { Lines = [] },
+                options: JsonOptions);
+            using var res = await client.SendAsync(emptyLinesQuoteReplay);
+            Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+            Assert.Equal(ApplicationErrorCodes.SaleIdPayloadMismatch, await ReadErrorCodeAsync(res));
+        }
+
+        // Legitimate quotation sale replay with matching lines -> 201 direct, 200 under B6 fresh Idempotency-Key
+        using (var validDirectQuoteReplay = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            validDirectQuoteReplay.Content = JsonContent.Create(quoteSaleBody, options: JsonOptions);
+            using var res = await client.SendAsync(validDirectQuoteReplay);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        }
+
+        using (var validB6QuoteReplay = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            validB6QuoteReplay.Headers.TryAddWithoutValidation("Idempotency-Key", $"b6-quote-{Guid.NewGuid():N}");
+            validB6QuoteReplay.Headers.TryAddWithoutValidation("X-Pos-Payload-Hash", ComputePayloadHash(quoteSaleBody));
+            validB6QuoteReplay.Headers.TryAddWithoutValidation("X-Pos-Operation-Id", Guid.NewGuid().ToString("D"));
+            validB6QuoteReplay.Headers.TryAddWithoutValidation("X-Pos-Operation-Type", OfflineOperationTypes.SaleCheckout);
+            validB6QuoteReplay.Content = JsonContent.Create(quoteSaleBody, options: JsonOptions);
+            using var res = await client.SendAsync(validB6QuoteReplay);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        }
+
+        // --- M311-DEF-03b: Utang manual DueDate override replayed with omitted DueDate MUST return 409 pos.sale.id_payload_mismatch ---
+        var manualDueDate = DateOnly.FromDateTime(DateTime.UtcNow.Date.AddDays(45));
+        var manualUtangSaleId = Guid.NewGuid();
+        var manualUtangBody = new CheckoutSaleRequest(
+            [new CheckoutSaleLineRequest(product.ProductId, 1m)],
+            PosSaleOptions.UtangPaymentMethod,
+            SaleId: manualUtangSaleId,
+            CustomerId: customerId,
+            DueDate: manualDueDate,
+            CreditEntryId: Guid.NewGuid());
+
+        using (var createManualUtang = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            createManualUtang.Content = JsonContent.Create(manualUtangBody, options: JsonOptions);
+            using var res = await client.SendAsync(createManualUtang);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        }
+
+        // Direct replay omitting DueDate -> 409 pos.sale.id_payload_mismatch
+        var omittedDueReplayBody = manualUtangBody with { DueDate = null };
+        using (var directOmittedDue = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            directOmittedDue.Content = JsonContent.Create(omittedDueReplayBody, options: JsonOptions);
+            using var res = await client.SendAsync(directOmittedDue);
+            Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+            Assert.Equal(ApplicationErrorCodes.SaleIdPayloadMismatch, await ReadErrorCodeAsync(res));
+        }
+
+        // B6 fresh Idempotency-Key replay omitting DueDate -> 409 pos.sale.id_payload_mismatch AND does NOT persist mismatched key!
+        var mismatchedB6Key = $"b6-bad-due-{Guid.NewGuid():N}";
+        using (var b6OmittedDue = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            b6OmittedDue.Headers.TryAddWithoutValidation("Idempotency-Key", mismatchedB6Key);
+            b6OmittedDue.Headers.TryAddWithoutValidation("X-Pos-Payload-Hash", ComputePayloadHash(omittedDueReplayBody));
+            b6OmittedDue.Headers.TryAddWithoutValidation("X-Pos-Operation-Id", Guid.NewGuid().ToString("D"));
+            b6OmittedDue.Headers.TryAddWithoutValidation("X-Pos-Operation-Type", OfflineOperationTypes.SaleCheckout);
+            b6OmittedDue.Content = JsonContent.Create(omittedDueReplayBody, options: JsonOptions);
+            using var res = await client.SendAsync(b6OmittedDue);
+            Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+            Assert.Equal(ApplicationErrorCodes.SaleIdPayloadMismatch, await ReadErrorCodeAsync(res));
+        }
+
+        await using (var db = CreateDbContext())
+        {
+            Assert.False(await db.IdempotencyRecords.AnyAsync(r => r.OrganizationId == org && r.IdempotencyKey == mismatchedB6Key));
+        }
+
+        // Conversely, Utang sale recorded with omitted DueDate (policy default) replays cleanly when DueDate is omitted OR explicitly matches policy default!
+        var defaultUtangSaleId = Guid.NewGuid();
+        var defaultUtangCreditId = Guid.NewGuid();
+        var defaultUtangBody = new CheckoutSaleRequest(
+            [new CheckoutSaleLineRequest(product.ProductId, 1m)],
+            PosSaleOptions.UtangPaymentMethod,
+            SaleId: defaultUtangSaleId,
+            CustomerId: customerId,
+            DueDate: null,
+            CreditEntryId: defaultUtangCreditId);
+
+        using (var createDefaultUtang = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            createDefaultUtang.Content = JsonContent.Create(defaultUtangBody, options: JsonOptions);
+            using var res = await client.SendAsync(createDefaultUtang);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        }
+
+        DateOnly appliedPolicyDue;
+        using (var getSale = Scoped(HttpMethod.Get, $"{SalesPath}/{defaultUtangSaleId:D}", org, DefaultActor, PrimaryBranch))
+        {
+            using var res = await client.SendAsync(getSale);
+            res.EnsureSuccessStatusCode();
+            var dto = (await res.Content.ReadFromJsonAsync<PosSaleDto>(JsonOptions))!;
+            appliedPolicyDue = dto.LinkedCreditDueDate!.Value;
+        }
+
+        using (var replayDefaultOmitted = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            replayDefaultOmitted.Headers.TryAddWithoutValidation("Idempotency-Key", $"b6-def-due-{Guid.NewGuid():N}");
+            replayDefaultOmitted.Headers.TryAddWithoutValidation("X-Pos-Payload-Hash", ComputePayloadHash(defaultUtangBody));
+            replayDefaultOmitted.Headers.TryAddWithoutValidation("X-Pos-Operation-Id", Guid.NewGuid().ToString("D"));
+            replayDefaultOmitted.Headers.TryAddWithoutValidation("X-Pos-Operation-Type", OfflineOperationTypes.SaleCheckout);
+            replayDefaultOmitted.Content = JsonContent.Create(defaultUtangBody, options: JsonOptions);
+            using var res = await client.SendAsync(replayDefaultOmitted);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        }
+
+        var explicitSamePolicyDueBody = defaultUtangBody with { DueDate = appliedPolicyDue };
+        using (var replayExplicitSamePolicyDue = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            replayExplicitSamePolicyDue.Content = JsonContent.Create(explicitSamePolicyDueBody, options: JsonOptions);
+            using var res = await client.SendAsync(replayExplicitSamePolicyDue);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        }
+
+        // --- M311-DEF-03c: Named Walk-In sale replayed with omitted buyerDisplayNameSnapshot MUST return 409 pos.sale.id_payload_mismatch ---
+        var namedWalkInSaleId = Guid.NewGuid();
+        var namedWalkInBody = new CheckoutSaleRequest(
+            [new CheckoutSaleLineRequest(product.ProductId, 1m)],
+            PosSaleOptions.CashPaymentMethod,
+            80m,
+            SaleId: namedWalkInSaleId,
+            BuyerPartyKind: "WalkIn",
+            BuyerDisplayNameSnapshot: "Juan WalkIn");
+
+        using (var createNamedWalkIn = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            createNamedWalkIn.Content = JsonContent.Create(namedWalkInBody, options: JsonOptions);
+            using var res = await client.SendAsync(createNamedWalkIn);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        }
+
+        using (var omittedNameWalkInReplay = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            omittedNameWalkInReplay.Content = JsonContent.Create(
+                namedWalkInBody with { BuyerDisplayNameSnapshot = null },
+                options: JsonOptions);
+            using var res = await client.SendAsync(omittedNameWalkInReplay);
+            Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+            Assert.Equal(ApplicationErrorCodes.SaleIdPayloadMismatch, await ReadErrorCodeAsync(res));
+        }
+
+        using (var trimmedEquivalentWalkInReplay = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+        {
+            trimmedEquivalentWalkInReplay.Content = JsonContent.Create(
+                namedWalkInBody with { BuyerDisplayNameSnapshot = "  Juan WalkIn  " },
+                options: JsonOptions);
+            using var res = await client.SendAsync(trimmedEquivalentWalkInReplay);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        }
+
+        // --- Agent 1 Contract Coordination: BankTransfer / Check / ManualMaya payment reference parity ---
+        foreach (var (method, refCode) in new[]
+        {
+            ("BankTransfer", "BT-REF-9001"),
+            ("Check", "CHK-REF-9002"),
+            ("ManualMaya", "MAYA-REF-9003")
+        })
+        {
+            var refSaleId = Guid.NewGuid();
+            var refBody = new CheckoutSaleRequest(
+                [new CheckoutSaleLineRequest(product.ProductId, 1m)],
+                method,
+                GCashReference: refCode,
+                SaleId: refSaleId);
+
+            using (var createRefSale = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+            {
+                createRefSale.Content = JsonContent.Create(refBody, options: JsonOptions);
+                using var res = await client.SendAsync(createRefSale);
+                Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+            }
+
+            // Matching reference under B6 fresh Idempotency-Key -> 200 OK
+            using (var matchRefReplay = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+            {
+                matchRefReplay.Headers.TryAddWithoutValidation("Idempotency-Key", $"b6-ref-{Guid.NewGuid():N}");
+                matchRefReplay.Headers.TryAddWithoutValidation("X-Pos-Payload-Hash", ComputePayloadHash(refBody));
+                matchRefReplay.Headers.TryAddWithoutValidation("X-Pos-Operation-Id", Guid.NewGuid().ToString("D"));
+                matchRefReplay.Headers.TryAddWithoutValidation("X-Pos-Operation-Type", OfflineOperationTypes.SaleCheckout);
+                matchRefReplay.Content = JsonContent.Create(refBody, options: JsonOptions);
+                using var res = await client.SendAsync(matchRefReplay);
+                Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            }
+
+            // Omitted reference on replay -> 409 pos.sale.id_payload_mismatch
+            using (var omittedRefReplay = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch))
+            {
+                omittedRefReplay.Content = JsonContent.Create(refBody with { GCashReference = null }, options: JsonOptions);
+                using var res = await client.SendAsync(omittedRefReplay);
+                Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+                Assert.Equal(ApplicationErrorCodes.SaleIdPayloadMismatch, await ReadErrorCodeAsync(res));
+            }
         }
     }
 
