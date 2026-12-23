@@ -26,7 +26,7 @@ internal static class PosRootEndpoints
                     phase = PhaseMarker,
                     health = "/health",
                     readiness = "/health/ready",
-                    note = "This is an API service, not a website. There is no POS web UI on this port — use the MAUI POS client."
+                    note = "This is an API service, not a website. There is no POS web UI on this port — use the Pinoy Business POS Web/PWA client."
                 };
 
                 if (WantsHtml(request))
@@ -44,7 +44,7 @@ internal static class PosRootEndpoints
                                 ("Platform API", "http://127.0.0.1:8091/"),
                                 ("Platform Admin UI", "http://127.0.0.1:8095/admin/login")
                             ],
-                            note: "JSON API only — POS UI is the MAUI app, not this URL."),
+                            note: "JSON API only — POS UI is the Pinoy Business POS Web/PWA client, not this URL."),
                         MediaTypeNames.Text.Html,
                         Encoding.UTF8);
                 }

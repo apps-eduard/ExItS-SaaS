@@ -2018,15 +2018,23 @@ public sealed class SaleStockService : ISaleStockService
         CancellationToken cancellationToken = default,
         Guid? branchId = null)
     {
-        var productIds = sale.Lines.Select(l => l.ProductId).Distinct().ToList();
+        var productIds = sale.Lines
+            .Select(l => l.ProductId)
+            .DistinctBy(id => id.Value)
+            .OrderBy(id => id.Value)
+            .ToList();
         var accounts = await _inventory
             .ListByProductIdsAsync(organizationId, productIds, cancellationToken)
             .ConfigureAwait(false);
         var byProduct = accounts.ToDictionary(a => a.ProductId.Value);
-        var balances = await LoadBalancesAsync(organizationId, productIds, cancellationToken).ConfigureAwait(false);
         var primaryId = await ResolvePrimaryAsync(organizationId.Value, cancellationToken).ConfigureAwait(false);
         var physicalBranch = ResolveSalePhysicalBranch(sale, branchId);
-        var productsById = await LoadProductsAsync(organizationId, productIds, cancellationToken)
+        var balances = await LoadBalancesForSaleBranchAsync(
+                organizationId,
+                physicalBranch,
+                primaryId,
+                productIds,
+                cancellationToken)
             .ConfigureAwait(false);
         IReadOnlyDictionary<Guid, BranchExpirationPolicy> expirationByProduct =
             new Dictionary<Guid, BranchExpirationPolicy>();
@@ -2037,7 +2045,9 @@ public sealed class SaleStockService : ISaleStockService
                 .ConfigureAwait(false);
         }
 
-        foreach (var group in sale.Lines.GroupBy(l => l.ProductId.Value))
+        IReadOnlyDictionary<Guid, CatalogProduct>? productsById = null;
+
+        foreach (var group in sale.Lines.GroupBy(l => l.ProductId.Value).OrderBy(g => g.Key))
         {
             if (!byProduct.TryGetValue(group.Key, out var account) || !account.IsTracked)
             {
@@ -2071,6 +2081,8 @@ public sealed class SaleStockService : ISaleStockService
                 && expPolicy.TracksExpiration;
             if (tracksExpiration)
             {
+                productsById ??= await LoadProductsAsync(organizationId, productIds, cancellationToken)
+                    .ConfigureAwait(false);
                 productsById.TryGetValue(group.Key, out var catalogProduct);
                 available = await CapAvailableBySellableLotsAsync(
                         organizationId,
@@ -2086,6 +2098,8 @@ public sealed class SaleStockService : ISaleStockService
 
             if (available < needed)
             {
+                productsById ??= await LoadProductsAsync(organizationId, productIds, cancellationToken)
+                    .ConfigureAwait(false);
                 var name = productsById.TryGetValue(group.Key, out var p) ? p.Name : "one or more products";
                 throw new DomainException(
                     ApplicationErrorCodes.InsufficientStock,
@@ -2116,7 +2130,11 @@ public sealed class SaleStockService : ISaleStockService
                 "Cannot reserve stock for a sale that already consumed its reservation.");
         }
 
-        var productIds = sale.Lines.Select(l => l.ProductId).Distinct().ToList();
+        var productIds = sale.Lines
+            .Select(l => l.ProductId)
+            .DistinctBy(id => id.Value)
+            .OrderBy(id => id.Value)
+            .ToList();
         await _inventory
             .ExecuteWithProductReservationLocksAsync(
                 sale.OrganizationId,
@@ -2124,11 +2142,17 @@ public sealed class SaleStockService : ISaleStockService
                 async (accounts, ct) =>
                 {
                     var byProduct = accounts.ToDictionary(a => a.ProductId.Value);
-                    var balances = branchId is Guid
-                        ? (await LoadBalancesAsync(sale.OrganizationId, productIds, ct).ConfigureAwait(false)).ToList()
-                        : [];
                     var primaryId = await ResolvePrimaryAsync(sale.OrganizationId.Value, ct).ConfigureAwait(false);
                     var physicalBranch = ResolveSalePhysicalBranch(sale, branchId);
+                    var balances = branchId is Guid
+                        ? (await LoadBalancesForSaleBranchAsync(
+                                sale.OrganizationId,
+                                physicalBranch,
+                                primaryId,
+                                productIds,
+                                ct)
+                            .ConfigureAwait(false)).ToList()
+                        : [];
                     var productsById = await LoadProductsAsync(sale.OrganizationId, productIds, ct)
                         .ConfigureAwait(false);
                     IReadOnlyDictionary<Guid, BranchExpirationPolicy> expirationByProduct =
@@ -2144,7 +2168,7 @@ public sealed class SaleStockService : ISaleStockService
                             .ConfigureAwait(false);
                     }
 
-                    foreach (var line in sale.Lines.OrderBy(l => l.LineNumber))
+                    foreach (var line in sale.Lines.OrderBy(l => l.ProductId.Value).ThenBy(l => l.LineNumber))
                     {
                         if (!byProduct.TryGetValue(line.ProductId.Value, out var account) || !account.IsTracked)
                         {
@@ -2417,7 +2441,11 @@ public sealed class SaleStockService : ISaleStockService
         CancellationToken cancellationToken = default,
         Guid? branchId = null)
     {
-        var productIds = sale.Lines.Select(l => l.ProductId).Distinct().ToList();
+        var productIds = sale.Lines
+            .Select(l => l.ProductId)
+            .DistinctBy(id => id.Value)
+            .OrderBy(id => id.Value)
+            .ToList();
         var accounts = await _inventory
             .ListByProductIdsAsync(organizationId, productIds, cancellationToken)
             .ConfigureAwait(false);
@@ -2425,7 +2453,7 @@ public sealed class SaleStockService : ISaleStockService
         var physicalBranch = ResolveSalePhysicalBranch(sale, branchId);
         var primaryId = await ResolvePrimaryAsync(organizationId.Value, cancellationToken).ConfigureAwait(false);
 
-        foreach (var line in sale.Lines.OrderBy(l => l.LineNumber))
+        foreach (var line in sale.Lines.OrderBy(l => l.ProductId.Value).ThenBy(l => l.LineNumber))
         {
             if (!accountsByProduct.TryGetValue(line.ProductId.Value, out var account) || !account.IsTracked)
             {
@@ -2752,6 +2780,58 @@ public sealed class SaleStockService : ISaleStockService
         return await _branchBalances
             .ListByProductIdsAsync(organizationId, productIds, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<InventoryBranchBalance>> LoadBalancesForSaleBranchAsync(
+        PosOrganizationId organizationId,
+        Guid? physicalBranchId,
+        Guid? primaryBranchId,
+        IReadOnlyList<CatalogProductId> productIds,
+        CancellationToken cancellationToken)
+    {
+        if (_branchBalances is null || productIds.Count == 0)
+        {
+            return [];
+        }
+
+        if (physicalBranchId is not Guid branchGuid || branchGuid == Guid.Empty)
+        {
+            return await _branchBalances
+                .ListByProductIdsAsync(organizationId, productIds, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        // Hit pk_inventory_branch_balances (organization_id, branch_id, product_id) first so materialized
+        // branches do not take SIReadLocks across sibling branches' rows under SERIALIZABLE isolation.
+        var targetBranch = PosBranchId.From(branchGuid);
+        var branchRows = await _branchBalances
+            .ListByBranchAndProductIdsAsync(organizationId, targetBranch, productIds, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (branchRows.Count >= productIds.Count || primaryBranchId != branchGuid)
+        {
+            return branchRows;
+        }
+
+        var materializedProducts = branchRows.Select(b => b.ProductId.Value).ToHashSet();
+        var missingProducts = productIds.Where(p => !materializedProducts.Contains(p.Value)).ToList();
+        if (missingProducts.Count == 0)
+        {
+            return branchRows;
+        }
+
+        var fallbackRows = await _branchBalances
+            .ListByProductIdsAsync(organizationId, missingProducts, cancellationToken)
+            .ConfigureAwait(false);
+        if (fallbackRows.Count == 0)
+        {
+            return branchRows;
+        }
+
+        var merged = new List<InventoryBranchBalance>(branchRows.Count + fallbackRows.Count);
+        merged.AddRange(branchRows);
+        merged.AddRange(fallbackRows);
+        return merged;
     }
 
     private Guid? _resolvedPrimaryOrganization;

@@ -3,13 +3,12 @@ using ExItS.PinoyBusinessPOS.Application.Abstractions;
 namespace ExItS.PinoyBusinessPOS.Application.Offline;
 
 /// <summary>
-/// Truthful sync-status resolver for P7-WP02+: Online/Offline/Reconnect plus queue-driven states.
+/// Truthful connectivity and session-access status resolver for shared POS API clients.
 /// </summary>
 public sealed class PosSyncStatusService : IPosSyncStatusService, IDisposable
 {
     private readonly IConnectivityService _connectivity;
     private readonly IProtectedShellAccessPolicy _accessPolicy;
-    private readonly IOfflineOperationQueue? _queue;
     private ConnectivityStatus _connectivityStatus = ConnectivityStatus.Unknown;
     private bool _reconnectRequired;
     private bool _recoveryRequired;
@@ -17,12 +16,10 @@ public sealed class PosSyncStatusService : IPosSyncStatusService, IDisposable
 
     public PosSyncStatusService(
         IConnectivityService connectivity,
-        IProtectedShellAccessPolicy accessPolicy,
-        IOfflineOperationQueue? queue = null)
+        IProtectedShellAccessPolicy accessPolicy)
     {
         _connectivity = connectivity;
         _accessPolicy = accessPolicy;
-        _queue = queue;
         _connectivity.ConnectivityChanged += OnConnectivityChanged;
         Current = new PosSyncStatusSnapshot(PosSyncStatusKind.Offline);
     }
@@ -36,7 +33,7 @@ public sealed class PosSyncStatusService : IPosSyncStatusService, IDisposable
         _connectivityStatus = await _connectivity.IsConnectedAsync(ct).ConfigureAwait(false)
             ? ConnectivityStatus.Online
             : ConnectivityStatus.Offline;
-        await RecomputeAsync(ct).ConfigureAwait(false);
+        Recompute();
         await NotifyAsync().ConfigureAwait(false);
     }
 
@@ -81,7 +78,7 @@ public sealed class PosSyncStatusService : IPosSyncStatusService, IDisposable
     private async Task RefreshAsync()
     {
         var previous = Current;
-        await RecomputeAsync(CancellationToken.None).ConfigureAwait(false);
+        Recompute();
         if (previous == Current)
         {
             return;
@@ -90,7 +87,7 @@ public sealed class PosSyncStatusService : IPosSyncStatusService, IDisposable
         await NotifyAsync().ConfigureAwait(false);
     }
 
-    private async Task RecomputeAsync(CancellationToken ct)
+    private void Recompute()
     {
         if (_reconnectRequired || _accessPolicy.RequiresReconnectToVerifyAccess)
         {
@@ -98,74 +95,15 @@ public sealed class PosSyncStatusService : IPosSyncStatusService, IDisposable
             return;
         }
 
-        OfflineQueueCounts? counts = null;
-        DateTimeOffset? lastSynced = null;
-        if (_queue is not null)
+        if (_recoveryRequired)
         {
-            try
-            {
-                counts = await _queue.GetCountsAsync(ct).ConfigureAwait(false);
-                lastSynced = await _queue.GetLastSyncedUtcAsync(ct).ConfigureAwait(false);
-            }
-            catch
-            {
-                counts = null;
-            }
-        }
-
-        var queueNeedsRecovery = counts is not null
-            && (counts.Conflict > 0 || counts.PermanentFailure > 0 || counts.BlockedByAccess > 0);
-
-        if (_recoveryRequired || queueNeedsRecovery)
-        {
-            var pendingCount = counts is null
-                ? (int?)null
-                : counts.PendingSyncDisplay + counts.PermanentFailure + counts.Conflict + counts.BlockedByAccess;
             Current = new PosSyncStatusSnapshot(
                 PosSyncStatusKind.RecoveryRequired,
-                PendingCount: pendingCount,
-                SafeDetailKey: _recoveryRequired ? "SyncStatus_KeyUnavailable" : "SyncStatus_RecoveryRequired");
+                SafeDetailKey: "SyncStatus_KeyUnavailable");
             return;
         }
 
-        var effectivelyOnline = IsEffectivelyOnline();
-
-        if (counts is not null)
-        {
-            if (effectivelyOnline && counts.Syncing > 0)
-            {
-                Current = new PosSyncStatusSnapshot(PosSyncStatusKind.Syncing, PendingCount: counts.PendingSyncDisplay);
-                return;
-            }
-
-            if (counts.RetryableFailure > 0)
-            {
-                Current = new PosSyncStatusSnapshot(
-                    PosSyncStatusKind.SyncFailed,
-                    PendingCount: counts.PendingSyncDisplay,
-                    SafeDetailKey: "SyncStatus_Failed");
-                return;
-            }
-
-            if (effectivelyOnline && counts.Pending > 0)
-            {
-                Current = new PosSyncStatusSnapshot(
-                    PosSyncStatusKind.PendingSync,
-                    PendingCount: counts.Pending);
-                return;
-            }
-
-            if (lastSynced is not null && effectivelyOnline)
-            {
-                Current = new PosSyncStatusSnapshot(
-                    PosSyncStatusKind.LastSynced,
-                    LastSyncedAtUtc: lastSynced,
-                    SafeDetailKey: "SyncStatus_LastSynced");
-                return;
-            }
-        }
-
-        Current = effectivelyOnline
+        Current = IsEffectivelyOnline()
             ? new PosSyncStatusSnapshot(PosSyncStatusKind.Online)
             : new PosSyncStatusSnapshot(PosSyncStatusKind.Offline);
     }
@@ -176,7 +114,7 @@ public sealed class PosSyncStatusService : IPosSyncStatusService, IDisposable
     private async void OnConnectivityChanged(object? sender, ConnectivityStatus status)
     {
         _connectivityStatus = status;
-        await RecomputeAsync(CancellationToken.None).ConfigureAwait(false);
+        Recompute();
         await NotifyAsync().ConfigureAwait(false);
     }
 

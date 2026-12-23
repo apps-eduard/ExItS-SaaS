@@ -91,28 +91,14 @@ public sealed class PosExpensesScopeArchitectureTests
     }
 
     [Fact]
-    public void Local_store_and_offline_processor_do_not_queue_or_dispatch_expenses()
+    public void Expense_idempotency_constant_exists_without_local_store_or_offline_dispatch()
     {
-        var processor = File.ReadAllText(Path.Combine(
-            PosProject("ExItS.PinoyBusinessPOS.Application"), "Offline", "OfflineQueueProcessor.cs"));
-        Assert.Contains("public const string ExpenseCreate = \"expense.create\"", processor, StringComparison.Ordinal);
-
-        // Constant exists for server idempotency headers only — no capability map arm.
-        var mapStart = processor.IndexOf("private static bool TryMapCapability", StringComparison.Ordinal);
-        var typesStart = processor.IndexOf("public static class OfflineOperationTypes", StringComparison.Ordinal);
-        Assert.True(mapStart > 0 && typesStart > mapStart);
-        var mapSection = processor[mapStart..typesStart];
-        Assert.DoesNotContain("ExpenseCreate", mapSection, StringComparison.Ordinal);
-
-        var localStore = PosProject("ExItS.PinoyBusinessPOS.LocalStore");
-        foreach (var file in Directory.EnumerateFiles(localStore, "*.cs", SearchOption.AllDirectories))
-        {
-            var text = File.ReadAllText(file);
-            foreach (var banned in new[] { "expense.create", "ExpenseCreate", "LocalExpense", "ExpenseRecord" })
-            {
-                Assert.DoesNotContain(banned, text, StringComparison.Ordinal);
-            }
-        }
+        var operationTypes = File.ReadAllText(Path.Combine(
+            PosProject("ExItS.PinoyBusinessPOS.Application"), "Offline", "OfflineOperationTypes.cs"));
+        Assert.Contains("public const string ExpenseCreate = \"expense.create\"", operationTypes, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(PosProject("ExItS.PinoyBusinessPOS.LocalStore")));
+        Assert.Empty(Directory.EnumerateFiles(
+            PosProject("ExItS.PinoyBusinessPOS.ApiClient"), "*OfflineDispatcher*.cs", SearchOption.AllDirectories));
     }
 
     private static IEnumerable<string> ExpenseSourceFiles()

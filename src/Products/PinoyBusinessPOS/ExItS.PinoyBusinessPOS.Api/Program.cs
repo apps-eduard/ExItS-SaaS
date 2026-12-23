@@ -76,6 +76,7 @@ builder.AddPosSecurity();
 builder.AddPosForwardedHeaders();
 builder.Services.AddPosPersistence(builder.Configuration);
 
+builder.Services.AddSingleton<PosPlatformOutboundCoordinator>();
 builder.Services.AddScoped<IPosCommercialAccessAccessor, PosCommercialAccessAccessor>();
 builder.Services.Configure<PlatformAuthOptions>(builder.Configuration.GetSection(PlatformAuthOptions.SectionName));
 builder.Services.Configure<PosDeviceAuthorizationOptions>(

@@ -29,6 +29,16 @@ public static class BranchBalanceMutation
             return;
         }
 
+        var existing = await branchBalances
+            .GetAsync(organizationId, branchId, productId, cancellationToken)
+            .ConfigureAwait(false);
+        if (existing is not null)
+        {
+            existing.Apply(signedQuantity, utcNow);
+            await branchBalances.UpsertAsync(existing, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         var balances = (await branchBalances
                 .ListByProductIdsAsync(organizationId, [productId], cancellationToken)
                 .ConfigureAwait(false))
@@ -96,6 +106,30 @@ public static class BranchBalanceMutation
         ArgumentNullException.ThrowIfNull(branchBalances);
         if (quantity == 0m)
         {
+            return;
+        }
+
+        var existing = await branchBalances
+            .GetAsync(organizationId, branchId, productId, cancellationToken)
+            .ConfigureAwait(false);
+        if (existing is not null)
+        {
+            switch (effect)
+            {
+                case BranchReservationEffect.Reserve:
+                    existing.Reserve(quantity, utcNow);
+                    break;
+                case BranchReservationEffect.Release:
+                    existing.Release(quantity, utcNow);
+                    break;
+                case BranchReservationEffect.Consume:
+                    existing.ConsumeReservation(quantity, utcNow);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(effect), effect, null);
+            }
+
+            await branchBalances.UpsertAsync(existing, cancellationToken).ConfigureAwait(false);
             return;
         }
 

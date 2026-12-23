@@ -97,4 +97,67 @@ internal static class PlatformCallerCredentialForwarder
 
         return null;
     }
+
+    internal static Action<HttpRequestMessage> Capture(HttpRequest? source, bool preferPlatformSessionAuthHeader = true)
+    {
+        if (source is null)
+        {
+            return static _ => { };
+        }
+
+        string? cookieHeader = null;
+        if (source.Cookies.Count > 0)
+        {
+            var built = string.Join(
+                "; ",
+                source.Cookies.Select(static cookie => $"{cookie.Key}={cookie.Value}"));
+            if (!string.IsNullOrWhiteSpace(built))
+            {
+                cookieHeader = built;
+            }
+        }
+        else if (source.Headers.TryGetValue("Cookie", out var cookies))
+        {
+            cookieHeader = string.Join("; ", cookies.ToArray());
+        }
+
+        var sessionHeader = source.Headers.TryGetValue("X-ExItS-Session-Token", out var sh) ? sh.ToArray() : null;
+        var authHeader = source.Headers.Authorization.FirstOrDefault();
+        var devUserHeader = source.Headers.TryGetValue("X-Dev-Platform-User-Id", out var du) ? du.ToArray() : null;
+        var resolvedToken = preferPlatformSessionAuthHeader ? ResolvePlatformSessionToken(source) : null;
+
+        return platformRequest =>
+        {
+            if (!string.IsNullOrWhiteSpace(cookieHeader))
+            {
+                platformRequest.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
+            }
+
+            if (sessionHeader is { Length: > 0 })
+            {
+                platformRequest.Headers.TryAddWithoutValidation("X-ExItS-Session-Token", sessionHeader);
+            }
+
+            if (!string.IsNullOrWhiteSpace(authHeader)
+                && authHeader.StartsWith("PlatformSession ", StringComparison.OrdinalIgnoreCase))
+            {
+                platformRequest.Headers.TryAddWithoutValidation("Authorization", authHeader);
+            }
+
+            if (devUserHeader is { Length: > 0 })
+            {
+                platformRequest.Headers.TryAddWithoutValidation("X-Dev-Platform-User-Id", devUserHeader);
+            }
+
+            if (!string.IsNullOrWhiteSpace(resolvedToken))
+            {
+                platformRequest.Headers.Remove("Authorization");
+                platformRequest.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("PlatformSession", resolvedToken);
+                if (!platformRequest.Headers.Contains("X-ExItS-Session-Token"))
+                {
+                    platformRequest.Headers.TryAddWithoutValidation("X-ExItS-Session-Token", resolvedToken);
+                }
+            }
+        };
+    }
 }

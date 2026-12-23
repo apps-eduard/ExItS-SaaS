@@ -49,7 +49,6 @@ public sealed record DeploymentSettings
     public bool EnforceHttps { get; init; }
     public string? PlatformApiBaseUrl { get; init; }
     public string? PosApiBaseUrl { get; init; }
-    public string? MauiApiBaseUrl { get; init; }
     public bool BackupVerified { get; init; }
     public string? PlatformBackupSetId { get; init; }
     public string? PosBackupSetId { get; init; }
@@ -158,8 +157,7 @@ public static class DeploymentConfigValidator
                     true));
             }
 
-            if (LooksLikeCleartextHttp(settings.MauiApiBaseUrl)
-                || LooksLikeCleartextHttp(settings.PlatformApiBaseUrl)
+            if (LooksLikeCleartextHttp(settings.PlatformApiBaseUrl)
                 || LooksLikeCleartextHttp(settings.PosApiBaseUrl))
             {
                 findings.Add(new ValidationFinding(
@@ -188,12 +186,8 @@ public static class DeploymentConfigValidator
                 "Production authentication (R-091) is not implemented; Production deployment remains blocked.",
                 true));
             findings.Add(new ValidationFinding(
-                "blocker.R-109",
-                "Interactive Android validation (R-109) is incomplete; Production remains blocked.",
-                true));
-            findings.Add(new ValidationFinding(
-                "blocker.R-129",
-                "Local SQLite encryption / NU1903 risk (R-129) remains open; Production remains blocked.",
+                "blocker.TLS-PROD",
+                "Production TLS / certificate validation (TLS-PROD) remains open; Production remains blocked.",
                 true));
         }
 
@@ -301,19 +295,17 @@ public sealed class ReleaseReadinessAssessment
 public static class ReleaseReadinessEvaluator
 {
     /// <summary>
-    /// Honest readiness decision. Does not close R-091/R-109/R-129.
+    /// Honest readiness decision. Does not close R-091/TLS-PROD.
     /// Default with known blockers: ReadyForControlledInternalPilot (not Production).
     /// </summary>
     public static ReleaseReadinessAssessment Evaluate(
         bool automatedTestsPassed,
-        bool androidReleaseBuildSucceeded,
+        bool webPwaBuildSucceeded,
         bool pilotConfigValid,
         bool backupsVerified,
         bool migrationRehearsalPassed,
         bool smokePassed,
         bool productionAuthImplemented = false,
-        bool interactiveAndroidValidated = false,
-        bool localEncryptionResolved = false,
         bool productionTlsValidated = false)
     {
         var blockers = new List<string>();
@@ -322,19 +314,9 @@ public static class ReleaseReadinessEvaluator
             blockers.Add("R-091 production authentication");
         }
 
-        if (!interactiveAndroidValidated)
-        {
-            blockers.Add("R-109 interactive Android validation");
-        }
-
-        if (!localEncryptionResolved)
-        {
-            blockers.Add("R-129 / NU1903 local SQLite encryption risk");
-        }
-
         if (!productionTlsValidated)
         {
-            blockers.Add("Production TLS / MAUI HTTPS-only validation");
+            blockers.Add("Production TLS / HTTPS-only validation");
         }
 
         var notes = new List<string>
@@ -344,7 +326,7 @@ public static class ReleaseReadinessEvaluator
             "PITR remains deferred; logical backup/restore is the recovery path."
         };
 
-        if (!automatedTestsPassed || !androidReleaseBuildSucceeded || !pilotConfigValid
+        if (!automatedTestsPassed || !webPwaBuildSucceeded || !pilotConfigValid
             || !backupsVerified || !migrationRehearsalPassed || !smokePassed)
         {
             return new ReleaseReadinessAssessment
@@ -472,32 +454,6 @@ public static class PackageVersionGenerator
     }
 }
 
-/// <summary>Validates MAUI pilot/release API base URL policy without weakening network security config.</summary>
-public static class AndroidEnvironmentValidator
-{
-    public static DeploymentValidationResult ValidatePilotOrRelease(string? apiBaseUrl, ExItsEnvironmentKind target)
-    {
-        var findings = new List<ValidationFinding>();
-        if (string.IsNullOrWhiteSpace(apiBaseUrl))
-        {
-            findings.Add(new ValidationFinding("maui.api.missing", "MAUI API base URL is required for pilot/release packages.", true));
-        }
-        else if (target is ExItsEnvironmentKind.StagingPilot or ExItsEnvironmentKind.Production
-                 && apiBaseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-                 && !apiBaseUrl.Contains("10.0.2.2", StringComparison.Ordinal)
-                 && !apiBaseUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase)
-                 && !apiBaseUrl.Contains("127.0.0.1", StringComparison.Ordinal))
-        {
-            findings.Add(new ValidationFinding(
-                "maui.api.cleartext",
-                "Pilot/Production MAUI packages must not target arbitrary cleartext http endpoints.",
-                true));
-        }
-
-        return new DeploymentValidationResult { IsValid = findings.TrueForAll(f => !f.IsError), Findings = findings };
-    }
-}
-
 public static class EnvironmentMatrix
 {
     public static IReadOnlyDictionary<ExItsEnvironmentKind, string> Purposes { get; } =
@@ -506,7 +462,7 @@ public static class EnvironmentMatrix
             [ExItsEnvironmentKind.Development] = "Local developer workstations; Development identity headers allowed.",
             [ExItsEnvironmentKind.Testing] = "CI and disposable automated tests; Testing identity headers allowed.",
             [ExItsEnvironmentKind.StagingPilot] = "Controlled internal technical / staging pilot; no Dev/Testing identity headers.",
-            [ExItsEnvironmentKind.Production] = "Public production; blocked while R-091/R-109/R-129/TLS remain open."
+            [ExItsEnvironmentKind.Production] = "Public production; blocked while R-091/TLS-PROD remain open."
         };
 }
 

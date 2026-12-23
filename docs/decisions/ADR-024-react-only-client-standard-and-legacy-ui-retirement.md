@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Accepted** |
-| Date | 2026-10-04 |
+| Status | **Accepted** (updated 2026-12-23 in Stage M-3.1.2 for full `.NET MAUI` decommissioning) |
+| Date | 2026-10-04 (amended 2026-12-23) |
 | Supersedes | UI technology portions of ADR-015 and ADR-022. Account-scope rules in ADR-022 remain. |
 
 ## Decision
@@ -27,9 +27,15 @@ UI technology does not own business rules. Those stay in the product and platfor
 - The MAUI emulator and physical-device install guides
 - `ExItS.PinoyLoanManager.Web`, which was a placeholder shell with no lending screens
 
-Native Android packaging is temporarily unavailable. MAUI is not kept as a fallback. The canonical client is the React application.
+Native Android packaging via `.NET MAUI` is permanently retired per explicit **Owner Architecture Decision (2026-12-23, Stage M-3.1.2)**: `.NET MAUI` was an abandoned initial application attempt. The sole supported ExItS application architecture is **React/TypeScript Web/PWA with `.NET` backend APIs and PostgreSQL** (with Capacitor reserved only if native mobile wrapping is separately authorized in the future).
 
-`ExItS.PinoyBusinessPOS.LocalStore` stays because POS unit tests still reference it. `ExItS.PinoyBusinessPOS.ApiClient` stays because architecture scope tests and `ExItS.PinoyBusinessPOS.ApiClient.Tests` still read that C# client. No retained runtime host references it. Pinoy Loan Manager's ApiClient stays as that product's C# client boundary. The React client calls HTTP itself.
+In Stage M-3.1.2 (`201dacbf8f`), all remaining MAUI-specific components were removed from `ExItS.slnx`:
+- `ExItS.PinoyBusinessPOS.LocalStore` (SQLite device outbox and encrypted local projections) and `Microsoft.Data.Sqlite` (`Directory.Packages.props`), eliminating all `SQLite` / `SQLitePCLRaw` packages from the `.NET` solution.
+- C# MAUI `IOfflineOperationDispatcher` implementations and MAUI-only local sync/outbox services and unit tests.
+- Custom `exitspos://auth/callback` native OAuth redirect URI scheme (`ExternalAuthReturnUrl`) and Android/MAUI deployment validators (`MauiApiBaseUrl`, `AndroidEnvironmentValidator`, `--maui-api`, `--android-release`, `--android-interactive`).
+- Enforced permanently by `MauiDecommissionArchitectureTests` (`tests/ExItS.ArchitectureTests/MauiDecommissionArchitectureTests.cs`).
+
+`ExItS.PinoyBusinessPOS.ApiClient` and `ExItS.PinoyLoanManager.ApiClient` remain as C# HTTP API client and architecture-contract boundaries (`ExItS.PinoyBusinessPOS.ApiClient.Tests` and `Pos*ScopeArchitectureTests`), and all server-side Web/PWA offline capabilities (`PosIdempotencyService`, `OfflinePriceAuthority*`, `ServerSignedOfflineOperatingGrant*`, `OfflineOperationTypes`) remain intact. See [MAUI Decommission Report](../reports/MAUI_DECOMMISSION_REPORT.md).
 
 ## Organization Web Blazor removed
 

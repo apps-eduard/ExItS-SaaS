@@ -5,26 +5,26 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace ExItS.PinoyBusinessPOS.Api.Common;
 
 internal sealed class PlatformTokenIntrospectionClient(
     HttpClient httpClient,
-    IOptions<PlatformAuthOptions> options) : IPlatformTokenIntrospectionClient
+    IOptions<PlatformAuthOptions> options,
+    PosPlatformOutboundCoordinator? coordinator = null,
+    IConfiguration? configuration = null) : IPlatformTokenIntrospectionClient
 {
+    private readonly PosPlatformOutboundCoordinator _coordinator =
+        PosPlatformOutboundCoordinator.Resolve(coordinator, configuration);
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true
     };
 
-    /// <summary>
-    /// Sell-floor traffic introspects on nearly every POS call. Without a short cache,
-    /// Local Validation / Staging burns Platform auth token-ops limits and surfaces as
-    /// catalog "connection" failures (POS 503 pos.platform_auth.unavailable).
-    /// </summary>
-    private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(45);
     private static readonly ConcurrentDictionary<string, CacheEntry> Cache = new(StringComparer.Ordinal);
 
     /// <summary>Clears the process-wide introspection cache (integration tests only).</summary>
@@ -45,70 +45,94 @@ internal sealed class PlatformTokenIntrospectionClient(
             return cached;
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/platform/auth/introspect");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        request.Content = JsonContent.Create(new { token = (string?)null }, options: JsonOptions);
+        var ttlSeconds = Math.Clamp(options.Value.IntrospectionCacheTtlSeconds, 0, 60);
+        var cacheTtl = ttlSeconds > 0 ? TimeSpan.FromSeconds(ttlSeconds) : TimeSpan.Zero;
 
-        HttpResponseMessage response;
-        try
-        {
-            response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception) when (TryGetFresh(cacheKey, out cached))
-        {
-            // Timeout / transport blip — keep sell floor alive on a fresh prior result.
-            return cached;
-        }
-
-        using (response)
-        {
-            // Non-success is infrastructure (rate limit / Platform down), not proof the token is inactive.
-            // Treating 429/5xx as Inactive falsely denies Owners with valid ProductAccess.
-            if ((int)response.StatusCode == StatusCodes.Status429TooManyRequests
-                || (int)response.StatusCode >= StatusCodes.Status500InternalServerError)
+        return await _coordinator.ExecuteAsync(
+            scopeKey: $"introspect:{cacheKey}",
+            allowShortTtlCache: false,
+            async leaderCt =>
             {
-                if (TryGetFresh(cacheKey, out cached))
+                if (TryGetFresh(cacheKey, out var innerCached))
                 {
-                    return cached;
+                    return new PosPlatformFetchOutcome<PlatformTokenIntrospectionResult>(innerCached, Cacheable: false);
                 }
 
-                throw new HttpRequestException(
-                    $"Platform token introspection unavailable ({(int)response.StatusCode}).");
-            }
+                using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/platform/auth/introspect");
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                request.Content = JsonContent.Create(new { token = (string?)null }, options: JsonOptions);
 
-            if (!response.IsSuccessStatusCode)
-            {
-                var inactive = Inactive();
-                Cache[cacheKey] = new CacheEntry(inactive, DateTimeOffset.UtcNow.Add(CacheTtl));
-                return inactive;
-            }
+                HttpResponseMessage response;
+                try
+                {
+                    response = await httpClient.SendAsync(request, leaderCt).ConfigureAwait(false);
+                }
+                catch (Exception) when (TryGetFresh(cacheKey, out innerCached))
+                {
+                    return new PosPlatformFetchOutcome<PlatformTokenIntrospectionResult>(innerCached, Cacheable: false);
+                }
 
-            var dto = await response.Content
-                .ReadFromJsonAsync<IntrospectionDto>(JsonOptions, cancellationToken)
-                .ConfigureAwait(false);
+                using (response)
+                {
+                    if ((int)response.StatusCode == StatusCodes.Status429TooManyRequests
+                        || (int)response.StatusCode >= StatusCodes.Status500InternalServerError)
+                    {
+                        if (TryGetFresh(cacheKey, out innerCached))
+                        {
+                            return new PosPlatformFetchOutcome<PlatformTokenIntrospectionResult>(innerCached, Cacheable: false);
+                        }
 
-            if (dto is null)
-            {
-                var inactive = Inactive();
-                Cache[cacheKey] = new CacheEntry(inactive, DateTimeOffset.UtcNow.Add(CacheTtl));
-                return inactive;
-            }
+                        throw new HttpRequestException(
+                            $"Platform token introspection unavailable ({(int)response.StatusCode}).");
+                    }
 
-            var result = new PlatformTokenIntrospectionResult(
-                dto.Active,
-                dto.UserId,
-                dto.OrganizationId,
-                dto.ProductCode,
-                dto.ProductAccessAllowed,
-                dto.SubscriptionStatus,
-                dto.EnabledFeatureCodes,
-                dto.ProductLocalRoleCode,
-                dto.MappedPosRoleCode,
-                dto.MembershipRole,
-                dto.OrganizationManagementAuthority);
-            Cache[cacheKey] = new CacheEntry(result, DateTimeOffset.UtcNow.Add(CacheTtl));
-            return result;
-        }
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        var inactive = Inactive();
+                        if (cacheTtl > TimeSpan.Zero)
+                        {
+                            Cache[cacheKey] = new CacheEntry(inactive, DateTimeOffset.UtcNow.Add(cacheTtl));
+                        }
+
+                        return new PosPlatformFetchOutcome<PlatformTokenIntrospectionResult>(inactive, Cacheable: false);
+                    }
+
+                    var dto = await response.Content
+                        .ReadFromJsonAsync<IntrospectionDto>(JsonOptions, leaderCt)
+                        .ConfigureAwait(false);
+
+                    if (dto is null)
+                    {
+                        var inactive = Inactive();
+                        if (cacheTtl > TimeSpan.Zero)
+                        {
+                            Cache[cacheKey] = new CacheEntry(inactive, DateTimeOffset.UtcNow.Add(cacheTtl));
+                        }
+
+                        return new PosPlatformFetchOutcome<PlatformTokenIntrospectionResult>(inactive, Cacheable: false);
+                    }
+
+                    var result = new PlatformTokenIntrospectionResult(
+                        dto.Active,
+                        dto.UserId,
+                        dto.OrganizationId,
+                        dto.ProductCode,
+                        dto.ProductAccessAllowed,
+                        dto.SubscriptionStatus,
+                        dto.EnabledFeatureCodes,
+                        dto.ProductLocalRoleCode,
+                        dto.MappedPosRoleCode,
+                        dto.MembershipRole,
+                        dto.OrganizationManagementAuthority);
+                    if (cacheTtl > TimeSpan.Zero)
+                    {
+                        Cache[cacheKey] = new CacheEntry(result, DateTimeOffset.UtcNow.Add(cacheTtl));
+                    }
+
+                    return new PosPlatformFetchOutcome<PlatformTokenIntrospectionResult>(result, Cacheable: false);
+                }
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static bool TryGetFresh(string cacheKey, out PlatformTokenIntrospectionResult result)

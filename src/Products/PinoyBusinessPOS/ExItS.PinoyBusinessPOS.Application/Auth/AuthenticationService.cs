@@ -19,7 +19,6 @@ public sealed class AuthenticationService(
     IOnboardingPreferenceStore preferences,
     IPlatformAccessClient accessClient,
     IAuthEventSink events,
-    ILocalContextManager? localContext = null,
     IProtectedShellAccessPolicy? accessPolicy = null,
     TimeProvider? timeProvider = null,
     IOfflineOperatingGrantService? offlineGrant = null,
@@ -32,7 +31,6 @@ public sealed class AuthenticationService(
 {
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(12);
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
-    private readonly ILocalContextManager? _localContext = localContext;
     private readonly IProtectedShellAccessPolicy? _accessPolicy = accessPolicy;
     private readonly IOfflineOperatingGrantService? _offlineGrant = offlineGrant;
     private readonly IDeviceIdentityProvider? _deviceIdentity = deviceIdentity;
@@ -501,7 +499,6 @@ public sealed class AuthenticationService(
             return await RestoreBearerSessionAsync(shell, ct).ConfigureAwait(false);
         }
 
-        await CloseLocalContextAsync(ct).ConfigureAwait(false);
         return await RebuildSessionAsync(shell.UserId, shell.IssuedAtUtc, shell.ExpiresAtUtc, accessToken: null, ct)
             .ConfigureAwait(false);
     }
@@ -604,7 +601,6 @@ public sealed class AuthenticationService(
                     restored = MergeLiveSelectedBranch(currentUser.Session ?? restored);
                     restored = await EnsureSelectedBranchAccessibleAsync(restored, validatedOrg, ct).ConfigureAwait(false);
                     restored = await EnsurePosDeviceBindingAsync(restored, ct).ConfigureAwait(false);
-                    await OpenLocalContextAsync(restored.UserId, validatedOrg, ct).ConfigureAwait(false);
                     _accessPolicy?.NotifySessionAccessChanged();
                     if (_offlineGrant is not null)
                     {
@@ -619,7 +615,6 @@ public sealed class AuthenticationService(
                 }
                 else
                 {
-                    await CloseLocalContextAsync(ct).ConfigureAwait(false);
                     // Only wipe a durable grant on explicit server revocation. Personal accounts
                     // never have POS product access; Local Validation introspect often omits
                     // ProductAccessAllowed. Clearing on !hasAccess destroyed PIN eligibility.
@@ -676,7 +671,6 @@ public sealed class AuthenticationService(
         {
             var unlocked = BuildSessionFromGrant(shell, active);
             currentUser.Set(unlocked);
-            await OpenLocalContextForGrantAsync(unlocked.UserId, active, ct).ConfigureAwait(false);
             if (active.IsOrganizationScope && active.OrganizationId is Guid unlockedOrg)
             {
                 _accessPolicy?.NotifyOfflineUnlock(unlocked.UserId, unlockedOrg);
@@ -737,7 +731,6 @@ public sealed class AuthenticationService(
             AccessReasonCode = "reconnect_required"
         };
         currentUser.Set(offlineShell);
-        await CloseLocalContextAsync(ct).ConfigureAwait(false);
         return new AuthResult(false, AuthFailureReason.Offline, offlineShell, SafeMessageKey: "SyncStatus_Reconnect");
     }
 
@@ -995,13 +988,11 @@ public sealed class AuthenticationService(
         if (grant.IsOrganizationScope && grant.OrganizationId is Guid orgId)
         {
             await preferences.SetSelectedOrganizationIdAsync(orgId, ct).ConfigureAwait(false);
-            await OpenLocalContextAsync(local.UserId, orgId, ct).ConfigureAwait(false);
             _accessPolicy?.NotifyOfflineUnlock(local.UserId, orgId);
         }
         else
         {
             await preferences.SetSelectedOrganizationIdAsync(null, ct).ConfigureAwait(false);
-            await OpenPersonalLocalContextAsync(local.UserId, ct).ConfigureAwait(false);
         }
 
         return new AuthResult(true, AuthFailureReason.None, local);
@@ -1457,7 +1448,6 @@ public sealed class AuthenticationService(
         }
 
         await ClearOfflineGrantForCurrentUserAsync(userId, ct).ConfigureAwait(false);
-        await CloseLocalContextAsync(ct).ConfigureAwait(false);
         _accessPolicy?.ClearProcessValidation();
         _offlineSessionUx?.ResetSession();
         try
@@ -1944,9 +1934,8 @@ public sealed class AuthenticationService(
         }
 
         // Drop org-scoped in-memory UI state. SaleCartService clears itself when
-        // ICurrentUserContext.OrganizationId changes (Maui singleton; not injectable here).
+        // ICurrentUserContext.OrganizationId changes.
         ClearOrgScopedInMemoryState();
-        await CloseLocalContextAsync(ct).ConfigureAwait(false);
         _accessPolicy?.ClearProcessValidation();
         await preferences.ClearOrganizationPreferenceAsync(ct).ConfigureAwait(false);
 
@@ -2003,8 +1992,6 @@ public sealed class AuthenticationService(
             {
                 await EstablishPersonalOfflineGrantAsync(session, ct).ConfigureAwait(false);
             }
-
-            await OpenPersonalLocalContextAsync(session.UserId, ct).ConfigureAwait(false);
 
             // Best-effort Platform Personal profile bind (needed after org → personal).
             // Skip when already bound so Personal tab switches stay local-first.
@@ -2080,7 +2067,6 @@ public sealed class AuthenticationService(
 
         currentUser.Set(updated);
         await EstablishPersonalOfflineGrantAsync(updated, ct).ConfigureAwait(false);
-        await OpenPersonalLocalContextAsync(updated.UserId, ct).ConfigureAwait(false);
         events.Record("ensured_personal_profile", Dict(("userId", session.UserId.ToString("D"))));
         return new AuthResult(true, AuthFailureReason.None, updated);
     }
@@ -2165,7 +2151,6 @@ public sealed class AuthenticationService(
 
         currentUser.Set(updated);
         await EstablishPersonalOfflineGrantAsync(updated, ct).ConfigureAwait(false);
-        await OpenPersonalLocalContextAsync(updated.UserId, ct).ConfigureAwait(false);
         return new AuthResult(true, AuthFailureReason.None, updated);
     }
 
@@ -2354,7 +2339,6 @@ public sealed class AuthenticationService(
         // SaleCartService clears itself when ICurrentUserContext.OrganizationId changes.
         ClearOrgScopedInMemoryState();
         _accessPolicy?.ClearProcessValidation();
-        await CloseLocalContextAsync(ct).ConfigureAwait(false);
 
         if (!string.IsNullOrWhiteSpace(session.AccessToken))
         {
@@ -2732,7 +2716,6 @@ public sealed class AuthenticationService(
         updated = MergeLiveSelectedBranch(updated);
         currentUser.Set(updated);
         await AlignPlatformOrganizationContextAsync(updated, organizationId, ct).ConfigureAwait(false);
-        await OpenLocalContextAsync(updated.UserId, organizationId, ct).ConfigureAwait(false);
         // SelectOrganization clears process validation first; re-arm once POS access is bound.
         _accessPolicy?.NotifySessionAccessChanged();
         if (updated.HasPosAccess)
@@ -3018,7 +3001,6 @@ public sealed class AuthenticationService(
                 if (offlineSession is not null)
                 {
                     currentUser.Set(offlineSession);
-                    await CloseLocalContextAsync(ct).ConfigureAwait(false);
                     return new AuthResult(
                         false,
                         AuthFailureReason.Offline,
@@ -3128,14 +3110,6 @@ public sealed class AuthenticationService(
 
         session = MergeLiveSelectedBranch(session);
         currentUser.Set(session);
-        if (hasAccess && organizationId is Guid validatedOrg)
-        {
-            await OpenLocalContextAsync(userId, validatedOrg, ct).ConfigureAwait(false);
-        }
-        else
-        {
-            await CloseLocalContextAsync(ct).ConfigureAwait(false);
-        }
 
         return new AuthResult(true, AuthFailureReason.None, session);
     }
@@ -3192,70 +3166,6 @@ public sealed class AuthenticationService(
         catch
         {
             return null;
-        }
-    }
-
-    private async Task OpenLocalContextAsync(Guid userId, Guid organizationId, CancellationToken ct)
-    {
-        if (_localContext is null)
-        {
-            return;
-        }
-
-        if (organizationId == PersonalLocalScope.PathIsolationMarker)
-        {
-            await OpenPersonalLocalContextAsync(userId, ct).ConfigureAwait(false);
-            return;
-        }
-
-        try
-        {
-            await _localContext
-                .OpenAsync(userId, organizationId, PosProductCodes.PinoyBusinessPos, ct)
-                .ConfigureAwait(false);
-        }
-        catch
-        {
-            events.Record("local_context_open_failure", Dict(
-                ("userId", userId.ToString("D")),
-                ("organizationId", organizationId.ToString("D"))));
-        }
-    }
-
-    private async Task OpenPersonalLocalContextAsync(Guid userId, CancellationToken ct)
-    {
-        if (_localContext is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await _localContext.OpenPersonalAsync(userId, ct).ConfigureAwait(false);
-        }
-        catch
-        {
-            events.Record("local_context_open_failure", Dict(
-                ("userId", userId.ToString("D")),
-                ("organizationId", string.Empty),
-                ("scopeKind", nameof(OfflineGrantScopeKind.Personal))));
-        }
-    }
-
-    private async Task OpenLocalContextForGrantAsync(
-        Guid userId,
-        OfflineOperatingGrant grant,
-        CancellationToken ct)
-    {
-        if (grant.IsPersonalScope)
-        {
-            await OpenPersonalLocalContextAsync(userId, ct).ConfigureAwait(false);
-            return;
-        }
-
-        if (grant.OrganizationId is Guid orgId)
-        {
-            await OpenLocalContextAsync(userId, orgId, ct).ConfigureAwait(false);
         }
     }
 
@@ -3480,23 +3390,6 @@ public sealed class AuthenticationService(
         _sellingMode?.Clear();
     }
 
-    private async Task CloseLocalContextAsync(CancellationToken ct)
-    {
-        if (_localContext is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await _localContext.CloseAsync(ct).ConfigureAwait(false);
-        }
-        catch
-        {
-            events.Record("local_context_close_failure", EmptyProps());
-        }
-    }
-
     public async Task<AuthResult> ContinueAfterStartBusinessAsync(
         StartBusinessResultDto result,
         CancellationToken ct = default)
@@ -3675,7 +3568,6 @@ public sealed class AuthenticationService(
     /// </param>
     private async Task ClearLocalSessionAsync(bool clearOfflineGrant, CancellationToken ct)
     {
-        await CloseLocalContextAsync(ct).ConfigureAwait(false);
         _accessPolicy?.ClearProcessValidation();
         _offlineSessionUx?.ResetSession();
         if (_offlineGrant is not null)

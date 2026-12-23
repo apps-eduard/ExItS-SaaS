@@ -92,25 +92,17 @@ public sealed class PosSuppliersScopeArchitectureTests
     }
 
     [Fact]
-    public void Local_store_and_offline_processor_do_not_queue_or_dispatch_suppliers()
+    public void Offline_operation_types_and_retired_local_store_do_not_queue_or_dispatch_suppliers()
     {
-        var processor = File.ReadAllText(Path.Combine(
-            PosProject("ExItS.PinoyBusinessPOS.Application"), "Offline", "OfflineQueueProcessor.cs"));
+        var operationTypes = File.ReadAllText(Path.Combine(
+            PosProject("ExItS.PinoyBusinessPOS.Application"), "Offline", "OfflineOperationTypes.cs"));
 
         foreach (var banned in new[] { "supplier.create", "SupplierCreate", "LocalSupplier", "SupplierUpdate" })
         {
-            Assert.DoesNotContain(banned, processor, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(banned, operationTypes, StringComparison.OrdinalIgnoreCase);
         }
 
-        var localStore = PosProject("ExItS.PinoyBusinessPOS.LocalStore");
-        foreach (var file in Directory.EnumerateFiles(localStore, "*.cs", SearchOption.AllDirectories))
-        {
-            var text = File.ReadAllText(file);
-            foreach (var banned in new[] { "supplier.create", "SupplierCreate", "LocalSupplier", "SupplierRecord" })
-            {
-                Assert.DoesNotContain(banned, text, StringComparison.Ordinal);
-            }
-        }
+        Assert.False(Directory.Exists(PosProject("ExItS.PinoyBusinessPOS.LocalStore")));
     }
 
     [Fact]

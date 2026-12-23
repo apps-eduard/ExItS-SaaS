@@ -134,23 +134,64 @@ internal static class SaleEndpoints
                     UtangCapability.MutateDueDate,
                     out _);
 
+                var reconciliationUtangSaleId = body.SaleId is Guid utangSid && utangSid != Guid.Empty
+                    ? utangSid
+                    : Guid.NewGuid();
+                var replayedExistingUtangSale = false;
+
                 return await PosIdempotencyEndpointHelper.ExecuteMutationAsync(
                         request,
                         organizationId,
                         OfflineOperationTypes.SaleCheckout,
                         idempotency,
-                        ct2 => useCase.ExecuteAsync(
+                        ct2 =>
+                        {
+                            replayedExistingUtangSale = false;
+                            return useCase.ExecuteAsync(
+                                organizationId,
+                                body.Lines,
+                                body.PaymentMethod,
+                                actorId,
+                                body.AmountTendered,
+                                body.GCashReference,
+                                body.SaleId,
+                                body.CustomerId,
+                                body.DueDate,
+                                body.CreditEntryId,
+                                body.ShiftId,
+                                body.BuyerPartyKind,
+                                body.BuyerDisplayNameSnapshot,
+                                body.BuyerPersonalPublicUserId,
+                                body.BuyerOrganizationId,
+                                body.BuyerPublicOrganizationId,
+                                branchId,
+                                body.Discounts,
+                                body.PriceOverrides,
+                                allowUnlimited,
+                                body.BuyerConnectionId,
+                                allowDueDateOverride,
+                                body.SellerDocumentIdentity,
+                                body.QuotationId,
+                                ct2,
+                                propagateTransientConflicts: true,
+                                generatedSaleId: reconciliationUtangSaleId,
+                                onDomainSaleReplayed: _ => replayedExistingUtangSale = true);
+                        },
+                        SaleQueryService.Map,
+                        dto => Results.Created($"/api/v1/pos/sales/{dto.SaleId:D}", dto),
+                        ct,
+                        allowTransientTransactionRetry: true,
+                        beforeFirstTransaction: ct2 => useCase.WarmReadOnlyContextAsync(organizationId, branchId, ct2),
+                        reconcileAmbiguousDirectCommit: ct2 => useCase.TryReconcileDirectSaleAsync(
                             organizationId,
+                            reconciliationUtangSaleId,
                             body.Lines,
                             body.PaymentMethod,
-                            actorId,
                             body.AmountTendered,
                             body.GCashReference,
-                            body.SaleId,
                             body.CustomerId,
                             body.DueDate,
                             body.CreditEntryId,
-                            body.ShiftId,
                             body.BuyerPartyKind,
                             body.BuyerDisplayNameSnapshot,
                             body.BuyerPersonalPublicUserId,
@@ -159,15 +200,10 @@ internal static class SaleEndpoints
                             branchId,
                             body.Discounts,
                             body.PriceOverrides,
-                            allowUnlimited,
                             body.BuyerConnectionId,
-                            allowDueDateOverride,
-                            body.SellerDocumentIdentity,
                             body.QuotationId,
                             ct2),
-                        SaleQueryService.Map,
-                        dto => Results.Created($"/api/v1/pos/sales/{dto.SaleId:D}", dto),
-                        ct)
+                        isDomainReplay: _ => replayedExistingUtangSale)
                     .ConfigureAwait(false);
             }
 
@@ -189,23 +225,64 @@ internal static class SaleEndpoints
                 return cashProblem!;
             }
 
+            var reconciliationCashSaleId = body.SaleId is Guid cashSid && cashSid != Guid.Empty
+                ? cashSid
+                : Guid.NewGuid();
+            var replayedExistingCashSale = false;
+
             return await PosIdempotencyEndpointHelper.ExecuteMutationAsync(
                     request,
                     cashOrgId,
                     OfflineOperationTypes.SaleCheckout,
                     idempotency,
-                    ct2 => useCase.ExecuteAsync(
+                    ct2 =>
+                    {
+                        replayedExistingCashSale = false;
+                        return useCase.ExecuteAsync(
+                            cashOrgId,
+                            body.Lines,
+                            body.PaymentMethod,
+                            cashActorId,
+                            body.AmountTendered,
+                            body.GCashReference,
+                            body.SaleId,
+                            body.CustomerId,
+                            body.DueDate,
+                            body.CreditEntryId,
+                            body.ShiftId,
+                            body.BuyerPartyKind,
+                            body.BuyerDisplayNameSnapshot,
+                            body.BuyerPersonalPublicUserId,
+                            body.BuyerOrganizationId,
+                            body.BuyerPublicOrganizationId,
+                            cashBranchId,
+                            body.Discounts,
+                            body.PriceOverrides,
+                            cashAllowUnlimited,
+                            body.BuyerConnectionId,
+                            allowDueDateOverride: false,
+                            body.SellerDocumentIdentity,
+                            body.QuotationId,
+                            ct2,
+                            propagateTransientConflicts: true,
+                            generatedSaleId: reconciliationCashSaleId,
+                            onDomainSaleReplayed: _ => replayedExistingCashSale = true);
+                    },
+                    SaleQueryService.Map,
+                    dto => Results.Created($"/api/v1/pos/sales/{dto.SaleId:D}", dto),
+                    ct,
+                    allowTransientTransactionRetry: true,
+                    beforeFirstTransaction: ct2 => useCase.WarmReadOnlyContextAsync(cashOrgId, cashBranchId, ct2),
+                    reconcileAmbiguousDirectCommit: ct2 => useCase.TryReconcileDirectSaleAsync(
                         cashOrgId,
+                        reconciliationCashSaleId,
                         body.Lines,
                         body.PaymentMethod,
-                        cashActorId,
                         body.AmountTendered,
                         body.GCashReference,
-                        body.SaleId,
                         body.CustomerId,
                         body.DueDate,
                         body.CreditEntryId,
-                        body.ShiftId,
                         body.BuyerPartyKind,
                         body.BuyerDisplayNameSnapshot,
                         body.BuyerPersonalPublicUserId,
@@ -214,15 +291,10 @@ internal static class SaleEndpoints
                         cashBranchId,
                         body.Discounts,
                         body.PriceOverrides,
-                        cashAllowUnlimited,
                         body.BuyerConnectionId,
-                        allowDueDateOverride: false,
-                        body.SellerDocumentIdentity,
                         body.QuotationId,
                         ct2),
-                    SaleQueryService.Map,
-                    dto => Results.Created($"/api/v1/pos/sales/{dto.SaleId:D}", dto),
-                    ct)
+                    isDomainReplay: _ => replayedExistingCashSale)
                 .ConfigureAwait(false);
         });
 

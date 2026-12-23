@@ -41,7 +41,7 @@ Detailed status: [docs/portfolio-progress.md](docs/portfolio-progress.md)
 - **Boundaries:** Platform owns commercial/identity contracts; each product owns its operational domain and database.
 - **Data:** Separate Platform and POS PostgreSQL authorities; tenant isolation enforced in application services.
 - **Layering:** Domain → Application → Infrastructure → API/UI (no Infrastructure references from UI).
-- **Clients:** React Platform Admin, React POS / Organization / Personal client. Blazor hosts remain only where [ADR-024](docs/decisions/ADR-024-react-only-client-standard-and-legacy-ui-retirement.md) records a React gap. .NET MAUI is retired.
+- **Clients:** React/TypeScript Web/PWA across Platform Admin (`ExItS.Platform.Admin.Web`), Consumer (`ExItS.PinoyOne.Web`), and Business POS (`ExItS.PinoyBusinessPOS.Web`, plus legacy rollback client `ExItS.PinoyBusinessPOS.React`). `.NET MAUI` and Blazor UI hosts are permanently decommissioned per Owner Architecture Decision ([ADR-024](docs/decisions/ADR-024-react-only-client-standard-and-legacy-ui-retirement.md), [MAUI Decommission Report](docs/reports/MAUI_DECOMMISSION_REPORT.md)).
 
 Details: [Approved architecture](docs/engineering/approved-architecture-summary.md) · [Architecture](docs/engineering/architecture.md) · [Repository boundaries](docs/engineering/repository-boundaries.md)
 
@@ -53,8 +53,8 @@ Verified from repository configuration:
 |---|---|
 | Runtime | .NET SDK **10.0.302** (`global.json`) |
 | Backend | ASP.NET Core, Entity Framework Core, Npgsql / PostgreSQL |
-| Web UI | React + TypeScript. Remaining Blazor hosts are temporary; see ADR-024. |
-| Mobile | React PWA. Capacitor is the native-packaging direction. .NET MAUI is retired. |
+| Web UI | React + TypeScript Web/PWA ([ADR-024](docs/decisions/ADR-024-react-only-client-standard-and-legacy-ui-retirement.md)). |
+| Mobile | React PWA (Capacitor reserved only if native packaging is separately authorized). `.NET MAUI` and `LocalStore` SQLite are permanently decommissioned. |
 | Containers | Docker / Docker Compose |
 | Tests | xUnit, Testcontainers (PostgreSQL) |
 
@@ -67,7 +67,8 @@ ExItS-SaaS/
 ├── ExItS.slnx
 ├── src/
 │   ├── Platform/          # Platform domain, API, React Admin
-│   ├── Products/          # PinoyBusinessPOS (API, React client, …)
+│   ├── Consumer/          # Pinoy One Web (Consumer React/PWA)
+│   ├── Products/          # PinoyBusinessPOS (API, Business Web, rollback React client, …)
 │   └── Shared/            # BackupRestore, Deployment helpers
 ├── tests/
 ├── tools/                 # Local Validation launchers

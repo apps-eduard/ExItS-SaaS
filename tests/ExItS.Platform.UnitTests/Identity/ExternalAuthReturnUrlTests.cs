@@ -30,11 +30,14 @@ public sealed class ExternalAuthReturnUrlTests
     }
 
     [Fact]
-    public void Sanitize_allows_maui_callback_scheme()
+    public void Sanitize_rejects_retired_maui_callback_scheme()
     {
         Assert.Equal(
-            ExternalAuthReturnUrl.MauiCallbackUrl,
+            ExternalAuthReturnUrl.DefaultAdminCallback,
             ExternalAuthReturnUrl.Sanitize("exitspos://auth/callback?ignored=1", allowDevLocalhostAbsolute: false));
+        Assert.Equal(
+            ExternalAuthReturnUrl.DefaultAdminCallback,
+            ExternalAuthReturnUrl.Sanitize("exitspos://auth/callback?ignored=1", allowDevLocalhostAbsolute: true));
     }
 
     [Fact]

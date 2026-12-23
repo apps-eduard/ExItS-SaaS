@@ -112,6 +112,7 @@ internal static class PosApiResults
             or DomainErrorCodes.BrandNotActive
             or DomainErrorCodes.ProductNotActive
             or ApplicationErrorCodes.SaleNumberConflict
+            or ApplicationErrorCodes.SaleIdPayloadMismatch
             or ApplicationErrorCodes.SaleProductNotActive
             or ApplicationErrorCodes.SaleProductNotSellable
             or ApplicationErrorCodes.PaymentAttemptConflict

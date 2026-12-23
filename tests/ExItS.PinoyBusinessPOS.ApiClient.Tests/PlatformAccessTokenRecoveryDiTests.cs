@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace ExItS.PinoyBusinessPOS.ApiClient.Tests;
 
 /// <summary>
-/// Guards against Auth ↔ HttpClient DI cycles that crash MAUI Android at startup.
+/// Guards against Auth ↔ HttpClient DI cycles at API client startup.
 /// </summary>
 public sealed class PlatformAccessTokenRecoveryDiTests
 {

@@ -97,6 +97,20 @@ public sealed class BusinessCustomerCreditAuthorizationService
             new AuthorizationResult(policy, outstanding, reserved, available, requestedCreditAmount, due));
     }
 
+    public async Task<DateOnly?> TryGetDefaultDueDateAsync(
+        PosOrganizationId sellerOrganizationId,
+        PosOrganizationId buyerOrganizationId,
+        DateOnly businessDate,
+        CancellationToken cancellationToken = default)
+    {
+        var policy = await _policies
+            .GetBySellerAndBuyerAsync(sellerOrganizationId, buyerOrganizationId, cancellationToken)
+            .ConfigureAwait(false);
+        return policy is null
+            ? null
+            : CustomerCreditPolicy.ComputeDefaultDueDate(businessDate, policy.DefaultTermDays);
+    }
+
     /// <summary>Read-only credit picture (no lock) for GET / UI.</summary>
     public async Task<(decimal Outstanding, decimal ReservedByActivePos, decimal AvailableCredit)> GetCreditPictureAsync(
         PosOrganizationId sellerOrganizationId,

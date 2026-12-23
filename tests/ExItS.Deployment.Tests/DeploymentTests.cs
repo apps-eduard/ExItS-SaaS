@@ -53,8 +53,7 @@ public sealed class DeploymentConfigValidatorTests
         });
         Assert.False(result.IsValid);
         Assert.Contains(result.Findings, f => f.Code == "blocker.R-091");
-        Assert.Contains(result.Findings, f => f.Code == "blocker.R-109");
-        Assert.Contains(result.Findings, f => f.Code == "blocker.R-129");
+        Assert.Contains(result.Findings, f => f.Code == "blocker.TLS-PROD");
     }
 
     [Fact]
@@ -78,7 +77,7 @@ public sealed class DeploymentConfigValidatorTests
     {
         var result = DeploymentConfigValidator.Validate(ValidPilot() with
         {
-            MauiApiBaseUrl = "http://pilot.example.com/api"
+            PosApiBaseUrl = "http://pilot.example.com/api"
         });
         Assert.False(result.IsValid);
         Assert.Contains(result.Findings, f => f.Code == "tls.cleartext");
@@ -108,7 +107,6 @@ public sealed class DeploymentConfigValidatorTests
         DestructiveConfirmation = DeploymentConstants.PilotConfirmationToken,
         WorkingTreeClean = true,
         ApplicationGitCommit = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-        MauiApiBaseUrl = "https://pilot.example.internal/pos",
         PlatformApiBaseUrl = "https://pilot.example.internal/platform",
         PosApiBaseUrl = "https://pilot.example.internal/pos"
     };
@@ -210,8 +208,7 @@ public sealed class ReleaseReadinessAndRollbackTests
             true, true, true, true, true, true);
         Assert.Equal(ReleaseReadinessState.ReadyForControlledInternalPilot, assessment.State);
         Assert.Contains(assessment.OpenBlockers, b => b.Contains("R-091", StringComparison.Ordinal));
-        Assert.Contains(assessment.OpenBlockers, b => b.Contains("R-109", StringComparison.Ordinal));
-        Assert.Contains(assessment.OpenBlockers, b => b.Contains("R-129", StringComparison.Ordinal));
+        Assert.Contains(assessment.OpenBlockers, b => b.Contains("TLS", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -228,8 +225,6 @@ public sealed class ReleaseReadinessAndRollbackTests
         var assessment = ReleaseReadinessEvaluator.Evaluate(
             true, true, true, true, true, true,
             productionAuthImplemented: true,
-            interactiveAndroidValidated: true,
-            localEncryptionResolved: true,
             productionTlsValidated: true);
         Assert.Equal(ReleaseReadinessState.ReadyForProduction, assessment.State);
     }
@@ -259,24 +254,8 @@ public sealed class ReleaseReadinessAndRollbackTests
     }
 }
 
-public sealed class AndroidAndCompatibilityTests
+public sealed class CompatibilityAndBoundaryTests
 {
-    [Fact]
-    public void Android_rejects_arbitrary_cleartext_for_pilot()
-    {
-        var result = AndroidEnvironmentValidator.ValidatePilotOrRelease(
-            "http://api.example.com", ExItsEnvironmentKind.StagingPilot);
-        Assert.False(result.IsValid);
-    }
-
-    [Fact]
-    public void Android_allows_https_for_pilot()
-    {
-        var result = AndroidEnvironmentValidator.ValidatePilotOrRelease(
-            "https://pilot.example.internal/pos", ExItsEnvironmentKind.StagingPilot);
-        Assert.True(result.IsValid);
-    }
-
     [Fact]
     public void Platform_and_pos_share_same_phase_marker_constant()
     {

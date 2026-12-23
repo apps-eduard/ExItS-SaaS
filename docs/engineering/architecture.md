@@ -2,6 +2,8 @@
 
 [Home](../index.md) | [Dashboard](../portfolio-progress.md) | [Approved summary](approved-architecture-summary.md) | [Capability boundary](platform-product-capability-boundary.md) | [Contracts](platform-product-contracts.md) | [ADR-011](../decisions/ADR-011-platform-authority-and-product-local-projections.md) | [ADR-012](../decisions/ADR-012-versioned-platform-contracts-and-local-projections.md) | [ADR-014](../decisions/ADR-014-approve-exits-portfolio-architecture-for-controlled-implementation.md)
 
+> **Architecture Supersession Note (2026-12-23, Stage M-3.1.2 Owner Decision):** `.NET MAUI` (including `ExItS.PinoyBusinessPOS.LocalStore`, `Microsoft.Data.Sqlite`, and C# MAUI offline dispatchers) and Blazor UI hosts are permanently decommissioned. The sole supported ExItS application architecture is **React/TypeScript Web/PWA with `.NET` backend APIs and PostgreSQL** ([ADR-024](../decisions/ADR-024-react-only-client-standard-and-legacy-ui-retirement.md), [PROJECT_STATE.md](../../PROJECT_STATE.md), [MAUI Decommission Report](../reports/MAUI_DECOMMISSION_REPORT.md)). Historical Phase 2–7 references to MAUI Blazor Hybrid and SQLite below are retained as historical context only.
+
 ## Portfolio architecture
 
 ```text

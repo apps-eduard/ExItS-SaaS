@@ -182,7 +182,9 @@ The dashboard links to the latest accepted report.
 | [STAGE-A2-enterprise-architecture-and-migration-design.md](STAGE-A2-enterprise-architecture-and-migration-design.md) | Stage A2 Enterprise Architecture and Migration Design | Design documented |
 | [STAGE-B0-B1-architecture-authorization-and-business-baseline.md](STAGE-B0-B1-architecture-authorization-and-business-baseline.md) | Stage B0–B1 Authorization and Business Baseline | B0/B1 documentation |
 | [STAGE-B2-database-schema-and-api-reconciliation.md](STAGE-B2-database-schema-and-api-reconciliation.md) | Stage B2 Database Schema and API Reconciliation | Closed, including payment closure (R-148) |
-| [STAGE-B3-session-and-authentication-isolation.md](STAGE-B3-session-and-authentication-isolation.md) | Stage B3 Session and Authentication Isolation (A2-D10) | Complete; B4/B5 await owner authorization |
+| [STAGE-B3-session-and-authentication-isolation.md](STAGE-B3-session-and-authentication-isolation.md) | Stage B3 Session and Authentication Isolation (A2-D10) | Complete; B4/B5 merged into `main` 2026-12-22 |
+| [STAGE-M31-pos-checkout-concurrency-reliability.md](STAGE-M31-pos-checkout-concurrency-reliability.md) | Stage M-3.1 / M-3.1.1 / M-3.1.2 POS Checkout Concurrency & Backend Contract Remediation | Verified on `fix/m3-pos-checkout-concurrency`; awaiting integration authorization |
+| [MAUI_DECOMMISSION_REPORT.md](MAUI_DECOMMISSION_REPORT.md) | Stage M-3.1.2 Legacy `.NET MAUI` Decommissioning Report | Complete on `fix/m3-pos-checkout-concurrency` per Owner Architecture Decision |
 
 Related engineering: [product-images-and-storefront-availability.md](../engineering/product-images-and-storefront-availability.md) — shared Platform template image + org merchant override + Personal storefront available stock. No CDN/object storage deployed.
 
