@@ -97,31 +97,21 @@ public sealed class PosPurchasingScopeArchitectureTests
     }
 
     [Fact]
-    public void Offline_processor_maps_no_purchasing_operations()
+    public void Purchasing_has_no_maui_offline_processor_or_local_store()
     {
-        var processor = File.ReadAllText(Path.Combine(
-            PosProject("ExItS.PinoyBusinessPOS.Application"), "Offline", "OfflineQueueProcessor.cs"));
-
-        var mapStart = processor.IndexOf("private static bool TryMapCapability", StringComparison.Ordinal);
-        var typesStart = processor.IndexOf("public static class OfflineOperationTypes", StringComparison.Ordinal);
-        Assert.True(mapStart > 0 && typesStart > mapStart);
-        var mapSection = processor[mapStart..typesStart];
-        Assert.DoesNotContain("PurchaseOrderSubmit", mapSection, StringComparison.Ordinal);
-        Assert.DoesNotContain("PurchaseOrderReceive", mapSection, StringComparison.Ordinal);
-        Assert.DoesNotContain("purchase_order", mapSection, StringComparison.OrdinalIgnoreCase);
+        Assert.False(File.Exists(Path.Combine(
+            PosProject("ExItS.PinoyBusinessPOS.Application"), "Offline", "OfflineQueueProcessor.cs")));
+        Assert.False(Directory.Exists(PosProject("ExItS.PinoyBusinessPOS.LocalStore")));
     }
 
     [Fact]
     public void Purchasing_idempotency_constants_exist_without_offline_dispatch()
     {
-        var processor = File.ReadAllText(Path.Combine(
-            PosProject("ExItS.PinoyBusinessPOS.Application"), "Offline", "OfflineQueueProcessor.cs"));
-        var typesStart = processor.IndexOf("public static class OfflineOperationTypes", StringComparison.Ordinal);
-        Assert.True(typesStart >= 0);
-        var typesSection = processor[typesStart..];
+        var operationTypes = File.ReadAllText(Path.Combine(
+            PosProject("ExItS.PinoyBusinessPOS.Application"), "Offline", "OfflineOperationTypes.cs"));
 
-        Assert.Contains("purchase_order.submit", typesSection, StringComparison.Ordinal);
-        Assert.Contains("purchase_order.receive", typesSection, StringComparison.Ordinal);
+        Assert.Contains("purchase_order.submit", operationTypes, StringComparison.Ordinal);
+        Assert.Contains("purchase_order.receive", operationTypes, StringComparison.Ordinal);
     }
 
     private static IEnumerable<string> PurchasingSourceFiles()

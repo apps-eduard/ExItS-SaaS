@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using ExItS.PinoyBusinessPOS.Application.Abstractions;
 using ExItS.PinoyBusinessPOS.Application.Offline;
 
 namespace ExItS.PinoyBusinessPOS.Application.Support;
@@ -54,12 +53,6 @@ internal static class SupportDiagnosticsShared
         var unlock = isUnlockedThisProcess ? "unlocked" : "locked (PIN required)";
         return $"{scope} · valid · {unlock}";
     }
-
-    public static int FailedCount(OfflineQueueCounts counts) =>
-        counts.RetryableFailure + counts.PermanentFailure + counts.Conflict + counts.BlockedByAccess;
-
-    public static int PendingCount(OfflineQueueCounts counts) =>
-        counts.Pending + counts.Syncing;
 
     public static string ConnectionLabel(bool isConnected) =>
         isConnected ? "Online" : "Offline";

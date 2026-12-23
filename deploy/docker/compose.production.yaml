@@ -1,8 +1,8 @@
 # ExItS production-oriented Compose — reverse proxy / TLS / network baseline (P14-WP03).
 #
 # This is a PRODUCTION TOPOLOGY TEMPLATE for customer on-prem. It does NOT claim the
-# portfolio is Production-ready (TLS-PROD end-to-end validation, MAUI-HTTPS device evidence,
-# R-109, R-129, auth email vendor, MFA, backup/ops WPs remain open).
+# portfolio is Production-ready (TLS-PROD end-to-end validation, R-091,
+# auth email vendor, MFA, backup/ops WPs remain open).
 #
 # Requirements:
 #   - Operator-supplied TLS material at PRODUCTION_TLS_CERT_DIR (fullchain.pem + privkey.pem)

@@ -13,7 +13,6 @@
   - React POS :5177 from the POS worktree:
       default = npm run dev (Vite)
       -ReactPosDocker = Docker nginx SPA built from POS worktree (not this Platform tree)
-  - Does not touch MAUI isolated Local Validation ports 8190-8194
 
   Does NOT merge to main. Does NOT start Blazor Admin as the React Admin surface.
   Does NOT copy or downgrade POS source into the Platform integration worktree.
@@ -605,7 +604,6 @@ $provenance = [ordered]@{
     publicReactPosUrl = $publicReactPosUrl
     blazorAdminUsedAsReactAdmin = $false
     posDowngraded = $false
-    mauiStackPortsUntouched = @("8190", "8191", "8192", "8193", "8194")
     databasePortsHostLocalOnly = @("15533", "15534")
     envFile = $envFile
     posComposeFile = $(if ($ReactPosDocker) { $posComposeFile } else { $null })
@@ -652,7 +650,6 @@ Write-Host "  POS_DOCKER_FROM_POS_WORKTREE=$(if ($ReactPosDocker) { 'YES' } else
 Write-Host "  REACT_POS_MODE=$reactPosMode"
 Write-Host "  OLD_BLAZOR_ADMIN_USED_AS_REACT_ADMIN=NO"
 Write-Host "  POS_DOWNGRADED=NO"
-Write-Host "  MAUI_STACK_UNCHANGED=YES (8190-8194 untouched)"
 Write-Host "  DATABASES_NOT_PUBLICLY_EXPOSED=YES"
 if ($proxyValidation) {
     Write-Host "  LOGIN=$($proxyValidation.Login)"

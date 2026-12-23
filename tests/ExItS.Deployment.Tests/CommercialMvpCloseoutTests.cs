@@ -16,9 +16,8 @@ public sealed class CommercialMvpCloseoutTests
     public void Risk_register_keeps_mandatory_release_blockers_open()
     {
         Assert.Contains(CommercialMvpRiskRegister.Current, r => r.Id == "R-091" && r.Classification == RiskClassification.ReleaseBlocker);
-        Assert.Contains(CommercialMvpRiskRegister.Current, r => r.Id == "R-109" && r.Classification == RiskClassification.ReleaseBlocker);
-        Assert.Contains(CommercialMvpRiskRegister.Current, r => r.Id == "R-129" && r.Classification == RiskClassification.ReleaseBlocker);
         Assert.Contains(CommercialMvpRiskRegister.Current, r => r.Id == "TLS-PROD" && r.Classification == RiskClassification.ReleaseBlocker);
+        Assert.Contains(CommercialMvpRiskRegister.Current, r => r.Id == "POS-ROLES" && r.Classification == RiskClassification.ReleaseBlocker);
         Assert.Contains(CommercialMvpRiskRegister.Current, r => r.Id == "PITR" && r.Classification == RiskClassification.DeferredEnhancement);
         Assert.Contains(CommercialMvpRiskRegister.Current, r => r.Id == "GCASH-MANUAL" && r.Classification == RiskClassification.AcceptedCommercialLimitation);
     }
@@ -53,10 +52,7 @@ public sealed class CommercialMvpCloseoutTests
     {
         var production = CommercialMvpReadinessBoard.Assess(
             productionAuthImplemented: true,
-            interactiveAndroidValidated: true,
-            localEncryptionResolved: true,
             productionTlsValidated: true,
-            mauiHttpsOnlyProduction: true,
             posOperationalRolesImplemented: true)
             .Single(d => d.Environment == CloseoutTargetEnvironment.Production);
         Assert.Equal(EnvironmentDecisionState.Ready, production.State);

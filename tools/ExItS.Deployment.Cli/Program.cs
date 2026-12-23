@@ -38,7 +38,7 @@ static void PrintUsage()
         Commands:
           validate-config --env <Development|Testing|StagingPilot|Production> [options]
           backup-gate --platform-verified <bool> --pos-verified <bool> --platform-set <id> --pos-set <id>
-          readiness --tests-passed <bool> --android-release <bool> --pilot-config <bool> --backups <bool> --migration <bool> --smoke <bool>
+          readiness --tests-passed <bool> --web-pwa-build <bool> --pilot-config <bool> --backups <bool> --migration <bool> --smoke <bool>
           closeout-board
           closeout-risks
           redact <text>
@@ -91,7 +91,6 @@ static int RunValidateConfig(string[] args)
         PosConnectionString = Opt(args, "--pos-cs") ?? Environment.GetEnvironmentVariable("EXITS_POS_DATABASE"),
         AllowedHosts = Opt(args, "--allowed-hosts"),
         EnforceHttps = OptBool(args, "--enforce-https"),
-        MauiApiBaseUrl = Opt(args, "--maui-api"),
         PlatformApiBaseUrl = Opt(args, "--platform-api"),
         PosApiBaseUrl = Opt(args, "--pos-api"),
         BackupVerified = OptBool(args, "--backup-verified"),
@@ -130,14 +129,12 @@ static int RunReadiness(string[] args)
 {
     var assessment = ReleaseReadinessEvaluator.Evaluate(
         OptBool(args, "--tests-passed"),
-        OptBool(args, "--android-release"),
+        OptBool(args, "--web-pwa-build"),
         OptBool(args, "--pilot-config"),
         OptBool(args, "--backups"),
         OptBool(args, "--migration"),
         OptBool(args, "--smoke"),
         OptBool(args, "--auth-implemented"),
-        OptBool(args, "--android-interactive"),
-        OptBool(args, "--encryption-resolved"),
         OptBool(args, "--tls-validated"));
 
     Console.WriteLine($"State={assessment.State}");

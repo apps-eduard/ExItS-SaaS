@@ -5,7 +5,7 @@ namespace ExItS.ArchitectureTests;
 /// Card, GCash, and online Utang checkouts — but must not host payment-gateway types inside the
 /// Sales slice (those live under Payments/). Still forbids suppliers, warehouses, costing,
 /// refunds, split tender, and real GCash APIs in Sales. Offline cash capture lives
-/// in LocalStore/Maui outbox — not in Domain/Application Sales use cases.
+/// in the Web/PWA IndexedDB outbox — not in Domain/Application Sales use cases.
 ///
 /// Manual commercial sale discounts (RMAP-B03) and sale-line unit-price overrides (RMAP-B01) are in
 /// scope. Rule-driven promotions and statutory / regulatory discounts are not, and remain guarded
@@ -159,19 +159,23 @@ public sealed class PosSalesScopeArchitectureTests
     }
 
     [Fact]
-    public void Offline_cash_sale_foundation_is_registered_outside_sales_use_cases()
+    public void Offline_cash_sale_foundation_is_web_pwa_only_and_maui_local_store_is_retired()
     {
-        var localStore = File.ReadAllText(Path.Combine(
-            PosProject("ExItS.PinoyBusinessPOS.LocalStore"),
-            "LocalSellingCatalogAndCashSaleStore.cs"));
-        Assert.Contains("local_cash_sale", localStore, StringComparison.Ordinal);
-        Assert.Contains("OfflineOperationTypes.SaleCheckout", localStore, StringComparison.Ordinal);
-        Assert.Contains("PosSaleOptions.CashPaymentMethod", localStore, StringComparison.Ordinal);
-
-        var dispatcher = File.ReadAllText(Path.Combine(
-            PosProject("ExItS.PinoyBusinessPOS.ApiClient"), "SaleCheckoutOfflineDispatcher.cs"));
-        Assert.Contains("class SaleCheckoutOfflineDispatcher", dispatcher, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(PosProject("ExItS.PinoyBusinessPOS.LocalStore")));
+        Assert.False(File.Exists(Path.Combine(
+            PosProject("ExItS.PinoyBusinessPOS.ApiClient"), "SaleCheckoutOfflineDispatcher.cs")));
         Assert.False(Directory.Exists(PosProject("ExItS.PinoyBusinessPOS.Maui")));
+
+        var posWebCheckout = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot(),
+            "src",
+            "Products",
+            "PinoyBusinessPOS",
+            "ExItS.PinoyBusinessPOS.Web",
+            "src",
+            "offline",
+            "cash-sale-offline.ts"));
+        Assert.Contains("OFFLINE_OPERATION_TYPES.SaleCheckout", posWebCheckout, StringComparison.Ordinal);
     }
 
     [Fact]

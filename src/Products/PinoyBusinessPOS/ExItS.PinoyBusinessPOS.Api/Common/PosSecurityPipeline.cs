@@ -18,7 +18,7 @@ internal static class PosSecurityPipeline
                 var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
                 if (origins.Length == 0)
                 {
-                    // Deny-by-default: no browser origins. MAUI/native clients are not CORS-bound.
+                    // Deny-by-default: no browser origins configured.
                     policy.SetIsOriginAllowed(_ => false);
                     return;
                 }

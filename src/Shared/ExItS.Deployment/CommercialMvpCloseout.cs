@@ -65,22 +65,10 @@ public static class CommercialMvpRiskRegister
             "Platform Security Lead", "Keep Dev/Testing headers unavailable outside approved envs; no fake auth",
             "PlatformAuthz remains Development/Testing; Production blocked by closeout board",
             "Implement approved production identity before external pilot/Production"),
-        new("R-109", "Interactive Android device validation", RiskClassification.ReleaseBlocker,
-            "POS Client Lead", "Release APK builds; disclose interactive gap",
-            "P9-WP04/P9-WP05 retained R-109 without device evidence",
-            "Complete TalkBack/install/network/workflow validation on device"),
-        new("R-129", "Local SQLite encryption / NU1903 package advisory", RiskClassification.ReleaseBlocker,
-            "POS Client Lead", "AES-GCM queue encryption remains; SQLCipher decision pending",
-            "NU1903 warnings on SQLitePCLRaw; documented in Phase 9 reports",
-            "Approved encryption package decision and remediation"),
         new("TLS-PROD", "Production TLS and certificate validation", RiskClassification.ReleaseBlocker,
             "Platform Ops", "Pilot nginx TLS template only; no Production cert claim",
             "P9-WP05 TLS honesty; Production validation open",
             "Deploy and test real Production certificates end-to-end"),
-        new("MAUI-HTTPS", "MAUI HTTPS-only Production network configuration", RiskClassification.ReleaseBlocker,
-            "POS Client Lead", "Cleartext limited to localhost/emulator; Production HTTPS-only policy not shipped",
-            "network_security_config.xml comments + Android validators",
-            "Replace cleartext domains with HTTPS-only Production policy"),
         new("POS-ROLES", "POS operational roles", RiskClassification.ReleaseBlocker,
             "POS Product Owner", "Platform product access ≠ POS operational roles",
             "Documented across Phase 5–9; not implemented",
@@ -123,31 +111,25 @@ public static class CommercialMvpRiskRegister
 public static class CommercialMvpReadinessBoard
 {
     /// <summary>
-    /// Honest closeout board. Does not close R-091/R-109/R-129/TLS.
+    /// Honest closeout board. Does not close R-091/TLS-PROD.
     /// Restricted external pilot and Production remain Blocked while mandatory release blockers remain.
     /// </summary>
     public static IReadOnlyList<EnvironmentReadinessDecision> Assess(
         bool automatedTestsPassed = true,
-        bool androidReleaseBuildSucceeded = true,
+        bool webPwaBuildSucceeded = true,
         bool internalPilotEntryMet = true,
         bool productionAuthImplemented = false,
-        bool interactiveAndroidValidated = false,
-        bool localEncryptionResolved = false,
         bool productionTlsValidated = false,
-        bool mauiHttpsOnlyProduction = false,
         bool posOperationalRolesImplemented = false)
     {
         var releaseBlockers = new List<string>();
         if (!productionAuthImplemented) releaseBlockers.Add("R-091");
-        if (!interactiveAndroidValidated) releaseBlockers.Add("R-109");
-        if (!localEncryptionResolved) releaseBlockers.Add("R-129");
         if (!productionTlsValidated) releaseBlockers.Add("TLS-PROD");
-        if (!mauiHttpsOnlyProduction) releaseBlockers.Add("MAUI-HTTPS");
         if (!posOperationalRolesImplemented) releaseBlockers.Add("POS-ROLES");
 
         var pilotBlockers = new List<string>();
         if (!automatedTestsPassed) pilotBlockers.Add("TESTS");
-        if (!androidReleaseBuildSucceeded) pilotBlockers.Add("ANDROID-RELEASE");
+        if (!webPwaBuildSucceeded) pilotBlockers.Add("WEB-PWA-BUILD");
         if (!internalPilotEntryMet) pilotBlockers.Add("PILOT-ENTRY");
 
         return
@@ -223,8 +205,8 @@ public static class CommercialMvpCapabilityInventory
         Item("Basic inventory", "POS", "ExItS_PinoyBusinessPOS", "store-inventory-*", "Online-only", "Movement-derived on-hand", "Inventory tests"),
         Item("Expenses", "POS", "ExItS_PinoyBusinessPOS", "store-expenses-*", "Online-only", "No effect on Platform billing", "Expense tests"),
         Item("Dashboard and reports", "POS", "ExItS_PinoyBusinessPOS", "store-reports-* / dashboard", "Online-only", "No file export; category-label caveat", "Reporting tests"),
-        Item("Offline foundation", "POS MAUI/LocalStore", "Device SQLite (not server backup)", "Protected shell + queue", "Partial offline", "Unsynced local loss risk", "Offline unit tests"),
-        Item("Accessibility, localization, themes", "Admin + POS + DesignSystem", "N/A", "UI resources", "Client", "No WCAG certification; R-109 interactive open", "P9-WP04 tests")
+        Item("Offline foundation", "POS Web/PWA + POS API", "Browser IndexedDB outbox + server idempotency", "Operating grant + server idempotency", "Partial offline", "Unsynced browser outbox loss risk", "Offline integration/unit tests"),
+        Item("Accessibility, localization, themes", "Admin + POS Web/PWA", "N/A", "UI resources", "Client", "No WCAG certification", "P9-WP04 tests")
     ];
 
     private static CapabilityInventoryItem Item(

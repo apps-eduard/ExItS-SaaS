@@ -12,7 +12,6 @@
     <Project Path="src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Application/ExItS.PinoyBusinessPOS.Application.csproj" />
     <Project Path="src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Domain/ExItS.PinoyBusinessPOS.Domain.csproj" />
     <Project Path="src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Infrastructure/ExItS.PinoyBusinessPOS.Infrastructure.csproj" />
-    <Project Path="src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.LocalStore/ExItS.PinoyBusinessPOS.LocalStore.csproj" />
   </Folder>
   <Folder Name="/src/Products/PinoyLoanManager/">
     <Project Path="src/Products/PinoyLoanManager/ExItS.PinoyLoanManager.Api/ExItS.PinoyLoanManager.Api.csproj" />
@@ -36,12 +35,6 @@
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/ExItS.BackupRestore/ExItS.BackupRestore.csproj" />
     <Project Path="src/Shared/ExItS.Deployment/ExItS.Deployment.csproj" />
-  </Folder>
-  <Folder Name="/src/Products/">
-    <Folder Name="/src/Products/PinoyBusinessPOS/">
-      <Project Path="src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Application/ExItS.PinoyBusinessPOS.Application.csproj" />
-      <Project Path="src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.ApiClient/ExItS.PinoyBusinessPOS.ApiClient.csproj" />
-    </Folder>
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ExItS.ArchitectureTests/ExItS.ArchitectureTests.csproj" />

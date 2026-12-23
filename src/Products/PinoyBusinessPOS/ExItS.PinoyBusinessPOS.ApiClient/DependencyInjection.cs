@@ -27,13 +27,13 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(PosApiOptions.SectionName))
             .Validate(o => !string.IsNullOrWhiteSpace(o.BaseUrl), "PosApi:BaseUrl must be configured.")
             .Validate(o => o.TimeoutSeconds > 0, "PosApi:TimeoutSeconds must be greater than zero.")
-            .Validate(o => !requireHttps || IsHttpsAbsoluteUri(o.BaseUrl), "PosApi:BaseUrl must use HTTPS in Production (MAUI-HTTPS).");
+            .Validate(o => !requireHttps || IsHttpsAbsoluteUri(o.BaseUrl), "PosApi:BaseUrl must use HTTPS in Production.");
 
         services.AddOptions<PosBusinessApiOptions>()
             .Bind(configuration.GetSection(PosBusinessApiOptions.SectionName))
             .Validate(o => !string.IsNullOrWhiteSpace(o.BaseUrl), "PosBusinessApi:BaseUrl must be configured.")
             .Validate(o => o.TimeoutSeconds > 0, "PosBusinessApi:TimeoutSeconds must be greater than zero.")
-            .Validate(o => !requireHttps || IsHttpsAbsoluteUri(o.BaseUrl), "PosBusinessApi:BaseUrl must use HTTPS in Production (MAUI-HTTPS).");
+            .Validate(o => !requireHttps || IsHttpsAbsoluteUri(o.BaseUrl), "PosBusinessApi:BaseUrl must use HTTPS in Production.");
 
         services.TryAddSingleton<IPlatformAccessTokenRecovery, NoOpPlatformAccessTokenRecovery>();
 
@@ -93,8 +93,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Platform-facing clients authenticate via headers/tokens, not cookies.
-    /// Shared by MAUI <see cref="AddPosApiClient"/> and Org Web Platform HttpClient registrations.
+    /// Platform-facing typed API clients authenticate via headers/tokens, not browser cookies.
+    /// Shared by <see cref="AddPosApiClient"/> and server-side Platform HttpClient registrations.
     /// </summary>
     public static HttpMessageHandler CreatePlatformHttpMessageHandler() =>
         new SocketsHttpHandler
