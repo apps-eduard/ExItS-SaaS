@@ -126,8 +126,7 @@ switch ($Action) {
                 '--allowed-hosts', $(if ($env:PILOT_ALLOWED_HOSTS) { $env:PILOT_ALLOWED_HOSTS } else { 'pilot.example.internal' }),
                 '--backup-verified', $(if ($env:EXITS_BACKUP_VERIFIED -eq 'true') { 'true' } else { 'false' }),
                 '--platform-backup-set', $(if ($env:EXITS_PLATFORM_BACKUP_SET) { $env:EXITS_PLATFORM_BACKUP_SET } else { '' }),
-                '--pos-backup-set', $(if ($env:EXITS_POS_BACKUP_SET) { $env:EXITS_POS_BACKUP_SET } else { '' }),
-                '--maui-api', $(if ($env:EXITS_MAUI_POS_API_BASE_URL) { $env:EXITS_MAUI_POS_API_BASE_URL } else { 'https://pilot.example.internal/pos/' })
+                '--pos-backup-set', $(if ($env:EXITS_POS_BACKUP_SET) { $env:EXITS_POS_BACKUP_SET } else { '' })
             )
         }
         Invoke-DeploymentCli $cli

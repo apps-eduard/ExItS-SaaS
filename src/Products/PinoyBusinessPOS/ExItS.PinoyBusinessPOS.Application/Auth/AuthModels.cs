@@ -90,12 +90,6 @@ public static class PreferenceKeys
     public const string BusinessTypeActivationPromptPendingPrefix = "exits-pos-bt-activation-prompt-pending-";
 }
 
-/// <summary>MAUI WebAuthenticator callback for Platform external login redirects.</summary>
-public static class PosExternalAuth
-{
-    public const string CallbackUrl = "exitspos://auth/callback";
-}
-
 public enum OnboardingStep
 {
     Welcome = 0,

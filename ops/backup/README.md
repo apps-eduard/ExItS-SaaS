@@ -44,7 +44,7 @@ Manifests never contain passwords, connection strings, tokens, or row payloads.
 - Refuse restore into non-empty DB unless `-AllowDestructiveRestore -DestructiveConfirmation DESTROY_AND_RESTORE`
 - Retention never deletes the latest complete backup; dry-run is default
 - Do not commit dump files
-- Local MAUI SQLite is **not** part of server backup sets
+- Retired client-local SQLite stores are **not** part of server backup sets (the former MAUI local store was decommissioned in M-3.1.2)
 
 ## PITR
 

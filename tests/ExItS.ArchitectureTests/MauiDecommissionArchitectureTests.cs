@@ -75,6 +75,21 @@ public sealed class MauiDecommissionArchitectureTests
         Assert.Equal(
             ExternalAuthReturnUrl.DefaultAdminCallback,
             ExternalAuthReturnUrl.Sanitize("exitspos://auth/callback", allowDevLocalhostAbsolute: true));
+
+        foreach (var file in csFiles)
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("PosExternalAuth", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("exitspos://", text, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var deployScript = File.ReadAllText(Path.Combine(root, "ops", "deploy", "Invoke-ExItsDeploy.ps1"));
+        Assert.DoesNotContain("--maui-api", deployScript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("EXITS_MAUI_POS_API_BASE_URL", deployScript, StringComparison.Ordinal);
+
+        var pilotEnv = File.ReadAllText(Path.Combine(root, "ops", "deploy", "templates", "pilot.env.example"));
+        Assert.DoesNotContain("EXITS_MAUI_POS_API_BASE_URL", pilotEnv, StringComparison.Ordinal);
+        Assert.DoesNotContain("--maui-api", pilotEnv, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
