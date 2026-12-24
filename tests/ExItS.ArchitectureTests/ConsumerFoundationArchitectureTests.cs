@@ -49,6 +49,37 @@ public sealed class ConsumerFoundationArchitectureTests
         Assert.Contains("ux_personal_connection_requests_pending_user_pair", migration, StringComparison.Ordinal);
         Assert.DoesNotContain("platform_users", migration, StringComparison.Ordinal);
         Assert.DoesNotContain("principalTable: \"organizations\"", migration, StringComparison.Ordinal);
+
+        var indexMigration = File.ReadAllText(Path.Combine(root, "src/Consumer/ExItS.Consumer.Infrastructure/Persistence/Migrations/20261224082046_AddConsumerSupportingIndexes.cs"));
+        Assert.Contains("IX_personal_connection_requests_target_user_identity_id", indexMigration, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_contacts_linked_user_identity_id", indexMigration, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_contacts_resolved_user_identity_id", indexMigration, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_organization_connection_blocks_organization_id", indexMigration, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_reminders_created_by_user_identity_id", indexMigration, StringComparison.Ordinal);
+        Assert.Contains("ix_personal_shared_utang_prefs_counterparty", indexMigration, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_utang_entries_created_by_user_identity_id", indexMigration, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_utang_entries_resolved_by_user_identity_id", indexMigration, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_utang_invitations_accepted_by_user_identity_id", indexMigration, StringComparison.Ordinal);
+
+        var snapshot = File.ReadAllText(Path.Combine(root, "src/Consumer/ExItS.Consumer.Infrastructure/Persistence/Migrations/ConsumerDbContextModelSnapshot.cs"));
+        Assert.Contains("IX_personal_connection_requests_target_user_identity_id", snapshot, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_contacts_linked_user_identity_id", snapshot, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_contacts_resolved_user_identity_id", snapshot, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_organization_connection_blocks_organization_id", snapshot, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_reminders_created_by_user_identity_id", snapshot, StringComparison.Ordinal);
+        Assert.Contains("ix_personal_shared_utang_prefs_counterparty", snapshot, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_utang_entries_created_by_user_identity_id", snapshot, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_utang_entries_resolved_by_user_identity_id", snapshot, StringComparison.Ordinal);
+        Assert.Contains("IX_personal_utang_invitations_accepted_by_user_identity_id", snapshot, StringComparison.Ordinal);
+
+        var factory = File.ReadAllText(Path.Combine(root, "src/Consumer/ExItS.Consumer.Infrastructure/Persistence/ConsumerDbContextDesignTimeFactory.cs"));
+        Assert.DoesNotContain("Port=5434", factory, StringComparison.Ordinal);
+        Assert.Contains("EnsureDisposableOrDesignTarget", factory, StringComparison.Ordinal);
+        Assert.Contains("Set CONSUMER_DATABASE", factory, StringComparison.Ordinal);
+
+        var gates = File.ReadAllText(Path.Combine(root, "src/Consumer/ExItS.Consumer.Infrastructure/Identity/ConsumerRuntimeImplementationGates.cs"));
+        Assert.Contains("ValidateWrite", gates, StringComparison.Ordinal);
+        Assert.Contains("must not open ExItS_Platform", gates, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -56,8 +87,11 @@ public sealed class ConsumerFoundationArchitectureTests
     {
         var root = RepoRoot();
         var budget = File.ReadAllText(Path.Combine(root, "src/Consumer/ExItS.Consumer.Infrastructure/ConsumerConnectionPoolBudget.cs"));
-        Assert.Contains("PlatformMaxPoolSize = 32", budget, StringComparison.Ordinal);
-        Assert.Contains("PosMaxPoolSize = 48", budget, StringComparison.Ordinal);
+        Assert.Contains("PlatformMaxPoolSize = 24", budget, StringComparison.Ordinal);
+        Assert.Contains("PosMaxPoolSize = 32", budget, StringComparison.Ordinal);
+        Assert.Contains("DefaultMaxPoolSize = 12", File.ReadAllText(Path.Combine(root, "src/Consumer/ExItS.Consumer.Infrastructure/DependencyInjection.cs")), StringComparison.Ordinal);
+        Assert.Contains("DefaultMaxPoolSize = 24", File.ReadAllText(Path.Combine(root, "src/Platform/ExItS.Platform.Infrastructure/DependencyInjection.cs")), StringComparison.Ordinal);
+        Assert.Contains("DefaultMaxPoolSize = 32", File.ReadAllText(Path.Combine(root, "src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Infrastructure/DependencyInjection.cs")), StringComparison.Ordinal);
 
         var backup = File.ReadAllText(Path.Combine(root, "src/Shared/ExItS.BackupRestore/BackupManifest.cs"));
         Assert.Contains("Consumer = 3", backup, StringComparison.Ordinal);

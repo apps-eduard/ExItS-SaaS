@@ -156,6 +156,10 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc");
             entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
             entity.HasIndex(e => e.OwnerUserIdentityId);
+            entity.HasIndex(e => e.LinkedUserIdentityId)
+                .HasDatabaseName("IX_personal_contacts_linked_user_identity_id");
+            entity.HasIndex(e => e.ResolvedUserIdentityId)
+                .HasDatabaseName("IX_personal_contacts_resolved_user_identity_id");
             entity.HasIndex(e => new { e.OwnerUserIdentityId, e.Email })
                 .IsUnique()
                 .HasFilter("email IS NOT NULL AND status = 'Active' AND is_deleted = FALSE")
@@ -179,6 +183,8 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.DeclinedAtUtc).HasColumnName("declined_at_utc");
             entity.Property(e => e.RevokedAtUtc).HasColumnName("revoked_at_utc");
             entity.Property(e => e.RespondedByUserIdentityId).HasColumnName("responded_by_user_identity_id");
+            entity.HasIndex(e => e.TargetUserIdentityId)
+                .HasDatabaseName("IX_personal_connection_requests_target_user_identity_id");
             entity.HasIndex(e => new { e.RequesterUserIdentityId, e.TargetUserIdentityId, e.Status })
                 .HasDatabaseName("ix_personal_connection_requests_requester_target_status");
             entity.HasIndex(e => e.RequesterContactId);
@@ -255,6 +261,10 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.Intent).HasColumnName("intent").HasMaxLength(32).IsRequired().HasDefaultValue("Regular");
             entity.Property(e => e.SettlementBalanceSnapshot).HasColumnName("settlement_balance_snapshot").HasColumnType("decimal(18,4)");
             entity.Property(e => e.ConfirmationSource).HasColumnName("confirmation_source").HasMaxLength(32).IsRequired().HasDefaultValue("None");
+            entity.HasIndex(e => e.CreatedByUserIdentityId)
+                .HasDatabaseName("IX_personal_utang_entries_created_by_user_identity_id");
+            entity.HasIndex(e => e.ResolvedByUserIdentityId)
+                .HasDatabaseName("IX_personal_utang_entries_resolved_by_user_identity_id");
             entity.HasIndex(e => e.RelationshipId);
             entity.HasIndex(e => new { e.RelationshipId, e.Status });
             entity.HasOne<PersonalDebtRelationshipRecord>()
@@ -277,6 +287,8 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
             entity.Property(e => e.Version).HasColumnName("version").IsConcurrencyToken();
             MapXmin(entity);
+            entity.HasIndex(e => e.CounterpartyUserIdentityId)
+                .HasDatabaseName("ix_personal_shared_utang_prefs_counterparty");
             entity.HasIndex(e => new { e.OwnerUserIdentityId, e.CounterpartyUserIdentityId })
                 .IsUnique()
                 .HasDatabaseName("ix_personal_shared_utang_preferences_owner_counterparty");
@@ -303,6 +315,8 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.AcceptedByUserIdentityId).HasColumnName("accepted_by_user_identity_id");
             entity.HasIndex(e => e.TokenHash).IsUnique();
             entity.HasIndex(e => e.InvitedByUserIdentityId);
+            entity.HasIndex(e => e.AcceptedByUserIdentityId)
+                .HasDatabaseName("IX_personal_utang_invitations_accepted_by_user_identity_id");
             entity.HasIndex(e => e.InviteTargetNormalizedEmail);
             entity.HasIndex(e => new { e.DebtRelationshipId, e.InviteeContactId, e.Status })
                 .HasDatabaseName("ix_personal_utang_invitations_relationship_contact_status");
@@ -327,6 +341,8 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
             entity.Property(e => e.DeliveredAtUtc).HasColumnName("delivered_at_utc");
             entity.Property(e => e.DeliveryAttemptCount).HasColumnName("delivery_attempt_count");
+            entity.HasIndex(e => e.CreatedByUserIdentityId)
+                .HasDatabaseName("IX_personal_reminders_created_by_user_identity_id");
             entity.HasIndex(e => e.DebtRelationshipId);
             entity.HasIndex(e => e.NextDeliveryAtUtc);
             entity.HasOne<PersonalDebtRelationshipRecord>().WithMany().HasForeignKey(e => e.DebtRelationshipId).OnDelete(DeleteBehavior.Cascade);
@@ -568,6 +584,8 @@ public sealed class ConsumerDbContext : DbContext
             entity.HasIndex(e => new { e.PersonalUserIdentityId, e.OrganizationId })
                 .IsUnique()
                 .HasDatabaseName("ux_personal_org_connection_blocks_pair");
+            entity.HasIndex(e => e.OrganizationId)
+                .HasDatabaseName("IX_personal_organization_connection_blocks_organization_id");
             entity.HasIndex(e => e.PersonalUserIdentityId)
                 .HasFilter("status = 'Active'")
                 .HasDatabaseName("ix_personal_org_connection_blocks_personal_active");

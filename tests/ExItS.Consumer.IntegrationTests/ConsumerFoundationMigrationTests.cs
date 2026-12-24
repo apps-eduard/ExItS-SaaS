@@ -25,18 +25,24 @@ public sealed class ConsumerFoundationMigrationTests : IAsyncLifetime
     public async Task Clean_initialization_covers_21_tables_without_cross_owner_foreign_keys()
     {
         var provisioned = await ProvisionAsync("exits_consumer_clean");
+        await ConsumerDatabaseProvisioning.ApplyMigrationsAsOwnerAsync(provisioned.OwnerConnectionString);
         await using var db = CreateContext(provisioned.OwnerConnectionString);
-        await db.Database.MigrateAsync();
         Assert.False(db.Database.HasPendingModelChanges());
 
         await ConsumerCleanInitialization.SeedKnownFeatureDefinitionsAsync(db, DateTimeOffset.UtcNow);
         await ConsumerDatabaseProvisioning.GrantAppDmlAsync(provisioned.OwnerConnectionString, provisioned.AppRole);
+        await ConsumerDatabaseProvisioning.GrantBackupReadAsync(provisioned.OwnerConnectionString, provisioned.BackupRole);
 
         var snapshot = await ConsumerSchemaSnapshot.CaptureAsync(provisioned.OwnerConnectionString);
         Assert.Equal(21, snapshot.PersonalTableCount);
         Assert.Equal(0, snapshot.CrossOwnerForeignKeyCount);
         Assert.Equal(11, snapshot.IntraConsumerForeignKeyCount);
         Assert.Contains("ux_personal_connection_requests_pending_user_pair", snapshot.IndexNames);
+        foreach (var indexName in ConsumerSupportingIndexCatalog.RequiredIndexNames)
+        {
+            Assert.Contains(indexName, snapshot.IndexNames);
+        }
+
         Assert.Contains("is_deleted = false", snapshot.ContactEmailIndexDefinition, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(2, snapshot.FeatureDefinitionCount);
         Assert.False(snapshot.HasPlatformUsersTable);
@@ -102,6 +108,7 @@ public sealed class ConsumerFoundationMigrationTests : IAsyncLifetime
         await using var db = CreateContext(provisioned.OwnerConnectionString);
         await db.Database.MigrateAsync();
         await ConsumerDatabaseProvisioning.GrantAppDmlAsync(provisioned.OwnerConnectionString, provisioned.AppRole);
+        await ConsumerDatabaseProvisioning.GrantBackupReadAsync(provisioned.OwnerConnectionString, provisioned.BackupRole);
 
         await InsertTodoAsync(provisioned.AppConnectionString, Guid.NewGuid(), Guid.NewGuid());
 
@@ -111,6 +118,28 @@ public sealed class ConsumerFoundationMigrationTests : IAsyncLifetime
         ddl.CommandText = "CREATE TABLE consumer.privilege_probe (id integer);";
         var denied = await Assert.ThrowsAsync<PostgresException>(() => ddl.ExecuteNonQueryAsync());
         Assert.Equal("42501", denied.SqlState);
+
+        await using var history = app.CreateCommand();
+        history.CommandText = "DELETE FROM consumer.\"__EFMigrationsHistory\";";
+        var historyDenied = await Assert.ThrowsAsync<PostgresException>(() => history.ExecuteNonQueryAsync());
+        Assert.Equal("42501", historyDenied.SqlState);
+
+        await using var backup = new NpgsqlConnection(provisioned.BackupConnectionString);
+        await backup.OpenAsync();
+        await using var backupRead = backup.CreateCommand();
+        backupRead.CommandText = "SELECT COUNT(*) FROM consumer.personal_todos;";
+        Assert.True(Convert.ToInt32(await backupRead.ExecuteScalarAsync()) >= 1);
+        await using var backupWrite = backup.CreateCommand();
+        backupWrite.CommandText =
+            """
+            INSERT INTO consumer.personal_todos (
+              id, owner_user_identity_id, title, priority, status, created_at_utc, updated_at_utc, version)
+            VALUES (@id, @owner, 'Todo', 'Normal', 'Open', now(), now(), 1);
+            """;
+        backupWrite.Parameters.AddWithValue("id", Guid.NewGuid());
+        backupWrite.Parameters.AddWithValue("owner", Guid.NewGuid());
+        var backupDenied = await Assert.ThrowsAsync<PostgresException>(() => backupWrite.ExecuteNonQueryAsync());
+        Assert.Equal("42501", backupDenied.SqlState);
     }
 
     [Fact]
@@ -175,7 +204,7 @@ public sealed class ConsumerFoundationMigrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Target_guard_refuses_local_validation_and_platform_databases()
+    public async Task Target_guard_refuses_local_validation_and_platform_databases()
     {
         Assert.Throws<InvalidOperationException>(() =>
             ConsumerDatabaseTargetGuard.EnsureDisposableOrDesignTarget(
@@ -183,7 +212,14 @@ public sealed class ConsumerFoundationMigrationTests : IAsyncLifetime
         Assert.Throws<InvalidOperationException>(() =>
             ConsumerDatabaseTargetGuard.EnsureDisposableOrDesignTarget(
                 "Host=127.0.0.1;Port=5432;Database=exits_platform;Username=postgres;Password=x"));
+        Assert.Throws<InvalidOperationException>(() =>
+            ConsumerDatabaseTargetGuard.EnsureDisposableOrDesignTarget(
+                "Host=127.0.0.1;Port=5434;Database=exits_consumer;Username=postgres;Password=x"));
         ConsumerDatabaseTargetGuard.EnsureDisposableOrDesignTarget(_container.GetConnectionString());
+
+        var adminMigrate = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ConsumerDatabaseProvisioning.ApplyMigrationsAsOwnerAsync(_container.GetConnectionString()));
+        Assert.Contains("owner role", adminMigrate.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -192,28 +228,73 @@ public sealed class ConsumerFoundationMigrationTests : IAsyncLifetime
         Assert.Equal(29, ConsumerCrossOwnerReferencePolicy.All.Count);
         Assert.Equal(27, ConsumerCrossOwnerReferencePolicy.All.Count(r => r.Owner == "PlatformIdentity"));
         Assert.Equal(2, ConsumerCrossOwnerReferencePolicy.All.Count(r => r.Owner == "PlatformOrganization"));
-        Assert.Equal(96, ConsumerConnectionPoolBudget.CombinedSingleHostBudget);
-        Assert.True(ConsumerConnectionPoolBudget.CombinedSingleHostBudget <= ConsumerConnectionPoolBudget.UsableConnections);
+        Assert.Equal(68, ConsumerConnectionPoolBudget.CombinedSingleHostBudget);
+        Assert.Equal(29, ConsumerConnectionPoolBudget.Headroom);
+        Assert.True(ConsumerConnectionPoolBudget.Headroom >= ConsumerConnectionPoolBudget.MinimumMaintenanceReserve);
 
         var personal = new ConsumerIdentitySnapshot(Guid.NewGuid(), "Personal", null, false);
         Assert.True(ConsumerIdentityLifecycle.ValidateWrite(personal.IdentityId, personal).IsAccepted);
 
         var staff = new ConsumerIdentitySnapshot(Guid.NewGuid(), "Organization", Guid.NewGuid(), false);
         Assert.False(ConsumerIdentityLifecycle.ValidateWrite(staff.IdentityId, staff).IsAccepted);
+
+        var disabled = new ConsumerIdentitySnapshot(Guid.NewGuid(), "Personal", null, true);
+        Assert.False(ConsumerIdentityLifecycle.ValidateWrite(disabled.IdentityId, disabled).IsAccepted);
+
+        var platform = new ConsumerIdentitySnapshot(Guid.NewGuid(), "Platform", null, false);
+        Assert.False(ConsumerIdentityLifecycle.ValidateWrite(platform.IdentityId, platform).IsAccepted);
+
+        var bound = new ConsumerIdentitySnapshot(Guid.NewGuid(), "Personal", Guid.NewGuid(), false);
+        Assert.False(ConsumerIdentityLifecycle.ValidateWrite(bound.IdentityId, bound).IsAccepted);
+
+        Assert.False(ConsumerIdentityLifecycle.ValidateWrite(Guid.Empty, personal).IsAccepted);
+        Assert.False(ConsumerIdentityLifecycle.ValidateWrite(personal.IdentityId, null).IsAccepted);
         Assert.Contains("disables or deletes", string.Join(' ', ConsumerIdentityLifecycle.DeletionLifecycleSteps), StringComparison.OrdinalIgnoreCase);
+        Assert.NotEmpty(ConsumerRuntimeImplementationGates.MandatoryBeforeConsumerRuntime);
+    }
+
+    [Fact]
+    public void Design_time_factory_requires_an_explicit_guarded_connection_string()
+    {
+        var previous = Environment.GetEnvironmentVariable("CONSUMER_DATABASE");
+        try
+        {
+            Environment.SetEnvironmentVariable("CONSUMER_DATABASE", null);
+            var factory = new ConsumerDbContextDesignTimeFactory();
+            var missing = Assert.Throws<InvalidOperationException>(() => factory.CreateDbContext([]));
+            Assert.Contains("CONSUMER_DATABASE", missing.Message, StringComparison.Ordinal);
+
+            Environment.SetEnvironmentVariable(
+                "CONSUMER_DATABASE",
+                "Host=127.0.0.1;Port=5434;Database=exits_consumer;Username=postgres;Password=x");
+            Assert.Throws<InvalidOperationException>(() => factory.CreateDbContext([]));
+
+            Environment.SetEnvironmentVariable(
+                "CONSUMER_DATABASE",
+                "Host=127.0.0.1;Port=55432;Database=exits_consumer;Username=postgres;Password=x");
+            using var db = factory.CreateDbContext([]);
+            Assert.NotNull(db);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CONSUMER_DATABASE", previous);
+        }
     }
 
     private async Task<ConsumerProvisionedDatabase> ProvisionAsync(string databaseName)
     {
         var ownerPassword = Guid.NewGuid().ToString("N");
         var appPassword = Guid.NewGuid().ToString("N");
+        var backupPassword = Guid.NewGuid().ToString("N");
         return await ConsumerDatabaseProvisioning.ProvisionAsync(
             _container.GetConnectionString(),
             databaseName,
             ownerPassword,
             appPassword,
+            backupPassword,
             ownerRole: databaseName + "_owner",
-            appRole: databaseName + "_app");
+            appRole: databaseName + "_app",
+            backupRole: databaseName + "_backup");
     }
 
     private static ConsumerDbContext CreateContext(string connectionString) =>

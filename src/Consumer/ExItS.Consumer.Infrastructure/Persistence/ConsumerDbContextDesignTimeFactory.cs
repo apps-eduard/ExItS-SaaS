@@ -10,9 +10,15 @@ internal sealed class ConsumerDbContextDesignTimeFactory : IDesignTimeDbContextF
     {
         var connectionString = args.Length > 0 && !string.IsNullOrWhiteSpace(args[0])
             ? args[0]
-            : Environment.GetEnvironmentVariable("CONSUMER_DATABASE")
-              ?? "Host=127.0.0.1;Port=5434;Database=ExItS_Consumer_Design;Username=postgres;Password=exits_platform_dev_only";
+            : Environment.GetEnvironmentVariable("CONSUMER_DATABASE");
 
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "Set CONSUMER_DATABASE or pass an explicit connection string. Design-time Consumer migrations do not use a default host or port.");
+        }
+
+        ConsumerDatabaseTargetGuard.EnsureDisposableOrDesignTarget(connectionString);
         return new ConsumerDbContext(ConsumerPersistence.CreateOptions(connectionString));
     }
 }

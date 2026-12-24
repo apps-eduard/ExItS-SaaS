@@ -44,10 +44,11 @@ namespace ExItS.Platform.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Explicit Platform Npgsql pool budget sized so Platform (32) + POS (48) = 80 stays strictly below
-    /// PostgreSQL default max_connections=100 (97 non-superuser slots), leaving 17 slots headroom.
+    /// Explicit Platform Npgsql pool budget for a shared PostgreSQL instance with POS and Consumer.
+    /// Single-replica default: Platform 24 + POS 32 + Consumer 12 = 68 of 97 usable connections,
+    /// leaving 29 slots of headroom including a maintenance reserve of at least 10.
     /// </summary>
-    public const int DefaultMaxPoolSize = 32;
+    public const int DefaultMaxPoolSize = 24;
 
     public static IServiceCollection AddPlatformPersistence(
         this IServiceCollection services,

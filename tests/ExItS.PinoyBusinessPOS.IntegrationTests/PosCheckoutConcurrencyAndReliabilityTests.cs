@@ -110,6 +110,98 @@ public sealed class PosCheckoutConcurrencyAndReliabilityTests(PosPostgreSqlFixtu
     }
 
     [Fact]
+    public async Task Fifty_simultaneous_same_sku_checkouts_with_reduced_pos_pool_conserve_stock_and_receipts()
+    {
+        await using var factory = new PosApiFactory(WithPosPoolSize(fixture.ConnectionString, 32));
+        var client = factory.CreateClient();
+        var org = Guid.NewGuid();
+
+        var product = await CreateTrackedProductAsync(client, org, "Sardinas 50", 25m, openingQty: 50m, PrimaryBranch);
+        await PosShiftIntegrationSupport.EnsureOpenShiftAsync(client, org, DefaultActor);
+
+        using var barrier = new Barrier(50);
+        var tasks = Enumerable.Range(0, 50).Select(async _ =>
+        {
+            await Task.Run(() => barrier.SignalAndWait(TimeSpan.FromSeconds(20)));
+            var body = new CheckoutSaleRequest(
+                [new CheckoutSaleLineRequest(product.ProductId, 1m)],
+                PosSaleOptions.CashPaymentMethod,
+                25m);
+            using var req = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch);
+            req.Content = JsonContent.Create(body, options: JsonOptions);
+            var res = await client.SendAsync(req);
+            var dto = res.StatusCode == HttpStatusCode.Created
+                ? await res.Content.ReadFromJsonAsync<PosSaleDto>(JsonOptions)
+                : null;
+            return (res.StatusCode, dto);
+        }).ToArray();
+
+        var outcomes = await Task.WhenAll(tasks);
+
+        Assert.All(outcomes, o => Assert.Equal(HttpStatusCode.Created, o.StatusCode));
+        var saleNumbers = outcomes
+            .Select(o => o.dto!.SaleNumber)
+            .OrderBy(n => n, StringComparer.Ordinal)
+            .ToList();
+        Assert.Equal(50, saleNumbers.Distinct(StringComparer.Ordinal).Count());
+        for (var i = 1; i <= 50; i++)
+        {
+            Assert.EndsWith($"-{i:000}", saleNumbers[i - 1], StringComparison.Ordinal);
+        }
+
+        await using var db = CreateDbContext();
+        var account = await db.InventoryAccounts.AsNoTracking()
+            .SingleAsync(a => a.OrganizationId == org && a.ProductId == product.ProductId);
+        Assert.Equal(0m, account.OnHandQuantity);
+        var deductions = await db.StockMovements.AsNoTracking()
+            .CountAsync(m => m.OrganizationId == org && m.ProductId == product.ProductId && m.MovementType == "SaleDeduction");
+        Assert.Equal(50, deductions);
+    }
+
+    [Fact]
+    public async Task Sixteen_worker_sustained_checkouts_with_reduced_pos_pool_conserve_stock()
+    {
+        await using var factory = new PosApiFactory(WithPosPoolSize(fixture.ConnectionString, 32));
+        var client = factory.CreateClient();
+        var org = Guid.NewGuid();
+
+        const int workers = 16;
+        const int perWorker = 4;
+        var product = await CreateTrackedProductAsync(client, org, "Sustained SKU", 10m, openingQty: workers * perWorker, PrimaryBranch);
+        await PosShiftIntegrationSupport.EnsureOpenShiftAsync(client, org, DefaultActor);
+
+        var tasks = Enumerable.Range(0, workers).Select(async _ =>
+        {
+            var created = 0;
+            for (var i = 0; i < perWorker; i++)
+            {
+                var body = new CheckoutSaleRequest(
+                    [new CheckoutSaleLineRequest(product.ProductId, 1m)],
+                    PosSaleOptions.CashPaymentMethod,
+                    10m);
+                using var req = Scoped(HttpMethod.Post, SalesPath, org, DefaultActor, PrimaryBranch);
+                req.Content = JsonContent.Create(body, options: JsonOptions);
+                using var res = await client.SendAsync(req);
+                Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+                created++;
+            }
+
+            return created;
+        }).ToArray();
+
+        var completed = await Task.WhenAll(tasks);
+        Assert.Equal(workers * perWorker, completed.Sum());
+
+        await using var db = CreateDbContext();
+        var account = await db.InventoryAccounts.AsNoTracking()
+            .SingleAsync(a => a.OrganizationId == org && a.ProductId == product.ProductId);
+        Assert.Equal(0m, account.OnHandQuantity);
+        var deductions = await db.StockMovements.AsNoTracking()
+            .CountAsync(m => m.OrganizationId == org && m.ProductId == product.ProductId && m.MovementType == "SaleDeduction");
+        Assert.Equal(workers * perWorker, deductions);
+    }
+
+    [Fact]
     public async Task Reverse_line_order_overlapping_carts_never_deadlock_or_corrupt_stock()
     {
         await using var factory = new PosApiFactory(fixture.ConnectionString);
@@ -1801,6 +1893,15 @@ public sealed class PosCheckoutConcurrencyAndReliabilityTests(PosPostgreSqlFixtu
 
             return result;
         }
+    }
+
+    private static string WithPosPoolSize(string connectionString, int maxPoolSize)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString)
+        {
+            MaxPoolSize = maxPoolSize
+        };
+        return builder.ConnectionString;
     }
 
     private sealed class PosApiFactory(

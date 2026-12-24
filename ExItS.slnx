@@ -56,6 +56,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/ExItS.BackupRestore.Cli/ExItS.BackupRestore.Cli.csproj" />
+    <Project Path="tools/ExItS.ConsumerDatabase.Cli/ExItS.ConsumerDatabase.Cli.csproj" />
     <Project Path="tools/ExItS.Deployment.Cli/ExItS.Deployment.Cli.csproj" />
     <Project Path="tools/ExItS.LocalValidation.Supervisor/ExItS.LocalValidation.Supervisor.csproj" />
   </Folder>

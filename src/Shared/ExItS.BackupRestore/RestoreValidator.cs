@@ -230,6 +230,19 @@ public static class RestoreValidator
         "personal_todos"
     ];
 
+    public static readonly string[] ConsumerSupportingIndexes =
+    [
+        "IX_personal_connection_requests_target_user_identity_id",
+        "IX_personal_contacts_linked_user_identity_id",
+        "IX_personal_contacts_resolved_user_identity_id",
+        "IX_personal_organization_connection_blocks_organization_id",
+        "IX_personal_reminders_created_by_user_identity_id",
+        "ix_personal_shared_utang_prefs_counterparty",
+        "IX_personal_utang_entries_created_by_user_identity_id",
+        "IX_personal_utang_entries_resolved_by_user_identity_id",
+        "IX_personal_utang_invitations_accepted_by_user_identity_id"
+    ];
+
     public static async Task<RestoreValidationResult> ValidateConsumerAsync(
         string connectionString,
         IReadOnlyDictionary<string, long>? expectedMinCounts = null,
@@ -289,6 +302,16 @@ public static class RestoreValidator
         if (!pendingPair)
         {
             findings.Add("Required constraint/index missing: consumer.ux_personal_connection_requests_pending_user_pair");
+        }
+
+        foreach (var indexName in ConsumerSupportingIndexes)
+        {
+            var present = await NamedConstraintOrIndexExistsAsync(connection, "consumer", indexName, ct)
+                .ConfigureAwait(false);
+            if (!present)
+            {
+                findings.Add($"Required supporting index missing: consumer.{indexName}");
+            }
         }
 
         if (expectedMinCounts is not null)

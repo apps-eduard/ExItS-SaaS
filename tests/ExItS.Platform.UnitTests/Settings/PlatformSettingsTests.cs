@@ -29,11 +29,11 @@ public sealed class PlatformSettingsTests
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var csb = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString()!);
 
-        Assert.Equal(32, csb.MaxPoolSize);
+        Assert.Equal(24, csb.MaxPoolSize);
 
         // Explicit connection-string MaxPoolSize override is preserved.
-        var explicitConn = PlatformDependencyInjectionPoolCheck("Host=127.0.0.1;Port=5432;Database=exits_platform_test;Username=exits;Password=exits;MaxPoolSize=24");
-        Assert.Equal(24, explicitConn.MaxPoolSize);
+        var explicitConn = PlatformDependencyInjectionPoolCheck("Host=127.0.0.1;Port=5432;Database=exits_platform_test;Username=exits;Password=exits;MaxPoolSize=16");
+        Assert.Equal(16, explicitConn.MaxPoolSize);
     }
 
     private static NpgsqlConnectionStringBuilder PlatformDependencyInjectionPoolCheck(string connectionString)

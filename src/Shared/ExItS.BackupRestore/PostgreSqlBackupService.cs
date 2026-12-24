@@ -228,6 +228,20 @@ public sealed class PostgreSqlBackupService
                 await RunProcessAsync(pgRestore, args, parsed.Password, ct).ConfigureAwait(false);
             }
 
+            if (request.ExpectedDatabaseKind == ExItsBackupDatabaseKind.Consumer)
+            {
+                var validation = await RestoreValidator.ValidateConsumerAsync(request.ConnectionString, ct: ct)
+                    .ConfigureAwait(false);
+                if (!validation.Passed)
+                {
+                    sw.Stop();
+                    return new RestoreResult(
+                        false,
+                        sw.Elapsed,
+                        "Consumer restore completed but automatic validation failed: " + string.Join("; ", validation.Findings));
+                }
+            }
+
             sw.Stop();
             return new RestoreResult(true, sw.Elapsed, "Restore completed.");
         }

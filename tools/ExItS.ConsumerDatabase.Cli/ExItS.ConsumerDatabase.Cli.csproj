@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ExItS.ConsumerDatabase.Cli</RootNamespace>
+    <AssemblyName>ExItS.ConsumerDatabase.Cli</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Consumer\ExItS.Consumer.Infrastructure\ExItS.Consumer.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

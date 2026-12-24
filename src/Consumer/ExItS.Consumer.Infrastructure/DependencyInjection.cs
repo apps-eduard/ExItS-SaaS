@@ -9,11 +9,11 @@ namespace ExItS.Consumer.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Consumer pool budget. Platform 32 + POS 48 + Consumer 16 = 96, leaving one usable
-    /// slot under PostgreSQL max_connections=100 with 3 reserved. Multi-replica hosts must
-    /// divide these budgets or use PgBouncer (R-221).
+    /// Consumer pool budget. Shared-instance single-replica default is Platform 24 + POS 32
+    /// + Consumer 12 = 68 of 97 usable connections. Multi-replica hosts must divide these
+    /// budgets or use PgBouncer / separate database hosts (R-221).
     /// </summary>
-    public const int DefaultMaxPoolSize = 16;
+    public const int DefaultMaxPoolSize = 12;
 
     public static IServiceCollection AddConsumerPersistence(
         this IServiceCollection services,
@@ -35,7 +35,7 @@ public static class DependencyInjection
         var maxPoolSize = DefaultMaxPoolSize;
         if (int.TryParse(config["DatabasePool:ConsumerMaxPoolSize"], out var configured))
         {
-            maxPoolSize = Math.Clamp(configured, 1, 32);
+            maxPoolSize = Math.Clamp(configured, 1, 24);
         }
 
         return ApplyDefaultPoolBudget(rawConnectionString, maxPoolSize);
@@ -50,7 +50,7 @@ public static class DependencyInjection
 
         var builder = new NpgsqlConnectionStringBuilder(rawConnectionString)
         {
-            MaxPoolSize = Math.Clamp(maxPoolSize, 1, 32)
+            MaxPoolSize = Math.Clamp(maxPoolSize, 1, 24)
         };
         return builder.ConnectionString;
     }

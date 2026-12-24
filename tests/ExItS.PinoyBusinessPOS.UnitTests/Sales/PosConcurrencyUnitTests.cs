@@ -263,7 +263,7 @@ public sealed class PosConcurrencyUnitTests
         var db = scope.ServiceProvider.GetRequiredService<PosDbContext>();
         var csb = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString()!);
 
-        Assert.Equal(48, csb.MaxPoolSize);
+        Assert.Equal(32, csb.MaxPoolSize);
     }
 
     [Fact]

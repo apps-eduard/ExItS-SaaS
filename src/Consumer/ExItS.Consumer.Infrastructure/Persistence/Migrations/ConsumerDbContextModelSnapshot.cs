@@ -208,6 +208,9 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RequesterContactId");
 
+                    b.HasIndex("TargetUserIdentityId")
+                        .HasDatabaseName("IX_personal_connection_requests_target_user_identity_id");
+
                     b.HasIndex("RequesterUserIdentityId", "TargetUserIdentityId", "Status")
                         .HasDatabaseName("ix_personal_connection_requests_requester_target_status");
 
@@ -298,7 +301,13 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("LinkedUserIdentityId")
+                        .HasDatabaseName("IX_personal_contacts_linked_user_identity_id");
+
                     b.HasIndex("OwnerUserIdentityId");
+
+                    b.HasIndex("ResolvedUserIdentityId")
+                        .HasDatabaseName("IX_personal_contacts_resolved_user_identity_id");
 
                     b.HasIndex("OwnerUserIdentityId", "Email")
                         .IsUnique()
@@ -675,6 +684,9 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("IX_personal_organization_connection_blocks_organization_id");
+
                     b.HasIndex("PersonalUserIdentityId")
                         .HasDatabaseName("ix_personal_org_connection_blocks_personal_active")
                         .HasFilter("status = 'Active'");
@@ -748,6 +760,9 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                         .HasColumnName("updated_at_utc");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserIdentityId")
+                        .HasDatabaseName("IX_personal_reminders_created_by_user_identity_id");
 
                     b.HasIndex("DebtRelationshipId");
 
@@ -953,6 +968,9 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CounterpartyUserIdentityId")
+                        .HasDatabaseName("ix_personal_shared_utang_prefs_counterparty");
 
                     b.HasIndex("OwnerUserIdentityId", "CounterpartyUserIdentityId")
                         .IsUnique()
@@ -1227,7 +1245,13 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedByUserIdentityId")
+                        .HasDatabaseName("IX_personal_utang_entries_created_by_user_identity_id");
+
                     b.HasIndex("RelationshipId");
+
+                    b.HasIndex("ResolvedByUserIdentityId")
+                        .HasDatabaseName("IX_personal_utang_entries_resolved_by_user_identity_id");
 
                     b.HasIndex("RelationshipId", "Status");
 
@@ -1307,6 +1331,9 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                         .HasColumnName("updated_at_utc");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AcceptedByUserIdentityId")
+                        .HasDatabaseName("IX_personal_utang_invitations_accepted_by_user_identity_id");
 
                     b.HasIndex("InviteTargetNormalizedEmail");
 

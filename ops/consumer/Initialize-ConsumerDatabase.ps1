@@ -5,22 +5,22 @@
 .NOTES
   Passwords come from environment variables. Never commit credentials.
   Forbidden ports: 15533, 15534, 5434.
+  Migrations run as the owner role, not the admin or application role.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $AdminConnectionString,
     [string] $DatabaseName = 'exits_consumer',
-    [string] $OwnerRole = 'exits_consumer_owner',
-    [string] $AppRole = 'exits_consumer_app',
     [string] $OwnerPassword = $env:EXITS_CONSUMER_OWNER_PASSWORD,
     [string] $AppPassword = $env:EXITS_CONSUMER_APP_PASSWORD,
+    [string] $BackupPassword = $env:EXITS_CONSUMER_BACKUP_PASSWORD,
     [switch] $ApplyMigrations
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-if ([string]::IsNullOrWhiteSpace($OwnerPassword) -or [string]::IsNullOrWhiteSpace($AppPassword)) {
-    throw 'Set EXITS_CONSUMER_OWNER_PASSWORD and EXITS_CONSUMER_APP_PASSWORD (or -OwnerPassword / -AppPassword). Do not commit them.'
+if ([string]::IsNullOrWhiteSpace($OwnerPassword) -or [string]::IsNullOrWhiteSpace($AppPassword) -or [string]::IsNullOrWhiteSpace($BackupPassword)) {
+    throw 'Set EXITS_CONSUMER_OWNER_PASSWORD, EXITS_CONSUMER_APP_PASSWORD, and EXITS_CONSUMER_BACKUP_PASSWORD. Do not commit them.'
 }
 
 $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
@@ -36,16 +36,30 @@ if ($database -match 'exits_platform|exits_pos|ExItS_Platform|ExItS_PinoyBusines
 }
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
-$project = Join-Path $repoRoot 'src\Consumer\ExItS.Consumer.Infrastructure\ExItS.Consumer.Infrastructure.csproj'
+$cli = Join-Path $repoRoot 'tools\ExItS.ConsumerDatabase.Cli\ExItS.ConsumerDatabase.Cli.csproj'
+
+$env:EXITS_CONSUMER_ADMIN_DATABASE = $AdminConnectionString
+$env:EXITS_CONSUMER_DATABASE_NAME = $DatabaseName
+$env:EXITS_CONSUMER_OWNER_PASSWORD = $OwnerPassword
+$env:EXITS_CONSUMER_APP_PASSWORD = $AppPassword
+$env:EXITS_CONSUMER_BACKUP_PASSWORD = $BackupPassword
 
 Write-Host "Provisioning isolated Consumer database '$DatabaseName' on port $port."
 Write-Host 'B7.1 does not wire Platform runtime to this database. Personal HTTP stays on Platform until a later cutover authorization.'
 
+& dotnet run --project $cli -c Release -- provision
+if ($LASTEXITCODE -ne 0) { throw 'Consumer provisioning failed.' }
+
 if ($ApplyMigrations) {
-    $env:CONSUMER_DATABASE = $AdminConnectionString
-    & dotnet ef database update --project $project --context ConsumerDbContext -- $AdminConnectionString
+    $ownerBuilder = [System.Data.Common.DbConnectionStringBuilder]::new()
+    $ownerBuilder.ConnectionString = $AdminConnectionString
+    $ownerHost = if ($ownerBuilder.ContainsKey('Host')) { [string]$ownerBuilder['Host'] } else { '127.0.0.1' }
+    $ownerCs = "Host=$ownerHost;Port=$port;Database=$DatabaseName;Username=exits_consumer_owner;Password=$OwnerPassword"
+    $env:EXITS_CONSUMER_OWNER_DATABASE = $ownerCs
+    $env:CONSUMER_DATABASE = $ownerCs
+    & dotnet run --project $cli -c Release -- migrate
     if ($LASTEXITCODE -ne 0) { throw 'Consumer migration apply failed.' }
 }
 
-Write-Host 'Provisioning SQL is implemented in ConsumerDatabaseProvisioning. Use the Consumer integration rehearsal on disposable PostgreSQL 18 for apply/rollback/re-apply evidence.'
-Write-Host "Owner role: $OwnerRole. App role: $AppRole. Pool budget: 16."
+Write-Host 'Owner role applies migrations. App role receives DML without migration-history writes. Backup role is read-only.'
+Write-Host 'Pool budget: Platform 24 + POS 32 + Consumer 12 = 68 of 97 usable connections.'
