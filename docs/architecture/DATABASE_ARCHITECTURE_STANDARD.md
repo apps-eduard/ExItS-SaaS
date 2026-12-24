@@ -94,7 +94,7 @@ Changing a registry requires a reviewer to confirm the object is intentional and
 
 ## 10. Future independent databases
 
-The target state is one database per owner: Platform identity, Consumer, and each product. A dedicated Consumer database is a **mandatory pre-production requirement**. B7.1 foundation is authorized on a feature branch; runtime cutover is not. Proposed name: `ExItS_Consumer` (live lowercase convention `exits_consumer`). Canonical foundation: [stage-b7-consumer-database-foundation.md](stage-b7-consumer-database-foundation.md).
+The target state is one database per owner: Platform identity, Consumer, and each product. A dedicated Consumer database is a **mandatory pre-production requirement**. B7.1.1 foundation is on `main`. B7.3 dedicated Consumer API is on a feature branch; runtime cutover is not authorized. Proposed name: `ExItS_Consumer` (live lowercase convention `exits_consumer`). Canonical foundation: [stage-b7-consumer-database-foundation.md](stage-b7-consumer-database-foundation.md).
 
 Design now so the split stays mechanical:
 
