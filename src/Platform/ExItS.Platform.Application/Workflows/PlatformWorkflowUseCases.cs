@@ -8,6 +8,7 @@ using ExItS.Platform.Domain.Abstractions;
 using ExItS.Platform.Domain.Identity;
 using ExItS.Platform.Domain.Organizations;
 using ExItS.Platform.Domain.Personal;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ExItS.Platform.Application.Workflows;
 
@@ -15,103 +16,73 @@ public sealed class DispatchPlatformOutbox
 {
     public const int MaxAttempts = 8;
 
-    private readonly IPlatformWorkflowStore _store;
-    private readonly IPlatformUnitOfWork _unitOfWork;
+    // Remote-only messages stay pending without consuming attempts until a publisher is installed.
+    private static readonly string[] LocalEvents =
+    [
+        PlatformOutboxEventTypes.CustomerLinkAccepted,
+        PlatformOutboxEventTypes.OrganizationDisconnectBlockRequested,
+        "DuplicateProbe"
+    ];
+
+    private readonly IServiceScopeFactory _scopes;
     private readonly IClock _clock;
-    private readonly IPersonalOrganizationConnectionBlockRepository? _blocks;
-    private readonly ICustomerLinkRequestRepository? _requests;
-    private readonly IOrganizationInAppNotificationRepository? _orgNotifications;
-    private readonly IPlatformUserRepository? _users;
+    private readonly IConsumerWorkflowPublisher? _publisher;
 
     public DispatchPlatformOutbox(
-        IPlatformWorkflowStore store,
-        IPlatformUnitOfWork unitOfWork,
+        IServiceScopeFactory scopes,
         IClock clock,
-        IPersonalOrganizationConnectionBlockRepository? blocks = null,
-        ICustomerLinkRequestRepository? requests = null,
-        IOrganizationInAppNotificationRepository? orgNotifications = null,
-        IPlatformUserRepository? users = null)
+        IConsumerWorkflowPublisher? publisher = null)
     {
-        _store = store;
-        _unitOfWork = unitOfWork;
+        _scopes = scopes;
         _clock = clock;
-        _blocks = blocks;
-        _requests = requests;
-        _orgNotifications = orgNotifications;
-        _users = users;
+        _publisher = publisher;
     }
 
     public async Task<int> ExecuteAsync(CancellationToken cancellationToken = default)
     {
         var now = _clock.UtcNow;
-        var messages = await _store.ListDispatchableAsync(now, 50, cancellationToken).ConfigureAwait(false);
         var processed = 0;
-        foreach (var message in messages)
+        for (var i = 0; i < 50; i++)
         {
-            try
+            // Never reuse the calling saga's context or a previous delivery's failed unit of work.
+            await using var scope = _scopes.CreateAsyncScope();
+            var services = scope.ServiceProvider;
+            var store = services.GetRequiredService<IPlatformWorkflowStore>();
+            var publisher = services.GetService<IConsumerWorkflowPublisher>() ?? _publisher;
+            var result = await store.DispatchNextAsync(
+                now,
+                publisher is null ? LocalEvents : null,
+                (message, ct) => HandleAsync(message, services, publisher, ct),
+                cancellationToken).ConfigureAwait(false);
+            if (result == PlatformDispatchResult.Empty)
             {
-                if (await _store.InboxContainsAsync(message.EventId, cancellationToken).ConfigureAwait(false))
-                {
-                    await _store.UpdateOutboxAsync(
-                            message with
-                            {
-                                Status = PlatformOutboxStatuses.Acked,
-                                PublishedAtUtc = now,
-                                LastError = null
-                            },
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                    processed++;
-                    continue;
-                }
-
-                await HandleAsync(message, cancellationToken).ConfigureAwait(false);
-                await _store.AddInboxAsync(
-                        new PlatformInboxMessage(message.EventId, message.EventType, now),
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                await _store.UpdateOutboxAsync(
-                        message with
-                        {
-                            Status = PlatformOutboxStatuses.Acked,
-                            AttemptCount = message.AttemptCount + 1,
-                            PublishedAtUtc = now,
-                            LastError = null
-                        },
-                        cancellationToken)
-                    .ConfigureAwait(false);
+                break;
+            }
+            if (result == PlatformDispatchResult.Acked)
+            {
                 processed++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                var attempts = message.AttemptCount + 1;
-                var dead = attempts >= MaxAttempts;
-                var delaySeconds = Math.Min(300, (int)Math.Pow(2, Math.Min(attempts, 8)));
-                await _store.UpdateOutboxAsync(
-                        message with
-                        {
-                            Status = dead ? PlatformOutboxStatuses.DeadLetter : PlatformOutboxStatuses.Pending,
-                            AttemptCount = attempts,
-                            NextAttemptAtUtc = now.AddSeconds(delaySeconds),
-                            LastError = ex.Message.Length > 512 ? ex.Message[..512] : ex.Message
-                        },
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
-        }
-
-        if (messages.Count > 0)
-        {
-            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return processed;
     }
 
-    private async Task HandleAsync(PlatformOutboxMessage message, CancellationToken cancellationToken)
+    private async Task HandleAsync(
+        PlatformOutboxMessage message,
+        IServiceProvider services,
+        IConsumerWorkflowPublisher? publisher,
+        CancellationToken cancellationToken)
     {
-        if (message.EventType == PlatformOutboxEventTypes.OrganizationDisconnectBlockRequested
-            && _blocks is not null)
+        if (publisher is not null)
+        {
+            await publisher.PublishAsync(message, cancellationToken).ConfigureAwait(false);
+            if (message.EventType != PlatformOutboxEventTypes.CustomerLinkAccepted)
+            {
+                return;
+            }
+        }
+
+        if (message.EventType == PlatformOutboxEventTypes.OrganizationDisconnectBlockRequested)
         {
             using var document = JsonDocument.Parse(message.PayloadJson);
             var organizationId = Guid.Parse(document.RootElement.GetProperty("organizationId").GetString()!);
@@ -119,33 +90,48 @@ public sealed class DispatchPlatformOutbox
                 document.RootElement.GetProperty("personalUserIdentityId").GetString()!);
             await CustomerConnectionBlockSupport
                 .ActivateOrCreateAsync(
-                    _blocks,
+                    services.GetRequiredService<IPersonalOrganizationConnectionBlockRepository>(),
                     PlatformUserId.From(personalUserIdentityId),
                     PlatformOrganizationId.From(organizationId),
                     _clock.UtcNow,
                     sourceRequestId: null,
-                    cancellationToken)
+                    cancellationToken,
+                    requestedAtUtc: message.CreatedAtUtc)
                 .ConfigureAwait(false);
             return;
         }
 
-        if (message.EventType != PlatformOutboxEventTypes.CustomerLinkAccepted
-            || _requests is null
-            || _orgNotifications is null)
+        if (message.EventType == "DuplicateProbe")
         {
+            // A diagnostic receipt's entire requested effect is the unique, durable inbox entry.
+            using var probe = JsonDocument.Parse(message.PayloadJson);
+            if (!probe.RootElement.GetProperty("probe").GetBoolean())
+            {
+                throw new InvalidOperationException("Invalid inbox receipt probe.");
+            }
             return;
         }
 
-        var request = await _requests
+        if (message.EventType != PlatformOutboxEventTypes.CustomerLinkAccepted)
+        {
+            throw new InvalidOperationException("No local handler for this workflow event.");
+        }
+
+        var request = await services.GetRequiredService<ICustomerLinkRequestRepository>()
             .GetByIdAsync(CustomerLinkRequestId.From(message.AggregateId), cancellationToken)
             .ConfigureAwait(false);
-        if (request?.InvitedByUserId is null || request.AcceptedByUserId is null)
+        if (request?.AcceptedByUserId is null)
+        {
+            throw new InvalidOperationException("Accepted customer link request not found.");
+        }
+        if (request.InvitedByUserId is null)
         {
             return;
         }
 
         var relatedId = request.Id.Value.ToString("D");
-        var existing = await _orgNotifications
+        var orgNotifications = services.GetRequiredService<IOrganizationInAppNotificationRepository>();
+        var existing = await orgNotifications
             .FindByRecipientRelatedAsync(
                 request.InvitedByUserId,
                 CustomerLinkNotificationTypes.OrganizationAccepted,
@@ -158,14 +144,12 @@ public sealed class DispatchPlatformOutbox
         }
 
         var personalName = "A customer";
-        if (_users is not null)
+        var acceptor = await services.GetRequiredService<IPlatformUserRepository>()
+            .GetByIdAsync(request.AcceptedByUserId, cancellationToken)
+            .ConfigureAwait(false);
+        if (acceptor is not null && !string.IsNullOrWhiteSpace(acceptor.DisplayName))
         {
-            var acceptor = await _users.GetByIdAsync(request.AcceptedByUserId, cancellationToken)
-                .ConfigureAwait(false);
-            if (acceptor is not null && !string.IsNullOrWhiteSpace(acceptor.DisplayName))
-            {
-                personalName = acceptor.DisplayName;
-            }
+            personalName = acceptor.DisplayName;
         }
 
         var notification = OrganizationInAppNotification.Create(
@@ -176,7 +160,7 @@ public sealed class DispatchPlatformOutbox
             CustomerLinkNotificationTypes.OrganizationAccepted,
             _clock.UtcNow,
             relatedId);
-        await _orgNotifications.AddAsync(notification, cancellationToken).ConfigureAwait(false);
+        await orgNotifications.AddAsync(notification, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -244,66 +228,155 @@ public sealed class ReconcilePlatformWorkflows
                 uniquePresent));
         }
 
-        var pending = await _store.ListDispatchableAsync(DateTimeOffset.UtcNow.AddYears(10), 500, cancellationToken)
+        var (pending, deadLetter) = await _store.CountOrganizationOutboxAsync(organizationId, cancellationToken)
             .ConfigureAwait(false);
-        return new WorkflowDiagnosticDto(
-            incomplete,
-            pending.Count(m => m.Status != PlatformOutboxStatuses.DeadLetter),
-            pending.Count(m => m.Status == PlatformOutboxStatuses.DeadLetter));
+        return new WorkflowDiagnosticDto(incomplete, pending, deadLetter);
     }
 }
 
-public sealed class CoordinatePersonalAccountDeletion
+public sealed class CoordinatePersonalAccountDeletion(
+    IPlatformUserRepository users,
+    IAccountProfileRepository profiles,
+    Authorization.IPlatformActorAccessor actors,
+    Authorization.IPlatformAuthorizationService authorization,
+    PlatformLifecycleStepUp stepUp,
+    Audit.IAuditWriter audit,
+    IAccountLifecycleRecordStore lifecycle,
+    IPlatformWorkflowStore workflows,
+    IPlatformUnitOfWork unitOfWork,
+    IClock clock)
 {
-    private readonly IPlatformUserRepository _users;
-    private readonly IAccountLifecycleRecordStore _lifecycle;
-    private readonly IPlatformWorkflowStore _workflows;
-    private readonly IPlatformUnitOfWork _unitOfWork;
-    private readonly IClock _clock;
+    public sealed record Result(AccountDeletionCoordinationDto Account, bool IdempotentReplay);
 
-    public CoordinatePersonalAccountDeletion(
-        IPlatformUserRepository users,
-        IAccountLifecycleRecordStore lifecycle,
-        IPlatformWorkflowStore workflows,
-        IPlatformUnitOfWork unitOfWork,
-        IClock clock)
-    {
-        _users = users;
-        _lifecycle = lifecycle;
-        _workflows = workflows;
-        _unitOfWork = unitOfWork;
-        _clock = clock;
-    }
-
-    public async Task<ApplicationResult<AccountDeletionCoordinationDto>> CoordinateAsync(
+    public async Task<ApplicationResult<Result>> ExecuteAsync(
         PlatformUserId userIdentityId,
-        bool erasureAuthorized,
+        bool requestErasure,
+        string? idempotencyKey,
+        string? reason,
+        string? actorPassword,
+        string? mfaCode,
         CancellationToken cancellationToken = default)
     {
-        var user = await _users.GetByIdAsync(userIdentityId, cancellationToken).ConfigureAwait(false);
-        if (user is null)
+        var actor = actors.GetCurrent();
+        var action = requestErasure ? PlatformWorkflowOperations.AccountErasure : PlatformWorkflowOperations.AccountDeletionCoordinate;
+        var target = userIdentityId.Value.ToString("D");
+        async Task<ApplicationResult<Result>> DeniedAsync(string code, string message)
         {
-            return ApplicationResult<AccountDeletionCoordinationDto>.Failure(
-                ApplicationErrorCodes.UserNotFound,
-                "Platform User was not found.");
+            await audit.WriteAsync(actor, action, nameof(PlatformUser), target, Domain.Audit.AuditOutcome.Denied,
+                reason: code, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return ApplicationResult<Result>.Failure(code, message);
         }
 
-        if (user.Status == AccountStatus.Active)
+        if (actor.PlatformUserId is not { } admin || actor.AccountClass != AccountClass.Platform
+            || actor.OrganizationId is not null || !actor.CanExercisePlatformPermissions)
         {
-            return ApplicationResult<AccountDeletionCoordinationDto>.Failure(
-                ApplicationErrorCodes.AccountDeletionIdentityStillActive,
-                "Disable login before coordinating account deletion. Finance is retained.");
+            return await DeniedAsync(ApplicationErrorCodes.AccountScopeDenied, "A Platform administrator session is required.");
         }
 
-        if (erasureAuthorized)
+        var permission = await authorization.EnsurePermissionForActorAsync(
+            actor, Domain.Authorization.PlatformPermission.ManagePlatformUsers, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+        if (!permission.IsSuccess)
         {
-            return ApplicationResult<AccountDeletionCoordinationDto>.Failure(
-                ApplicationErrorCodes.AccountErasureNotAuthorized,
-                "Erasure is a separately authorized workflow and is not performed by deactivation.");
+            return await DeniedAsync(permission.ErrorCode!, permission.ErrorMessage!);
         }
 
-        var now = _clock.UtcNow;
-        await _lifecycle.UpsertAsync(
+        var key = idempotencyKey?.Trim();
+        reason = reason?.Trim();
+        if (string.IsNullOrEmpty(key) || key.Length > 128 || key.Contains(',')
+            || string.IsNullOrEmpty(reason) || reason.Length > 512)
+        {
+            return await DeniedAsync(ApplicationErrorCodes.DomainViolation,
+                "Supply one Idempotency-Key (up to 128 characters) and a reason (up to 512 characters).");
+        }
+
+        // Serialize same-admin step-up + key reuse across targets, then same-target coordination across administrators.
+        // Step-up, lifecycle, operation, outbox and audit all commit in this one Platform transaction.
+        ApplicationResult<Result> result = null!;
+        await unitOfWork.ExecuteWithAdvisoryLockAsync(admin.Value, Guid.Empty, async ct =>
+        {
+            var failure = await stepUp.VerifyAsync(admin, actorPassword, mfaCode, ct).ConfigureAwait(false);
+            if (failure is not null)
+            {
+                result = await DeniedAsync(failure.ErrorCode!, failure.ErrorMessage!);
+                return;
+            }
+
+            await unitOfWork.AcquireTransactionAdvisoryLockAsync(userIdentityId.Value, userIdentityId.Value, ct)
+                .ConfigureAwait(false);
+            var payloadHash = WorkflowPayloadHasher.Hash($"{target}|{reason}");
+            var existing = await workflows.FindAsync(admin.Value, action, key, ct).ConfigureAwait(false);
+            if (existing is not null && (existing.AggregateId != userIdentityId.Value || existing.PayloadHash != payloadHash))
+            {
+                result = await DeniedAsync(ApplicationErrorCodes.WorkflowIdempotencyConflict,
+                    "Idempotency key was reused with a different target or reason.");
+                return;
+            }
+
+            var user = await users.GetByIdAsync(userIdentityId, ct).ConfigureAwait(false);
+            if (user is null)
+            {
+                result = await DeniedAsync(ApplicationErrorCodes.UserNotFound, "Platform User was not found.");
+                return;
+            }
+
+            // A Personal owner may also have an Organization profile; staff and Platform identities are never targets.
+            var accounts = await profiles.ListByUserAsync(userIdentityId, ct).ConfigureAwait(false);
+            if (admin == userIdentityId || user.HomeOrganizationId is not null
+                || !accounts.Any(p => p.AccountClass == AccountClass.Personal)
+                || accounts.Any(p => p.AccountClass == AccountClass.Platform))
+            {
+                result = await DeniedAsync(ApplicationErrorCodes.AccountScopeDenied, "A Personal account is required.");
+                return;
+            }
+
+            if (requestErasure)
+            {
+                result = await DeniedAsync(ApplicationErrorCodes.AccountErasureNotAuthorized,
+                    "Erasure remains owner-gated and is not performed by deletion coordination.");
+                return;
+            }
+
+            if (user.Status is not (AccountStatus.Deactivated or AccountStatus.Suspended))
+            {
+                result = await DeniedAsync(ApplicationErrorCodes.AccountDeletionIdentityStillActive,
+                    "Disable login before coordinating account deletion. Finance is retained.");
+                return;
+            }
+
+            if (existing is not null)
+            {
+                result = existing.Status switch
+                {
+                    "Completed:Deactivated" => Completed(AccountStatus.Deactivated, replay: true),
+                    "Completed:Suspended" => Completed(AccountStatus.Suspended, replay: true),
+                    _ => await DeniedAsync(ApplicationErrorCodes.WorkflowIdempotencyConflict,
+                        $"Deletion coordination is not complete ({existing.Status}).")
+                };
+                return;
+            }
+
+            var now = clock.UtcNow;
+            await workflows.AddAsync(new PlatformWorkflowOperation(
+                Guid.NewGuid(), admin.Value, action, key, payloadHash, $"Completed:{user.Status}",
+                userIdentityId.Value, now, now), ct).ConfigureAwait(false);
+            await RecordRetentionAsync(userIdentityId, now, ct).ConfigureAwait(false);
+            await audit.WriteAsync(actor, action, nameof(PlatformUser), target, Domain.Audit.AuditOutcome.Succeeded,
+                reason: reason, summary: "Login disabled; finance retained; no erasure.", cancellationToken: ct)
+                .ConfigureAwait(false);
+            result = Completed(user.Status, replay: false);
+        }, cancellationToken).ConfigureAwait(false);
+        return result;
+
+        ApplicationResult<Result> Completed(AccountStatus status, bool replay) =>
+            ApplicationResult<Result>.Success(new Result(new AccountDeletionCoordinationDto(
+                userIdentityId.Value, status.ToString(), LoginDisabled: true, FinanceRetained: true,
+                ErasurePerformed: false, Status: "FinanceRetained"), replay));
+    }
+
+    private async Task RecordRetentionAsync(PlatformUserId userIdentityId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await lifecycle.UpsertAsync(
                 userIdentityId.Value,
                 "FinanceRetained",
                 financeRetained: true,
@@ -311,7 +384,7 @@ public sealed class CoordinatePersonalAccountDeletion
                 now,
                 cancellationToken)
             .ConfigureAwait(false);
-        await _workflows.EnqueueOutboxAsync(
+        await workflows.EnqueueOutboxAsync(
                 new PlatformOutboxMessage(
                     Guid.NewGuid(),
                     "PlatformUser",
@@ -327,36 +400,24 @@ public sealed class CoordinatePersonalAccountDeletion
                     null),
                 cancellationToken)
             .ConfigureAwait(false);
-        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        return ApplicationResult<AccountDeletionCoordinationDto>.Success(
-            new AccountDeletionCoordinationDto(
-                userIdentityId.Value,
-                user.Status.ToString(),
-                LoginDisabled: true,
-                FinanceRetained: true,
-                ErasurePerformed: false,
-                Status: "FinanceRetained"));
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    // Unauthenticated/keyless service calls must not bypass the governance boundary.
+    public Task<ApplicationResult<AccountDeletionCoordinationDto>> CoordinateAsync(
+        PlatformUserId userIdentityId,
+        bool erasureAuthorized,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(ApplicationResult<AccountDeletionCoordinationDto>.Failure(
+            ApplicationErrorCodes.StepUpRequired, "Deletion coordination requires administrator step-up and an idempotency key."));
 
     public Task<ApplicationResult<AccountDeletionCoordinationDto>> RequestErasureAsync(
         PlatformUserId userIdentityId,
         bool separatelyAuthorized,
-        CancellationToken cancellationToken = default)
-    {
-        _ = userIdentityId;
-        _ = cancellationToken;
-        if (!separatelyAuthorized)
-        {
-            return Task.FromResult(ApplicationResult<AccountDeletionCoordinationDto>.Failure(
-                ApplicationErrorCodes.AccountErasureNotAuthorized,
-                "Erasure requires a separate owner authorization."));
-        }
-
-        return Task.FromResult(ApplicationResult<AccountDeletionCoordinationDto>.Failure(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(ApplicationResult<AccountDeletionCoordinationDto>.Failure(
             ApplicationErrorCodes.AccountErasureNotAuthorized,
             "Erasure remains owner-gated and is not executed by this coordination package."));
-    }
 }
 
 public sealed class RecoverPersonalUtangMigrations
@@ -383,5 +444,105 @@ public sealed class RecoverPersonalUtangMigrations
             .ConfigureAwait(false);
         recovered += await _dispatch.ExecuteAsync(cancellationToken).ConfigureAwait(false);
         return recovered;
+    }
+}
+
+public sealed record InboundConsumerWorkflowEvent(
+    Guid EventId,
+    string EventType,
+    Guid AggregateId,
+    string PayloadJson);
+
+public sealed class ReceiveConsumerWorkflowEvent(
+    IPlatformWorkflowStore workflows,
+    Personal.IPersonalUtangMigrationBatchRepository batches,
+    Personal.IPersonalUtangMigrationItemRepository items,
+    IClock clock)
+{
+    public async Task<bool> ReceiveAsync(
+        InboundConsumerWorkflowEvent message,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        if (message.EventId == Guid.Empty || message.AggregateId == Guid.Empty)
+        {
+            throw new InvalidOperationException("Inbound Consumer workflow event and aggregate ids are required.");
+        }
+
+        if (!string.Equals(message.EventType, "UtangSourceDispositionApplied", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Unsupported inbound Consumer workflow event.");
+        }
+
+        using var doc = JsonDocument.Parse(message.PayloadJson);
+        if (!doc.RootElement.TryGetProperty("batchId", out var batchProp)
+            || !batchProp.TryGetGuid(out var batchId)
+            || batchId != message.AggregateId
+            || !doc.RootElement.TryGetProperty("organizationId", out var orgProp)
+            || !orgProp.TryGetGuid(out var organizationId)
+            || organizationId == Guid.Empty)
+        {
+            throw new InvalidOperationException("Invalid UtangSourceDispositionApplied payload.");
+        }
+
+        var now = clock.UtcNow;
+        return await workflows.ReceiveInboundAsync(
+            message.EventId,
+            message.EventType,
+            now,
+            async ct =>
+            {
+                var batch = await batches
+                    .GetByIdAsync(PersonalUtangMigrationBatchId.From(batchId), ct)
+                    .ConfigureAwait(false);
+                if (batch is null || batch.DestinationOrganizationId.Value != organizationId)
+                {
+                    throw new InvalidOperationException("Unknown migration batch for Consumer disposition event.");
+                }
+
+                if (batch.Status == PersonalUtangMigrationBatchStatus.Executed)
+                {
+                    return;
+                }
+
+                if (batch.Status is PersonalUtangMigrationBatchStatus.DestinationCommitted
+                    or PersonalUtangMigrationBatchStatus.SourceDispositionFailed
+                    or PersonalUtangMigrationBatchStatus.SourceDispositionApplied)
+                {
+                    var batchItems = await items.ListByBatchAsync(batch.Id, ct).ConfigureAwait(false);
+                    foreach (var item in batchItems.Where(i => i.Status == PersonalUtangMigrationItemStatus.DestinationCommitted))
+                    {
+                        item.MarkMigrated(
+                            item.DestinationType ?? PersonalUtangMigrationDestinationType.BusinessCustomer,
+                            item.DestinationRecordId ?? Guid.Empty);
+                        await items.UpdateAsync(item, ct).ConfigureAwait(false);
+                    }
+
+                    if (batch.Status != PersonalUtangMigrationBatchStatus.SourceDispositionApplied)
+                    {
+                        batch.MarkSourceDispositionApplied();
+                    }
+
+                    batch.MarkExecuted(now);
+                    await batches.UpdateAsync(batch, ct).ConfigureAwait(false);
+                    await workflows.EnqueueOutboxAsync(
+                            new PlatformOutboxMessage(
+                                Guid.NewGuid(),
+                                "PersonalUtangMigrationBatch",
+                                batch.Id.Value,
+                                PlatformOutboxEventTypes.UtangMigrationExecuted,
+                                Guid.NewGuid(),
+                                $"{{\"batchId\":\"{batch.Id.Value:D}\",\"organizationId\":\"{organizationId:D}\",\"status\":\"Executed\"}}",
+                                PlatformOutboxStatuses.Pending,
+                                0,
+                                now,
+                                now,
+                                null,
+                                null),
+                            ct)
+                        .ConfigureAwait(false);
+                }
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 }

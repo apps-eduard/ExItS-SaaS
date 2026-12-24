@@ -337,6 +337,9 @@ public interface IPersonalPushNotificationSink
 
 public interface IPersonalUtangMigrationBatchRepository
 {
+    /// <summary>Nonblocking exclusive ownership across independently committed saga steps.</summary>
+    Task<IAsyncDisposable?> TryClaimAsync(Guid batchId, CancellationToken cancellationToken);
+
     Task<PersonalUtangMigrationBatch?> GetByIdAsync(
         PersonalUtangMigrationBatchId id,
         CancellationToken cancellationToken = default);

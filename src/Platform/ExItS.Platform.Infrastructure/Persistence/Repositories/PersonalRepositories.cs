@@ -1522,6 +1522,45 @@ internal sealed class PersonalNotificationDeliveryRepository(PlatformDbContext d
 
 internal sealed class PersonalUtangMigrationBatchRepository(PlatformDbContext db) : IPersonalUtangMigrationBatchRepository
 {
+    public async Task<IAsyncDisposable?> TryClaimAsync(Guid batchId, CancellationToken cancellationToken)
+    {
+        // Pin the Platform session, not a transaction. A process crash releases ownership;
+        // the next claimant reads the last committed step before doing any work.
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            await using var cmd = db.Database.GetDbConnection().CreateCommand();
+            cmd.CommandText = "SELECT pg_try_advisory_lock(hashtextextended(@batch, 741))";
+            cmd.Parameters.Add(new Npgsql.NpgsqlParameter("batch", batchId.ToString("D")));
+            if (await cmd.ExecuteScalarAsync(cancellationToken) is true)
+                return new BatchClaim(db, batchId);
+        }
+        catch
+        {
+            await db.Database.CloseConnectionAsync();
+            throw;
+        }
+
+        await db.Database.CloseConnectionAsync();
+        return null;
+    }
+
+    private sealed class BatchClaim(PlatformDbContext db, Guid batchId) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT pg_advisory_unlock(hashtextextended({batchId.ToString("D")}, 741))", CancellationToken.None);
+            }
+            finally
+            {
+                await db.Database.CloseConnectionAsync();
+            }
+        }
+    }
+
     public async Task<PersonalUtangMigrationBatch?> GetByIdAsync(
         PersonalUtangMigrationBatchId id,
         CancellationToken cancellationToken = default)

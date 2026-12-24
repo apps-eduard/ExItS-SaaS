@@ -166,48 +166,7 @@ internal static class UtangMigrationEndpoints
             return Results.Ok(diagnostic);
         });
 
-        app.MapPost("/api/v1/personal/account/deletion-coordination", async (
-            HttpContext http,
-            CoordinatePersonalAccountDeletion coordinate,
-            CancellationToken ct) =>
-        {
-            if (!TryGetUserId(http, out var userId))
-            {
-                return PlatformApiResults.Problem(
-                    ApplicationErrorCodes.SessionInvalid,
-                    "Authentication is required.",
-                    StatusCodes.Status401Unauthorized);
-            }
-
-            var result = await coordinate.CoordinateAsync(
-                    PlatformUserId.From(userId),
-                    erasureAuthorized: false,
-                    ct)
-                .ConfigureAwait(false);
-            return PlatformApiResults.FromResult(result, Results.Ok);
-        });
-
-        app.MapPost("/api/v1/personal/account/erasure", async (
-            HttpContext http,
-            CoordinatePersonalAccountDeletion coordinate,
-            CancellationToken ct) =>
-        {
-            if (!TryGetUserId(http, out var userId))
-            {
-                return PlatformApiResults.Problem(
-                    ApplicationErrorCodes.SessionInvalid,
-                    "Authentication is required.",
-                    StatusCodes.Status401Unauthorized);
-            }
-
-            var result = await coordinate.RequestErasureAsync(
-                    PlatformUserId.From(userId),
-                    separatelyAuthorized: false,
-                    ct)
-                .ConfigureAwait(false);
-            return PlatformApiResults.FromResult(result, Results.Ok);
-        });
-
+        Identity.AccountDeletionGovernanceEndpoints.Map(app);
         return app;
     }
 

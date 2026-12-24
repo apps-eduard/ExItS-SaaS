@@ -19,7 +19,7 @@ using Npgsql;
 namespace ExItS.Platform.IntegrationTests;
 
 [Collection(PostgreSqlCollection.Name)]
-public sealed class B74ConsumerWorkflowAcceptanceTests(PostgreSqlFixture fixture) : IAsyncLifetime
+public sealed partial class B74ConsumerWorkflowAcceptanceTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {
     private WorkflowApiFactory _factory = null!;
     private HttpClient _client = null!;
@@ -394,26 +394,67 @@ public sealed class B74ConsumerWorkflowAcceptanceTests(PostgreSqlFixture fixture
     {
         var seed = await SeedMigratableBusinessAsync("f20");
         var personalToken = await SwitchToPersonalAsync(seed);
-        using var active = Authed(HttpMethod.Post, "/api/v1/personal/account/deletion-coordination", personalToken);
-        var activeResponse = await _client.SendAsync(active);
+        var admin = await Support.PlatformIntegrationTestUsers.CreatePlatformStaffWithPasswordAsync(
+            _client, "f20admin", "PlatformAdministrator");
+        using var adminLogin = await _client.PostAsJsonAsync(
+            "/api/v1/platform/auth/login",
+            new { usernameOrEmail = admin.Username, password = admin.Password });
+        adminLogin.EnsureSuccessStatusCode();
+        var adminToken = (await adminLogin.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("sessionToken").GetString()!;
+
+        var coordRoute = $"/api/v1/platform/users/{seed.UserId:D}/deletion-coordination";
+        var erasureRoute = $"/api/v1/platform/users/{seed.UserId:D}/erasure";
+
+        using var activeReq = Authed(
+            HttpMethod.Post,
+            coordRoute,
+            adminToken,
+            new { reason = "Requested closure", actorPassword = admin.Password });
+        activeReq.Headers.Add("Idempotency-Key", Unique("f20-active"));
+        using var activeResponse = await _client.SendAsync(activeReq);
         Assert.Equal(HttpStatusCode.Conflict, activeResponse.StatusCode);
 
-        await DeactivateUserAsync(seed.UserId);
-        await using var scope = _factory.Services.CreateAsyncScope();
-        var coordinate = scope.ServiceProvider.GetRequiredService<CoordinatePersonalAccountDeletion>();
-        var result = await coordinate.CoordinateAsync(
-            ExItS.Platform.Domain.Identity.PlatformUserId.From(seed.UserId),
-            erasureAuthorized: false);
-        Assert.True(result.IsSuccess, result.ErrorMessage);
-        Assert.True(result.Value!.FinanceRetained);
-        Assert.False(result.Value.ErasurePerformed);
+        using var deactivateReq = Authed(
+            HttpMethod.Post,
+            $"/api/v1/platform/users/{seed.UserId:D}/deactivate",
+            adminToken,
+            new { reason = "Disable login before deletion coordination", actorPassword = admin.Password });
+        (await _client.SendAsync(deactivateReq)).EnsureSuccessStatusCode();
+
+        using var disabledPersonalReq = Authed(
+            HttpMethod.Post,
+            coordRoute,
+            personalToken,
+            new { reason = "Self attempt" });
+        disabledPersonalReq.Headers.Add("Idempotency-Key", Unique("f20-self"));
+        using var disabledPersonalResp = await _client.SendAsync(disabledPersonalReq);
+        Assert.Equal(HttpStatusCode.Unauthorized, disabledPersonalResp.StatusCode);
+
+        var coordKey = Unique("f20-coord");
+        using var coordReq = Authed(
+            HttpMethod.Post,
+            coordRoute,
+            adminToken,
+            new { reason = "Coordinate disabled personal account", actorPassword = admin.Password });
+        coordReq.Headers.Add("Idempotency-Key", coordKey);
+        using var coordResp = await _client.SendAsync(coordReq);
+        coordResp.EnsureSuccessStatusCode();
+        var coordBody = await coordResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(coordBody.GetProperty("financeRetained").GetBoolean());
+        Assert.False(coordBody.GetProperty("erasurePerformed").GetBoolean());
         Assert.Equal("Active", await RelationshipStatusAsync(seed.RelationshipId));
 
-        var erasure = await coordinate.RequestErasureAsync(
-            ExItS.Platform.Domain.Identity.PlatformUserId.From(seed.UserId),
-            separatelyAuthorized: false);
-        Assert.False(erasure.IsSuccess);
-        Assert.Equal(ApplicationErrorCodes.AccountErasureNotAuthorized, erasure.ErrorCode);
+        using var erasureReq = Authed(
+            HttpMethod.Post,
+            erasureRoute,
+            adminToken,
+            new { reason = "Attempt erasure", actorPassword = admin.Password });
+        erasureReq.Headers.Add("Idempotency-Key", Unique("f20-erase"));
+        using var erasureResp = await _client.SendAsync(erasureReq);
+        Assert.Equal(HttpStatusCode.Conflict, erasureResp.StatusCode);
+        var erasureError = await erasureResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(ApplicationErrorCodes.AccountErasureNotAuthorized, erasureError.GetProperty("errorCode").GetString());
     }
 
     [Fact]
@@ -450,32 +491,111 @@ public sealed class B74ConsumerWorkflowAcceptanceTests(PostgreSqlFixture fixture
     public async Task Dual_database_source_disposition_does_not_share_a_transaction_with_platform()
     {
         var consumerCs = await CreateConsumerDatabaseAsync();
-        await using var consumer = new ConsumerDbContext(
-            new DbContextOptionsBuilder<ConsumerDbContext>().UseNpgsql(consumerCs).Options);
-        await consumer.Database.MigrateAsync();
-        Assert.False(consumer.Database.HasPendingModelChanges());
+        var consumerOptions = ExItS.Consumer.Infrastructure.Persistence.ConsumerPersistence.CreateOptions(consumerCs);
+        await using (var migrate = new ConsumerDbContext(consumerOptions))
+        {
+            await migrate.Database.MigrateAsync();
+            Assert.False(migrate.Database.HasPendingModelChanges());
+        }
 
-        var processor = new ConsumerOutboxProcessor(consumer);
-        await processor.EnqueueAsync(
-            "PersonalDebtRelationship",
-            Guid.NewGuid(),
-            "UtangSourceDispositionRequested",
-            "{\"amount\":\"750.0000\"}",
-            DateTimeOffset.UtcNow);
-        Assert.Equal(1, await processor.DispatchAsync(DateTimeOffset.UtcNow));
-        Assert.Equal(0, await processor.DispatchAsync(DateTimeOffset.UtcNow));
+        var seed = await SeedMigratableBusinessAsync("dual");
+        var consumerContactId = Guid.NewGuid();
+        var consumerRelationshipId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        await using (var seedConsumer = new NpgsqlConnection(consumerCs))
+        {
+            await seedConsumer.OpenAsync();
+            await using var insertContact = seedConsumer.CreateCommand();
+            insertContact.CommandText =
+                """
+                INSERT INTO consumer.personal_contacts
+                    (id, owner_user_identity_id, display_name, phone, status, is_deleted, created_at_utc, updated_at_utc)
+                VALUES (@id, @owner, 'Consumer Ana', '+639170001122', 'Active', FALSE, @now, @now);
+                """;
+            insertContact.Parameters.AddWithValue("id", consumerContactId);
+            insertContact.Parameters.AddWithValue("owner", seed.UserId);
+            insertContact.Parameters.AddWithValue("now", now);
+            await insertContact.ExecuteNonQueryAsync();
+
+            await using var insertRel = seedConsumer.CreateCommand();
+            insertRel.CommandText =
+                """
+                INSERT INTO consumer.personal_debt_relationships
+                    (id, ledger_owner_user_identity_id, creditor_user_identity_id, debtor_contact_id,
+                     currency_code, current_balance, status, created_at_utc, updated_at_utc, aggregate_version)
+                VALUES (@id, @owner, @owner, @contact, 'PHP', 750.0000, 'Active', @now, @now, 1);
+                """;
+            insertRel.Parameters.AddWithValue("id", consumerRelationshipId);
+            insertRel.Parameters.AddWithValue("owner", seed.UserId);
+            insertRel.Parameters.AddWithValue("contact", consumerContactId);
+            insertRel.Parameters.AddWithValue("now", now);
+            await insertRel.ExecuteNonQueryAsync();
+        }
+
+        var batchId = Guid.NewGuid();
+        var itemId = Guid.NewGuid();
+        var creditCustomerId = Guid.NewGuid();
+        await using (var consumer = new ConsumerDbContext(consumerOptions))
+        {
+            var handler = new ConsumerUtangMigrationSourceHandler(consumer);
+            var snap = await handler.ReadAsync(new ConsumerUtangSourceQuery(
+                batchId, seed.UserId, seed.OrganizationId, consumerRelationshipId));
+            Assert.NotNull(snap);
+            Assert.Equal(750.0000m, snap!.Balance);
+
+            var command = new ConsumerUtangSourceCommand(
+                batchId,
+                seed.UserId,
+                seed.OrganizationId,
+                "MarkTransferred",
+                [new ConsumerUtangSourceItem(itemId, consumerRelationshipId, string.Empty, creditCustomerId)]);
+            Assert.True(await handler.ReserveAsync(command));
+            Assert.True(await handler.ApplyDispositionAsync(command));
+            Assert.True(await handler.ApplyDispositionAsync(command));
+        }
+
+        var deliveredToPlatform = new List<ConsumerWorkflowEvent>();
+        await using (var consumer = new ConsumerDbContext(consumerOptions))
+        {
+            var processor = new ConsumerOutboxProcessor(
+                consumer,
+                new DelegatingConsumerPublisher(evt =>
+                {
+                    deliveredToPlatform.Add(evt);
+                    return Task.CompletedTask;
+                }));
+            Assert.Equal(1, await processor.DispatchAsync(DateTimeOffset.UtcNow.AddSeconds(1)));
+            Assert.Equal(0, await processor.DispatchAsync(DateTimeOffset.UtcNow.AddSeconds(2)));
+        }
+
+        var outbound = Assert.Single(deliveredToPlatform);
+        Assert.Equal("UtangSourceDispositionApplied", outbound.EventType);
+        Assert.Equal(batchId, outbound.AggregateId);
 
         await using var consumerSql = new NpgsqlConnection(consumerCs);
         await consumerSql.OpenAsync();
-        await using var inbox = consumerSql.CreateCommand();
-        inbox.CommandText = "SELECT COUNT(*) FROM consumer.inbox_messages";
-        Assert.Equal(1, Convert.ToInt32(await inbox.ExecuteScalarAsync()));
+        await using (var statusCmd = consumerSql.CreateCommand())
+        {
+            statusCmd.CommandText = "SELECT status, destination_credit_customer_id FROM consumer.personal_debt_relationships WHERE id = @id";
+            statusCmd.Parameters.AddWithValue("id", consumerRelationshipId);
+            await using var r = await statusCmd.ExecuteReaderAsync();
+            Assert.True(await r.ReadAsync());
+            Assert.Equal("Transferred", r.GetString(0));
+            Assert.Equal(creditCustomerId, r.GetGuid(1));
+        }
 
         await using var platform = new NpgsqlConnection(fixture.ConnectionString);
         await platform.OpenAsync();
         await using var cmd = platform.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'consumer'";
         Assert.Equal(0, Convert.ToInt32(await cmd.ExecuteScalarAsync()));
+    }
+
+    private sealed class DelegatingConsumerPublisher(Func<ConsumerWorkflowEvent, Task> publish)
+        : IConsumerEventPublisher
+    {
+        public Task PublishAsync(ConsumerWorkflowEvent message, CancellationToken cancellationToken) =>
+            publish(message);
     }
 
     private async Task<MigrationSeed> SeedMigratableBusinessAsync(string prefix)
@@ -911,6 +1031,7 @@ public sealed class B74ConsumerWorkflowAcceptanceTests(PostgreSqlFixture fixture
 
     private sealed class ControllableSagaHooks : IUtangMigrationSagaHooks
     {
+        public Func<Task>? BeforeCommit { get; set; }
         public bool FailDestination { get; set; }
         public bool CrashAfterDestination { get; set; }
         public bool FailLinkNotification { get; set; }
@@ -926,6 +1047,7 @@ public sealed class B74ConsumerWorkflowAcceptanceTests(PostgreSqlFixture fixture
 
         public Task BeforeDestinationCommitAsync(Guid batchId, CancellationToken cancellationToken = default)
         {
+            if (BeforeCommit is not null) return BeforeCommit();
             if (FailDestination)
             {
                 throw new InvalidOperationException("Destination unavailable.");

@@ -54,50 +54,153 @@ internal sealed class PlatformWorkflowStore(PlatformDbContext db) : IPlatformWor
         return Task.CompletedTask;
     }
 
-    public async Task<IReadOnlyList<PlatformOutboxMessage>> ListDispatchableAsync(
-        DateTimeOffset utcNow,
-        int take,
+    public async Task<(int Pending, int DeadLetter)> CountOrganizationOutboxAsync(
+        PlatformOrganizationId organizationId,
         CancellationToken cancellationToken = default)
     {
-        var pending = PlatformOutboxStatuses.Pending;
-        var records = await db.PlatformOutboxMessages
-            .Where(x => x.Status == pending && (x.NextAttemptAtUtc == null || x.NextAttemptAtUtc <= utcNow))
-            .OrderBy(x => x.CreatedAtUtc)
-            .Take(take)
-            .ToListAsync(cancellationToken)
+        var org = organizationId.Value;
+        // Use authoritative ownership, including batches created before organizationId was in the payload.
+        // Disconnect-all and block events use the organization itself as their aggregate key.
+        var counts = await db.PlatformOutboxMessages.AsNoTracking()
+            .Where(x => x.Status == PlatformOutboxStatuses.Pending || x.Status == PlatformOutboxStatuses.DeadLetter)
+            .Where(x =>
+                (x.AggregateType == "PersonalUtangMigrationBatch" && db.PersonalUtangMigrationBatches.Any(
+                    b => b.Id == x.AggregateId && b.DestinationOrganizationId == org))
+                || (x.AggregateType == "CustomerLinkRequest" && db.CustomerLinkRequests.Any(
+                    r => r.Id == x.AggregateId && r.OrganizationId == org))
+                || (x.AggregateType == "LinkedCustomerAppUser" && (x.AggregateId == org
+                    || db.LinkedCustomerAppUsers.Any(l => l.Id == x.AggregateId && l.OrganizationId == org)))
+                || (x.AggregateType == "PersonalOrganizationConnectionBlock" && x.AggregateId == org))
+            .GroupBy(x => x.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken)
             .ConfigureAwait(false);
-        return records.Select(ToMessage).ToList();
+        return (counts.GetValueOrDefault(PlatformOutboxStatuses.Pending),
+            counts.GetValueOrDefault(PlatformOutboxStatuses.DeadLetter));
     }
 
-    public async Task UpdateOutboxAsync(PlatformOutboxMessage message, CancellationToken cancellationToken = default)
+    public async Task<PlatformDispatchResult> DispatchNextAsync(
+        DateTimeOffset utcNow,
+        string[]? allowedEventTypes,
+        Func<PlatformOutboxMessage, CancellationToken, Task> deliver,
+        CancellationToken cancellationToken = default)
     {
-        var record = await db.PlatformOutboxMessages
-            .FirstOrDefaultAsync(x => x.Id == message.Id, cancellationToken)
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var types = allowedEventTypes ?? Array.Empty<string>();
+        var rows = await db.PlatformOutboxMessages.FromSql($"""
+                SELECT * FROM platform.outbox_messages
+                WHERE status = {PlatformOutboxStatuses.Pending}
+                  AND (next_attempt_at_utc IS NULL OR next_attempt_at_utc <= {utcNow})
+                  AND ({allowedEventTypes == null} OR event_type = ANY({types}))
+                ORDER BY created_at_utc, id
+                LIMIT 1 FOR UPDATE SKIP LOCKED
+                """)
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        if (record is null)
+        if (rows.Count == 0)
         {
-            return;
+            return PlatformDispatchResult.Empty;
         }
 
-        record.Status = message.Status;
-        record.AttemptCount = message.AttemptCount;
-        record.NextAttemptAtUtc = message.NextAttemptAtUtc;
-        record.PublishedAtUtc = message.PublishedAtUtc;
-        record.LastError = message.LastError;
+        var row = rows[0];
+        var message = ToMessage(row);
+        // Keep the claim locked while rolling back any failed local effect, including a failed SaveChanges.
+        await tx.CreateSavepointAsync("delivery", cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // Distinct rows can carry the same EventId. Serialize on EventId and reserve before delivery.
+            var eventKey = message.EventId.ToString("D");
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT pg_advisory_xact_lock(hashtextextended({eventKey}, 742))",
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var alreadyProcessed = await db.PlatformInboxMessages
+                .AsNoTracking()
+                .AnyAsync(x => x.EventId == message.EventId, cancellationToken)
+                .ConfigureAwait(false);
+            if (!alreadyProcessed)
+            {
+                db.PlatformInboxMessages.Add(new PlatformInboxMessageRecord
+                {
+                    EventId = message.EventId,
+                    EventType = message.EventType,
+                    ProcessedAtUtc = utcNow
+                });
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await deliver(message, cancellationToken).ConfigureAwait(false);
+                row.AttemptCount++;
+            }
+
+            row.Status = PlatformOutboxStatuses.Acked;
+            row.PublishedAtUtc = utcNow;
+            row.NextAttemptAtUtc = null;
+            row.LastError = null;
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            await tx.RollbackToSavepointAsync("delivery", cancellationToken).ConfigureAwait(false);
+            db.ChangeTracker.Clear();
+            var attempts = message.AttemptCount + 1;
+            var dead = attempts >= DispatchPlatformOutbox.MaxAttempts;
+            var retry = ToRecord(message with
+            {
+                Status = dead ? PlatformOutboxStatuses.DeadLetter : PlatformOutboxStatuses.Pending,
+                AttemptCount = attempts,
+                NextAttemptAtUtc = dead ? null : utcNow.AddSeconds(1 << attempts),
+                LastError = ex.GetType().Name
+            });
+            db.PlatformOutboxMessages.Update(retry);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return PlatformDispatchResult.Failed;
+        }
+
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return PlatformDispatchResult.Acked;
     }
 
     public Task<bool> InboxContainsAsync(Guid eventId, CancellationToken cancellationToken = default) =>
         db.PlatformInboxMessages.AsNoTracking().AnyAsync(x => x.EventId == eventId, cancellationToken);
 
-    public Task AddInboxAsync(PlatformInboxMessage message, CancellationToken cancellationToken = default)
+    public async Task<bool> ReceiveInboundAsync(
+        Guid eventId,
+        string eventType,
+        DateTimeOffset utcNow,
+        Func<CancellationToken, Task> apply,
+        CancellationToken cancellationToken = default)
     {
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var eventKey = eventId.ToString("D");
+        await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({eventKey}, 742))",
+                cancellationToken)
+            .ConfigureAwait(false);
+        var existing = await db.PlatformInboxMessages
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.EventId == eventId, cancellationToken)
+            .ConfigureAwait(false);
+        if (existing is not null)
+        {
+            if (!string.Equals(existing.EventType, eventType, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("Inbound event id was already recorded for another event type.");
+            }
+
+            await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+
         db.PlatformInboxMessages.Add(new PlatformInboxMessageRecord
         {
-            EventId = message.EventId,
-            EventType = message.EventType,
-            ProcessedAtUtc = message.ProcessedAtUtc
+            EventId = eventId,
+            EventType = eventType,
+            ProcessedAtUtc = utcNow
         });
-        return Task.CompletedTask;
+        await apply(cancellationToken).ConfigureAwait(false);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     public async Task<IReadOnlyList<PersonalUtangMigrationBatch>> ListRecoverableUtangBatchesAsync(

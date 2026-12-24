@@ -1855,17 +1855,20 @@ public sealed class UnlinkAcceptedCustomerLink
     private readonly IBusinessCustomerRepository _customers;
     private readonly IPlatformUnitOfWork _unitOfWork;
     private readonly IClock _clock;
+    private readonly IPlatformWorkflowStore? _workflows;
 
     public UnlinkAcceptedCustomerLink(
         ILinkedCustomerAppUserRepository links,
         IBusinessCustomerRepository customers,
         IPlatformUnitOfWork unitOfWork,
-        IClock clock)
+        IClock clock,
+        IPlatformWorkflowStore? workflows = null)
     {
         _links = links;
         _customers = customers;
         _unitOfWork = unitOfWork;
         _clock = clock;
+        _workflows = workflows;
     }
 
     public async Task<ApplicationResult<LinkedCustomerAppUserDto>> ExecuteAsync(
@@ -1924,6 +1927,24 @@ public sealed class UnlinkAcceptedCustomerLink
             }
 
             await _links.UpdateAsync(link, cancellationToken).ConfigureAwait(false);
+            if (_workflows is not null)
+            {
+                var now = _clock.UtcNow;
+                var payload = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    organizationId = link.OrganizationId.Value,
+                    personalUserIdentityId = link.UserIdentityId.Value,
+                    businessCustomerId = link.BusinessCustomerId.Value,
+                    linkId = link.Id.Value
+                });
+                await _workflows.EnqueueOutboxAsync(
+                    new PlatformOutboxMessage(
+                        Guid.NewGuid(), "LinkedCustomerAppUser", link.Id.Value,
+                        PlatformOutboxEventTypes.CustomerLinkRevoked, Guid.NewGuid(), payload,
+                        PlatformOutboxStatuses.Pending, 0, now, now, null, null),
+                    cancellationToken).ConfigureAwait(false);
+            }
+
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return ApplicationResult<LinkedCustomerAppUserDto>.Success(
                 LinkedCustomerAppUserQueryService.Map(link));

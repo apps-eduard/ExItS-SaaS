@@ -67,7 +67,8 @@ public static class CustomerConnectionBlockSupport
         PlatformOrganizationId organizationId,
         DateTimeOffset utcNow,
         CustomerLinkRequestId? sourceRequestId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        DateTimeOffset? requestedAtUtc = null)
     {
         var existing = await blocks
             .FindByPersonalAndOrganizationAsync(personalUserIdentityId, organizationId, cancellationToken)
@@ -81,6 +82,12 @@ public static class CustomerConnectionBlockSupport
                 sourceRequestId);
             await blocks.AddAsync(created, cancellationToken).ConfigureAwait(false);
             return created;
+        }
+
+        // A delayed recovery must not undo a later explicit unblock.
+        if (requestedAtUtc is not null && existing.UpdatedAtUtc >= requestedAtUtc)
+        {
+            return existing;
         }
 
         existing.Activate(utcNow, sourceRequestId);
@@ -427,6 +434,7 @@ public sealed class DisconnectPersonalLinkedMerchant
     private readonly IClock _clock;
     private readonly IPlatformWorkflowStore? _workflows;
     private readonly IUtangMigrationSagaHooks? _hooks;
+    private readonly IConsumerWorkflowPublisher? _publisher;
 
     public DisconnectPersonalLinkedMerchant(
         ILinkedCustomerAppUserRepository links,
@@ -435,7 +443,8 @@ public sealed class DisconnectPersonalLinkedMerchant
         IPlatformUnitOfWork unitOfWork,
         IClock clock,
         IPlatformWorkflowStore? workflows = null,
-        IUtangMigrationSagaHooks? hooks = null)
+        IUtangMigrationSagaHooks? hooks = null,
+        IConsumerWorkflowPublisher? publisher = null)
     {
         _links = links;
         _customers = customers;
@@ -444,6 +453,7 @@ public sealed class DisconnectPersonalLinkedMerchant
         _clock = clock;
         _workflows = workflows;
         _hooks = hooks;
+        _publisher = publisher;
     }
 
     public Task<ApplicationResult<PersonalLinkedMerchantDisconnectDto>> ExecuteAsync(
@@ -535,7 +545,9 @@ public sealed class DisconnectPersonalLinkedMerchant
 
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-            if (activateBlock)
+            // With a Consumer publisher the block is pending until Consumer receives the event.
+            var activateLocally = activateBlock && _publisher is null;
+            if (activateLocally)
             {
                 try
                 {
@@ -570,7 +582,7 @@ public sealed class DisconnectPersonalLinkedMerchant
                 new PersonalLinkedMerchantDisconnectDto(
                     organizationId.Value,
                     revoked,
-                    activateBlock));
+                    activateLocally));
         }
         catch (DomainException ex)
         {

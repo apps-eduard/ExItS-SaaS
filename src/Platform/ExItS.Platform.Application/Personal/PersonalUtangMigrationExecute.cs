@@ -34,6 +34,8 @@ public sealed class ExecutePersonalUtangMigration
     private readonly IPlatformUnitOfWork _unitOfWork;
     private readonly IAuditWriter _auditWriter;
     private readonly IClock _clock;
+    private readonly IConsumerUtangMigrationSourceStore? _consumer;
+    private readonly MigrationSource _source;
 
     public ExecutePersonalUtangMigration(
         IOrganizationMembershipRepository memberships,
@@ -48,7 +50,8 @@ public sealed class ExecutePersonalUtangMigration
         IUtangMigrationSagaHooks hooks,
         IPlatformUnitOfWork unitOfWork,
         IAuditWriter auditWriter,
-        IClock clock)
+        IClock clock,
+        IConsumerUtangMigrationSourceStore? consumer = null)
     {
         _memberships = memberships;
         _contacts = contacts;
@@ -63,6 +66,8 @@ public sealed class ExecutePersonalUtangMigration
         _unitOfWork = unitOfWork;
         _auditWriter = auditWriter;
         _clock = clock;
+        _consumer = consumer;
+        _source = new MigrationSource(relationships, contacts, entries: null, consumer);
     }
 
     public async Task<ApplicationResult<UtangMigrationExecuteDto>> ExecuteAsync(
@@ -93,6 +98,13 @@ public sealed class ExecutePersonalUtangMigration
         }
 
         var idempotencyKey = request.IdempotencyKey.Trim();
+        if (idempotencyKey.Length > 128)
+        {
+            return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                ApplicationErrorCodes.MigrationBatchInvalid,
+                "Idempotency key must be at most 128 characters.");
+        }
+
         var payloadHash = WorkflowPayloadHasher.Hash(
             $"{request.BatchId:D}|{request.ConfirmationToken:D}|{organizationId.Value:D}");
 
@@ -100,22 +112,79 @@ public sealed class ExecutePersonalUtangMigration
             .FindAsync(actingUserId.Value, PlatformWorkflowOperations.UtangMigrationExecute, idempotencyKey, cancellationToken)
             .ConfigureAwait(false);
         if (existingOperation is not null
-            && !string.Equals(existingOperation.PayloadHash, payloadHash, StringComparison.Ordinal))
+            && (!string.Equals(existingOperation.PayloadHash, payloadHash, StringComparison.Ordinal)
+                || existingOperation.AggregateId != request.BatchId))
         {
             return ApplicationResult<UtangMigrationExecuteDto>.Failure(
                 ApplicationErrorCodes.WorkflowIdempotencyConflict,
                 "Idempotency key was reused with a different payload.");
         }
 
+        await using var claim = await _batches
+            .TryClaimAsync(request.BatchId, cancellationToken)
+            .ConfigureAwait(false);
+        if (claim is null)
+        {
+            var concurrentBatch = await _batches
+                .GetByIdAsync(PersonalUtangMigrationBatchId.From(request.BatchId), cancellationToken)
+                .ConfigureAwait(false);
+            if (concurrentBatch is null || concurrentBatch.OwnerUserIdentityId != actingUserId)
+            {
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.UtangMigrationBatchNotFound,
+                    "Migration batch was not found.");
+            }
+
+            if (concurrentBatch.DestinationOrganizationId != organizationId)
+            {
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.CrossOrganizationMismatch,
+                    "Migration destination organization does not match the request organization.");
+            }
+
+            if (concurrentBatch.ConfirmationToken != request.ConfirmationToken)
+            {
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.UtangMigrationConfirmationMismatch,
+                    "Confirmation token does not match the previewed migration batch.");
+            }
+
+            if (concurrentBatch.Status == PersonalUtangMigrationBatchStatus.Executed
+                && (concurrentBatch.IdempotencyKey is null
+                    || string.Equals(concurrentBatch.IdempotencyKey, idempotencyKey, StringComparison.Ordinal)))
+            {
+                var completedItems = await _items.ListByBatchAsync(concurrentBatch.Id, cancellationToken).ConfigureAwait(false);
+                return ApplicationResult<UtangMigrationExecuteDto>.Success(
+                    await MapExecuteDtoAsync(concurrentBatch, completedItems, idempotentReplay: true, cancellationToken)
+                        .ConfigureAwait(false));
+            }
+
+            return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                ApplicationErrorCodes.UtangMigrationInFlight,
+                "Migration batch is currently in flight.");
+        }
+
         var existingByKey = await _batches
             .FindByOwnerAndIdempotencyKeyAsync(actingUserId, idempotencyKey, cancellationToken)
             .ConfigureAwait(false);
-        if (existingByKey is not null && existingByKey.Status == PersonalUtangMigrationBatchStatus.Executed)
+        if (existingByKey is not null)
         {
-            var priorItems = await _items.ListByBatchAsync(existingByKey.Id, cancellationToken).ConfigureAwait(false);
-            return ApplicationResult<UtangMigrationExecuteDto>.Success(
-                await MapExecuteDtoAsync(existingByKey, priorItems, idempotentReplay: true, cancellationToken)
-                    .ConfigureAwait(false));
+            if (existingByKey.Id.Value != request.BatchId
+                || existingByKey.DestinationOrganizationId != organizationId
+                || existingByKey.ConfirmationToken != request.ConfirmationToken)
+            {
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.WorkflowIdempotencyConflict,
+                    "Idempotency key was reused with a different migration batch.");
+            }
+
+            if (existingByKey.Status == PersonalUtangMigrationBatchStatus.Executed)
+            {
+                var priorItems = await _items.ListByBatchAsync(existingByKey.Id, cancellationToken).ConfigureAwait(false);
+                return ApplicationResult<UtangMigrationExecuteDto>.Success(
+                    await MapExecuteDtoAsync(existingByKey, priorItems, idempotentReplay: true, cancellationToken)
+                        .ConfigureAwait(false));
+            }
         }
 
         var batch = await _batches
@@ -148,6 +217,14 @@ public sealed class ExecutePersonalUtangMigration
             return ApplicationResult<UtangMigrationExecuteDto>.Success(
                 await MapExecuteDtoAsync(batch, priorItems, idempotentReplay: true, cancellationToken)
                     .ConfigureAwait(false));
+        }
+
+        if (batch.IdempotencyKey is not null
+            && !string.Equals(batch.IdempotencyKey, idempotencyKey, StringComparison.Ordinal))
+        {
+            return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                ApplicationErrorCodes.UtangMigrationInFlight,
+                "Migration batch is already claimed by an in-flight execution.");
         }
 
         if (batch.Status == PersonalUtangMigrationBatchStatus.NeedsManualReconcile)
@@ -252,8 +329,8 @@ public sealed class ExecutePersonalUtangMigration
                 await EnqueueAsync(
                         "PersonalUtangMigrationBatch",
                         batch.Id.Value,
-                        PlatformOutboxEventTypes.UtangSourceDispositionRequested,
-                        $"{{\"batchId\":\"{batch.Id.Value:D}\",\"status\":\"Executed\"}}",
+                        PlatformOutboxEventTypes.UtangMigrationExecuted,
+                        $"{{\"batchId\":\"{batch.Id.Value:D}\",\"organizationId\":\"{organizationId.Value:D}\",\"status\":\"Executed\"}}",
                         cancellationToken)
                     .ConfigureAwait(false);
                 await UpdateOperationStatusAsync(
@@ -279,7 +356,8 @@ public sealed class ExecutePersonalUtangMigration
                 cancellationToken: cancellationToken).ConfigureAwait(false);
 
             return ApplicationResult<UtangMigrationExecuteDto>.Success(
-                BuildExecuteDto(batch, items, idempotentReplay: false));
+                await MapExecuteDtoAsync(batch, items, idempotentReplay: false, cancellationToken)
+                    .ConfigureAwait(false));
         }
         catch (DomainException ex)
         {
@@ -334,15 +412,23 @@ public sealed class ExecutePersonalUtangMigration
         PlatformWorkflowOperation? existingOperation,
         CancellationToken cancellationToken)
     {
-        var ownedContacts = (await _contacts.ListByOwnerAsync(actingUserId, cancellationToken).ConfigureAwait(false))
-            .ToDictionary(c => c.Id.Value);
-
+        var reserveItems = new List<ConsumerSourceItem>();
         foreach (var item in items.Where(i => i.Status == PersonalUtangMigrationItemStatus.Previewed))
         {
-            var relationship = await _relationships
-                .GetByIdAsync(PersonalDebtRelationshipId.From(item.SourceRecordId), cancellationToken)
-                .ConfigureAwait(false);
-            if (relationship is null)
+            MigrationSourceSnapshot? snapshot;
+            try
+            {
+                snapshot = await _source.ReadAsync(batch, item.SourceRecordId, historyIds: null, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.UtangMigrationDestinationUnavailable,
+                    "Consumer migration source is unavailable.");
+            }
+
+            if (snapshot is null)
             {
                 return ApplicationResult<UtangMigrationExecuteDto>.Failure(
                     ApplicationErrorCodes.PersonalUtangRelationshipNotFound,
@@ -353,7 +439,7 @@ public sealed class ExecutePersonalUtangMigration
                 .FindMigratedByDestinationAndSourceAsync(
                     organizationId,
                     PersonalUtangMigrationSourceType.PersonalDebtRelationship,
-                    relationship.Id.Value,
+                    snapshot.RelationshipId,
                     cancellationToken)
                 .ConfigureAwait(false);
             if (duplicate is not null)
@@ -363,17 +449,29 @@ public sealed class ExecutePersonalUtangMigration
                     "Source relationship was already migrated into this organization.");
             }
 
-            var contact = ResolveCounterpartyContact(relationship, ownedContacts);
-            var counterpartyLinked = contact?.IsLinked == true
-                || (relationship.CreditorUserIdentityId is not null
-                    && relationship.CreditorUserIdentityId != actingUserId)
-                || (relationship.DebtorUserIdentityId is not null
-                    && relationship.DebtorUserIdentityId != actingUserId);
-            if (counterpartyLinked && !batch.LinkedParticipantConsentAcknowledged)
+            if (snapshot.Linked && !batch.LinkedParticipantConsentAcknowledged)
             {
                 return ApplicationResult<UtangMigrationExecuteDto>.Failure(
                     ApplicationErrorCodes.UtangMigrationConsentRequired,
                     "Linked participant consent is required before transferring relationship data.");
+            }
+
+            if (!string.Equals(snapshot.Status, "Active", StringComparison.Ordinal))
+            {
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.UtangMigrationPreviewStale,
+                    "Preview is stale because the source relationship is no longer active.");
+            }
+
+            var currentFingerprint = _source.Fingerprint(snapshot, batch.Id.Value, organizationId.Value, item.Id.Value);
+            var frozen = await _workflows
+                .FindAsync(actingUserId.Value, MigrationSource.FreezeOperation, item.Id.Value.ToString("D"), cancellationToken)
+                .ConfigureAwait(false);
+            if (frozen is not null && !string.Equals(frozen.PayloadHash, currentFingerprint, StringComparison.Ordinal))
+            {
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.UtangMigrationPreviewStale,
+                    "Preview is stale because the source relationship changed after preview.");
             }
 
             if (batch.IncludeOpeningBalance)
@@ -385,12 +483,44 @@ public sealed class ExecutePersonalUtangMigration
                         "Execute requires the frozen preview opening-balance amount.");
                 }
 
-                if (item.OpeningBalanceAmount.Value != relationship.CurrentBalance)
+                if (item.OpeningBalanceAmount.Value != snapshot.Balance)
                 {
                     return ApplicationResult<UtangMigrationExecuteDto>.Failure(
                         ApplicationErrorCodes.UtangMigrationPreviewStale,
                         "Preview is stale because the source balance changed.");
                 }
+            }
+
+            reserveItems.Add(new ConsumerSourceItem(item.Id.Value, snapshot.RelationshipId, currentFingerprint));
+        }
+
+        if (_consumer is not null && reserveItems.Count > 0)
+        {
+            bool reserved;
+            try
+            {
+                reserved = await _consumer.ReserveAsync(
+                        new ConsumerSourceCommand(
+                            batch.Id.Value,
+                            actingUserId.Value,
+                            organizationId.Value,
+                            batch.SourceDisposition.ToString(),
+                            reserveItems),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.UtangMigrationDestinationUnavailable,
+                    "Consumer migration source could not be reserved.");
+            }
+
+            if (!reserved)
+            {
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.UtangMigrationPreviewStale,
+                    "Source relationship changed or was already reserved before execute.");
             }
         }
 
@@ -441,9 +571,6 @@ public sealed class ExecutePersonalUtangMigration
                 "Platform commercial-credit destination is unavailable. Source remains active.");
         }
 
-        var ownedContacts = (await _contacts.ListByOwnerAsync(actingUserId, cancellationToken).ConfigureAwait(false))
-            .ToDictionary(c => c.Id.Value);
-
         foreach (var item in items.Where(i =>
                      i.Status is PersonalUtangMigrationItemStatus.Previewed
                          or PersonalUtangMigrationItemStatus.DestinationCommitted))
@@ -453,10 +580,23 @@ public sealed class ExecutePersonalUtangMigration
                 continue;
             }
 
-            var relationship = await _relationships
-                .GetByIdAsync(PersonalDebtRelationshipId.From(item.SourceRecordId), cancellationToken)
-                .ConfigureAwait(false);
-            if (relationship is null)
+            MigrationSourceSnapshot? snapshot;
+            try
+            {
+                snapshot = await _source.ReadAsync(batch, item.SourceRecordId, historyIds: null, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                batch.MarkDestinationUnknown();
+                await _batches.UpdateAsync(batch, cancellationToken).ConfigureAwait(false);
+                await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.UtangMigrationDestinationUnavailable,
+                    "Consumer migration source is unavailable during destination commit.");
+            }
+
+            if (snapshot is null)
             {
                 return ApplicationResult<UtangMigrationExecuteDto>.Failure(
                     ApplicationErrorCodes.PersonalUtangRelationshipNotFound,
@@ -467,7 +607,7 @@ public sealed class ExecutePersonalUtangMigration
                 .FindByOrganizationAndSourceAsync(
                     organizationId,
                     PersonalUtangMigrationSourceType.PersonalDebtRelationship,
-                    relationship.Id.Value,
+                    snapshot.RelationshipId,
                     cancellationToken)
                 .ConfigureAwait(false);
             if (existingOpening is not null)
@@ -491,8 +631,21 @@ public sealed class ExecutePersonalUtangMigration
                 continue;
             }
 
-            var contact = ResolveCounterpartyContact(relationship, ownedContacts);
-            var displayName = contact?.DisplayName ?? "Migrated Customer";
+            var itemDestinationOp = await _workflows
+                .FindAsync(actingUserId.Value, MigrationSource.DestinationOperation, item.Id.Value.ToString("D"), cancellationToken)
+                .ConfigureAwait(false);
+            if (itemDestinationOp is not null && itemDestinationOp.AggregateId != Guid.Empty)
+            {
+                item.MarkDestinationCommitted(
+                    PersonalUtangMigrationDestinationType.BusinessCustomer,
+                    itemDestinationOp.AggregateId);
+                await _items.UpdateAsync(item, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            var displayName = !string.IsNullOrWhiteSpace(snapshot.DisplayName)
+                ? snapshot.DisplayName
+                : "Migrated Customer";
             var notes = batch.IncludeDueDatesAndNotes ? item.NotesSnapshot : null;
             BusinessCustomer? customer = null;
 
@@ -502,8 +655,8 @@ public sealed class ExecutePersonalUtangMigration
                     organizationId,
                     displayName,
                     _clock.UtcNow,
-                    email: contact?.Email,
-                    phone: contact?.Phone,
+                    email: snapshot.Email,
+                    phone: snapshot.Phone,
                     notes: notes,
                     owningProductCode: batch.DestinationProductCode);
                 await _businessCustomers.AddAsync(customer, cancellationToken).ConfigureAwait(false);
@@ -522,7 +675,7 @@ public sealed class ExecutePersonalUtangMigration
                     organizationId,
                     customer.Id,
                     _clock.UtcNow,
-                    relationship.CurrencyCode);
+                    snapshot.CurrencyCode);
                 await _creditCustomers.AddAsync(credit, cancellationToken).ConfigureAwait(false);
 
                 var opening = BusinessCreditOpeningBalance.Create(
@@ -530,10 +683,10 @@ public sealed class ExecutePersonalUtangMigration
                     credit.Id,
                     customer.Id,
                     frozenAmount,
-                    relationship.CurrencyCode,
+                    snapshot.CurrencyCode,
                     batch.EffectiveMigrationDateUtc,
                     PersonalUtangMigrationSourceType.PersonalDebtRelationship,
-                    relationship.Id.Value,
+                    snapshot.RelationshipId,
                     batch.Id,
                     actingUserId,
                     _clock.UtcNow,
@@ -548,17 +701,40 @@ public sealed class ExecutePersonalUtangMigration
                     "Migration execute requires contact and/or opening-balance include options.");
             }
 
+            var now = _clock.UtcNow;
+            await _workflows.AddAsync(
+                    new PlatformWorkflowOperation(
+                        Guid.NewGuid(),
+                        actingUserId.Value,
+                        MigrationSource.DestinationOperation,
+                        item.Id.Value.ToString("D"),
+                        WorkflowPayloadHasher.Hash($"{batch.Id.Value:D}|{item.Id.Value:D}"),
+                        PersonalUtangMigrationItemStatus.DestinationCommitted.ToString(),
+                        customer.Id.Value,
+                        now,
+                        now),
+                    cancellationToken)
+                .ConfigureAwait(false);
+
             item.MarkDestinationCommitted(PersonalUtangMigrationDestinationType.BusinessCustomer, customer.Id.Value);
             await _items.UpdateAsync(item, cancellationToken).ConfigureAwait(false);
         }
 
+        var payload = BuildAmountPayload(batch, items);
         batch.MarkDestinationCommitted();
         await _batches.UpdateAsync(batch, cancellationToken).ConfigureAwait(false);
         await EnqueueAsync(
                 "PersonalUtangMigrationBatch",
                 batch.Id.Value,
                 PlatformOutboxEventTypes.UtangDestinationCommitted,
-                BuildAmountPayload(batch, items),
+                payload,
+                cancellationToken)
+            .ConfigureAwait(false);
+        await EnqueueAsync(
+                "PersonalUtangMigrationBatch",
+                batch.Id.Value,
+                PlatformOutboxEventTypes.UtangSourceDispositionRequested,
+                payload,
                 cancellationToken)
             .ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -594,6 +770,89 @@ public sealed class ExecutePersonalUtangMigration
             return ApplicationResult<UtangMigrationExecuteDto>.Failure(
                 ApplicationErrorCodes.UtangMigrationInFlight,
                 "Destination committed. Source disposition failed and will be recovered.");
+        }
+
+        if (_consumer is not null)
+        {
+            var consumerItems = new List<ConsumerSourceItem>();
+            foreach (var item in items.Where(i =>
+                         i.Status is PersonalUtangMigrationItemStatus.DestinationCommitted
+                             or PersonalUtangMigrationItemStatus.Migrated))
+            {
+                Guid? creditCustomerId = null;
+                if (batch.SourceDisposition == PersonalUtangSourceDisposition.MarkTransferred)
+                {
+                    var opening = await _openingBalances
+                        .FindByOrganizationAndSourceAsync(
+                            batch.DestinationOrganizationId,
+                            PersonalUtangMigrationSourceType.PersonalDebtRelationship,
+                            item.SourceRecordId,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    if (opening is null)
+                    {
+                        return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                            ApplicationErrorCodes.MigrationBatchInvalid,
+                            "MarkTransferred requires opening-balance / credit customer creation.");
+                    }
+
+                    creditCustomerId = opening.CreditCustomerId.Value;
+                }
+
+                var frozen = await _workflows
+                    .FindAsync(
+                        batch.OwnerUserIdentityId.Value,
+                        MigrationSource.FreezeOperation,
+                        item.Id.Value.ToString("D"),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                consumerItems.Add(new ConsumerSourceItem(
+                    item.Id.Value,
+                    item.SourceRecordId,
+                    frozen?.PayloadHash ?? string.Empty,
+                    creditCustomerId));
+            }
+
+            bool applied;
+            try
+            {
+                applied = await _consumer.ApplyDispositionAsync(
+                        new ConsumerSourceCommand(
+                            batch.Id.Value,
+                            batch.OwnerUserIdentityId.Value,
+                            batch.DestinationOrganizationId.Value,
+                            batch.SourceDisposition.ToString(),
+                            consumerItems),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                applied = false;
+            }
+
+            if (!applied)
+            {
+                batch.MarkSourceDispositionFailed();
+                await _batches.UpdateAsync(batch, cancellationToken).ConfigureAwait(false);
+                await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                return ApplicationResult<UtangMigrationExecuteDto>.Failure(
+                    ApplicationErrorCodes.UtangMigrationInFlight,
+                    "Destination committed. Consumer source disposition failed and will be recovered.");
+            }
+
+            foreach (var item in items.Where(i => i.Status == PersonalUtangMigrationItemStatus.DestinationCommitted))
+            {
+                item.MarkMigrated(
+                    item.DestinationType ?? PersonalUtangMigrationDestinationType.BusinessCustomer,
+                    item.DestinationRecordId ?? Guid.Empty);
+                await _items.UpdateAsync(item, cancellationToken).ConfigureAwait(false);
+            }
+
+            batch.MarkSourceDispositionApplied();
+            await _batches.UpdateAsync(batch, cancellationToken).ConfigureAwait(false);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return null;
         }
 
         foreach (var item in items.Where(i =>
@@ -746,7 +1005,10 @@ public sealed class ExecutePersonalUtangMigration
         IReadOnlyList<PersonalUtangMigrationItem> items)
     {
         var builder = new StringBuilder();
-        builder.Append("{\"batchId\":\"").Append(batch.Id.Value.ToString("D")).Append("\",\"items\":[");
+        builder.Append("{\"batchId\":\"").Append(batch.Id.Value.ToString("D"))
+            .Append("\",\"organizationId\":\"").Append(batch.DestinationOrganizationId.Value.ToString("D"))
+            .Append("\",\"disposition\":\"").Append(batch.SourceDisposition)
+            .Append("\",\"items\":[");
         var first = true;
         foreach (var item in items)
         {
@@ -771,31 +1033,43 @@ public sealed class ExecutePersonalUtangMigration
         bool idempotentReplay,
         CancellationToken cancellationToken)
     {
-        await Task.CompletedTask.ConfigureAwait(false);
-        return BuildExecuteDto(batch, items, idempotentReplay);
-    }
+        var dtos = new List<UtangMigrationExecuteItemDto>(items.Count);
+        foreach (var i in items)
+        {
+            BusinessCreditOpeningBalance? opening = null;
+            if (batch.IncludeOpeningBalance)
+            {
+                opening = await _openingBalances
+                    .FindByOrganizationAndSourceAsync(
+                        batch.DestinationOrganizationId,
+                        i.SourceType,
+                        i.SourceRecordId,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
-    private static UtangMigrationExecuteDto BuildExecuteDto(
-        PersonalUtangMigrationBatch batch,
-        IReadOnlyList<PersonalUtangMigrationItem> items,
-        bool idempotentReplay) =>
-        new(
+            dtos.Add(new UtangMigrationExecuteItemDto(
+                i.Id.Value,
+                i.SourceType.ToString(),
+                i.SourceRecordId,
+                i.Status.ToString(),
+                opening?.BusinessCustomerId.Value
+                    ?? (i.DestinationType == PersonalUtangMigrationDestinationType.BusinessCustomer
+                        ? i.DestinationRecordId
+                        : null),
+                opening?.CreditCustomerId.Value,
+                opening?.Id.Value,
+                opening?.Amount ?? i.OpeningBalanceAmount));
+        }
+
+        return new UtangMigrationExecuteDto(
             batch.Id.Value,
             batch.DestinationOrganizationId.Value,
             batch.DestinationProductCode,
             batch.Status.ToString(),
             idempotentReplay,
-            items.Select(i => new UtangMigrationExecuteItemDto(
-                i.Id.Value,
-                i.SourceType.ToString(),
-                i.SourceRecordId,
-                i.Status.ToString(),
-                i.DestinationType == PersonalUtangMigrationDestinationType.BusinessCustomer
-                    ? i.DestinationRecordId
-                    : null,
-                null,
-                null,
-                i.OpeningBalanceAmount)).ToList());
+            dtos);
+    }
 
     private static PersonalContact? ResolveCounterpartyContact(
         PersonalDebtRelationship relationship,

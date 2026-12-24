@@ -18,6 +18,7 @@ public static class PlatformOutboxEventTypes
     public const string UtangDestinationRequested = "UtangDestinationRequested";
     public const string UtangDestinationCommitted = "UtangDestinationCommitted";
     public const string UtangSourceDispositionRequested = "UtangSourceDispositionRequested";
+    public const string UtangMigrationExecuted = "UtangMigrationExecuted";
     public const string CustomerLinkAccepted = "CustomerLinkAccepted";
     public const string CustomerLinkRevoked = "CustomerLinkRevoked";
     public const string OrganizationDisconnectBlockRequested = "OrganizationDisconnectBlockRequested";
@@ -76,16 +77,25 @@ public interface IPlatformWorkflowStore
 
     Task EnqueueOutboxAsync(PlatformOutboxMessage message, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<PlatformOutboxMessage>> ListDispatchableAsync(
-        DateTimeOffset utcNow,
-        int take,
+    Task<(int Pending, int DeadLetter)> CountOrganizationOutboxAsync(
+        PlatformOrganizationId organizationId,
         CancellationToken cancellationToken = default);
 
-    Task UpdateOutboxAsync(PlatformOutboxMessage message, CancellationToken cancellationToken = default);
+    /// <summary>Claim one due event and commit its local effects, inbox and acknowledgement together.</summary>
+    Task<PlatformDispatchResult> DispatchNextAsync(
+        DateTimeOffset utcNow,
+        string[]? allowedEventTypes,
+        Func<PlatformOutboxMessage, CancellationToken, Task> deliver,
+        CancellationToken cancellationToken = default);
 
     Task<bool> InboxContainsAsync(Guid eventId, CancellationToken cancellationToken = default);
 
-    Task AddInboxAsync(PlatformInboxMessage message, CancellationToken cancellationToken = default);
+    Task<bool> ReceiveInboundAsync(
+        Guid eventId,
+        string eventType,
+        DateTimeOffset utcNow,
+        Func<CancellationToken, Task> apply,
+        CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<PersonalUtangMigrationBatch>> ListRecoverableUtangBatchesAsync(
         CancellationToken cancellationToken = default);
@@ -170,24 +180,26 @@ public static class WorkflowPayloadHasher
     }
 }
 
-public sealed record ConsumerSourceDispositionCommand(
-    Guid BatchId,
-    Guid RelationshipId,
-    Guid OwnerUserIdentityId,
-    string Disposition,
-    Guid DestinationOrganizationId,
-    Guid? DestinationCreditCustomerId);
+public sealed record ConsumerSourceQuery(Guid BatchId, Guid OwnerUserIdentityId, Guid OrganizationId,
+    Guid RelationshipId, IReadOnlyList<Guid>? HistoryEntryIds = null);
 
-/// <summary>
-/// Dual-database source port. Implementations must open only the Consumer database.
-/// </summary>
+public sealed record MigrationSourceSnapshot(Guid RelationshipId, Guid OwnerUserIdentityId,
+    int Version, string Status, decimal Balance, string CurrencyCode, bool Linked,
+    Guid? ContactId, string? DisplayName, string? Email, string? Phone, DateTimeOffset? DueDateUtc,
+    IReadOnlyList<MigrationHistoryNote> History);
+
+public sealed record MigrationHistoryNote(Guid Id, string? Notes);
+
+public sealed record ConsumerSourceItem(Guid ItemId, Guid RelationshipId, string SnapshotHash,
+    Guid? DestinationCreditCustomerId = null);
+
+public sealed record ConsumerSourceCommand(Guid BatchId, Guid OwnerUserIdentityId, Guid OrganizationId,
+    string Disposition, IReadOnlyList<ConsumerSourceItem> Items);
+
+/// <summary>Authenticated operations against one Consumer authority. No database handles cross this boundary.</summary>
 public interface IConsumerUtangMigrationSourceStore
 {
-    Task ApplyDispositionAsync(
-        ConsumerSourceDispositionCommand command,
-        CancellationToken cancellationToken = default);
-
-    Task<decimal?> GetConfirmedBalanceAsync(
-        Guid relationshipId,
-        CancellationToken cancellationToken = default);
+    Task<MigrationSourceSnapshot?> ReadAsync(ConsumerSourceQuery query, CancellationToken cancellationToken);
+    Task<bool> ReserveAsync(ConsumerSourceCommand command, CancellationToken cancellationToken);
+    Task<bool> ApplyDispositionAsync(ConsumerSourceCommand command, CancellationToken cancellationToken);
 }

@@ -186,6 +186,7 @@ public static class DependencyInjection
         services.AddScoped<ReconcilePlatformWorkflows>();
         services.AddScoped<CoordinatePersonalAccountDeletion>();
         services.AddScoped<RecoverPersonalUtangMigrations>();
+        services.AddScoped<ReceiveConsumerWorkflowEvent>();
         services.AddScoped<ExecutePersonalUtangMigration>();
         var environment = config["ASPNETCORE_ENVIRONMENT"]
             ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")

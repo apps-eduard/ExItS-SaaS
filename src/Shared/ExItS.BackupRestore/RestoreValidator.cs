@@ -69,7 +69,11 @@ public static class RestoreValidator
 
         await EnsureNoForbiddenForeignProductTablesAsync(connection, findings, ct).ConfigureAwait(false);
         await EnsureSchemaExistsAsync(connection, "platform", findings, ct).ConfigureAwait(false);
-        await EnsureMigrationHistoryAsync(connection, "platform", findings, ct).ConfigureAwait(false);
+        await EnsureMigrationHistoryAsync(
+            connection, "platform", findings, ct,
+            requiredAfter: ("20261224132919_AddB74PlatformWorkflowOutbox",
+                ["outbox_messages", "inbox_messages", "workflow_operations", "account_lifecycle_records"]))
+            .ConfigureAwait(false);
 
         var required = new[]
         {
@@ -254,7 +258,10 @@ public static class RestoreValidator
 
         await EnsureNoForbiddenForeignProductTablesAsync(connection, findings, ct).ConfigureAwait(false);
         await EnsureSchemaExistsAsync(connection, "consumer", findings, ct).ConfigureAwait(false);
-        await EnsureMigrationHistoryAsync(connection, "consumer", findings, ct).ConfigureAwait(false);
+        await EnsureMigrationHistoryAsync(
+            connection, "consumer", findings, ct,
+            requiredAfter: ("20261224132949_AddB74ConsumerWorkflowOutbox", ["outbox_messages", "inbox_messages"]))
+            .ConfigureAwait(false);
         await EnsureTablesExistAsync(connection, ConsumerPersonalTables, findings, ct, schema: "consumer")
             .ConfigureAwait(false);
 
@@ -570,7 +577,8 @@ public static class RestoreValidator
         NpgsqlConnection connection,
         string preferredSchema,
         List<string> findings,
-        CancellationToken ct)
+        CancellationToken ct,
+        (string MigrationId, string[] Tables)? requiredAfter = null)
     {
         // EF Core may place history in the product schema or public depending on configuration/history.
         await using var cmd = connection.CreateCommand();
@@ -602,23 +610,43 @@ public static class RestoreValidator
 
         var historySchema = inSchema > 0 ? preferredSchema : "public";
         await using var countCmd = connection.CreateCommand();
+        // A partial restore can omit every workflow table. Use the migration record, not a
+        // surviving table or the latest migration, to distinguish it from a legacy backup.
+        var migrationCheck = string.Empty;
+        if (requiredAfter is { } requirement)
+        {
+            migrationCheck = ", COUNT(*) FILTER (WHERE \"MigrationId\" = @migrationId) > 0";
+            countCmd.Parameters.AddWithValue("migrationId", requirement.MigrationId);
+        }
+
         countCmd.CommandText =
             $"""
-            SELECT COUNT(*)::int
-            FROM "{historySchema.Replace("\"", "\"\"", StringComparison.Ordinal)}"."__EFMigrationsHistory";
+            SELECT COUNT(*)::int{migrationCheck}
+            FROM {QuoteIdent(historySchema)}."__EFMigrationsHistory";
             """;
         try
         {
-            var historyCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
-            if (historyCount == 0)
+            await using var reader = await countCmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            await reader.ReadAsync(ct).ConfigureAwait(false);
+            if (reader.GetInt32(0) == 0)
             {
                 findings.Add($"{historySchema}.__EFMigrationsHistory has zero migration rows.");
+                return;
+            }
+
+            if (requiredAfter is null || !reader.GetBoolean(1))
+            {
+                return;
             }
         }
         catch (PostgresException ex)
         {
             findings.Add($"Unable to read {historySchema}.__EFMigrationsHistory: {ex.SqlState}");
+            return;
         }
+
+        await EnsureTablesExistAsync(connection, requiredAfter.Value.Tables, findings, ct, preferredSchema)
+            .ConfigureAwait(false);
     }
 
     private static async Task EnsureTablesExistAsync(
