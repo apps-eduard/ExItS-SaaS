@@ -341,6 +341,8 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
             entity.Property(e => e.DeliveredAtUtc).HasColumnName("delivered_at_utc");
             entity.Property(e => e.DeliveryAttemptCount).HasColumnName("delivery_attempt_count");
+            entity.Property(e => e.LeaseOwner).HasColumnName("lease_owner").HasMaxLength(64);
+            entity.Property(e => e.LeaseUntilUtc).HasColumnName("lease_until_utc");
             entity.HasIndex(e => e.CreatedByUserIdentityId)
                 .HasDatabaseName("IX_personal_reminders_created_by_user_identity_id");
             entity.HasIndex(e => e.DebtRelationshipId);
@@ -433,8 +435,13 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.AttemptedAtUtc).HasColumnName("attempted_at_utc");
             entity.Property(e => e.DeliveredAtUtc).HasColumnName("delivered_at_utc");
             entity.Property(e => e.FailureReason).HasColumnName("failure_reason").HasMaxLength(256);
+            entity.Property(e => e.DeliveryKey).HasColumnName("delivery_key").HasMaxLength(160);
             entity.HasIndex(e => e.ReminderId);
             entity.HasIndex(e => e.RecipientUserIdentityId);
+            entity.HasIndex(e => e.DeliveryKey)
+                .IsUnique()
+                .HasFilter("delivery_key IS NOT NULL")
+                .HasDatabaseName("ux_personal_notification_deliveries_delivery_key");
             entity.HasOne<PersonalReminderRecord>().WithMany().HasForeignKey(e => e.ReminderId).OnDelete(DeleteBehavior.SetNull);
             entity.HasOne<PersonalInAppNotificationRecord>().WithMany().HasForeignKey(e => e.NotificationId).OnDelete(DeleteBehavior.SetNull);
         });
@@ -458,6 +465,9 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
             entity.Property(e => e.CompletedAtUtc).HasColumnName("completed_at_utc");
             entity.Property(e => e.Version).HasColumnName("version").IsConcurrencyToken();
+            entity.Property(e => e.LeaseOwner).HasColumnName("lease_owner").HasMaxLength(64);
+            entity.Property(e => e.LeaseUntilUtc).HasColumnName("lease_until_utc");
+            entity.Property(e => e.ReminderDeliveryAttemptCount).HasColumnName("reminder_delivery_attempt_count");
             MapXmin(entity);
             entity.HasIndex(e => e.OwnerUserIdentityId).HasDatabaseName("ix_personal_todos_owner_user_identity_id");
             entity.HasIndex(e => new { e.OwnerUserIdentityId, e.Status }).HasDatabaseName("ix_personal_todos_owner_status");

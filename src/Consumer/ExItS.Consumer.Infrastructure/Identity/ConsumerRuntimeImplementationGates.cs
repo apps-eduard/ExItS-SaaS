@@ -1,8 +1,9 @@
 namespace ExItS.Consumer.Infrastructure.Identity;
 
 /// <summary>
-/// Unwired B7.1 identity and deletion contracts. These remain mandatory runtime gates
-/// before Consumer API hosting or production cutover. Foundation code does not enforce them.
+/// B7.1 identity and deletion contracts. B7.3 enforces write-time identity checks on the
+/// dedicated Consumer API host. Platform Personal runtime remains until authorized cutover.
+/// Deletion, retention, and CASCADE replacement remain mandatory cutover gates.
 /// </summary>
 public static class ConsumerRuntimeImplementationGates
 {

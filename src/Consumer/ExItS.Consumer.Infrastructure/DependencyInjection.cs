@@ -1,3 +1,4 @@
+using ExItS.Consumer.Application;
 using ExItS.Consumer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -26,6 +27,7 @@ public static class DependencyInjection
 
         services.AddDbContext<ConsumerDbContext>(options =>
             ConsumerPersistence.Configure(options, connectionString));
+        services.AddScoped<IConsumerStore, ConsumerStore>();
 
         return services;
     }

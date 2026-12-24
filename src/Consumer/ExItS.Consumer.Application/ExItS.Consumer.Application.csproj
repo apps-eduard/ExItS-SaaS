@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>ExItS.Consumer.Application</RootNamespace>
+    <AssemblyName>ExItS.Consumer.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ExItS.Consumer.Api" />
+    <InternalsVisibleTo Include="ExItS.Consumer.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

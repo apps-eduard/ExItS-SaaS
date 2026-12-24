@@ -215,6 +215,8 @@ internal sealed class PersonalReminderRecord
     public DateTimeOffset UpdatedAtUtc { get; set; }
     public DateTimeOffset? DeliveredAtUtc { get; set; }
     public int DeliveryAttemptCount { get; set; }
+    public string? LeaseOwner { get; set; }
+    public DateTimeOffset? LeaseUntilUtc { get; set; }
 }
 
 internal sealed class PersonalInAppNotificationRecord
@@ -242,6 +244,7 @@ internal sealed class PersonalNotificationDeliveryRecord
     public DateTimeOffset AttemptedAtUtc { get; set; }
     public DateTimeOffset? DeliveredAtUtc { get; set; }
     public string? FailureReason { get; set; }
+    public string? DeliveryKey { get; set; }
 }
 
 internal sealed class PersonalFeatureDefinitionRecord
@@ -323,6 +326,9 @@ internal sealed class PersonalTodoRecord
     public DateTimeOffset? CompletedAtUtc { get; set; }
     public int Version { get; set; }
     public uint Xmin { get; set; }
+    public string? LeaseOwner { get; set; }
+    public DateTimeOffset? LeaseUntilUtc { get; set; }
+    public int ReminderDeliveryAttemptCount { get; set; }
 }
 
 internal sealed class PersonalOrganizationConnectionBlockRecord

@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/" />
   <Folder Name="/src/Consumer/">
+    <Project Path="src/Consumer/ExItS.Consumer.Api/ExItS.Consumer.Api.csproj" />
+    <Project Path="src/Consumer/ExItS.Consumer.Application/ExItS.Consumer.Application.csproj" />
     <Project Path="src/Consumer/ExItS.Consumer.Infrastructure/ExItS.Consumer.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Platform/">
