@@ -237,6 +237,16 @@ internal sealed class CustomerLinkRequestRepository(PlatformDbContext db) : ICus
         return record is null ? null : ToDomain(record);
     }
 
+    public async Task<CustomerLinkRequest?> FindByTokenHashAsync(
+        string tokenHash,
+        CancellationToken cancellationToken = default)
+    {
+        var record = await db.CustomerLinkRequests.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TokenHash == tokenHash, cancellationToken)
+            .ConfigureAwait(false);
+        return record is null ? null : ToDomain(record);
+    }
+
     public async Task<CustomerLinkRequest?> FindPendingByBusinessCustomerAsync(
         BusinessCustomerId businessCustomerId,
         CancellationToken cancellationToken = default)

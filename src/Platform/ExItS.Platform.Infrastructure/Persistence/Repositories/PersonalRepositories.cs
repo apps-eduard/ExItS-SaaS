@@ -1567,6 +1567,46 @@ internal sealed class PersonalUtangMigrationBatchRepository(PlatformDbContext db
         record.ExecutedAtUtc = batch.ExecutedAtUtc;
     }
 
+    public async Task<IReadOnlyList<PersonalUtangMigrationBatch>> ListRecoverableAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var recoverable = new[]
+        {
+            nameof(PersonalUtangMigrationBatchStatus.ExecuteAccepted),
+            nameof(PersonalUtangMigrationBatchStatus.DestinationCommitted),
+            nameof(PersonalUtangMigrationBatchStatus.SourceDispositionApplied),
+            nameof(PersonalUtangMigrationBatchStatus.DestinationUnknown),
+            nameof(PersonalUtangMigrationBatchStatus.SourceDispositionFailed),
+            nameof(PersonalUtangMigrationBatchStatus.Compensating)
+        };
+        var records = await db.PersonalUtangMigrationBatches.AsNoTracking()
+            .Where(x => recoverable.Contains(x.Status))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return records.Select(ToDomain).ToList();
+    }
+
+    public async Task<IReadOnlyList<PersonalUtangMigrationBatch>> ListIncompleteAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var incomplete = new[]
+        {
+            nameof(PersonalUtangMigrationBatchStatus.ExecuteAccepted),
+            nameof(PersonalUtangMigrationBatchStatus.DestinationCommitted),
+            nameof(PersonalUtangMigrationBatchStatus.SourceDispositionApplied),
+            nameof(PersonalUtangMigrationBatchStatus.DestinationUnknown),
+            nameof(PersonalUtangMigrationBatchStatus.DestinationFailed),
+            nameof(PersonalUtangMigrationBatchStatus.SourceDispositionFailed),
+            nameof(PersonalUtangMigrationBatchStatus.Compensating),
+            nameof(PersonalUtangMigrationBatchStatus.NeedsManualReconcile)
+        };
+        var records = await db.PersonalUtangMigrationBatches.AsNoTracking()
+            .Where(x => incomplete.Contains(x.Status))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return records.Select(ToDomain).ToList();
+    }
+
     private static PersonalUtangMigrationBatch ToDomain(PersonalUtangMigrationBatchRecord record) =>
         PersonalUtangMigrationBatch.Rehydrate(
             PersonalUtangMigrationBatchId.From(record.Id),
@@ -1632,13 +1672,14 @@ internal sealed class PersonalUtangMigrationItemRepository(PlatformDbContext db)
     {
         var sourceTypeName = sourceType.ToString();
         var migrated = nameof(PersonalUtangMigrationItemStatus.Migrated);
+        var destinationCommitted = nameof(PersonalUtangMigrationItemStatus.DestinationCommitted);
         var record = await (
                 from item in db.PersonalUtangMigrationItems.AsNoTracking()
                 join batch in db.PersonalUtangMigrationBatches.AsNoTracking() on item.BatchId equals batch.Id
                 where batch.DestinationOrganizationId == destinationOrganizationId.Value
                       && item.SourceType == sourceTypeName
                       && item.SourceRecordId == sourceRecordId
-                      && item.Status == migrated
+                      && (item.Status == migrated || item.Status == destinationCommitted)
                 select item)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);

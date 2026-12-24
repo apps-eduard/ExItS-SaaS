@@ -503,6 +503,11 @@ public sealed class CustomerLinkCompletenessTests
             Task.FromResult(_items.FirstOrDefault(r =>
                 r.Status == CustomerLinkRequestStatus.Pending && r.TokenHash == tokenHash));
 
+        public Task<CustomerLinkRequest?> FindByTokenHashAsync(
+            string tokenHash,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(_items.FirstOrDefault(r => r.TokenHash == tokenHash));
+
         public Task<CustomerLinkRequest?> FindPendingByBusinessCustomerAsync(
             BusinessCustomerId businessCustomerId,
             CancellationToken cancellationToken = default) =>

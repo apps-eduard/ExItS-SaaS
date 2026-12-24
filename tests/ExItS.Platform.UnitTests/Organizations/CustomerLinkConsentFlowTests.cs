@@ -323,8 +323,9 @@ public sealed class CustomerLinkConsentFlowTests
             requestId,
             acceptHarness.Personal.Id,
             AccountClass.Personal);
-        Assert.False(duplicateAccept.IsSuccess);
-        Assert.Equal(ApplicationErrorCodes.CustomerLinkRequestNotFound, duplicateAccept.ErrorCode);
+        Assert.True(duplicateAccept.IsSuccess, duplicateAccept.ErrorMessage);
+        Assert.Equal(acceptHarness.Personal.Id.Value, duplicateAccept.Value!.LinkedUserIdentityId);
+        Assert.False(duplicateAccept.Value.CreatedOrganizationMembership);
         Assert.Single(
             acceptHarness.OrgNotifications.Items,
             n => n.RelatedType == CustomerLinkNotificationTypes.OrganizationAccepted);

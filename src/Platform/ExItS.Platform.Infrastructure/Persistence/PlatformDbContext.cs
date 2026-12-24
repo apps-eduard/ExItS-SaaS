@@ -12,6 +12,7 @@ using ExItS.Platform.Infrastructure.Persistence.Personal;
 using ExItS.Platform.Infrastructure.Persistence.PrivacyCompliance;
 using ExItS.Platform.Infrastructure.Persistence.Settings;
 using ExItS.Platform.Infrastructure.Persistence.Subscriptions;
+using ExItS.Platform.Infrastructure.Persistence.Workflow;
 using Microsoft.EntityFrameworkCore;
 
 namespace ExItS.Platform.Infrastructure.Persistence;
@@ -149,6 +150,10 @@ public sealed class PlatformDbContext : DbContext
     internal DbSet<PersonalRewardTransactionRecord> PersonalRewardTransactions => Set<PersonalRewardTransactionRecord>();
     internal DbSet<PersonalRewardClaimRecord> PersonalRewardClaims => Set<PersonalRewardClaimRecord>();
     internal DbSet<PersonalTodoRecord> PersonalTodos => Set<PersonalTodoRecord>();
+    internal DbSet<PlatformWorkflowOperationRecord> PlatformWorkflowOperations => Set<PlatformWorkflowOperationRecord>();
+    internal DbSet<PlatformOutboxMessageRecord> PlatformOutboxMessages => Set<PlatformOutboxMessageRecord>();
+    internal DbSet<PlatformInboxMessageRecord> PlatformInboxMessages => Set<PlatformInboxMessageRecord>();
+    internal DbSet<PlatformAccountLifecycleRecord> PlatformAccountLifecycleRecords => Set<PlatformAccountLifecycleRecord>();
     internal DbSet<ComplianceRequirementRecord> ComplianceRequirements => Set<ComplianceRequirementRecord>();
     internal DbSet<ComplianceEvidenceRecord> ComplianceEvidence => Set<ComplianceEvidenceRecord>();
     internal DbSet<ProcessingSystemRecordEntity> ProcessingSystems => Set<ProcessingSystemRecordEntity>();
@@ -3378,6 +3383,72 @@ public sealed class PlatformDbContext : DbContext
             entity.Property(e => e.Owner).HasColumnName("owner").HasMaxLength(120).IsRequired();
             entity.Property(e => e.PiaStatus).HasColumnName("pia_status").HasMaxLength(32).IsRequired();
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc");
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
+        });
+
+        ConfigureWorkflows(modelBuilder);
+    }
+
+    private static void ConfigureWorkflows(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<PlatformWorkflowOperationRecord>(entity =>
+        {
+            entity.ToTable("workflow_operations");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.ActorUserIdentityId).HasColumnName("actor_user_identity_id");
+            entity.Property(e => e.Operation).HasColumnName("operation").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128).IsRequired();
+            entity.Property(e => e.PayloadHash).HasColumnName("payload_hash").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.AggregateId).HasColumnName("aggregate_id");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc");
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
+            entity.HasIndex(e => new { e.ActorUserIdentityId, e.Operation, e.IdempotencyKey })
+                .IsUnique()
+                .HasDatabaseName("ux_workflow_operations_actor_operation_key");
+        });
+
+        modelBuilder.Entity<PlatformOutboxMessageRecord>(entity =>
+        {
+            entity.ToTable("outbox_messages");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.AggregateType).HasColumnName("aggregate_type").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.AggregateId).HasColumnName("aggregate_id");
+            entity.Property(e => e.EventType).HasColumnName("event_type").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.EventId).HasColumnName("event_id");
+            entity.Property(e => e.PayloadJson).HasColumnName("payload_json").IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(e => e.AttemptCount).HasColumnName("attempt_count");
+            entity.Property(e => e.NextAttemptAtUtc).HasColumnName("next_attempt_at_utc");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc");
+            entity.Property(e => e.PublishedAtUtc).HasColumnName("published_at_utc");
+            entity.Property(e => e.LastError).HasColumnName("last_error").HasMaxLength(512);
+            entity.HasIndex(e => new { e.AggregateType, e.AggregateId, e.EventType, e.EventId })
+                .IsUnique()
+                .HasDatabaseName("ux_outbox_messages_aggregate_event");
+            entity.HasIndex(e => new { e.Status, e.NextAttemptAtUtc })
+                .HasDatabaseName("ix_outbox_messages_dispatch");
+        });
+
+        modelBuilder.Entity<PlatformInboxMessageRecord>(entity =>
+        {
+            entity.ToTable("inbox_messages");
+            entity.HasKey(e => e.EventId);
+            entity.Property(e => e.EventId).HasColumnName("event_id");
+            entity.Property(e => e.EventType).HasColumnName("event_type").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.ProcessedAtUtc).HasColumnName("processed_at_utc");
+        });
+
+        modelBuilder.Entity<PlatformAccountLifecycleRecord>(entity =>
+        {
+            entity.ToTable("account_lifecycle_records");
+            entity.HasKey(e => e.UserIdentityId);
+            entity.Property(e => e.UserIdentityId).HasColumnName("user_identity_id");
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.FinanceRetained).HasColumnName("finance_retained");
+            entity.Property(e => e.ErasurePerformed).HasColumnName("erasure_performed");
             entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc");
         });
     }

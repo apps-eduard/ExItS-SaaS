@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ExItS.Consumer.Infrastructure.Persistence;
 
-public sealed class ConsumerDbContext : DbContext
+public sealed partial class ConsumerDbContext : DbContext
 {
     public const string SchemaName = "consumer";
     public const string DatabaseLogicalName = "ExItS_Consumer";
@@ -69,6 +69,7 @@ public sealed class ConsumerDbContext : DbContext
         ConfigureNotificationsAndTodos(modelBuilder);
         ConfigureRewardsAndFeatures(modelBuilder);
         ConfigureOrganizationLinks(modelBuilder);
+        ConfigureWorkflows(modelBuilder);
     }
 
     private static void ConfigureProfiles(ModelBuilder modelBuilder)

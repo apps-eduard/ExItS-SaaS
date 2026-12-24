@@ -2,6 +2,7 @@ using ExItS.Platform.Application.Catalog;
 using ExItS.Platform.Application.Common;
 using ExItS.Platform.Application.Identity;
 using ExItS.Platform.Application.Personal;
+using ExItS.Platform.Application.Workflows;
 using ExItS.Platform.Domain.Abstractions;
 using ExItS.Platform.Domain.Common;
 using ExItS.Platform.Domain.Identity;
@@ -434,6 +435,29 @@ public sealed class CreateCustomerLinkRequest
             }
 
             var (resolvedEmail, targetId, targetPublicId) = resolved.Value!;
+
+            var blockTargetId = targetId;
+            if (blockTargetId is null
+                && _users is not null
+                && !string.IsNullOrWhiteSpace(resolvedEmail))
+            {
+                var byEmail = await _users
+                    .GetByNormalizedEmailAsync(PlatformUser.NormalizeEmail(resolvedEmail), cancellationToken)
+                    .ConfigureAwait(false);
+                if (byEmail is not null && byEmail.HomeOrganizationId is null)
+                {
+                    blockTargetId = byEmail.Id;
+                }
+            }
+
+            if (blockTargetId is not null
+                && _blocks is not null
+                && await CustomerConnectionBlockSupport
+                    .IsBlockedAsync(_blocks, blockTargetId, organizationId, cancellationToken)
+                    .ConfigureAwait(false))
+            {
+                return CustomerConnectionBlockSupport.UnavailableFailure<CustomerLinkRequestDto>();
+            }
 
             if (targetId is not null && _eligibility is not null && _users is not null)
             {
@@ -1094,6 +1118,8 @@ public sealed class AcceptCustomerLinkRequest
     private readonly IOrganizationInAppNotificationRepository? _orgNotifications;
     private readonly IPersonalInAppNotificationRepository? _personalNotifications;
     private readonly PersonalProfileAcceptanceGate? _profileGate;
+    private readonly IPlatformWorkflowStore? _workflows;
+    private readonly IUtangMigrationSagaHooks? _hooks;
 
     public AcceptCustomerLinkRequest(
         ICustomerLinkRequestRepository requests,
@@ -1105,7 +1131,9 @@ public sealed class AcceptCustomerLinkRequest
         IClock clock,
         IOrganizationInAppNotificationRepository? orgNotifications = null,
         IPersonalInAppNotificationRepository? personalNotifications = null,
-        PersonalProfileAcceptanceGate? profileGate = null)
+        PersonalProfileAcceptanceGate? profileGate = null,
+        IPlatformWorkflowStore? workflows = null,
+        IUtangMigrationSagaHooks? hooks = null)
     {
         _requests = requests;
         _customers = customers;
@@ -1117,6 +1145,8 @@ public sealed class AcceptCustomerLinkRequest
         _orgNotifications = orgNotifications;
         _personalNotifications = personalNotifications;
         _profileGate = profileGate;
+        _workflows = workflows;
+        _hooks = hooks;
     }
 
     public async Task<ApplicationResult<AcceptCustomerLinkResultDto>> ExecuteAsync(
@@ -1143,7 +1173,8 @@ public sealed class AcceptCustomerLinkRequest
 
         var user = identityGuard.Value!;
         var hash = CustomerLinkRequest.HashToken(acceptToken);
-        var request = await _requests.FindPendingByTokenHashAsync(hash, cancellationToken).ConfigureAwait(false);
+        var request = await _requests.FindByTokenHashAsync(hash, cancellationToken).ConfigureAwait(false)
+            ?? await _requests.FindPendingByTokenHashAsync(hash, cancellationToken).ConfigureAwait(false);
         if (request is null)
         {
             return ApplicationResult<AcceptCustomerLinkResultDto>.Failure(
@@ -1171,7 +1202,9 @@ public sealed class AcceptCustomerLinkRequest
 
         var user = identityGuard.Value!;
         var request = await _requests.GetByIdAsync(requestId, cancellationToken).ConfigureAwait(false);
-        if (request is null || request.Status != CustomerLinkRequestStatus.Pending)
+        if (request is null
+            || (request.Status != CustomerLinkRequestStatus.Pending
+                && request.Status != CustomerLinkRequestStatus.Active))
         {
             return ApplicationResult<AcceptCustomerLinkResultDto>.Failure(
                 ApplicationErrorCodes.CustomerLinkRequestNotFound,
@@ -1258,6 +1291,33 @@ public sealed class AcceptCustomerLinkRequest
 
             CustomerStaffSeparationGuard.EnsureNotTreatedAsStaff(customer);
 
+            if (request.Status == CustomerLinkRequestStatus.Active
+                && request.AcceptedByUserId == acceptingUserId)
+            {
+                var existingLink = await _links
+                    .FindActiveByBusinessCustomerAsync(request.BusinessCustomerId, cancellationToken)
+                    .ConfigureAwait(false);
+                if (existingLink is not null && existingLink.UserIdentityId == acceptingUserId)
+                {
+                    return ApplicationResult<AcceptCustomerLinkResultDto>.Success(
+                        new AcceptCustomerLinkResultDto(
+                            request.Id.Value,
+                            customer.Id.Value,
+                            acceptingUserId.Value,
+                            existingLink.Id.Value,
+                            CreatedOrganizationMembership: false,
+                            GrantedStaffRole: false,
+                            GrantedProductRole: false));
+                }
+            }
+
+            if (request.Status != CustomerLinkRequestStatus.Pending)
+            {
+                return ApplicationResult<AcceptCustomerLinkResultDto>.Failure(
+                    ApplicationErrorCodes.CustomerLinkRequestNotFound,
+                    "Customer link request was not found.");
+            }
+
             if (_profileGate is not null)
             {
                 var missing = await _profileGate
@@ -1287,10 +1347,46 @@ public sealed class AcceptCustomerLinkRequest
             await _requests.UpdateAsync(request, cancellationToken).ConfigureAwait(false);
             await _customers.UpdateAsync(customer, cancellationToken).ConfigureAwait(false);
             await _links.AddAsync(link, cancellationToken).ConfigureAwait(false);
-            await TryMarkPersonalPendingRequestNotificationReadAsync(request, acceptingUserId, cancellationToken)
-                .ConfigureAwait(false);
-            await TryNotifyInviterAcceptedAsync(request, acceptingUserId, cancellationToken).ConfigureAwait(false);
+            if (_workflows is not null)
+            {
+                var now = _clock.UtcNow;
+                await _workflows.EnqueueOutboxAsync(
+                        new PlatformOutboxMessage(
+                            Guid.NewGuid(),
+                            "CustomerLinkRequest",
+                            request.Id.Value,
+                            PlatformOutboxEventTypes.CustomerLinkAccepted,
+                            Guid.NewGuid(),
+                            $"{{\"organizationId\":\"{request.OrganizationId.Value:D}\",\"businessCustomerId\":\"{request.BusinessCustomerId.Value:D}\",\"userIdentityId\":\"{acceptingUserId.Value:D}\"}}",
+                            PlatformOutboxStatuses.Pending,
+                            0,
+                            now,
+                            now,
+                            null,
+                            null),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            try
+            {
+                if (_hooks is not null)
+                {
+                    await _hooks.AfterPlatformLinkAcceptedAsync(request.Id.Value, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+
+                await TryMarkPersonalPendingRequestNotificationReadAsync(request, acceptingUserId, cancellationToken)
+                    .ConfigureAwait(false);
+                await TryNotifyInviterAcceptedAsync(request, acceptingUserId, cancellationToken).ConfigureAwait(false);
+                await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Platform commercial link remains accepted. Notification delivery is retried from outbox.
+            }
 
             var membershipAfter = await _memberships
                 .FindCurrentByUserAndOrganizationAsync(acceptingUserId, request.OrganizationId, cancellationToken)

@@ -50,6 +50,10 @@ public interface ICustomerLinkRequestRepository
         string tokenHash,
         CancellationToken cancellationToken = default);
 
+    Task<CustomerLinkRequest?> FindByTokenHashAsync(
+        string tokenHash,
+        CancellationToken cancellationToken = default);
+
     Task<CustomerLinkRequest?> FindPendingByBusinessCustomerAsync(
         BusinessCustomerId businessCustomerId,
         CancellationToken cancellationToken = default);

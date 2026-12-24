@@ -3,6 +3,7 @@ using ExItS.Platform.Api.Common;
 using ExItS.Platform.Application.Common;
 using ExItS.Platform.Application.Identity;
 using ExItS.Platform.Application.Personal;
+using ExItS.Platform.Application.Workflows;
 using ExItS.Platform.Domain.Audit;
 using ExItS.Platform.Domain.Identity;
 using ExItS.Platform.Domain.Organizations;
@@ -96,6 +97,114 @@ internal static class UtangMigrationEndpoints
                     cancellationToken: ct).ConfigureAwait(false);
             }
 
+            return PlatformApiResults.FromResult(result, Results.Ok);
+        });
+
+        app.MapPost("/api/v1/organizations/{organizationId:guid}/utang-migrations/recover", async (
+            Guid organizationId,
+            HttpContext http,
+            RecoverPersonalUtangMigrations recover,
+            PlatformMembershipAuthz membershipAuthz,
+            CancellationToken ct) =>
+        {
+            if (!TryGetUserId(http, out var userId))
+            {
+                return PlatformApiResults.Problem(
+                    ApplicationErrorCodes.SessionInvalid,
+                    "Authentication is required.",
+                    StatusCodes.Status401Unauthorized);
+            }
+
+            var denied = await membershipAuthz.EnsureCanManageMembershipsAsync(
+                PlatformAuditActions.UtangMigrationExecuted,
+                nameof(PersonalUtangMigrationBatch),
+                organizationId.ToString("D"),
+                organizationId,
+                summary: "Recover incomplete Personal Utang migration sagas.",
+                cancellationToken: ct).ConfigureAwait(false);
+            if (denied is not null)
+            {
+                return denied;
+            }
+
+            var recovered = await recover
+                .ExecuteAsync(PlatformOrganizationId.From(organizationId), ct)
+                .ConfigureAwait(false);
+            return Results.Ok(new { recovered });
+        });
+
+        app.MapGet("/api/v1/organizations/{organizationId:guid}/utang-migrations/reconciliation", async (
+            Guid organizationId,
+            HttpContext http,
+            ReconcilePlatformWorkflows reconcile,
+            PlatformMembershipAuthz membershipAuthz,
+            CancellationToken ct) =>
+        {
+            if (!TryGetUserId(http, out _))
+            {
+                return PlatformApiResults.Problem(
+                    ApplicationErrorCodes.SessionInvalid,
+                    "Authentication is required.",
+                    StatusCodes.Status401Unauthorized);
+            }
+
+            var denied = await membershipAuthz.EnsureCanManageMembershipsAsync(
+                PlatformAuditActions.UtangMigrationPreviewed,
+                nameof(PersonalUtangMigrationBatch),
+                organizationId.ToString("D"),
+                organizationId,
+                summary: "Reconcile incomplete Personal Utang migration sagas.",
+                cancellationToken: ct).ConfigureAwait(false);
+            if (denied is not null)
+            {
+                return denied;
+            }
+
+            var diagnostic = await reconcile
+                .ExecuteAsync(PlatformOrganizationId.From(organizationId), ct)
+                .ConfigureAwait(false);
+            return Results.Ok(diagnostic);
+        });
+
+        app.MapPost("/api/v1/personal/account/deletion-coordination", async (
+            HttpContext http,
+            CoordinatePersonalAccountDeletion coordinate,
+            CancellationToken ct) =>
+        {
+            if (!TryGetUserId(http, out var userId))
+            {
+                return PlatformApiResults.Problem(
+                    ApplicationErrorCodes.SessionInvalid,
+                    "Authentication is required.",
+                    StatusCodes.Status401Unauthorized);
+            }
+
+            var result = await coordinate.CoordinateAsync(
+                    PlatformUserId.From(userId),
+                    erasureAuthorized: false,
+                    ct)
+                .ConfigureAwait(false);
+            return PlatformApiResults.FromResult(result, Results.Ok);
+        });
+
+        app.MapPost("/api/v1/personal/account/erasure", async (
+            HttpContext http,
+            CoordinatePersonalAccountDeletion coordinate,
+            CancellationToken ct) =>
+        {
+            if (!TryGetUserId(http, out var userId))
+            {
+                return PlatformApiResults.Problem(
+                    ApplicationErrorCodes.SessionInvalid,
+                    "Authentication is required.",
+                    StatusCodes.Status401Unauthorized);
+            }
+
+            var result = await coordinate.RequestErasureAsync(
+                    PlatformUserId.From(userId),
+                    separatelyAuthorized: false,
+                    ct)
+                .ConfigureAwait(false);
             return PlatformApiResults.FromResult(result, Results.Ok);
         });
 

@@ -349,6 +349,12 @@ public interface IPersonalUtangMigrationBatchRepository
     Task AddAsync(PersonalUtangMigrationBatch batch, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(PersonalUtangMigrationBatch batch, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<PersonalUtangMigrationBatch>> ListRecoverableAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<PersonalUtangMigrationBatch>> ListIncompleteAsync(
+        CancellationToken cancellationToken = default);
 }
 
 public interface IPersonalUtangMigrationItemRepository
