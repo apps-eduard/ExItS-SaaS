@@ -6,6 +6,7 @@
 | Branch | `feat/b7-consumer-foundation` |
 | Baseline audited HEAD | `313b0778efb82997f8f32853e98ac239a83acdd8` |
 | Remediation commit | `63a6df7aa3468916c0c5a39f1c75a3c188986ee3` |
+| Docs commit | `9535b4adb374efb977194c5908c52654dfbfbfa8` |
 | Independent acceptance of B7.1 | **FAIL** (`B71_INDEPENDENT_ACCEPTANCE.md`) |
 | Baseline `main` | `67ca32505f185111945e63453a2b60f6ab637f8e` |
 | Runtime | Platform still owns the 21 `personal_*` tables. Consumer persistence remains unwired. |

@@ -229,7 +229,7 @@ ADR: [ADR-025](docs/decisions/ADR-025-consumer-independence-and-business-product
 | Stage B6.4 hygiene, `main` fast-forward, and B6.4 verification | hygiene `07c59f002`; `main` fast-forwarded from `b2f4a8fc4` to `07c59f002`; docs `e6b013a1f`; hash record `ab2cb4c0f` ([B6 report](docs/reports/STAGE-B6-storage-isolation.md#b64--final-main-integration-2026-12-23)) |
 | Stage B6.4 independent acceptance and formal B6 closure | **PASS** on `ab2cb4c0f` (`B64_INDEPENDENT_ACCEPTANCE.md`); B6 formally closed 2026-12-23; docs `55bb90189` |
 | Stage B7.1 Consumer database foundation (`feat/b7-consumer-foundation`, not merged) | feature `24882d038`; docs `6d1a91358`; checkpoint `313b0778e`; independent acceptance **FAIL** |
-| Stage B7.1.1 Consumer foundation remediation (`feat/b7-consumer-foundation`, not merged) | `63a6df7aa`; independent acceptance pending |
+| Stage B7.1.1 Consumer foundation remediation (`feat/b7-consumer-foundation`, not merged) | `63a6df7aa`; docs `9535b4adb`; independent acceptance pending |
 
 ## Canonical documents
 
