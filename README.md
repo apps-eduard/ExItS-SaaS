@@ -25,7 +25,7 @@ Platform and product databases are separate authorities. There are no cross-data
 | Area | Status |
 |---|---|
 | Development | Active |
-| Current delivery focus | Historical Phase 29 remains Open / Partial Closeout. Current architecture workstream: Stage B. B0–B6 are complete: B3 session isolation, independent Consumer and Business apps merged into `main` on 2026-12-22, and B6 storage/PWA isolation formally closed on 2026-12-23. Dedicated Consumer database separation is mandatory before production; B7 architecture planning is authorized and implementation is not. Production cutover is pending. See [`PROJECT_STATE.md`](PROJECT_STATE.md). |
+| Current delivery focus | Historical Phase 29 remains Open / Partial Closeout. Current architecture workstream: Stage B. B0–B6 are complete: B3 session isolation, independent Consumer and Business apps merged into `main` on 2026-12-22, and B6 storage/PWA isolation formally closed on 2026-12-23. Dedicated Consumer database separation is mandatory before production; B7.1 foundation is authorized on a feature branch and runtime cutover is not. Production cutover is pending. See [`PROJECT_STATE.md`](PROJECT_STATE.md). |
 | Current Personal | Port **2030** (`ExItS-Shadcn`) is the protected legacy Consumer. 5178 legacy Personal must not replace it. Pinoy One on 2130 is the independent successor package. |
 | Local Validation (host apps) | Available |
 | Full Docker Local Validation | Available |

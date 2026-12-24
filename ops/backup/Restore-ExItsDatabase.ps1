@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('Platform', 'PinoyBusinessPos')]
+    [ValidateSet('Platform', 'PinoyBusinessPos', 'Consumer')]
     [string] $DatabaseKind,
     [Parameter(Mandatory)] [string] $ArtifactPath,
     [Parameter(Mandatory)] [string] $ManifestPath,
@@ -14,7 +14,11 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
-$envName = if ($DatabaseKind -eq 'Platform') { 'EXITS_PLATFORM_DATABASE' } else { 'EXITS_POS_DATABASE' }
+$envName = switch ($DatabaseKind) {
+    'Platform' { 'EXITS_PLATFORM_DATABASE' }
+    'PinoyBusinessPos' { 'EXITS_POS_DATABASE' }
+    'Consumer' { 'EXITS_CONSUMER_DATABASE' }
+}
 if (-not [string]::IsNullOrWhiteSpace($ConnectionString)) {
     [Environment]::SetEnvironmentVariable($envName, $ConnectionString, 'Process')
 }

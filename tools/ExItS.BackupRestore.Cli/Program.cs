@@ -32,9 +32,13 @@ static int Fail(string message)
 
 static string? ResolveConnectionString(ExItsBackupDatabaseKind kind)
 {
-    var envName = kind == ExItsBackupDatabaseKind.Platform
-        ? "EXITS_PLATFORM_DATABASE"
-        : "EXITS_POS_DATABASE";
+    var envName = kind switch
+    {
+        ExItsBackupDatabaseKind.Platform => "EXITS_PLATFORM_DATABASE",
+        ExItsBackupDatabaseKind.PinoyBusinessPos => "EXITS_POS_DATABASE",
+        ExItsBackupDatabaseKind.Consumer => "EXITS_CONSUMER_DATABASE",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
     return Environment.GetEnvironmentVariable(envName);
 }
 
@@ -50,7 +54,7 @@ static async Task<int> RunBackupAsync(string[] args)
     var cs = ResolveConnectionString(kind);
     if (string.IsNullOrWhiteSpace(cs))
     {
-        return Fail("Missing connection string environment variable (EXITS_PLATFORM_DATABASE / EXITS_POS_DATABASE).");
+        return Fail("Missing connection string environment variable (EXITS_PLATFORM_DATABASE / EXITS_POS_DATABASE / EXITS_CONSUMER_DATABASE).");
     }
 
     string? commit = null;
@@ -106,7 +110,7 @@ static async Task<int> RunRestoreAsync(string[] args)
     var cs = ResolveConnectionString(kind);
     if (string.IsNullOrWhiteSpace(cs))
     {
-        return Fail("Missing connection string environment variable (EXITS_PLATFORM_DATABASE / EXITS_POS_DATABASE).");
+        return Fail("Missing connection string environment variable (EXITS_PLATFORM_DATABASE / EXITS_POS_DATABASE / EXITS_CONSUMER_DATABASE).");
     }
 
     var destructive = args.Contains("--destructive", StringComparer.OrdinalIgnoreCase);

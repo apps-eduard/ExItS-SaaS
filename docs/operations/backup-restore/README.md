@@ -6,7 +6,7 @@ These runbooks are for **non-production drills and environment-owned Production 
 
 **Role placeholder:** Backup Operator (environment-owned).
 
-**Provisional engineering targets (not SLAs):** RPO = latest successful scheduled backup; Platform/POS restore-test RTO ≤ 30 min each; full MVP data service ≤ 60 min.
+**Provisional engineering targets (not SLAs):** RPO = latest successful scheduled backup; Platform/POS restore-test RTO ≤ 30 min each; full MVP data service ≤ 60 min. B7.1 adds an independent Consumer backup kind; current pre-deploy Platform/POS backup is unchanged until cutover.
 
 **PITR:** Explicitly **deferred**. Logical `pg_dump`/`pg_restore` only.
 

@@ -23,6 +23,7 @@ public static class BackupArtifactNaming
     {
         ExItsBackupDatabaseKind.Platform => "platform",
         ExItsBackupDatabaseKind.PinoyBusinessPos => "pos",
+        ExItsBackupDatabaseKind.Consumer => "consumer",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

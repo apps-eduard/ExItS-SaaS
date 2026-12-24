@@ -2,13 +2,13 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('Platform', 'PinoyBusinessPos')]
+    [ValidateSet('Platform', 'PinoyBusinessPos', 'Consumer')]
     [string] $DatabaseKind,
     [Parameter(Mandatory)] [string] $OutputDirectory,
     [string] $EnvironmentClassification = 'Development',
     [string] $ApplicationGitCommit = '',
     [string] $MigrationSchemaVersion = '',
-    # Optional override; otherwise EXITS_PLATFORM_DATABASE / EXITS_POS_DATABASE.
+    # Optional override; otherwise EXITS_PLATFORM_DATABASE / EXITS_POS_DATABASE / EXITS_CONSUMER_DATABASE.
     [string] $ConnectionString = '',
     # When set, run pg_dump inside this Docker container (preferred for Testcontainers / local-validation).
     [string] $DockerContainerId = ''
@@ -16,7 +16,11 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
-$envName = if ($DatabaseKind -eq 'Platform') { 'EXITS_PLATFORM_DATABASE' } else { 'EXITS_POS_DATABASE' }
+$envName = switch ($DatabaseKind) {
+    'Platform' { 'EXITS_PLATFORM_DATABASE' }
+    'PinoyBusinessPos' { 'EXITS_POS_DATABASE' }
+    'Consumer' { 'EXITS_CONSUMER_DATABASE' }
+}
 if (-not [string]::IsNullOrWhiteSpace($ConnectionString)) {
     [Environment]::SetEnvironmentVariable($envName, $ConnectionString, 'Process')
 }

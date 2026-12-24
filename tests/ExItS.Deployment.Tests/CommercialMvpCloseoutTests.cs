@@ -79,6 +79,8 @@ public sealed class CommercialMvpCloseoutTests
     {
         Assert.Equal("ExItS_Platform", DatabaseOwnershipBoundaries.PlatformDatabase);
         Assert.Equal("ExItS_PinoyBusinessPOS", DatabaseOwnershipBoundaries.PosDatabase);
+        Assert.Equal("ExItS_Consumer", DatabaseOwnershipBoundaries.ConsumerDatabase);
+        Assert.Contains("Personal Utang", DatabaseOwnershipBoundaries.ConsumerOwns);
         Assert.True(DatabaseOwnershipBoundaries.ForbidsCrossDatabaseForeignKeys);
         Assert.True(DatabaseOwnershipBoundaries.ForbidsForeignProductCoupling);
         Assert.Contains("organizations", DatabaseOwnershipBoundaries.PlatformOwns);

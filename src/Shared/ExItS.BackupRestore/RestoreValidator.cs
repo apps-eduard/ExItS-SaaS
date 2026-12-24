@@ -205,6 +205,107 @@ public static class RestoreValidator
         return new RestoreValidationResult(findings.Count == 0, findings);
     }
 
+    public static readonly string[] ConsumerPersonalTables =
+    [
+        "personal_user_profiles",
+        "personal_addresses",
+        "personal_account_settings",
+        "personal_contacts",
+        "personal_connection_requests",
+        "personal_debt_relationships",
+        "personal_utang_entries",
+        "personal_shared_utang_preferences",
+        "personal_utang_invitations",
+        "personal_reminders",
+        "personal_in_app_notifications",
+        "personal_notification_deliveries",
+        "personal_organization_connection_blocks",
+        "personal_utang_migration_batches",
+        "personal_utang_migration_items",
+        "personal_feature_definitions",
+        "personal_feature_entitlements",
+        "personal_reward_balances",
+        "personal_reward_transactions",
+        "personal_reward_claims",
+        "personal_todos"
+    ];
+
+    public static async Task<RestoreValidationResult> ValidateConsumerAsync(
+        string connectionString,
+        IReadOnlyDictionary<string, long>? expectedMinCounts = null,
+        CancellationToken ct = default)
+    {
+        var findings = new List<string>();
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(ct).ConfigureAwait(false);
+
+        await EnsureNoForbiddenForeignProductTablesAsync(connection, findings, ct).ConfigureAwait(false);
+        await EnsureSchemaExistsAsync(connection, "consumer", findings, ct).ConfigureAwait(false);
+        await EnsureMigrationHistoryAsync(connection, "consumer", findings, ct).ConfigureAwait(false);
+        await EnsureTablesExistAsync(connection, ConsumerPersonalTables, findings, ct, schema: "consumer")
+            .ConfigureAwait(false);
+
+        await using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText =
+                """
+                SELECT COUNT(*)::int
+                FROM information_schema.tables
+                WHERE table_name IN ('platform_users', 'organizations')
+                  AND table_type = 'BASE TABLE';
+                """;
+            var foreign = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
+            if (foreign > 0)
+            {
+                findings.Add("Consumer database must not contain Platform identity or organization tables.");
+            }
+        }
+
+        await using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText =
+                """
+                SELECT COUNT(*)::int
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.constraint_column_usage ccu
+                  ON ccu.constraint_name = tc.constraint_name AND ccu.constraint_schema = tc.constraint_schema
+                WHERE tc.constraint_type = 'FOREIGN KEY'
+                  AND tc.table_schema = 'consumer'
+                  AND ccu.table_schema <> 'consumer';
+                """;
+            var cross = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
+            if (cross > 0)
+            {
+                findings.Add($"Consumer database has {cross} cross-schema foreign keys.");
+            }
+        }
+
+        var pendingPair = await NamedConstraintOrIndexExistsAsync(
+                connection,
+                "consumer",
+                "ux_personal_connection_requests_pending_user_pair",
+                ct)
+            .ConfigureAwait(false);
+        if (!pendingPair)
+        {
+            findings.Add("Required constraint/index missing: consumer.ux_personal_connection_requests_pending_user_pair");
+        }
+
+        if (expectedMinCounts is not null)
+        {
+            foreach (var (table, min) in expectedMinCounts)
+            {
+                var count = await CountRowsAsync(connection, table, ct, schema: "consumer").ConfigureAwait(false);
+                if (count < min)
+                {
+                    findings.Add($"consumer.{table} row count {count} < expected minimum {min}.");
+                }
+            }
+        }
+
+        return new RestoreValidationResult(findings.Count == 0, findings);
+    }
+
     /// <summary>
     /// Best-effort: report missing named constraints/indexes without failing when absent (older dumps).
     /// When <paramref name="require"/> is true, missing names become findings.

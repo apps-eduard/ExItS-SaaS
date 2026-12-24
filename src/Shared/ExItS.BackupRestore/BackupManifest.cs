@@ -7,7 +7,8 @@ namespace ExItS.BackupRestore;
 public enum ExItsBackupDatabaseKind
 {
     Platform = 1,
-    PinoyBusinessPos = 2
+    PinoyBusinessPos = 2,
+    Consumer = 3
 }
 
 /// <summary>Safe backup-set manifest — never includes secrets, payloads, or financial content.</summary>

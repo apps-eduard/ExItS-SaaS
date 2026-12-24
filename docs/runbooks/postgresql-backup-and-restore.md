@@ -8,11 +8,11 @@ Related: [operations/backup-restore README](../operations/backup-restore/README.
 
 ## PURPOSE
 
-Recover **Platform** and **PinoyBusinessPOS** PostgreSQL databases independently from logical backups (`pg_dump -Fc`).
+Recover **Platform**, **Consumer**, and **PinoyBusinessPOS** PostgreSQL databases independently from logical backups (`pg_dump -Fc`). Consumer backup is configured in B7.1; runtime cutover is not authorized.
 
 ## AUTHORITY BOUNDARIES
 
-- Platform and POS are separate database authorities
+- Platform, Consumer, and POS are separate database authorities
 - Restore each independently — **no** cross-database FKs or joins
 - Local MAUI SQLite is **not** in server backup sets
 - **Production Backup/Restore Proven = No** until Phase 14 production exit criteria are met

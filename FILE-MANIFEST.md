@@ -34,6 +34,7 @@ src/Platform/ExItS.Platform.Admin.Web/ (canonical React + TypeScript + Vite Plat
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/ (legacy combined React client for Personal, Organization and POS on 5178 / 5177; rollback path until Stage B8)
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/ (Stage B5, on `main`: independent Business-only Pinoy Business POS React app on `pos.exits.localhost:2031`)
 src/Consumer/PinoyOne/ExItS.PinoyOne.Web/ (Stage B4, on `main`: independent Pinoy One Consumer React app on `one.exits.localhost:2130`, temporary development port; not in `ExItS.slnx`)
+src/Consumer/ExItS.Consumer.Infrastructure/ (Stage B7.1 feature branch: unwired ConsumerDbContext, schema `consumer`, initial 21-table baseline; Platform runtime unchanged)
 src/Shared/ExItS.DesignSystem/ — removed with Organization Web Blazor; no retained runtime consumer
 src/Shared/ExItS.BackupRestore/ (PostgreSQL logical backup/restore helpers: manifests, SHA-256, retention, AES-GCM protect, restore validation)
 src/Shared/ExItS.Deployment/ (pilot/deployment config validation, backup gates, readiness, rollback advisor, Commercial MVP closeout board — P9-WP05/P9-WP06; phase marker `P10-WP08-phase-10-closeout`)
@@ -62,6 +63,7 @@ tests/ExItS.PinoyPawnManager.UnitTests/
 src/Products/PinoyPawnManager/Docs/
 tests/ExItS.Platform.UnitTests/
 tests/ExItS.ArchitectureTests/
+tests/ExItS.Consumer.IntegrationTests/ (B7.1 disposable PostgreSQL 18 Consumer foundation rehearsal)
 tests/ExItS.Platform.IntegrationTests/
 tests/ExItS.PinoyBusinessPOS.ApiClient.Tests/
 tests/ExItS.PinoyBusinessPOS.UnitTests/

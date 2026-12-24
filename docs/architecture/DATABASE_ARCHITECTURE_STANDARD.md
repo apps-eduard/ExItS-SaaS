@@ -10,7 +10,7 @@ Enforcement: `.cursor/rules/exits-database-{architecture,migrations,integrity,pe
 | Owner | Database | Schemas | Holds |
 | --- | --- | --- | --- |
 | Platform | Platform database | `platform`, `catalog` | Identity, organizations, memberships, plans, subscriptions, entitlements, global catalog, audit |
-| Consumer (Personal Finance) | Platform database today; dedicated Consumer database required before production | `platform` (`personal_*` tables) today | Personal contacts, Utang relationships and entries, reminders, todos, notifications |
+| Consumer (Personal Finance) | Platform database today; B7.1 Consumer foundation exists unwired; dedicated Consumer database required before production | `platform` (`personal_*` tables) today; proposed `consumer` schema on `ExItS_Consumer` | Personal contacts, Utang relationships and entries, reminders, todos, notifications |
 | PinoyBusinessPOS | POS database | `pos` | Sales, inventory, purchasing, business credit, seller orders, POS staff roles |
 | Other products (for example BNPL) | Their own database | Their own schema | Their own operational data |
 
@@ -51,6 +51,7 @@ Exceptions are explicit, named, and reviewed. Guards fail on any **new** drift a
 | Registry | Entry | Reason |
 | --- | --- | --- |
 | Platform SQL-managed indexes | `ux_personal_connection_requests_pending_user_pair` | Unordered user pair (`LEAST`/`GREATEST`) while `Pending` |
+| Consumer SQL-managed indexes | `ux_personal_connection_requests_pending_user_pair` | Same unordered pending-pair index on schema `consumer` |
 | Platform Personal → organization links | `personal_organization_connection_blocks`, `personal_utang_migration_batches` | Reviewed Consumer ↔ business links |
 | POS SQL-managed or legacy indexes | `IX_connected_po_receiving_issue_lines_receiving_issue_id`, `IX_purchase_order_lines_product_id`, `ix_repayments_org_customer_check_clearing`, `ux_return_batch_refunds_org_client_refund_id` | Created by SQL migrations; not declared in the model |
 | POS model indexes missing from the database | `inventory_transfers(stock_request_id)`, `product_units(product_id)` | Legacy drift; reconcile in a future authorized migration |
@@ -85,7 +86,7 @@ Changing a registry requires a reviewer to confirm the object is intentional and
 
 ## 9. Backup and recovery
 
-- Platform and each product database are backed up and restored **independently** (`pg_dump -Fc`). No restore procedure may require another product's database.
+- Platform, Consumer, and each product database are backed up and restored **independently** (`pg_dump -Fc`). No restore procedure may require another product's database. Consumer backup kind is configured in B7.1; runtime cutover is not authorized.
 - Tooling: `ops/backup/`, `src/Shared/ExItS.BackupRestore`, `tools/ExItS.BackupRestore.Cli`. Runbook: `docs/runbooks/postgresql-backup-and-restore.md`.
 - A migration that rewrites or drops data should have a pre-deploy backup (`ops/deploy/Invoke-ExItsPreDeployBackup.ps1`) and a verified restore path.
 - Backups, dumps, and credentials are never committed.
@@ -93,7 +94,7 @@ Changing a registry requires a reviewer to confirm the object is intentional and
 
 ## 10. Future independent databases
 
-The target state is one database per owner: Platform identity, Consumer, and each product. A dedicated Consumer database is a **mandatory pre-production requirement**. B7 architecture planning is authorized; implementation is not. Proposed name: `ExItS_Consumer` (live lowercase convention `exits_consumer`).
+The target state is one database per owner: Platform identity, Consumer, and each product. A dedicated Consumer database is a **mandatory pre-production requirement**. B7.1 foundation is authorized on a feature branch; runtime cutover is not. Proposed name: `ExItS_Consumer` (live lowercase convention `exits_consumer`). Canonical foundation: [stage-b7-consumer-database-foundation.md](stage-b7-consumer-database-foundation.md).
 
 Design now so the split stays mechanical:
 

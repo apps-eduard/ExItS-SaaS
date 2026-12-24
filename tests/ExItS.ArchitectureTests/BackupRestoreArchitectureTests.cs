@@ -68,6 +68,7 @@ public sealed class BackupRestoreArchitectureTests
         Assert.DoesNotContain("Bearer ", example, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("EXITS_PLATFORM_DATABASE", example, StringComparison.Ordinal);
         Assert.Contains("EXITS_POS_DATABASE", example, StringComparison.Ordinal);
+        Assert.Contains("EXITS_CONSUMER_DATABASE", example, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -224,6 +224,7 @@ public static class DatabaseOwnershipBoundaries
 {
     public const string PlatformDatabase = "ExItS_Platform";
     public const string PosDatabase = "ExItS_PinoyBusinessPOS";
+    public const string ConsumerDatabase = "ExItS_Consumer";
 
     public static IReadOnlyList<string> PlatformOwns { get; } =
     [
@@ -235,6 +236,13 @@ public static class DatabaseOwnershipBoundaries
     [
         "customers", "Utang", "catalog", "sales", "inventory",
         "expenses", "idempotency", "operational projections"
+    ];
+
+    public static IReadOnlyList<string> ConsumerOwns { get; } =
+    [
+        "personal profiles", "personal contacts", "Personal Utang",
+        "personal reminders", "personal todos", "personal notifications",
+        "personal rewards"
     ];
 
     public static bool ForbidsCrossDatabaseForeignKeys => true;

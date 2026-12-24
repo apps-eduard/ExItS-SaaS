@@ -14,6 +14,8 @@ public sealed class BackupManifestAndRetentionTests
         Assert.NotEqual(a, b);
         Assert.StartsWith("platform_", a, StringComparison.Ordinal);
         Assert.EndsWith(".dump", BackupArtifactNaming.BuildArtifactFileName(a), StringComparison.Ordinal);
+        var consumer = BackupArtifactNaming.BuildBackupSetId(ExItsBackupDatabaseKind.Consumer, DateTimeOffset.UtcNow);
+        Assert.StartsWith("consumer_", consumer, StringComparison.Ordinal);
     }
 
     [Fact]
