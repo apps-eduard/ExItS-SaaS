@@ -4,6 +4,7 @@
 |---|---|
 | Status | Foundation ready for independent acceptance. **STOP.** Not merged to `main`. |
 | Branch | `feat/b7-consumer-foundation` |
+| Feature commit | `24882d0382cb03bdee43d0537e4a6a161074b03a` |
 | Baseline `main` | `67ca32505` (B6 formally closed) |
 | Runtime | Platform still owns the 21 `personal_*` tables. Consumer persistence is unwired. |
 | Date | 2026-12-24 |
