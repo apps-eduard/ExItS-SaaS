@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [B7.1 foundation](stage-b7-consumer-database-foundation.md) | [B7.3 report](../reports/STAGE-B73-consumer-api.md)
 
-**Status:** Implemented on `feat/b73-consumer-api`. Independent acceptance is pending. Runtime cutover is not authorized. Platform still hosts Personal HTTP and the 21 `personal_*` tables.
+**Status:** B7.3.1 acceptance remediation implemented on `feat/b73-consumer-api`. Independent re-acceptance is pending. Runtime cutover is not authorized. Platform still hosts Personal HTTP and the 21 `personal_*` tables.
 **Baseline:** foundation `580e33db7e06ed6050884667e68d17d41584280a` merged to `main`. Shared contracts frozen in the B7 handoff directory.
 
 ## Host
@@ -12,7 +12,7 @@
 | Project | `src/Consumer/ExItS.Consumer.Api` |
 | Application | `src/Consumer/ExItS.Consumer.Application` |
 | Persistence | `ConsumerDbContext` / `ExItS_Consumer` / `exits_consumer` / schema `consumer` |
-| Identity | Platform `POST /api/v1/platform/auth/introspect` and `GET /api/v1/platform/auth/me` |
+| Identity | Browser cookies / `X-ExItS-Session-Token` / `PlatformSession` via `GET /api/v1/platform/auth/me` (with `OriginalHost` B3 cookie binding); Personal Bearer tokens via `POST /api/v1/platform/auth/introspect` |
 | Pool default | `MaxPoolSize=12` |
 | Startup migrate | Forbidden |
 | Disposable verification URL | `http://127.0.0.1:6491` (not a reserved environment port) |
