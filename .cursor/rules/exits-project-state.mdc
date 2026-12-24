@@ -19,7 +19,7 @@ Stage A2 design is documented. Stage B0–B5 are complete on `main` (B4+B5 merge
 - The independent Consumer app is Pinoy One (`src/Consumer/PinoyOne/ExItS.PinoyOne.Web`, temporary development port 2130).
 - The independent Business app is Pinoy Business POS Web (`src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web`, port 2031).
 - The legacy combined client (5178, 5177) and protected 2030 remain the rollback path.
-- Database separation and production cutover have not happened. Dedicated Consumer database separation is a mandatory pre-production requirement. B7.1 foundation is authorized on `feat/b7-consumer-foundation` and is not merged.
+- Database separation and production cutover have not happened. Dedicated Consumer database separation is a mandatory pre-production requirement. B7.1 foundation is authorized on `feat/b7-consumer-foundation` and is not merged. B7.1.1 remediates independent-acceptance findings on that branch; cutover remains unauthorized.
 
 B6 (storage, PWA and checkout recovery isolation) is **formally closed** on `main` (2026-12-23) after B6.4 independent acceptance **PASS**. Each app owns only its named service worker, caches, IndexedDB and storage keys. Do not cut over runtime, merge B7.1, start B8, or mutate Local Validation unless the owner explicitly authorizes that step.
 

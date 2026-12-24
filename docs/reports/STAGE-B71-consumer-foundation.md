@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Foundation ready for independent acceptance. **STOP.** Not merged to `main`. |
+| Status | Historical B7.1 foundation report. Independent acceptance of `313b0778e` **FAIL**. B7.1.1 remediation is recorded in [STAGE-B711-consumer-foundation-remediation.md](STAGE-B711-consumer-foundation-remediation.md). Not merged to `main`. |
 | Branch | `feat/b7-consumer-foundation` |
 | Feature commit | `24882d0382cb03bdee43d0537e4a6a161074b03a` |
 | Baseline `main` | `67ca32505` (B6 formally closed) |

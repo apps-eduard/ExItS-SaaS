@@ -34,12 +34,13 @@ src/Platform/ExItS.Platform.Admin.Web/ (canonical React + TypeScript + Vite Plat
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.React/ (legacy combined React client for Personal, Organization and POS on 5178 / 5177; rollback path until Stage B8)
 src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/ (Stage B5, on `main`: independent Business-only Pinoy Business POS React app on `pos.exits.localhost:2031`)
 src/Consumer/PinoyOne/ExItS.PinoyOne.Web/ (Stage B4, on `main`: independent Pinoy One Consumer React app on `one.exits.localhost:2130`, temporary development port; not in `ExItS.slnx`)
-src/Consumer/ExItS.Consumer.Infrastructure/ (Stage B7.1 feature branch: unwired ConsumerDbContext, schema `consumer`, initial 21-table baseline; Platform runtime unchanged)
+src/Consumer/ExItS.Consumer.Infrastructure/ (Stage B7.1 / B7.1.1 feature branch: unwired ConsumerDbContext, schema `consumer`, 21-table baseline, supporting indexes; Platform runtime unchanged)
 src/Shared/ExItS.DesignSystem/ — removed with Organization Web Blazor; no retained runtime consumer
 src/Shared/ExItS.BackupRestore/ (PostgreSQL logical backup/restore helpers: manifests, SHA-256, retention, AES-GCM protect, restore validation)
 src/Shared/ExItS.Deployment/ (pilot/deployment config validation, backup gates, readiness, rollback advisor, Commercial MVP closeout board — P9-WP05/P9-WP06; phase marker `P10-WP08-phase-10-closeout`)
 src/ExItS.Premium/ — retired obsolete Premium design playground (`exits-premium-web`, port 5180; no dependants); recoverable from Git history at `1fd074ebd`. `src/` holds only Platform, Consumer, Products and Shared (`tests/ExItS.ArchitectureTests/SourceTreeStructureArchitectureTests.cs`)
 tools/ExItS.BackupRestore.Cli/ (non-interactive backup/verify/restore/encrypt/retention CLI)
+tools/ExItS.ConsumerDatabase.Cli/ (B7.1.1 Consumer provision/migrate CLI; owner-role migrations)
 tools/ExItS.Deployment.Cli/ (validate-config / backup-gate / readiness / smoke-catalog CLI)
 tools/Start-IsolatedApplicationStack.ps1 (B4+B5 disposable isolated-host stack: PostgreSQL 25571, Mailpit 25572/25573, Platform 6488, POS 6490, Business Web 2031; refuses protected ports)
 tools/isolated-stack/ (B4+B5 fixtures `b45-fixtures.mjs` and acceptance runner `Invoke-B45Acceptance.ps1`)
@@ -63,7 +64,7 @@ tests/ExItS.PinoyPawnManager.UnitTests/
 src/Products/PinoyPawnManager/Docs/
 tests/ExItS.Platform.UnitTests/
 tests/ExItS.ArchitectureTests/
-tests/ExItS.Consumer.IntegrationTests/ (B7.1 disposable PostgreSQL 18 Consumer foundation rehearsal)
+tests/ExItS.Consumer.IntegrationTests/ (B7.1 / B7.1.1 disposable PostgreSQL 18 Consumer foundation rehearsal)
 tests/ExItS.Platform.IntegrationTests/
 tests/ExItS.PinoyBusinessPOS.ApiClient.Tests/
 tests/ExItS.PinoyBusinessPOS.UnitTests/
@@ -263,6 +264,10 @@ docs/reports/STAGE-B3-session-and-authentication-isolation.md
 docs/reports/STAGE-B4-pinoy-one-consumer-application.md
 docs/reports/STAGE-B5-pinoy-business-pos-application.md
 docs/reports/STAGE-B4-B5-integration.md
+docs/reports/STAGE-B71-consumer-foundation.md
+docs/reports/STAGE-B711-consumer-foundation-remediation.md
+docs/architecture/stage-b7-consumer-database-foundation.md
+docs/runbooks/b7-consumer-database-foundation.md
 docs/specs/identity/public-user-id-and-qr.md
 docs/decisions/ADR-022-separated-antdesign-web-hosts-and-unified-auth.md
 docs/reports/P24-WP01-current-state-and-architecture-contract.md
