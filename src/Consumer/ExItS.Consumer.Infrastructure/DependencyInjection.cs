@@ -3,6 +3,7 @@ using ExItS.Consumer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace ExItS.Consumer.Infrastructure;
@@ -22,11 +23,12 @@ public static class DependencyInjection
     {
         var rawConnectionString = config.GetConnectionString("ConsumerDatabase")
             ?? throw new InvalidOperationException("Connection string 'ConsumerDatabase' is not configured.");
-        ConsumerDatabaseTargetGuard.EnsureDisposableOrDesignTarget(rawConnectionString);
+        ConsumerDatabaseTargetGuard.EnsureRuntimeAppTarget(rawConnectionString);
         var connectionString = ApplyDefaultPoolBudget(rawConnectionString, config);
 
         services.AddDbContext<ConsumerDbContext>(options =>
             ConsumerPersistence.Configure(options, connectionString));
+        services.TryAddSingleton<IConsumerExternalNotificationSink>(DisabledConsumerExternalNotificationSink.Instance);
         services.AddScoped<IConsumerStore, ConsumerStore>();
 
         return services;

@@ -7,17 +7,49 @@ public sealed class ConsumerRuntimeService(IConsumerStore store)
     public Task EnsureReadyAsync(ConsumerCallerContext caller, DateTimeOffset utcNow, CancellationToken cancellationToken) =>
         store.EnsureProfileAsync(caller.UserId, utcNow, cancellationToken);
 
-    public Task<ConsumerDashboardDto> GetDashboardAsync(ConsumerCallerContext caller, CancellationToken cancellationToken) =>
-        store.GetDashboardAsync(caller.UserId, caller.AccountProfileId, cancellationToken);
+    public Task<ConsumerDashboardDto> GetDashboardAsync(ConsumerCallerContext caller, CancellationToken cancellationToken, bool ordersAvailable = false) =>
+        store.GetDashboardAsync(caller.UserId, caller.AccountProfileId, cancellationToken, ordersAvailable);
 
     public Task<ConsumerProfileDto> GetProfileAsync(ConsumerCallerContext caller, CancellationToken cancellationToken) =>
-        store.GetProfileAsync(caller.UserId, caller.AccountProfileId, caller.Username, caller.DisplayName, caller.Email, cancellationToken);
+        store.GetProfileAsync(
+            caller.UserId,
+            caller.AccountProfileId,
+            caller.Username,
+            caller.DisplayName,
+            caller.Email,
+            cancellationToken,
+            caller.PublicUserId,
+            caller.QrPayload,
+            caller.Phone,
+            caller.FirstName,
+            caller.LastName);
 
-    public Task<ConsumerProfileDto> UpdateProfileAsync(ConsumerCallerContext caller, UpdateConsumerProfileRequest request, DateTimeOffset utcNow, CancellationToken cancellationToken) =>
-        store.UpdateProfileAsync(caller.UserId, caller.AccountProfileId, request, utcNow, caller.Username, caller.DisplayName, caller.Email, cancellationToken);
+    public Task<ConsumerResult<ConsumerProfileDto>> UpdateProfileAsync(
+        ConsumerCallerContext caller,
+        UpdateConsumerProfileRequest request,
+        DateTimeOffset utcNow,
+        CancellationToken cancellationToken) =>
+        store.UpdateProfileAsync(
+            caller.UserId,
+            caller.AccountProfileId,
+            request,
+            utcNow,
+            caller.Username,
+            caller.DisplayName,
+            caller.Email,
+            cancellationToken,
+            caller.PublicUserId,
+            caller.QrPayload,
+            caller.Phone,
+            caller.FirstName,
+            caller.LastName);
 
-    public Task<ConsumerAddressDto> AddAddressAsync(ConsumerCallerContext caller, UpsertConsumerAddressRequest request, DateTimeOffset utcNow, CancellationToken cancellationToken) =>
-        store.AddAddressAsync(caller.UserId, request, utcNow, cancellationToken);
+    public Task<ConsumerResult<ConsumerProfileDto>> AddAddressAsync(
+        ConsumerCallerContext caller,
+        UpsertConsumerAddressRequest request,
+        DateTimeOffset utcNow,
+        CancellationToken cancellationToken) =>
+        store.AddAddressAsync(caller, request, utcNow, cancellationToken);
 
     public Task<ConsumerAccountSettingsDto> GetSettingsAsync(ConsumerCallerContext caller, DateTimeOffset utcNow, CancellationToken cancellationToken) =>
         store.GetSettingsAsync(caller.UserId, utcNow, cancellationToken);
@@ -25,14 +57,19 @@ public sealed class ConsumerRuntimeService(IConsumerStore store)
     public Task<ConsumerResult<ConsumerAccountSettingsDto>> UpdateSettingsAsync(ConsumerCallerContext caller, UpdateConsumerAccountSettingsRequest request, DateTimeOffset utcNow, CancellationToken cancellationToken) =>
         store.UpdateSettingsAsync(caller.UserId, request, utcNow, cancellationToken);
 
-    public Task<IReadOnlyList<ConsumerContactDto>> ListContactsAsync(ConsumerCallerContext caller, bool deleted, CancellationToken cancellationToken) =>
-        store.ListContactsAsync(caller.UserId, deleted, cancellationToken);
+    public Task<IReadOnlyList<ConsumerContactDto>> ListContactsAsync(ConsumerCallerContext caller, bool deleted, CancellationToken cancellationToken, int? page = null, int? pageSize = null) =>
+        store.ListContactsAsync(caller.UserId, deleted, cancellationToken, page, pageSize);
 
-    public Task<ConsumerResult<ConsumerContactDto>> CreateContactAsync(ConsumerCallerContext caller, CreateConsumerContactRequest request, DateTimeOffset utcNow, CancellationToken cancellationToken) =>
-        store.CreateContactAsync(caller.UserId, request, utcNow, cancellationToken);
+    public Task<ConsumerResult<ConsumerContactDto>> CreateContactAsync(
+        ConsumerCallerContext caller,
+        CreateConsumerContactRequest request,
+        DateTimeOffset utcNow,
+        CancellationToken cancellationToken,
+        ConsumerResolvedPublicUser? resolvedTarget = null) =>
+        store.CreateContactAsync(caller.UserId, request, utcNow, cancellationToken, resolvedTarget);
 
-    public Task<IReadOnlyList<ConsumerRelationshipDto>> ListRelationshipsAsync(ConsumerCallerContext caller, string perspective, CancellationToken cancellationToken) =>
-        store.ListRelationshipsAsync(caller.UserId, perspective, cancellationToken);
+    public Task<IReadOnlyList<ConsumerRelationshipDto>> ListRelationshipsAsync(ConsumerCallerContext caller, string perspective, CancellationToken cancellationToken, int? page = null, int? pageSize = null) =>
+        store.ListRelationshipsAsync(caller.UserId, perspective, cancellationToken, page, pageSize);
 
     public Task<ConsumerResult<ConsumerRelationshipDto>> CreateRelationshipAsync(ConsumerCallerContext caller, CreateConsumerRelationshipRequest request, DateTimeOffset utcNow, CancellationToken cancellationToken) =>
         store.CreateRelationshipAsync(caller.UserId, request, utcNow, cancellationToken);
@@ -95,7 +132,12 @@ public static class ConsumerCallerGuard
             Snapshot = snapshot,
             DisplayName = session.DisplayName,
             Email = session.Email,
-            Username = session.Username
+            Username = session.Username,
+            PublicUserId = session.PublicUserId,
+            QrPayload = session.QrPayload,
+            Phone = session.Phone,
+            FirstName = session.FirstName,
+            LastName = session.LastName
         });
     }
 

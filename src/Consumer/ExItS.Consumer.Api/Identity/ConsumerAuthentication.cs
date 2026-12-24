@@ -19,7 +19,7 @@ public static class ConsumerAuthentication
         }
 
         var credentials = ReadCredentials(http);
-        if (string.IsNullOrWhiteSpace(credentials.BearerToken) && string.IsNullOrWhiteSpace(credentials.CookieHeader))
+        if (!credentials.HasAnyCredentials)
         {
             return (null, Problem(ConsumerErrorCodes.SessionInvalid, "Authentication is required.", 401));
         }
@@ -54,21 +54,56 @@ public static class ConsumerAuthentication
     public static PlatformCallerCredentials ReadCredentials(HttpContext http)
     {
         string? bearer = null;
+        string? platformSession = null;
         var authorization = http.Request.Headers.Authorization.ToString();
-        if (!string.IsNullOrWhiteSpace(authorization)
-            && authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(authorization))
         {
-            bearer = authorization["Bearer ".Length..].Trim();
+            if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                bearer = authorization["Bearer ".Length..].Trim();
+            }
+            else if (authorization.StartsWith("PlatformSession ", StringComparison.OrdinalIgnoreCase))
+            {
+                platformSession = authorization["PlatformSession ".Length..].Trim();
+            }
+        }
+
+        var sessionTokenHeader = http.Request.Headers["X-ExItS-Session-Token"].FirstOrDefault()?.Trim();
+        if (string.IsNullOrWhiteSpace(sessionTokenHeader))
+        {
+            sessionTokenHeader = null;
         }
 
         var cookie = http.Request.Headers.Cookie.ToString();
-        return new PlatformCallerCredentials(bearer, string.IsNullOrWhiteSpace(cookie) ? null : cookie);
+        var forwardedHost = http.Request.Headers["X-Forwarded-Host"].FirstOrDefault()?.Trim();
+        var host = !string.IsNullOrWhiteSpace(forwardedHost)
+            ? forwardedHost
+            : http.Request.Host.HasValue
+                ? http.Request.Host.Value
+                : null;
+
+        return new PlatformCallerCredentials(
+            string.IsNullOrWhiteSpace(bearer) ? null : bearer,
+            string.IsNullOrWhiteSpace(cookie) ? null : cookie,
+            sessionTokenHeader,
+            string.IsNullOrWhiteSpace(platformSession) ? null : platformSession,
+            string.IsNullOrWhiteSpace(host) ? null : host);
     }
 
-    public static IResult FromResult<T>(ConsumerResult<T> result) =>
-        result.IsSuccess
-            ? Results.Json(result.Value, statusCode: result.StatusCode)
-            : Problem(result.ErrorCode!, result.ErrorMessage!, result.StatusCode);
+    public static IResult FromResult<T>(ConsumerResult<T> result, Func<T, IResult>? onSuccess = null)
+    {
+        if (!result.IsSuccess)
+        {
+            return Problem(result.ErrorCode!, result.ErrorMessage!, result.StatusCode);
+        }
+
+        if (onSuccess is not null)
+        {
+            return onSuccess(result.Value!);
+        }
+
+        return Results.Json(result.Value, statusCode: result.StatusCode);
+    }
 
     public static IResult FromResult(ConsumerResult result) =>
         result.IsSuccess
