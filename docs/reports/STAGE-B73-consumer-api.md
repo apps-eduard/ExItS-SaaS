@@ -6,6 +6,7 @@
 | Date | 2026-12-24 |
 | Foundation baseline | `580e33db7e06ed6050884667e68d17d41584280a` |
 | Feature commit | `b173978d6ec12479f6748f8fc6ac8c4c590d967e` |
+| Docs commit | `2b383e8b59f4918da3f4e402fb250c12b3ecf020` |
 | Runtime cutover | Not authorized. Platform Personal runtime remains. |
 
 ## Delivered capability
