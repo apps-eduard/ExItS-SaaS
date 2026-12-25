@@ -600,6 +600,10 @@ builder.Services.AddScoped<GetPersonalAdEligibility>();
 builder.Services.AddScoped<StartBusinessForPersonalUser>();
 builder.Services.AddScoped<PreviewPersonalUtangMigration>();
 builder.Services.AddScoped<ExecutePersonalUtangMigration>();
+builder.Services.AddScoped<GetInternalIdentityEligibility>();
+builder.Services.AddScoped<GetAuthorizedConsumerOrganizations>();
+builder.Services.AddScoped<ResolveInternalPersonalPublicUser>();
+builder.Services.AddScoped<UpdateInternalPersonalIdentity>();
 
 builder.Services.AddScoped<ProductAccessQueryService>();
 builder.Services.AddScoped<GrantProductAccess>();
@@ -750,6 +754,7 @@ app.MapGeographyEndpoints();
 app.MapGovernanceStepUpEndpoints();
 app.MapOrganizationAuditEndpoints();
 app.MapIdentityEndpoints();
+app.MapPlatformInternalIdentityEndpoints();
 app.MapPublicIdentityEndpoints();
 app.MapScopedQrEndpoints();
 app.MapPublicStoreEndpoints();

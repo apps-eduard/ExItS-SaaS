@@ -2,48 +2,53 @@ using ExItS.Consumer.Application;
 
 namespace ExItS.Consumer.Api.Workers;
 
-public sealed class ConsumerReminderDeliveryWorker(
+internal sealed class ConsumerReminderDeliveryWorker(
     IServiceScopeFactory scopeFactory,
     IConfiguration configuration,
     ILogger<ConsumerReminderDeliveryWorker> logger) : BackgroundService
 {
+    private readonly string _workerId = $"consumer-worker-{Environment.MachineName}-{Guid.NewGuid():N}"[..40];
+
+    public static void ValidateConfigurationOrThrow(IConfiguration configuration)
+    {
+        if (configuration["Consumer:EnableWorkers"] is not null)
+        {
+            throw new InvalidOperationException(
+                "Configuration key 'Consumer:EnableWorkers' is invalid; use 'ConsumerWorkers:Enabled'.");
+        }
+    }
+
+    public static bool IsEnabled(IConfiguration configuration)
+    {
+        ValidateConfigurationOrThrow(configuration);
+        return configuration.GetValue("ConsumerWorkers:Enabled", true);
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!configuration.GetValue("ConsumerWorkers:Enabled", true))
+        if (!IsEnabled(configuration))
         {
-            logger.LogInformation("Consumer reminder worker is disabled.");
             return;
         }
 
-        var workerId = $"{Environment.MachineName}:{Guid.NewGuid():N}";
-        logger.LogInformation("Consumer reminder delivery worker started.");
-        while (!stoppingToken.IsCancellationRequested)
+        var intervalSeconds = Math.Max(5, configuration.GetValue("ConsumerWorkers:IntervalSeconds", 30));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(intervalSeconds));
+        while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
         {
-            var delivered = 0;
             try
             {
-                await using var scope = scopeFactory.CreateAsyncScope();
+                using var scope = scopeFactory.CreateScope();
                 var store = scope.ServiceProvider.GetRequiredService<IConsumerStore>();
-                delivered = await store.DeliverDueWorkAsync(workerId, DateTimeOffset.UtcNow, 50, stoppingToken)
+                await store.DeliverDueWorkAsync(_workerId, DateTimeOffset.UtcNow, 50, stoppingToken)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-                break;
+                return;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Consumer reminder worker iteration failed.");
-            }
-
-            try
-            {
-                await Task.Delay(delivered > 0 ? TimeSpan.FromSeconds(5) : TimeSpan.FromSeconds(30), stoppingToken)
-                    .ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
+                logger.LogWarning(ex, "Consumer reminder delivery tick failed without exposing customer data.");
             }
         }
     }

@@ -89,9 +89,16 @@ public sealed class AccountScopeGuardMiddleware(RequestDelegate next)
             return true;
         }
 
-        // Browser CSRF bootstrap must be reachable for every authenticated account class
+        // Browser CSRF bootstrap and validation must be reachable for every authenticated account class
         // that performs cookie-session mutations (Organization staff POS bind, Personal, etc.).
-        if (path.Equals("/api/v1/platform/antiforgery/token", StringComparison.OrdinalIgnoreCase))
+        if (path.Equals("/api/v1/platform/antiforgery/token", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/api/v1/platform/antiforgery/validate", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // Internal service-to-service endpoints enforce dedicated S2S token authentication directly.
+        if (path.StartsWith("/api/v1/platform/internal/", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }

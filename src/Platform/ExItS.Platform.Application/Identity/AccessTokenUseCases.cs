@@ -1,5 +1,6 @@
 using ExItS.Platform.Application.Access;
 using ExItS.Platform.Application.Audit;
+using ExItS.Platform.Application.Authorization;
 using ExItS.Platform.Application.Catalog;
 using ExItS.Platform.Application.Common;
 using ExItS.Platform.Application.Organizations;
@@ -810,6 +811,8 @@ public sealed class IntrospectPlatformAccessToken
     private readonly IPlatformUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly IPlatformMfaReadinessService _mfa;
+    private readonly IAccountProfileRepository? _profiles;
+    private readonly IPlatformRoleAssignmentRepository? _roles;
 
     public IntrospectPlatformAccessToken(
         IPlatformAccessTokenRepository tokens,
@@ -821,7 +824,9 @@ public sealed class IntrospectPlatformAccessToken
         IPlatformSessionTokenService tokenService,
         IPlatformUnitOfWork unitOfWork,
         IClock clock,
-        IPlatformMfaReadinessService mfa)
+        IPlatformMfaReadinessService mfa,
+        IAccountProfileRepository? profiles = null,
+        IPlatformRoleAssignmentRepository? roles = null)
     {
         _tokens = tokens;
         _users = users;
@@ -833,6 +838,8 @@ public sealed class IntrospectPlatformAccessToken
         _unitOfWork = unitOfWork;
         _clock = clock;
         _mfa = mfa;
+        _profiles = profiles;
+        _roles = roles;
     }
 
     public async Task<PlatformAccessTokenIntrospectionDto> ExecuteAsync(
@@ -942,6 +949,12 @@ public sealed class IntrospectPlatformAccessToken
             }
         }
 
+        var (accountClass, accountProfileId) = await ResolveAuthoritativeAccountClassificationAsync(
+                user,
+                token,
+                cancellationToken)
+            .ConfigureAwait(false);
+
         var mfa = await _mfa.GetForUserAsync(user.Id, cancellationToken).ConfigureAwait(false);
         return new PlatformAccessTokenIntrospectionDto(
             Active: true,
@@ -961,7 +974,51 @@ public sealed class IntrospectPlatformAccessToken
             productLocalRole,
             mappedPosRole,
             membershipRole,
-            organizationManagementAuthority);
+            organizationManagementAuthority,
+            AccountClass: accountClass,
+            AccountProfileId: accountProfileId,
+            HomeOrganizationId: user.HomeOrganizationId?.Value,
+            Email: user.IsOrganizationScopedStaff ? null : user.NormalizedEmail,
+            PublicUserId: user.PublicUserId);
+    }
+
+    private async Task<(string? AccountClass, Guid? AccountProfileId)> ResolveAuthoritativeAccountClassificationAsync(
+        PlatformUser user,
+        PlatformAccessToken token,
+        CancellationToken cancellationToken)
+    {
+        var profiles = _profiles is not null
+            ? await _profiles.ListByUserAsync(user.Id, cancellationToken).ConfigureAwait(false)
+            : [];
+        var activeRoles = _roles is not null
+            ? await _roles.ListActiveByUserAsync(user.Id, cancellationToken).ConfigureAwait(false)
+            : [];
+
+        if (user.HomeOrganizationId is not null || user.IsOrganizationScopedStaff)
+        {
+            var orgProfile = profiles.FirstOrDefault(p => p.IsActive && p.AccountClass == AccountClass.Organization);
+            return ("Organization", orgProfile?.Id.Value);
+        }
+
+        if (activeRoles.Count > 0
+            || profiles.Any(p => p.IsActive && p.AccountClass == AccountClass.Platform))
+        {
+            var platProfile = profiles.FirstOrDefault(p => p.IsActive && p.AccountClass == AccountClass.Platform);
+            return ("Platform", platProfile?.Id.Value);
+        }
+
+        if (token.OrganizationId is not null || !string.IsNullOrWhiteSpace(token.ProductCode))
+        {
+            var orgProfile = profiles.FirstOrDefault(p => p.IsActive && p.AccountClass == AccountClass.Organization);
+            return ("Organization", orgProfile?.Id.Value);
+        }
+
+        if (profiles.FirstOrDefault(p => p.IsActive && p.AccountClass == AccountClass.Personal) is { } personalProfile)
+        {
+            return ("Personal", personalProfile.Id.Value);
+        }
+
+        return (null, null);
     }
 
     private static PlatformAccessTokenIntrospectionDto Inactive() =>

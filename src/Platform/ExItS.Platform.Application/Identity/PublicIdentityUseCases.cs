@@ -1,4 +1,5 @@
 using ExItS.Platform.Application.Audit;
+using ExItS.Platform.Application.Authorization;
 using ExItS.Platform.Application.Catalog;
 using ExItS.Platform.Application.Common;
 using ExItS.Platform.Domain.Abstractions;
@@ -132,11 +133,19 @@ public sealed class ResolvePublicUserId
 {
     private readonly IPlatformUserRepository _users;
     private readonly IAuditWriter _audit;
+    private readonly IAccountProfileRepository? _profiles;
+    private readonly IPlatformRoleAssignmentRepository? _roles;
 
-    public ResolvePublicUserId(IPlatformUserRepository users, IAuditWriter audit)
+    public ResolvePublicUserId(
+        IPlatformUserRepository users,
+        IAuditWriter audit,
+        IAccountProfileRepository? profiles = null,
+        IPlatformRoleAssignmentRepository? roles = null)
     {
         _users = users;
         _audit = audit;
+        _profiles = profiles;
+        _roles = roles;
     }
 
     public async Task<ApplicationResult<ResolvedPublicUserDto>> ExecuteAsync(
@@ -165,6 +174,11 @@ public sealed class ResolvePublicUserId
         }
 
         var target = await _users.GetByPublicUserIdAsync(normalized, cancellationToken).ConfigureAwait(false);
+        var targetEligible = target is not null && target.Status is AccountStatus.Active;
+        if (targetEligible && purpose.StartsWith("personal", StringComparison.Ordinal))
+        {
+            targetEligible = await IsEligiblePersonalTargetAsync(target!, cancellationToken).ConfigureAwait(false);
+        }
 
         await _audit.WriteAsync(
             $"platform-user:{actorUserId.Value:D}",
@@ -172,12 +186,12 @@ public sealed class ResolvePublicUserId
             PlatformAuditActions.PlatformUserPublicIdResolved,
             "public_user_id",
             normalized,
-            target is null ? AuditOutcome.Denied : AuditOutcome.Succeeded,
+            targetEligible ? AuditOutcome.Succeeded : AuditOutcome.Denied,
             summary: $"purpose={purpose}",
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        // Generic not-found for missing or non-active users (no existence leak).
-        if (target is null || target.Status is not AccountStatus.Active)
+        // Generic not-found for missing, non-active, or scope-ineligible users (no existence leak).
+        if (!targetEligible || target is null)
         {
             return ApplicationResult<ResolvedPublicUserDto>.Failure(
                 ApplicationErrorCodes.UserNotFound,
@@ -191,6 +205,39 @@ public sealed class ResolvePublicUserId
             MaskEmail(target.NormalizedEmail),
             target.Status.ToString(),
             IsSelf: target.Id == actorUserId));
+    }
+
+    private async Task<bool> IsEligiblePersonalTargetAsync(PlatformUser target, CancellationToken cancellationToken)
+    {
+        if (target.HomeOrganizationId is not null || target.IsOrganizationScopedStaff)
+        {
+            return false;
+        }
+
+        if (_roles is not null)
+        {
+            var activeRoles = await _roles.ListActiveByUserAsync(target.Id, cancellationToken).ConfigureAwait(false);
+            if (activeRoles.Count > 0)
+            {
+                return false;
+            }
+        }
+
+        if (_profiles is not null)
+        {
+            var profiles = await _profiles.ListByUserAsync(target.Id, cancellationToken).ConfigureAwait(false);
+            if (profiles.Any(p => p.IsActive && p.AccountClass == AccountClass.Platform))
+            {
+                return false;
+            }
+
+            if (!profiles.Any(p => p.IsActive && p.AccountClass == AccountClass.Personal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static string MaskEmail(string normalizedEmail)

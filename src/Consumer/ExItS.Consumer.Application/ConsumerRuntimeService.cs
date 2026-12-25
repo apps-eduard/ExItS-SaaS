@@ -44,6 +44,49 @@ public sealed class ConsumerRuntimeService(IConsumerStore store)
             caller.FirstName,
             caller.LastName);
 
+    public async Task<ConsumerResult<ConsumerProfileDto>> UpdateProfileAuthoritativeAsync(
+        ConsumerCallerContext caller,
+        UpdateConsumerProfileRequest request,
+        PlatformCallerCredentials credentials,
+        IPlatformIdentityClient identityClient,
+        DateTimeOffset utcNow,
+        CancellationToken cancellationToken)
+    {
+        var identityUpdate = await identityClient.UpdatePersonalIdentityAsync(
+                new UpdatePlatformPersonalIdentityRequest(
+                    request.DisplayName ?? caller.DisplayName,
+                    request.FirstName,
+                    request.LastName,
+                    request.Phone),
+                credentials,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (!identityUpdate.IsSuccess)
+        {
+            return ConsumerResult<ConsumerProfileDto>.Failure(
+                identityUpdate.ErrorCode ?? ConsumerErrorCodes.IdentityUnavailable,
+                identityUpdate.ErrorMessage ?? "Failed to persist Personal identity fields.",
+                identityUpdate.StatusCode);
+        }
+
+        var persistedIdentity = identityUpdate.Value!;
+        return await store.UpdateProfileAsync(
+                caller.UserId,
+                persistedIdentity.AccountProfileId != Guid.Empty ? persistedIdentity.AccountProfileId : caller.AccountProfileId,
+                request,
+                utcNow,
+                !string.IsNullOrWhiteSpace(persistedIdentity.Username) ? persistedIdentity.Username : caller.Username,
+                persistedIdentity.DisplayName,
+                !string.IsNullOrWhiteSpace(persistedIdentity.Email) ? persistedIdentity.Email : caller.Email,
+                cancellationToken,
+                persistedIdentity.PublicUserId ?? caller.PublicUserId,
+                persistedIdentity.QrPayload ?? caller.QrPayload,
+                persistedIdentity.Phone,
+                persistedIdentity.FirstName,
+                persistedIdentity.LastName)
+            .ConfigureAwait(false);
+    }
+
     public Task<ConsumerResult<ConsumerProfileDto>> AddAddressAsync(
         ConsumerCallerContext caller,
         UpsertConsumerAddressRequest request,
@@ -99,6 +142,14 @@ public static class ConsumerCallerGuard
             return ConsumerResult<ConsumerCallerContext>.Failure(
                 ConsumerErrorCodes.SessionInvalid,
                 "Authentication is required.",
+                401);
+        }
+
+        if (session.SessionApplication is not ("consumer" or "legacy"))
+        {
+            return ConsumerResult<ConsumerCallerContext>.Failure(
+                ConsumerErrorCodes.SessionInvalid,
+                "Session is not valid for the Consumer application.",
                 401);
         }
 

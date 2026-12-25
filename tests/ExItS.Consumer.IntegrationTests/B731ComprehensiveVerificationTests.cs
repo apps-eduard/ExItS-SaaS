@@ -515,7 +515,7 @@ public sealed class B731ComprehensiveVerificationTests : IAsyncLifetime
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:ConsumerDatabase", appConnectionString);
             builder.UseSetting("PlatformAuth:BaseUrl", "http://platform.invalid");
-            builder.UseSetting("Consumer:EnableWorkers", "false");
+            builder.UseSetting("ConsumerWorkers:Enabled", "false");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IPlatformIdentityClient>();

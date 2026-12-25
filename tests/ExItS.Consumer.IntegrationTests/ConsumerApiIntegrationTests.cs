@@ -339,4 +339,10 @@ internal sealed class FakePlatformIdentityClient : IPlatformIdentityClient
         return Task.FromResult<ConsumerOrganizationSnapshot?>(
             organizationId == Guid.Empty ? null : new ConsumerOrganizationSnapshot(organizationId));
     }
+
+    public Task<bool> IsRecipientIdentityEligibleAsync(
+        Guid identityId,
+        string? knownPublicUserId = null,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(identityId == PersonalUserId || identityId == OtherPersonalUserId);
 }
