@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { platformApiUrl } from "@/api/platform/browser-session";
 import { stripSessionTokenFromLocation } from "@/api/platform/external-auth-flow";
+import { Message, Reveal } from "@/design-system";
+import { AuthExperienceLayout } from "@/features/auth/AuthExperienceLayout";
 
 /**
  * Business lands on `/` after external sign-in; WorkspaceBootNavigator selects the Organization
@@ -37,9 +39,24 @@ export function ExternalLoginCallbackPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-md p-6" data-testid="external-login-callback">
-      <h1 className="text-xl font-semibold">Continue with Google</h1>
-      {error ? <p role="alert">{error}</p> : <p>Completing sign-in…</p>}
-    </main>
+    <div data-testid="external-login-callback">
+      <AuthExperienceLayout
+        back={error !== null}
+        title="Continue with Google"
+        lede={error ? null : <p role="status">Completing sign-in…</p>}
+        seal={{ progress: error ? 0 : 1, phase: error ? "ready" : "busy" }}
+        messages={
+          <Reveal show={error !== null}>
+            <div className="auth-message">
+              <Message tone="danger">
+                <p>{error}</p>
+              </Message>
+            </div>
+          </Reveal>
+        }
+      >
+        {null}
+      </AuthExperienceLayout>
+    </div>
   );
 }

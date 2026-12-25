@@ -1292,9 +1292,9 @@ export const en = {
     "Personal accounts use your email. Organization staff use the staff login (for example local@ORG123456), not the contact email.",
   "signIn.passwordLabel": "Password",
   "signIn.staffLoginHint":
-    "Staff login detected. Use the organization staff password ? it is separate from any Personal password.",
+    "Staff login detected. Use the organization staff password. It is separate from any Personal password.",
   "signIn.submit": "Sign in",
-  "signIn.submitting": "Signing in?",
+  "signIn.submitting": "Signing in…",
   "signIn.failed": "Sign in failed.",
   "signIn.userNotFound": "We couldn't find an account with that email or username.",
   "signIn.passwordIncorrect": "That password isn't correct. Try again or use Forgot password.",
@@ -1335,7 +1335,7 @@ export const en = {
   "signIn.localValidationHint":
     "Choose a seeded user to fill the username. Enter the password yourself.",
   "signIn.testUser": "Test user",
-  "signIn.selectUser": "Choose a user?",
+  "signIn.selectUser": "Choose a user…",
   "auth.brandLine": "Expert IT Solutions",
   "auth.productLine": "Pinoy Business POS",
   "auth.tabsLabel": "Authentication tabs",
@@ -1352,7 +1352,7 @@ export const en = {
   "auth.forgotPasswordLede":
     "Enter your email or staff login. If an account exists, we will send reset instructions.",
   "auth.forgotPasswordSubmit": "Send reset link",
-  "auth.forgotPasswordSubmitting": "Sending?",
+  "auth.forgotPasswordSubmitting": "Sending…",
   "auth.forgotPasswordAck":
     "If an account matches that login, reset instructions have been sent. Check your email.",
   "auth.mailpitHint": "Local Validation: open Mailpit to read the message.",
@@ -1369,14 +1369,14 @@ export const en = {
   "auth.passwordsMustMatch": "Passwords must match.",
   "auth.fieldRequired": "This field is required.",
   "auth.activateAccount": "Activate Account",
-  "auth.activating": "Activating?",
+  "auth.activating": "Activating…",
   "auth.activationFailed": "Could not activate this account. Try again or request a new link.",
   "auth.activationLinkInvalid":
     "This activation link is missing or incomplete. Open the link from your email, or register again.",
   "auth.resetTitle": "Choose a new password",
   "auth.resetLede": "Enter a new password for your ExItS account.",
   "auth.resetPassword": "Reset Password",
-  "auth.resetting": "Saving?",
+  "auth.resetting": "Saving…",
   "auth.resetFailed": "Could not reset your password. Try again or request a new link.",
   "auth.resetLinkInvalid":
     "This reset link is missing or incomplete. Open the link from your email, or request a new reset.",
@@ -1388,7 +1388,7 @@ export const en = {
   "auth.signUpNameLabel": "Display name",
   "auth.signUpEmailLabel": "Email",
   "auth.signUpSubmit": "Create Personal account",
-  "auth.signUpSubmitting": "Creating account?",
+  "auth.signUpSubmitting": "Creating account…",
   "auth.signUpAck":
     "Registration started. Check your email to activate your Personal account, then sign in.",
   "auth.facebook": "Facebook",

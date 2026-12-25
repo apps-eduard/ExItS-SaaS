@@ -9,7 +9,7 @@ import { PreferencesProvider } from "@/hooks/usePreferences";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { SessionProvider } from "@/session/SessionProvider";
 import { ToastProvider } from "@/components/exits/ToastProvider";
-import { probeExternalAuthProvider } from "@/api/platform/platform-auth-client";
+import { probeExternalAuthProvider, registerPersonalAccount } from "@/api/platform/platform-auth-client";
 import { persistRememberedUsername } from "@/features/auth/remember-me";
 
 vi.mock("@/api/platform/platform-auth-client", async (importOriginal) => {
@@ -297,7 +297,10 @@ describe("SignInPage LOGIN-UX-01", () => {
     await user.click(screen.getByTestId("sign-in-username-hint-toggle"));
     expect(screen.getByTestId("sign-in-username-hint")).toBeInTheDocument();
     await user.click(screen.getByTestId("sign-in-username-hint-toggle"));
-    expect(screen.queryByTestId("sign-in-username-hint")).not.toBeInTheDocument();
+    // It closes in place, so it leaves the page a moment later.
+    await waitFor(() => {
+      expect(screen.queryByTestId("sign-in-username-hint")).not.toBeInTheDocument();
+    });
   });
 
   it("shows staff login hint for org-scoped aliases", async () => {
@@ -366,13 +369,76 @@ describe("SignInPage LOGIN-UX-01", () => {
     expect(screen.queryByTestId("personal-landed")).not.toBeInTheDocument();
   });
 
-  it("renders MAUI-inspired hero branding", () => {
+  it("names the product and the company, and keeps the parts of the page", () => {
     renderSignInPage();
     expect(screen.getByText("Expert IT Solutions")).toBeInTheDocument();
     expect(screen.getByText("Pinoy Business POS")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-hero")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-sheet")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-aside")).toBeInTheDocument();
-    expect(screen.getByTestId("auth-experience-main")).toHaveClass("lg:flex-row");
+    expect(screen.getByTestId("auth-experience-main")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pinoy Business POS");
+  });
+
+  it("marks required fields, says what is missing under the field, and does not send", async () => {
+    const user = userEvent.setup();
+    renderSignInPage();
+    const username = screen.getByLabelText("Email or staff login");
+    expect(username).toBeRequired();
+    expect(screen.getByLabelText("Password")).toBeRequired();
+    await user.click(screen.getByTestId("sign-in-submit"));
+    expect(signInMock).not.toHaveBeenCalled();
+    expect(username).toBeInvalid();
+    expect(username).toHaveAccessibleDescription("This field is required.");
+    expect(username).toHaveFocus();
+    await user.type(username, "owner@example.com");
+    expect(username).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("checks the email of a new account before sending", async () => {
+    const user = userEvent.setup();
+    renderSignInPage();
+    vi.mocked(registerPersonalAccount).mockClear();
+    await user.click(screen.getByTestId("auth-tab-sign-up"));
+    await user.type(screen.getByLabelText("Display name"), "Ana");
+    await user.type(screen.getByLabelText("Email"), "not-an-email");
+    await user.click(screen.getByRole("button", { name: "Create Personal account" }));
+    expect(registerPersonalAccount).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("sends once while the server is answering, and keeps what was typed", async () => {
+    const user = userEvent.setup();
+    let answer: (value: { ok: true }) => void = () => {};
+    signInMock.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    renderSignInPage();
+    await user.type(screen.getByLabelText("Email or staff login"), "owner@example.com");
+    await user.type(screen.getByLabelText("Password"), "secret123{Enter}{Enter}");
+    const submit = screen.getByTestId("sign-in-submit");
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByLabelText("Password")).toHaveValue("secret123");
+    expect(signInMock).toHaveBeenCalledTimes(1);
+    answer({ ok: true });
+    expect(await screen.findByTestId("home-landed")).toBeInTheDocument();
+  });
+
+  it("follows the chosen appearance", async () => {
+    const user = userEvent.setup();
+    renderSignInPage();
+    await user.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    await user.click(screen.getByRole("radio", { name: "System" }));
+    expect(document.documentElement.dataset.theme).toBe("system");
+  });
+
+  it("moves between tabs with the arrow keys", async () => {
+    const user = userEvent.setup();
+    renderSignInPage();
+    screen.getByTestId("auth-tab-sign-in").focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByTestId("auth-tab-sign-up")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("auth-tab-sign-up")).toHaveFocus();
   });
 });

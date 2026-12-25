@@ -1,11 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Info, LayoutGrid } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Info, LayoutGrid } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/exits/ErrorState";
-import { Notice } from "@/components/exits/Notice";
-import { AuthExperienceLayout, AuthOrDivider } from "@/features/auth/AuthExperienceLayout";
+import { Button, Checkbox, Message, PasswordField, Reveal, TextField } from "@/design-system";
+import {
+  AuthExperienceLayout,
+  AuthOrDivider,
+  type AuthTab,
+} from "@/features/auth/AuthExperienceLayout";
+import { useFieldErrors } from "@/features/auth/use-field-errors";
 import {
   persistRememberedUsername,
   readRememberMePreference,
@@ -37,7 +40,6 @@ import {
   isHandledSignInFailure,
   resolveAuthLoginFailurePresentation,
 } from "@/diagnostics/auth-login-failure";
-type AuthTab = "sign-in" | "sign-up";
 
 function readInitialAuthTab(search: string): AuthTab {
   const params = new URLSearchParams(search);
@@ -48,7 +50,8 @@ function GoogleMark() {
   return (
     <svg
       viewBox="0 0 48 48"
-      className="size-5 shrink-0"
+      width="20"
+      height="20"
       aria-hidden
       data-testid="auth-google-mark"
     >
@@ -69,26 +72,6 @@ function GoogleMark() {
         d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.3 4.2-4.2 5.6l6.3 5.3C39.2 36.7 44 31 44 24c0-1.3-.1-2.7-.4-3.5z"
       />
     </svg>
-  );
-}
-
-function AuthInlineFeedback({
-  message,
-  testId,
-  tone = "error",
-}: {
-  message: string;
-  testId: string;
-  tone?: "error" | "success";
-}) {
-  return (
-    <Notice
-      tone={tone === "success" ? "success" : "danger"}
-      testId={testId}
-      icon={null}
-    >
-      {message}
-    </Notice>
   );
 }
 
@@ -120,6 +103,11 @@ export function SignInPage() {
   } | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  /** The field a handled refusal is about, so it can be marked and corrected at once. */
+  const [refusedField, setRefusedField] = useState<"username" | "password" | null>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const { fieldErrors, checkFields, clearField, clearFields } = useFieldErrors();
   const [isOffline, setIsOffline] = useState(
     () => typeof navigator !== "undefined" && navigator.onLine === false,
   );
@@ -195,12 +183,28 @@ export function SignInPage() {
     };
   }, [isOffline, status]);
 
-  async function handleSignInSubmit(event: FormEvent) {
+  function markRefusedField(failure: AuthLoginFailureDiagnostic) {
+    if (failure.errorCode === "application.credential.password_invalid") {
+      setRefusedField("password");
+      // With a keyboard the next step is to type it again. On a touch screen that would cover the message.
+      if (window.matchMedia?.("(pointer: fine)").matches) {
+        passwordRef.current?.focus();
+      }
+    } else if (failure.errorCode === "application.user.not_found") {
+      setRefusedField("username");
+    }
+  }
+
+  async function handleSignInSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isOffline) {
       setError(t("auth.offlinePasswordBlocked"));
       return;
     }
+    if (!checkFields(event.currentTarget)) {
+      return;
+    }
+    setRefusedField(null);
     setSubmitting(true);
     setError(null);
     setSignInFailure(null);
@@ -213,6 +217,7 @@ export function SignInPage() {
         if (isHandledSignInFailure(result.failure)) {
           setError(presentation.friendlyMessage);
           setPassword("");
+          markRefusedField(result.failure);
           return;
         }
         setSignInFailure({
@@ -221,6 +226,7 @@ export function SignInPage() {
         });
         return;
       }
+      setAccepted(true);
       navigate(continueTarget ?? "/", { replace: true });
     } catch (caught) {
       const failure = buildAuthLoginFailure(caught);
@@ -239,10 +245,13 @@ export function SignInPage() {
     }
   }
 
-  async function handleSignUpSubmit(event: FormEvent) {
+  async function handleSignUpSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isOffline) {
       setError(t("auth.offlineSignUpBlocked"));
+      return;
+    }
+    if (!checkFields(event.currentTarget)) {
       return;
     }
     setSubmitting(true);
@@ -260,7 +269,8 @@ export function SignInPage() {
     setPassword("");
   }
 
-  function handlePinLogin() {    if (pinGrantExpired) {
+  function handlePinLogin() {
+    if (pinGrantExpired) {
       setError(t("auth.offlineGrantExpired"));
       return;
     }
@@ -271,245 +281,292 @@ export function SignInPage() {
     navigate("/offline-pin", { replace: true });
   }
 
-  const offlineBanner =
-    isOffline || offlineLocked ? (
-      <div
-        className="rounded-[var(--exits-radius-md)] border border-border bg-[var(--exits-surface-muted)] px-4 py-3"
-        data-testid="sign-in-offline-banner"
-      >
-        <p className="m-0 text-[length:var(--exits-text-sm)] font-semibold text-foreground">
-          {t("auth.offlineBannerTitle")}
-        </p>
-        <p className="m-0 mt-1 text-[length:var(--exits-text-sm)] leading-relaxed text-muted">
-          {offlineLockedDetail ?? t("auth.offlineBannerDetail")}
-        </p>
-        {pinNoEnrollment ? (
-          <p className="m-0 mt-2 text-[length:var(--exits-text-sm)] leading-relaxed text-muted">
-            {t("auth.offlinePinUnavailable")}
-          </p>
-        ) : null}
-        {pinGrantExpired ? (
-          <p className="m-0 mt-2 text-[length:var(--exits-text-sm)] leading-relaxed text-muted">
-            {t("auth.offlineGrantExpired")}
-          </p>
-        ) : null}
-      </div>
-    ) : null;
+  const filled =
+    activeTab === "sign-in" ? [usernameOrEmail, password] : [signUpName, signUpEmail];
 
   return (
     <div data-testid="sign-in-page" data-exits-build-mode={import.meta.env.MODE}>
       <AuthExperienceLayout
-      activeTab={activeTab}
-      onTabChange={(tab) => {
-        setActiveTab(tab);
-        setError(null);
-        setSignInFailure(null);
-        setInfo(null);
-      }}
-      offlineBanner={offlineBanner}
-      belowCard={
-        import.meta.env.MODE !== "production" ? (
-          <div className="flex flex-col gap-0">
-            <TestUserSelector
-              refreshToken={identitiesRefreshToken}
-              onSelectIdentity={(value) => {
-                setUsernameOrEmail(value);
-                setPassword("");
-                setError(null);
-                setSignInFailure(null);
-                setActiveTab("sign-in");
-              }}
-            />
-            <DevPortHealthPanel
-              onIdentitiesRefresh={() => setIdentitiesRefreshToken((value) => value + 1)}
-            />
-          </div>
-        ) : null
-      }
-    >
-      {expired ? (
-        <p className="m-0 text-[length:var(--exits-text-sm)] text-muted">{t("signIn.expired")}</p>
-      ) : null}
-      {searchParams.get("external") === "failed" && !error ? (
-        <AuthInlineFeedback message={t("auth.googleSignInFailed")} testId="auth-error" />
-      ) : null}
-      {info ? <AuthInlineFeedback message={info} testId="auth-info" tone="success" /> : null}
-      {signInFailure ? (
-        <ErrorState
-          title={signInFailure.title}
-          detail={signInFailure.detail}
-          diagnostic={authLoginFailureToPosErrorReport(
-            signInFailure.failure,
-            signInFailure.friendlyMessage,
-          )}
-        />
-      ) : error ? (
-        <AuthInlineFeedback message={error} testId="auth-error" />
-      ) : null}
-
-      {googleAvailability === "available" && !isOffline ? (
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            className="auth-submit-button inline-flex w-full items-center justify-center gap-2 border border-border bg-surface hover:bg-[var(--exits-surface-muted)]"
-            data-testid="auth-google-button"
-            disabled={submitting}
-            onClick={() => {
-              window.location.assign(
-                buildExternalAuthChallengeUrl("google", BUSINESS_EXTERNAL_AUTH_RETURN_PATH),
-              );
-            }}
-          >
-            <GoogleMark />
-            {t("auth.continueWithGoogle")}
-          </Button>
-          <AuthOrDivider />
-        </>
-      ) : null}
-
-      {activeTab === "sign-in" ? (
-        <form className="flex flex-col gap-4" onSubmit={(event) => void handleSignInSubmit(event)}>
-          <Input
-            label={t("signIn.usernameLabel")}
-            name="usernameOrEmail"
-            autoComplete="username"
-            value={usernameOrEmail}
-            onChange={(event) => setUsernameOrEmail(event.target.value)}
-            required
-            disabled={submitting || isOffline}
-            labelAccessory={
-              <button
-                type="button"
-                className="inline-flex size-8 items-center justify-center rounded-full text-[var(--exits-info)] hover:bg-[var(--exits-surface-muted)]"
-                aria-expanded={showUsernameHint}
-                aria-controls="sign-in-username-hint"
-                aria-label={
-                  showUsernameHint ? t("auth.usernameHintHide") : t("auth.usernameHintShow")
-                }
-                data-testid="sign-in-username-hint-toggle"
-                onClick={() => setShowUsernameHint((value) => !value)}
+        tabs={{
+          active: activeTab,
+          onChange: (tab) => {
+            setActiveTab(tab);
+            setError(null);
+            setSignInFailure(null);
+            setInfo(null);
+            setRefusedField(null);
+            clearFields();
+          },
+        }}
+        seal={{
+          progress: filled.filter((value) => value.length > 0).length / filled.length,
+          phase: accepted ? "done" : submitting ? "busy" : isOffline ? "offline" : "ready",
+        }}
+        messages={
+          <>
+            <Reveal show={isOffline || offlineLocked}>
+              <div className="auth-message">
+                <Message
+                  tone="offline"
+                  title={t("auth.offlineBannerTitle")}
+                  testId="sign-in-offline-banner"
+                >
+                  <p>{offlineLockedDetail ?? t("auth.offlineBannerDetail")}</p>
+                  {pinNoEnrollment ? <p>{t("auth.offlinePinUnavailable")}</p> : null}
+                  {pinGrantExpired ? <p>{t("auth.offlineGrantExpired")}</p> : null}
+                </Message>
+              </div>
+            </Reveal>
+            <Reveal show={expired}>
+              <div className="auth-message">
+                <Message tone="info">
+                  <p>{t("signIn.expired")}</p>
+                </Message>
+              </div>
+            </Reveal>
+            <Reveal show={searchParams.get("external") === "failed" && !error}>
+              <div className="auth-message">
+                <Message tone="danger" testId="auth-error">
+                  <p>{t("auth.googleSignInFailed")}</p>
+                </Message>
+              </div>
+            </Reveal>
+            <Reveal show={info !== null}>
+              <div className="auth-message">
+                <Message tone="success" testId="auth-info">
+                  <p>{info}</p>
+                </Message>
+              </div>
+            </Reveal>
+            <Reveal show={signInFailure !== null}>
+              <div className="auth-message">
+                {signInFailure ? (
+                  <ErrorState
+                    title={signInFailure.title}
+                    detail={signInFailure.detail}
+                    diagnostic={authLoginFailureToPosErrorReport(
+                      signInFailure.failure,
+                      signInFailure.friendlyMessage,
+                    )}
+                  />
+                ) : null}
+              </div>
+            </Reveal>
+            <Reveal show={error !== null && signInFailure === null}>
+              <div className="auth-message">
+                <Message tone="danger" testId="auth-error">
+                  <p>{error}</p>
+                </Message>
+              </div>
+            </Reveal>
+            <Reveal show={googleAvailability === "available" && !isOffline}>
+              <div className="auth-message">
+                <Button
+                  variant="outline"
+                  full
+                  icon={<GoogleMark />}
+                  data-testid="auth-google-button"
+                  disabled={submitting}
+                  onClick={() => {
+                    window.location.assign(
+                      buildExternalAuthChallengeUrl("google", BUSINESS_EXTERNAL_AUTH_RETURN_PATH),
+                    );
+                  }}
+                >
+                  {t("auth.continueWithGoogle")}
+                </Button>
+                <AuthOrDivider />
+              </div>
+            </Reveal>
+          </>
+        }
+        footer={
+          <>
+            <AuthOrDivider />
+            <div className="auth-more" data-testid="auth-alternate-sign-in">
+              <Button
+                variant="outline"
+                full
+                icon={<LayoutGrid aria-hidden strokeWidth={1.6} />}
+                data-testid="auth-pin-button"
+                disabled={submitting || (isOffline && !canUsePin)}
+                onClick={handlePinLogin}
               >
-                <Info className="size-4" aria-hidden />
-              </button>
-            }
-          />
-          {showUsernameHint ? (
-            <p
-              id="sign-in-username-hint"
-              className="m-0 text-[length:var(--exits-text-sm)] leading-relaxed text-muted"
-              data-testid="sign-in-username-hint"
-            >
-              {t("signIn.usernameHint")}
-            </p>
-          ) : null}
-          {staffLoginHint ? (
-            <p className="m-0 text-[length:var(--exits-text-sm)] leading-relaxed text-muted" data-testid="staff-login-hint">
-              {t("signIn.staffLoginHint")}
-            </p>
-          ) : null}
+                {t("auth.continueWithPin")}
+              </Button>
+              {isOffline ? <p>{t("auth.socialHelperOffline")}</p> : null}
+            </div>
+          </>
+        }
+        belowCard={
+          import.meta.env.MODE !== "production" ? (
+            <div className="flex flex-col gap-0">
+              <TestUserSelector
+                refreshToken={identitiesRefreshToken}
+                onSelectIdentity={(value) => {
+                  setUsernameOrEmail(value);
+                  setPassword("");
+                  setError(null);
+                  setSignInFailure(null);
+                  setRefusedField(null);
+                  clearFields();
+                  setActiveTab("sign-in");
+                }}
+              />
+              <DevPortHealthPanel
+                onIdentitiesRefresh={() => setIdentitiesRefreshToken((value) => value + 1)}
+              />
+            </div>
+          ) : null
+        }
+      >
+        {activeTab === "sign-in" ? (
+          <form
+            className="auth-form"
+            noValidate
+            onSubmit={(event) => void handleSignInSubmit(event)}
+          >
+            <TextField
+              label={t("signIn.usernameLabel")}
+              name="usernameOrEmail"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={usernameOrEmail}
+              onChange={(event) => {
+                setUsernameOrEmail(event.target.value);
+                clearField("usernameOrEmail");
+                if (refusedField === "username") setRefusedField(null);
+              }}
+              required
+              readOnly={submitting}
+              disabled={isOffline}
+              error={fieldErrors.usernameOrEmail}
+              invalid={refusedField === "username"}
+              labelAction={
+                <button
+                  type="button"
+                  className="ds-field-action"
+                  aria-expanded={showUsernameHint}
+                  aria-controls="sign-in-username-hint"
+                  aria-label={
+                    showUsernameHint ? t("auth.usernameHintHide") : t("auth.usernameHintShow")
+                  }
+                  data-testid="sign-in-username-hint-toggle"
+                  onClick={() => setShowUsernameHint((value) => !value)}
+                >
+                  <Info aria-hidden />
+                </button>
+              }
+              note={
+                <>
+                  <Reveal show={showUsernameHint}>
+                    <p
+                      id="sign-in-username-hint"
+                      className="auth-hint"
+                      data-testid="sign-in-username-hint"
+                    >
+                      {t("signIn.usernameHint")}
+                    </p>
+                  </Reveal>
+                  <Reveal show={staffLoginHint}>
+                    <p className="auth-hint" data-testid="staff-login-hint">
+                      {t("signIn.staffLoginHint")}
+                    </p>
+                  </Reveal>
+                </>
+              }
+            />
 
-          <div className="relative">
-            <Input
+            <PasswordField
+              ref={passwordRef}
               label={t("signIn.passwordLabel")}
               name="password"
-              type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                clearField("password");
+                if (refusedField === "password") setRefusedField(null);
+              }}
               required
-              disabled={submitting || isOffline}
+              readOnly={submitting}
+              disabled={isOffline}
+              error={fieldErrors.password}
+              invalid={refusedField === "password"}
+              shown={showPassword}
+              onShownChange={setShowPassword}
+              toggleLabel={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
             />
-            <button
-              type="button"
-              className="absolute right-3 top-[2.15rem] inline-flex size-9 items-center justify-center rounded-[var(--exits-radius-sm)] text-muted hover:text-foreground"
-              aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
-              onClick={() => setShowPassword((value) => !value)}
-              disabled={submitting}
-            >
-              {showPassword ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
-            </button>
-          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-[length:var(--exits-text-sm)] text-foreground">
-              <input
-                type="checkbox"
-                className="auth-remember-checkbox"
+            <div className="auth-row">
+              <Checkbox
+                label={t("auth.rememberMe")}
                 checked={rememberMe}
                 disabled={submitting}
                 onChange={(event) => setRememberMe(event.target.checked)}
               />
-              <span>{t("auth.rememberMe")}</span>
-            </label>
-            <Link
-              to="/forgot-password"
-              className="text-[length:var(--exits-text-sm)] font-semibold text-[var(--exits-info)] hover:underline"
-              data-testid="auth-forgot-password-link"
+              <Link
+                to="/forgot-password"
+                className="auth-link"
+                data-testid="auth-forgot-password-link"
+              >
+                {t("auth.forgotPassword")}
+              </Link>
+            </div>
+
+            <Button
+              type="submit"
+              full
+              busy={submitting}
+              disabled={isOffline}
+              data-testid="sign-in-submit"
             >
-              {t("auth.forgotPassword")}
-            </Link>
-          </div>
-
-          <Button
-            type="submit"
-            className="auth-submit-button w-full"
-            disabled={submitting || isOffline}
-            data-testid="sign-in-submit"
+              {submitting ? t("signIn.submitting") : t("signIn.submit")}
+            </Button>
+          </form>
+        ) : (
+          <form
+            className="auth-form"
+            noValidate
+            onSubmit={(event) => void handleSignUpSubmit(event)}
           >
-            {submitting ? t("signIn.submitting") : t("signIn.submit")}
-          </Button>
-        </form>
-      ) : (
-        <form className="flex flex-col gap-4" onSubmit={(event) => void handleSignUpSubmit(event)}>
-          <p className="m-0 text-[length:var(--exits-text-sm)] leading-relaxed text-muted">
-            {t("auth.signUpLede")}
-          </p>
-          <Input
-            label={t("auth.signUpNameLabel")}
-            name="displayName"
-            autoComplete="name"
-            value={signUpName}
-            onChange={(event) => setSignUpName(event.target.value)}
-            required
-            disabled={submitting || isOffline}
-          />
-          <Input
-            label={t("auth.signUpEmailLabel")}
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={signUpEmail}
-            onChange={(event) => setSignUpEmail(event.target.value)}
-            required
-            disabled={submitting || isOffline}
-          />
-          <Button type="submit" className="auth-submit-button w-full" disabled={submitting || isOffline}>
-            {submitting ? t("auth.signUpSubmitting") : t("auth.signUpSubmit")}
-          </Button>
-        </form>
-      )}
-
-      <AuthOrDivider />
-
-      <div className="flex flex-col gap-3" data-testid="auth-alternate-sign-in">
-        <Button
-          type="button"
-          variant="ghost"
-          className="auth-submit-button inline-flex w-full items-center justify-center gap-2 border border-border bg-surface hover:bg-[var(--exits-surface-muted)]"
-          data-testid="auth-pin-button"
-          disabled={submitting || (isOffline && !canUsePin)}
-          onClick={handlePinLogin}
-        >
-          <LayoutGrid className="size-5 shrink-0" aria-hidden />
-          {t("auth.continueWithPin")}
-        </Button>
-        {isOffline ? (
-          <p className="m-0 text-center text-[length:var(--exits-text-xs)] leading-relaxed text-muted">
-            {t("auth.socialHelperOffline")}
-          </p>
-        ) : null}
-      </div>    </AuthExperienceLayout>
+            <p className="auth-lede">{t("auth.signUpLede")}</p>
+            <TextField
+              label={t("auth.signUpNameLabel")}
+              name="displayName"
+              autoComplete="name"
+              value={signUpName}
+              onChange={(event) => {
+                setSignUpName(event.target.value);
+                clearField("displayName");
+              }}
+              required
+              readOnly={submitting}
+              disabled={isOffline}
+              error={fieldErrors.displayName}
+            />
+            <TextField
+              label={t("auth.signUpEmailLabel")}
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={signUpEmail}
+              onChange={(event) => {
+                setSignUpEmail(event.target.value);
+                clearField("email");
+              }}
+              required
+              readOnly={submitting}
+              disabled={isOffline}
+              error={fieldErrors.email}
+            />
+            <Button type="submit" full busy={submitting} disabled={isOffline}>
+              {submitting ? t("auth.signUpSubmitting") : t("auth.signUpSubmit")}
+            </Button>
+          </form>
+        )}
+      </AuthExperienceLayout>
     </div>
   );
 }

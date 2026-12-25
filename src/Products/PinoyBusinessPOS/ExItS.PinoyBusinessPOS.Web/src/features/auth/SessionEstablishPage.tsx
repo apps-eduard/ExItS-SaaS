@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { platformApiUrl } from "@/api/platform/browser-session";
 import { resolveHandoffDestination } from "@/features/auth/session-establish-destination";
+import { Message, Reveal } from "@/design-system";
+import { AuthExperienceLayout } from "@/features/auth/AuthExperienceLayout";
 
 export function SessionEstablishPage() {
   const [error, setError] = useState<string | null>(null);
@@ -63,9 +65,24 @@ export function SessionEstablishPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-md p-6">
-      <h1 className="text-xl font-semibold">Opening workspace</h1>
-      {error ? <p role="alert">{error}</p> : <p>Completing sign-in…</p>}
-    </main>
+    <div>
+      <AuthExperienceLayout
+        back={error !== null}
+        title="Opening workspace"
+        lede={error ? null : <p role="status">Completing sign-in…</p>}
+        seal={{ progress: error ? 0 : 1, phase: error ? "ready" : "busy" }}
+        messages={
+          <Reveal show={error !== null}>
+            <div className="auth-message">
+              <Message tone="danger">
+                <p>{error}</p>
+              </Message>
+            </div>
+          </Reveal>
+        }
+      >
+        {null}
+      </AuthExperienceLayout>
+    </div>
   );
 }

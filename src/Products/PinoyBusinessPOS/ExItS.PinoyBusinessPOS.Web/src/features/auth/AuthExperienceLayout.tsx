@@ -1,102 +1,173 @@
-import type { ReactNode } from "react";
-import { UnderlineTabBar } from "@/components/exits/UnderlineTabBar";
+import { ArrowLeft, Monitor, Moon, Sun } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { Choice, DesignSystemRoot, TabPanel, Tabs } from "@/design-system";
+import { AuthSeal, type AuthSealState } from "@/features/auth/AuthSeal";
+import { usePreferences } from "@/hooks/usePreferences";
 import { useI18n } from "@/i18n/I18nProvider";
+import { usePrefersReducedMotion } from "@/lib/motion";
+import "@/features/auth/auth-experience.css";
 
-type AuthTab = "sign-in" | "sign-up";
+export type AuthTab = "sign-in" | "sign-up";
 
 type AuthExperienceLayoutProps = {
-  activeTab: AuthTab;
-  onTabChange: (tab: AuthTab) => void;
   children: ReactNode;
+  /** Only the sign-in page has tabs. The other pages have a title and a way back. */
+  tabs?: { active: AuthTab; onChange: (tab: AuthTab) => void };
+  title?: string;
+  lede?: ReactNode;
+  /** Way back to sign-in, above the title. */
+  back?: boolean;
+  /** Between the tabs or title and the content. Stays in place when the tab changes. */
+  messages?: ReactNode;
+  /** Under the content, the same for every tab. */
+  footer?: ReactNode;
   belowCard?: ReactNode;
-  offlineBanner?: ReactNode;
+  seal?: AuthSealState;
 };
 
+const RESTING_SEAL: AuthSealState = { progress: 0, phase: "ready" };
+
+/** The frame of every authentication page: the product on its ground, the work on a sheet. */
 export function AuthExperienceLayout({
-  activeTab,
-  onTabChange,
   children,
+  tabs,
+  title,
+  lede,
+  back,
+  messages,
+  footer,
   belowCard,
-  offlineBanner,
+  seal = RESTING_SEAL,
 }: AuthExperienceLayoutProps) {
   const { t } = useI18n();
+  const calm = usePrefersReducedMotion();
 
   return (
-    <div
-      className="auth-experience relative mx-auto flex min-h-[100dvh] w-full min-w-0 flex-col overflow-x-hidden bg-[var(--exits-bg)]"
+    <DesignSystemRoot
+      calm={calm}
+      className="auth-experience"
+      data-exits-experience="business"
       data-testid="auth-experience"
     >
-      <div
-        className="auth-experience__hero relative shrink-0 overflow-hidden bg-primary px-[max(var(--exits-page-padding),env(safe-area-inset-left))] pr-[max(var(--exits-page-padding),env(safe-area-inset-right))] pt-[max(2.75rem,env(safe-area-inset-top))] pb-[5.5rem] text-primary-foreground sm:pb-[6.25rem]"
-        data-testid="auth-experience-hero"
-      >
-        <div className="auth-experience__hero-shapes pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-          <span className="auth-experience__hero-shape auth-experience__hero-shape--one" />
-          <span className="auth-experience__hero-shape auth-experience__hero-shape--two" />
-          <span className="auth-experience__hero-shape auth-experience__hero-shape--three" />
-        </div>
-        <div className="relative mx-auto flex w-full max-w-[28rem] flex-col gap-1 text-center sm:max-w-[32rem] lg:max-w-[36rem]">
-          <p className="m-0 text-[length:var(--exits-text-sm)] font-bold tracking-[0.14em] uppercase sm:text-[length:var(--exits-text-md)]">
-            {t("auth.brandLine")}
-          </p>
-          <h1 className="m-0 text-[length:var(--exits-text-xl)] font-semibold tracking-tight sm:text-[length:var(--exits-text-2xl)]">
-            {t("auth.productLine")}
-          </h1>
-        </div>
+      <BrowserBarColor />
+      {/* Not a <header>: signed out, the page must not offer the banner of the application. */}
+      <div className="auth-hero" data-testid="auth-experience-hero">
+        <p className="auth-brand">
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <circle className="auth-brand-ring" cx="50" cy="50" r="38" pathLength="100" />
+            <circle className="auth-brand-core" cx="50" cy="50" r="13" />
+          </svg>
+          {t("auth.brandLine")}
+        </p>
+        <AuthSeal {...seal} />
+        <h1>{t("auth.productLine")}</h1>
       </div>
 
-      <div className="auth-experience__sheet-wrap relative z-[1] -mt-[4.75rem] flex flex-1 flex-col overflow-y-auto px-[max(var(--exits-page-padding),env(safe-area-inset-left))] pr-[max(var(--exits-page-padding),env(safe-area-inset-right))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:-mt-[5.25rem]">
-        <div
-          className={
-            belowCard
-              ? "mx-auto flex w-full min-w-0 max-w-[min(100%,28rem)] flex-col items-stretch gap-5 sm:max-w-[min(100%,30rem)] md:max-w-[min(100%,32rem)] lg:max-w-[min(100%,56rem)] lg:flex-row lg:items-start lg:justify-center lg:gap-6"
-              : "mx-auto flex w-full min-w-0 max-w-[min(100%,28rem)] flex-col gap-5 sm:max-w-[min(100%,30rem)] md:max-w-[min(100%,32rem)]"
-          }
-          data-testid="auth-experience-main"
-        >
-          <div
-            className="auth-experience__sheet flex w-full min-w-0 max-w-[min(100%,28rem)] flex-col gap-5 rounded-[1.875rem] bg-surface p-5 shadow-[0_20px_48px_rgba(20,32,26,0.14)] sm:max-w-[min(100%,30rem)] sm:p-6 md:max-w-[min(100%,32rem)] lg:max-w-[min(100%,32rem)]"
-            data-testid="auth-experience-sheet"
-          >
-            <UnderlineTabBar
-              className="auth-experience__tabs exits-chip-bar--equal"
+      <main className="auth-sheet" data-testid="auth-experience-sheet">
+        <div className="auth-sheet-bar">
+          {back ? (
+            <Link to="/sign-in" className="auth-back">
+              <ArrowLeft aria-hidden />
+              {t("auth.backToSignIn")}
+            </Link>
+          ) : null}
+          <AppearanceChoice />
+        </div>
+
+        <div className="auth-column" data-testid="auth-experience-main">
+          {tabs ? (
+            <Tabs
+              idBase="auth-tab"
+              label={t("auth.tabsLabel")}
+              activeKey={tabs.active}
+              onChange={(key) => tabs.onChange(key as AuthTab)}
               items={[
                 { key: "sign-in", label: t("auth.tabSignIn"), testId: "auth-tab-sign-in" },
                 { key: "sign-up", label: t("auth.tabSignUp"), testId: "auth-tab-sign-up" },
               ]}
-              activeKey={activeTab}
-              onChange={(key) => onTabChange(key as AuthTab)}
-              ariaLabel={t("auth.tabsLabel")}
             />
-
-            {offlineBanner}
-
-            {children}
-          </div>
-
-          {belowCard ? (
-            <aside
-              className="auth-experience__aside mt-5 w-full min-w-0 max-w-[min(100%,28rem)] sm:max-w-[min(100%,30rem)] md:max-w-[min(100%,32rem)] lg:mt-0 lg:max-w-[min(100%,22rem)] lg:shrink-0 lg:self-start"
-              data-testid="auth-experience-aside"
+          ) : null}
+          {title ? (
+            <div className="auth-title">
+              <h2>{title}</h2>
+              {lede}
+            </div>
+          ) : null}
+          {messages}
+          {tabs ? (
+            <TabPanel
+              id="auth-tab-panel"
+              tab={tabs.active}
+              index={tabs.active === "sign-in" ? 0 : 1}
+              labelledBy={`auth-tab-${tabs.active}`}
             >
+              {children}
+            </TabPanel>
+          ) : (
+            children
+          )}
+          {footer}
+          {belowCard ? (
+            <aside className="auth-aside" data-testid="auth-experience-aside">
               {belowCard}
             </aside>
           ) : null}
         </div>
-      </div>
-    </div>
+      </main>
+    </DesignSystemRoot>
   );
+}
+
+function AppearanceChoice() {
+  const { t } = useI18n();
+  const { preferences, setTheme } = usePreferences();
+  return (
+    <Choice
+      name="auth-appearance"
+      label={t("theme.label")}
+      value={preferences.theme}
+      onChange={setTheme}
+      items={[
+        { value: "system", label: t("theme.system"), icon: <Monitor aria-hidden strokeWidth={1.75} /> },
+        { value: "light", label: t("theme.light"), icon: <Sun aria-hidden strokeWidth={1.75} /> },
+        { value: "dark", label: t("theme.dark"), icon: <Moon aria-hidden strokeWidth={1.75} /> },
+      ]}
+    />
+  );
+}
+
+/** Colors the browser's own bar like the ground while an authentication page is open, and puts it back after. */
+function BrowserBarColor() {
+  const { preferences } = usePreferences();
+  const probe = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const root = probe.current?.parentElement;
+    if (!meta || !root) return;
+    const before = meta.content;
+    const paint = () => {
+      const ground = getComputedStyle(root).getPropertyValue("--ds-ground").trim();
+      if (ground) meta.content = ground;
+    };
+    paint();
+    const device = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    device?.addEventListener?.("change", paint);
+    return () => {
+      device?.removeEventListener?.("change", paint);
+      meta.content = before;
+    };
+  }, [preferences.theme]);
+
+  return <span ref={probe} hidden />;
 }
 
 export function AuthOrDivider() {
   const { t } = useI18n();
   return (
-    <div className="auth-or-divider flex items-center gap-3" role="separator">
-      <span className="h-px flex-1 bg-border" aria-hidden />
-      <span className="text-[length:var(--exits-text-sm)] font-normal lowercase text-muted">
-        {t("auth.orDivider")}
-      </span>
-      <span className="h-px flex-1 bg-border" aria-hidden />
+    <div className="auth-or" role="separator">
+      <span>{t("auth.orDivider")}</span>
     </div>
   );
 }

@@ -1,0 +1,378 @@
+/*
+  Authentication pages of Pinoy Business POS (Stage C). Values come from src/design-system; this file only places things.
+  The product sits on its dark ground, the work on a light sheet: the same frame as the rest of the approved design.
+*/
+.auth-experience {
+  /* Parts that have not moved yet (diagnostics, development tools) read these names. Here they follow the theme. */
+  --exits-primary: var(--ds-primary);
+  --exits-primary-hover: var(--ds-primary-hover);
+  --exits-primary-foreground: var(--ds-on-primary);
+  --exits-ring: var(--ds-focus);
+  --exits-bg: var(--ds-sheet);
+  --exits-surface: var(--ds-raised);
+  --exits-surface-muted: var(--ds-canvas);
+  --exits-text: var(--ds-ink);
+  --exits-text-muted: var(--ds-ink-soft);
+  --exits-border: var(--ds-line);
+  --exits-danger: var(--ds-danger);
+  --exits-success: var(--ds-success);
+  --exits-warning: var(--ds-warning);
+  --exits-info: var(--ds-info);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--ds-ground);
+}
+
+.auth-hero {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 28px
+    max(20px, env(safe-area-inset-left));
+  color: var(--ds-on-ground);
+}
+.auth-brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--ds-on-ground-soft);
+  font: var(--ds-type-small);
+}
+.auth-brand svg {
+  width: 26px;
+  height: 26px;
+}
+.auth-brand-ring {
+  fill: none;
+  stroke: var(--ds-on-ground);
+  stroke-width: 12;
+  stroke-dasharray: 76 24;
+  transform: rotate(-38deg);
+  transform-origin: center;
+}
+.auth-brand-core {
+  fill: var(--ds-mark);
+}
+.auth-hero h1 {
+  position: relative;
+  z-index: 1;
+  max-width: 7.5em;
+  margin: 36px 0 0;
+  font: var(--ds-type-display);
+  font-size: 1.875rem;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* The dial. Its colors belong to the ground, so it stays quiet; brass is kept for the answer. */
+.auth-seal {
+  position: absolute;
+  top: 50%;
+  right: -56px;
+  width: 248px;
+  height: 248px;
+  overflow: visible;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.auth-seal-ring {
+  fill: none;
+  stroke: var(--ds-nav-on);
+  stroke-width: 20;
+  stroke-dasharray: 76 24;
+  transform: rotate(-38deg);
+  transform-origin: 200px 200px;
+  transition:
+    stroke-dasharray var(--ds-time-settle) var(--ds-curve-arrive),
+    stroke var(--ds-time-long) ease;
+}
+.auth-seal-part {
+  fill: var(--ds-ground-raise);
+  stroke: var(--ds-ground-raise);
+  stroke-width: 12;
+  stroke-linejoin: round;
+  transition:
+    fill var(--ds-time-long) ease,
+    stroke var(--ds-time-long) ease;
+}
+.auth-seal-part[data-lit] {
+  fill: var(--ds-ground-line);
+  stroke: var(--ds-ground-line);
+}
+.auth-seal-core {
+  fill: var(--ds-mark);
+  transform-origin: 200px 200px;
+  transition: fill var(--ds-time-long) ease;
+}
+.auth-seal[data-phase="busy"] .auth-seal-part {
+  animation: auth-seal-run var(--ds-loop-breathe) linear infinite;
+}
+.auth-seal[data-phase="done"] .auth-seal-ring {
+  stroke: var(--ds-mark);
+  stroke-dasharray: 100 0;
+}
+.auth-seal[data-phase="done"] .auth-seal-part {
+  fill: var(--ds-mark);
+  stroke: var(--ds-mark);
+}
+.auth-seal[data-phase="offline"] .auth-seal-ring {
+  stroke-dasharray: 1.5 2.5;
+}
+.auth-seal[data-phase="offline"] .auth-seal-core {
+  fill: var(--ds-ground-line);
+}
+@keyframes auth-seal-run {
+  0% {
+    fill: var(--ds-mark);
+    stroke: var(--ds-mark);
+  }
+  45%,
+  100% {
+    fill: var(--ds-ground-line);
+    stroke: var(--ds-ground-line);
+  }
+}
+
+/* Reduced movement: nothing turns or runs. The core slowly dims while the server answers. */
+:root[data-motion="reduced"] .auth-seal[data-phase="busy"] .auth-seal-part {
+  animation: none;
+}
+:root[data-motion="reduced"] .auth-seal[data-phase="busy"] .auth-seal-core {
+  animation: ds-breathe var(--ds-loop-breathe) ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-seal[data-phase="busy"] .auth-seal-part {
+    animation: none;
+  }
+  .auth-seal[data-phase="busy"] .auth-seal-core {
+    animation: ds-breathe var(--ds-loop-breathe) ease-in-out infinite;
+  }
+}
+
+.auth-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px max(20px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  border-radius: var(--ds-corner-sheet) var(--ds-corner-sheet) 0 0;
+  background: var(--ds-sheet);
+}
+.auth-sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.auth-sheet-bar .ds-choice {
+  margin-left: auto;
+}
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: -4px;
+  padding: 0 8px 0 4px;
+  color: var(--ds-ink-soft);
+  font: var(--ds-type-label);
+  text-decoration: none;
+  transition: color var(--ds-time-quick) ease;
+}
+.auth-back svg {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--ds-time-medium) var(--ds-curve-arrive);
+}
+@media (hover: hover) {
+  .auth-back:hover {
+    color: var(--ds-ink);
+  }
+  .auth-back:hover svg {
+    transform: translateX(-3px);
+  }
+}
+
+.auth-column {
+  width: 100%;
+  max-width: 26rem;
+  margin: 8px auto 0;
+}
+.auth-title h2 {
+  margin: 0;
+  font: var(--ds-type-title);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.auth-title p {
+  margin: 8px 0 0;
+  color: var(--ds-ink-soft);
+  text-wrap: pretty;
+}
+.auth-title p + p {
+  margin-top: 4px;
+  font: var(--ds-type-small);
+}
+
+/* A message opens above the form and pushes it down. Its space belongs to it, so nothing is left behind. */
+.auth-message {
+  padding-top: 20px;
+}
+.auth-form {
+  display: grid;
+  gap: 20px;
+  padding-top: 24px;
+}
+.auth-form > .ds-button {
+  margin-top: 4px;
+}
+.auth-lede {
+  margin: 0;
+  color: var(--ds-ink-soft);
+  font: var(--ds-type-small);
+  text-wrap: pretty;
+}
+.auth-hint {
+  margin: 0;
+  padding-top: 6px;
+  color: var(--ds-ink-soft);
+  font: var(--ds-type-small);
+  text-wrap: pretty;
+}
+.auth-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin: -8px 0;
+}
+.auth-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ds-primary);
+  font: var(--ds-type-label);
+  text-decoration: underline transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--ds-time-quick) ease;
+}
+@media (hover: hover) {
+  .auth-link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+.auth-message .auth-link {
+  min-height: 0;
+  text-decoration-color: currentColor;
+}
+.auth-experience a:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+  border-radius: var(--ds-corner-mark);
+}
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: var(--ds-ink-soft);
+  font: var(--ds-type-small);
+}
+.auth-or::before,
+.auth-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ds-line);
+}
+.auth-more {
+  display: grid;
+  gap: 12px;
+}
+.auth-more p {
+  margin: 0;
+  color: var(--ds-ink-soft);
+  font: var(--ds-type-small);
+  text-align: center;
+}
+.auth-aside {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ds-line);
+}
+
+/* Tablet held upright: the same order, with room. */
+@media (min-width: 640px) {
+  .auth-hero {
+    padding: 32px 40px 48px;
+  }
+  .auth-hero h1 {
+    margin-top: 72px;
+    font-size: 2.75rem;
+  }
+  .auth-seal {
+    right: -32px;
+    width: 380px;
+    height: 380px;
+  }
+  .auth-sheet {
+    padding: 20px 32px 48px;
+  }
+  .auth-column {
+    margin-top: 24px;
+  }
+}
+
+/* Wide: the sheet stands beside the ground and scrolls by itself. */
+@media (min-width: 900px) {
+  .auth-experience {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(460px, 0.92fr);
+    height: 100dvh;
+  }
+  .auth-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(28px, 3.4vw, 52px);
+  }
+  .auth-hero h1 {
+    margin: 0;
+    font: var(--ds-type-display);
+    letter-spacing: -0.03em;
+  }
+  .auth-seal {
+    top: 39%;
+    right: auto;
+    left: 63%;
+    width: max(104%, 88vh);
+    height: auto;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+  }
+  .auth-sheet {
+    min-height: 0;
+    margin: 12px 12px 12px 0;
+    padding: 20px 32px 32px;
+    overflow: hidden auto;
+    border-radius: var(--ds-corner-sheet);
+    scrollbar-width: thin;
+    scrollbar-color: var(--ds-line) transparent;
+  }
+  .auth-column {
+    margin-top: clamp(12px, 9vh, 104px);
+  }
+}
+
+/* Between the Google button and the form the form brings its own space. */
+.auth-message > .auth-or {
+  margin-bottom: 0;
+}

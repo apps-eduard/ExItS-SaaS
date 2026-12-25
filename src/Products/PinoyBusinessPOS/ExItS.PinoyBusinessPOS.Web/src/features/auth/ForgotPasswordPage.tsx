@@ -1,10 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { isFrontendLocalValidationMode } from "@/api/platform/local-validation-gate";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Message, Reveal, TextField } from "@/design-system";
 import { AuthExperienceLayout } from "@/features/auth/AuthExperienceLayout";
 import { resolveMailpitConvenienceUrl } from "@/features/auth/mailpit-url";
+import { useFieldErrors } from "@/features/auth/use-field-errors";
 import { useI18n } from "@/i18n/I18nProvider";
 import { requestPasswordReset } from "@/api/platform/platform-auth-client";
 
@@ -17,6 +16,7 @@ export function ForgotPasswordPage() {
   const [isOffline, setIsOffline] = useState(
     () => typeof navigator !== "undefined" && navigator.onLine === false,
   );
+  const { fieldErrors, checkFields, clearField } = useFieldErrors();
   const mailpitHref = isFrontendLocalValidationMode() ? resolveMailpitConvenienceUrl() : null;
 
   useEffect(() => {
@@ -29,10 +29,13 @@ export function ForgotPasswordPage() {
     };
   }, []);
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isOffline) {
       setError(t("auth.forgotPasswordOffline"));
+      return;
+    }
+    if (!checkFields(event.currentTarget)) {
       return;
     }
     setSubmitting(true);
@@ -48,55 +51,67 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthExperienceLayout activeTab="sign-in" onTabChange={() => undefined}>
-      <div className="flex flex-col gap-4" data-testid="forgot-password-page">
-        <div>
-          <h2 className="m-0 text-[length:var(--exits-text-lg)] font-bold text-foreground">
-            {t("auth.forgotPasswordTitle")}
-          </h2>
-          <p className="m-0 mt-2 text-[length:var(--exits-text-sm)] leading-relaxed text-muted">
-            {isOffline ? t("auth.forgotPasswordOffline") : t("auth.forgotPasswordLede")}
-          </p>
-        </div>
-        {info ? (
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-success" data-testid="forgot-password-info">
-            {info}
-          </p>
-        ) : null}
-        {info && mailpitHref ? (
-          <p className="m-0 text-[length:var(--exits-text-sm)] text-muted" data-testid="forgot-password-mailpit">
-            {t("auth.mailpitHint")}{" "}
-            <a className="text-primary underline-offset-4 hover:underline" href={mailpitHref} rel="noreferrer" target="_blank">
-              {t("auth.mailpitOpen")}
-            </a>
-          </p>
-        ) : null}
-        {error ? (
-          <p role="alert" className="m-0 text-[length:var(--exits-text-sm)] text-destructive" data-testid="forgot-password-error">
-            {error}
-          </p>
-        ) : null}
-        <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
-          <Input
-            label={t("signIn.usernameLabel")}
-            name="usernameOrEmail"
-            autoComplete="username"
-            value={usernameOrEmail}
-            onChange={(event) => setUsernameOrEmail(event.target.value)}
-            required
-            disabled={submitting || isOffline}
-          />
-          <Button type="submit" className="w-full" disabled={submitting || isOffline}>
-            {submitting ? t("auth.forgotPasswordSubmitting") : t("auth.forgotPasswordSubmit")}
-          </Button>
-        </form>
-        <Link
-          to="/sign-in"
-          className="text-center text-[length:var(--exits-text-sm)] font-semibold text-primary hover:underline"
-        >
-          {t("auth.backToSignIn")}
-        </Link>
-      </div>
+    <AuthExperienceLayout
+      back
+      title={t("auth.forgotPasswordTitle")}
+      lede={<p>{isOffline ? t("auth.forgotPasswordOffline") : t("auth.forgotPasswordLede")}</p>}
+      seal={{
+        progress: usernameOrEmail.length > 0 ? 1 : 0,
+        phase: submitting ? "busy" : info ? "done" : isOffline ? "offline" : "ready",
+      }}
+      messages={
+        <>
+          <Reveal show={info !== null}>
+            <div className="auth-message">
+              <Message tone="success" testId="forgot-password-info">
+                <p>{info}</p>
+              </Message>
+              {mailpitHref ? (
+                <p className="auth-hint" data-testid="forgot-password-mailpit">
+                  {t("auth.mailpitHint")}{" "}
+                  <a className="auth-link" href={mailpitHref} rel="noreferrer" target="_blank">
+                    {t("auth.mailpitOpen")}
+                  </a>
+                </p>
+              ) : null}
+            </div>
+          </Reveal>
+          <Reveal show={error !== null}>
+            <div className="auth-message">
+              <Message tone="danger" testId="forgot-password-error">
+                <p>{error}</p>
+              </Message>
+            </div>
+          </Reveal>
+        </>
+      }
+    >
+      <form
+        className="auth-form"
+        noValidate
+        data-testid="forgot-password-page"
+        onSubmit={(event) => void handleSubmit(event)}
+      >
+        <TextField
+          label={t("signIn.usernameLabel")}
+          name="usernameOrEmail"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={usernameOrEmail}
+          onChange={(event) => {
+            setUsernameOrEmail(event.target.value);
+            clearField("usernameOrEmail");
+          }}
+          required
+          readOnly={submitting}
+          disabled={isOffline}
+          error={fieldErrors.usernameOrEmail}
+        />
+        <Button type="submit" full busy={submitting} disabled={isOffline}>
+          {submitting ? t("auth.forgotPasswordSubmitting") : t("auth.forgotPasswordSubmit")}
+        </Button>
+      </form>
     </AuthExperienceLayout>
   );
 }
