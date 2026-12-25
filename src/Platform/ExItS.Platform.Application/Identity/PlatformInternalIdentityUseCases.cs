@@ -49,15 +49,18 @@ public sealed class GetInternalIdentityEligibility
     private readonly IPlatformUserRepository _users;
     private readonly IAccountProfileRepository _profiles;
     private readonly IPlatformRoleAssignmentRepository _roles;
+    private readonly GetOrAssignPublicIdentity? _publicIdentity;
 
     public GetInternalIdentityEligibility(
         IPlatformUserRepository users,
         IAccountProfileRepository profiles,
-        IPlatformRoleAssignmentRepository roles)
+        IPlatformRoleAssignmentRepository roles,
+        GetOrAssignPublicIdentity? publicIdentity = null)
     {
         _users = users;
         _profiles = profiles;
         _roles = roles;
+        _publicIdentity = publicIdentity;
     }
 
     public async Task<ApplicationResult<InternalIdentityEligibilityDto>> ExecuteAsync(
@@ -77,9 +80,21 @@ public sealed class GetInternalIdentityEligibility
 
         var (accountClass, accountProfileId, eligibleForConsumer) = ClassifyUser(user, profiles, activeRoles.Count > 0);
         var active = user.Status == AccountStatus.Active;
-        var qrPayload = string.IsNullOrWhiteSpace(user.PublicUserId)
+        var publicUserId = user.PublicUserId;
+        string? qrPayload = null;
+        if (eligibleForConsumer && string.IsNullOrWhiteSpace(publicUserId) && _publicIdentity is not null)
+        {
+            var assigned = await _publicIdentity.ExecuteAsync(user.Id, cancellationToken).ConfigureAwait(false);
+            if (assigned.IsSuccess && assigned.Value is not null)
+            {
+                publicUserId = assigned.Value.PublicUserId;
+                qrPayload = assigned.Value.QrPayload;
+            }
+        }
+
+        qrPayload ??= string.IsNullOrWhiteSpace(publicUserId)
             ? null
-            : PublicUserIdRules.BuildQrPayload(user.PublicUserId);
+            : PublicUserIdRules.BuildQrPayload(publicUserId);
 
         return ApplicationResult<InternalIdentityEligibilityDto>.Success(new InternalIdentityEligibilityDto(
             IdentityId: user.Id.Value,
@@ -90,7 +105,7 @@ public sealed class GetInternalIdentityEligibility
             AccountClass: accountClass,
             AccountProfileId: accountProfileId,
             HomeOrganizationId: user.HomeOrganizationId?.Value,
-            PublicUserId: user.PublicUserId,
+            PublicUserId: publicUserId,
             QrPayload: qrPayload,
             DisplayName: user.DisplayName,
             Email: user.IsOrganizationScopedStaff ? null : user.NormalizedEmail,

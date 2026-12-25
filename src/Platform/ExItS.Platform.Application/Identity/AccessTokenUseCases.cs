@@ -813,6 +813,7 @@ public sealed class IntrospectPlatformAccessToken
     private readonly IPlatformMfaReadinessService _mfa;
     private readonly IAccountProfileRepository? _profiles;
     private readonly IPlatformRoleAssignmentRepository? _roles;
+    private readonly GetOrAssignPublicIdentity? _publicIdentity;
 
     public IntrospectPlatformAccessToken(
         IPlatformAccessTokenRepository tokens,
@@ -826,7 +827,8 @@ public sealed class IntrospectPlatformAccessToken
         IClock clock,
         IPlatformMfaReadinessService mfa,
         IAccountProfileRepository? profiles = null,
-        IPlatformRoleAssignmentRepository? roles = null)
+        IPlatformRoleAssignmentRepository? roles = null,
+        GetOrAssignPublicIdentity? publicIdentity = null)
     {
         _tokens = tokens;
         _users = users;
@@ -840,6 +842,7 @@ public sealed class IntrospectPlatformAccessToken
         _mfa = mfa;
         _profiles = profiles;
         _roles = roles;
+        _publicIdentity = publicIdentity;
     }
 
     public async Task<PlatformAccessTokenIntrospectionDto> ExecuteAsync(
@@ -955,6 +958,18 @@ public sealed class IntrospectPlatformAccessToken
                 cancellationToken)
             .ConfigureAwait(false);
 
+        var publicUserId = user.PublicUserId;
+        if (string.Equals(accountClass, "Personal", StringComparison.Ordinal)
+            && string.IsNullOrWhiteSpace(publicUserId)
+            && _publicIdentity is not null)
+        {
+            var assigned = await _publicIdentity.ExecuteAsync(user.Id, cancellationToken).ConfigureAwait(false);
+            if (assigned.IsSuccess && assigned.Value is not null)
+            {
+                publicUserId = assigned.Value.PublicUserId;
+            }
+        }
+
         var mfa = await _mfa.GetForUserAsync(user.Id, cancellationToken).ConfigureAwait(false);
         return new PlatformAccessTokenIntrospectionDto(
             Active: true,
@@ -979,7 +994,7 @@ public sealed class IntrospectPlatformAccessToken
             AccountProfileId: accountProfileId,
             HomeOrganizationId: user.HomeOrganizationId?.Value,
             Email: user.IsOrganizationScopedStaff ? null : user.NormalizedEmail,
-            PublicUserId: user.PublicUserId,
+            PublicUserId: publicUserId,
             FirstName: user.IsOrganizationScopedStaff ? null : user.FirstName,
             LastName: user.IsOrganizationScopedStaff ? null : user.LastName,
             Phone: user.IsOrganizationScopedStaff ? null : user.Phone);

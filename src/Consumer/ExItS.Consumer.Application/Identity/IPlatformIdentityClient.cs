@@ -8,6 +8,26 @@ public sealed class PlatformIdentityUnavailableException : InvalidOperationExcep
     }
 }
 
+public sealed class ConsumerCallerRateLimitedException(int retryAfterSeconds = 60)
+    : InvalidOperationException("Too many invalid authentication attempts. Retry later.")
+{
+    public int RetryAfterSeconds { get; } = Math.Clamp(retryAfterSeconds, 1, 900);
+}
+
+public enum RecipientEligibilityStatus
+{
+    Ineligible = 0,
+    Eligible = 1,
+    TransientlyThrottled = 2
+}
+
+public readonly record struct RecipientEligibilityCheckResult(
+    RecipientEligibilityStatus Status,
+    TimeSpan? RetryAfter = null)
+{
+    public bool IsEligible => Status == RecipientEligibilityStatus.Eligible;
+}
+
 public enum BrowserAntiforgeryValidationStatus
 {
     Valid = 0,
@@ -176,6 +196,22 @@ public interface IPlatformIdentityClient
         string? knownPublicUserId,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(false);
+
+    /// <summary>
+    /// Authoritative recipient eligibility check distinguishing transient S2S throttling (HTTP 429)
+    /// from permanent/definitive ineligibility so transient rate limits never prematurely dead-letter
+    /// legitimate reminders or to-dos while remaining strictly fail-closed.
+    /// </summary>
+    async Task<RecipientEligibilityCheckResult> CheckRecipientEligibilityAsync(
+        Guid identityId,
+        string? knownPublicUserId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var eligible = await IsRecipientIdentityEligibleAsync(identityId, knownPublicUserId, cancellationToken)
+            .ConfigureAwait(false);
+        return new RecipientEligibilityCheckResult(
+            eligible ? RecipientEligibilityStatus.Eligible : RecipientEligibilityStatus.Ineligible);
+    }
 }
 
 public sealed class ConsumerCallerContext

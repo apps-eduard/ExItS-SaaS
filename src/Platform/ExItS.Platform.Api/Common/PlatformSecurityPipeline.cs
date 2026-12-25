@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using ExItS.Platform.Api.Identity;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +17,8 @@ internal static class PlatformSecurityPipeline
     public const string AuthPasswordResetRateLimitPolicy = "auth-password-reset";
     public const string AuthTokenOpsRateLimitPolicy = "auth-token-ops";
     public const string PublicIdResolveRateLimitPolicy = "public-id-resolve";
+    public const string InternalS2SRateLimitPolicy = "internal-s2s";
+    public const string InternalS2SIntrospectRateLimitPolicy = "internal-s2s-introspect";
     public const string KnownDevelopmentPasswordMarker = "exits_platform_dev_only";
 
     public static void ValidateProductionConfigurationOrThrow(WebApplicationBuilder builder)
@@ -218,9 +221,74 @@ internal static class PlatformSecurityPipeline
                     });
             });
 
+            var internalPermitPerMin = Math.Max(
+                60,
+                builder.Configuration.GetValue("PlatformInternalAuth:PermitLimitPerMinute", localValidationEnabled ? 20_000 : 2_400));
+            var internalIntrospectPermitPerMin = Math.Max(
+                60,
+                builder.Configuration.GetValue("PlatformInternalAuth:IntrospectPermitLimitPerMinute", localValidationEnabled ? 20_000 : 3_000));
+
+            options.AddPolicy(InternalS2SRateLimitPolicy, httpContext =>
+            {
+                if (!PlatformInternalIdentityEndpoints.IsAuthenticatedInternalServiceRequest(httpContext))
+                {
+                    return RateLimitPartition.GetNoLimiter("internal-s2s-unauth-handled-by-global");
+                }
+
+                var serviceKey = PlatformInternalIdentityEndpoints.ResolveServicePartitionKey(httpContext);
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    "internal-s2s:" + serviceKey,
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        AutoReplenishment = true,
+                        PermitLimit = internalPermitPerMin,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    });
+            });
+
+            options.AddPolicy(InternalS2SIntrospectRateLimitPolicy, httpContext =>
+            {
+                if (!PlatformInternalIdentityEndpoints.IsAuthenticatedInternalServiceRequest(httpContext))
+                {
+                    return RateLimitPartition.GetNoLimiter("internal-s2s-introspect-unauth-handled-by-global");
+                }
+
+                var serviceKey = PlatformInternalIdentityEndpoints.ResolveServicePartitionKey(httpContext);
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    "internal-s2s-introspect:" + serviceKey,
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        AutoReplenishment = true,
+                        PermitLimit = internalIntrospectPermitPerMin,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    });
+            });
+
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
             {
                 var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                if (httpContext.Request.Path.StartsWithSegments(PlatformInternalIdentityEndpoints.InternalRoutePrefix))
+                {
+                    // Authenticate service identity cryptographically BEFORE granting internal rate-limit separation.
+                    // Unauthorized requests never obtain internal exemptions and never consume authenticated S2S quota.
+                    if (PlatformInternalIdentityEndpoints.IsAuthenticatedInternalServiceRequest(httpContext))
+                    {
+                        return RateLimitPartition.GetNoLimiter("authenticated-internal-s2s");
+                    }
+
+                    return RateLimitPartition.GetFixedWindowLimiter(
+                        "internal-unauth:" + ip,
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            AutoReplenishment = true,
+                            PermitLimit = localValidationEnabled ? 2_000 : 60,
+                            Window = TimeSpan.FromMinutes(15),
+                            QueueLimit = 0
+                        });
+                }
+
                 if (localValidationEnabled)
                 {
                     return RateLimitPartition.GetFixedWindowLimiter(
@@ -246,6 +314,10 @@ internal static class PlatformSecurityPipeline
                     });
             });
         });
+
+        builder.Services.AddSingleton(_ => new InternalServiceConcurrencyGate(
+            maxGeneralConcurrency: Math.Max(4, builder.Configuration.GetValue("PlatformInternalAuth:MaxConcurrency", 64)),
+            maxIntrospectConcurrency: Math.Max(4, builder.Configuration.GetValue("PlatformInternalAuth:IntrospectMaxConcurrency", 64))));
 
         builder.WebHost.ConfigureKestrel(options =>
         {

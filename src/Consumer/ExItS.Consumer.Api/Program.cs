@@ -49,6 +49,18 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddConsumerPersistence(builder.Configuration);
 builder.Services.AddScoped<ConsumerRuntimeService>();
+builder.Services.AddSingleton(_ => new ConsumerBearerIntrospectionGuard(
+    maxInvalidMissesPerIpPerMinute: builder.Configuration.GetValue("PlatformAuth:InvalidBearerPerIpLimitPerMinute", 150),
+    maxConcurrentIntrospections: builder.Configuration.GetValue("PlatformAuth:MaxConcurrentBearerIntrospections", 64)));
+builder.Services.AddHttpClient(ConsumerAntiforgeryEndpoints.HttpClientName, client =>
+{
+    client.BaseAddress = new Uri(platformBaseUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(Math.Max(2, builder.Configuration.GetValue("PlatformAuth:TimeoutSeconds", 10)));
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    UseCookies = false,
+    AllowAutoRedirect = false
+});
 builder.Services.AddHttpClient<IPlatformIdentityClient, HttpPlatformIdentityClient>(client =>
 {
     client.BaseAddress = new Uri(platformBaseUrl.TrimEnd('/') + "/");

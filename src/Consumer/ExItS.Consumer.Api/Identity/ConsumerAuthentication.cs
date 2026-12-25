@@ -50,6 +50,11 @@ public static class ConsumerAuthentication
         {
             throw;
         }
+        catch (ConsumerCallerRateLimitedException rateLimited)
+        {
+            http.Response.Headers.RetryAfter = rateLimited.RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return (null, Problem("consumer.auth.rate_limited", rateLimited.Message, StatusCodes.Status429TooManyRequests));
+        }
         catch (Exception)
         {
             return (null, Problem(ConsumerErrorCodes.IdentityUnavailable, "Platform identity is unavailable.", 503));

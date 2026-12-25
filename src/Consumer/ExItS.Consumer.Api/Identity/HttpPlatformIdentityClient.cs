@@ -11,9 +11,12 @@ namespace ExItS.Consumer.Api.Identity;
 public sealed class HttpPlatformIdentityClient(
     HttpClient http,
     IConfiguration configuration,
-    IHttpContextAccessor? httpContextAccessor = null) : IPlatformIdentityClient
+    IHttpContextAccessor? httpContextAccessor = null,
+    ConsumerBearerIntrospectionGuard? bearerGuard = null,
+    IHostEnvironment? hostEnvironment = null) : IPlatformIdentityClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly ConsumerBearerIntrospectionGuard DefaultBearerGuard = new();
 
     public async Task<PlatformCallerSession?> ResolveCallerAsync(
         PlatformCallerCredentials credentials,
@@ -192,6 +195,10 @@ public sealed class HttpPlatformIdentityClient(
             return bearerSession ?? explicitSession ?? InactiveSession();
         }
         catch (PlatformIdentityUnavailableException)
+        {
+            throw;
+        }
+        catch (ConsumerCallerRateLimitedException)
         {
             throw;
         }
@@ -754,17 +761,23 @@ public sealed class HttpPlatformIdentityClient(
     public async Task<bool> IsRecipientIdentityEligibleAsync(
         Guid identityId,
         string? knownPublicUserId = null,
+        CancellationToken cancellationToken = default) =>
+        (await CheckRecipientEligibilityAsync(identityId, knownPublicUserId, cancellationToken).ConfigureAwait(false)).IsEligible;
+
+    public async Task<RecipientEligibilityCheckResult> CheckRecipientEligibilityAsync(
+        Guid identityId,
+        string? knownPublicUserId = null,
         CancellationToken cancellationToken = default)
     {
         if (identityId == Guid.Empty)
         {
-            return false;
+            return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible);
         }
 
         var internalToken = ResolveInternalServiceToken();
         if (string.IsNullOrWhiteSpace(internalToken))
         {
-            return false;
+            return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible);
         }
 
         try
@@ -772,11 +785,18 @@ public sealed class HttpPlatformIdentityClient(
             using var req = CreateInternalS2SRequest(
                 HttpMethod.Get,
                 $"api/v1/platform/internal/identities/{identityId:D}/eligibility",
-                internalToken);
+                internalToken,
+                servicePartition: "consumer-worker");
             using var res = await http.SendAsync(req, cancellationToken).ConfigureAwait(false);
+            if (res.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var retryAfter = ParseBoundedRetryAfter(res.Headers.RetryAfter);
+                return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.TransientlyThrottled, retryAfter);
+            }
+
             if (res.StatusCode != HttpStatusCode.OK)
             {
-                return false;
+                return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible);
             }
 
             var snap = await res.Content
@@ -784,31 +804,42 @@ public sealed class HttpPlatformIdentityClient(
                 .ConfigureAwait(false);
             if (snap is null || snap.IdentityId != identityId)
             {
-                return false;
+                return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible);
             }
 
             if (!snap.Active || snap.IsDisabled)
             {
-                return false;
+                return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible);
             }
 
             if (snap.EligibleForConsumer == false)
             {
-                return false;
+                return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible);
             }
 
             if (!string.Equals(snap.AccountClass, "Personal", StringComparison.Ordinal)
                 || snap.HomeOrganizationId is not null)
             {
-                return false;
+                return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible);
             }
 
-            return true;
+            return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Eligible);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException && !cancellationToken.IsCancellationRequested)
         {
-            return false;
+            return new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible);
         }
+    }
+
+    private static TimeSpan ParseBoundedRetryAfter(RetryConditionHeaderValue? header)
+    {
+        if (header?.Delta is TimeSpan delta && delta > TimeSpan.Zero)
+        {
+            var seconds = Math.Clamp((int)Math.Ceiling(delta.TotalSeconds), 5, 60);
+            return TimeSpan.FromSeconds(seconds);
+        }
+
+        return TimeSpan.FromSeconds(15);
     }
 
     private async Task<PlatformCallerSession?> ValidateSingleSessionTokenAsync(
@@ -876,10 +907,10 @@ public sealed class HttpPlatformIdentityClient(
         };
 
         var isPersonal = string.Equals(me.AccountClass, "Personal", StringComparison.Ordinal);
-        // Query Platform's dedicated Personal identity contract (never GET /api/v1/personal/profile,
-        // which would write to platform.personal_user_profiles and violate DB ownership boundaries).
+        // Prefer authenticated S2S identity hydration when InternalServiceToken is configured so session reads
+        // never share Platform's public 240/min per-IP GlobalLimiter (never GET /api/v1/personal/profile).
         var personalIdentity = isPersonal
-            ? await TryFetchPersonalIdentityFieldsAsync(probeCreds, cancellationToken).ConfigureAwait(false)
+            ? await TryHydratePersonalIdentityForSessionAsync(me.UserId, probeCreds, cancellationToken).ConfigureAwait(false)
             : null;
         var publicIdentity = isPersonal && personalIdentity is null
             ? await TryFetchMyPublicIdentityAsync(probeCreds, cancellationToken).ConfigureAwait(false)
@@ -907,152 +938,213 @@ public sealed class HttpPlatformIdentityClient(
         string? originalHost,
         CancellationToken cancellationToken)
     {
-        using var introspectReq = new HttpRequestMessage(HttpMethod.Post, "api/v1/platform/auth/introspect");
-        introspectReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
-        introspectReq.Content = new StringContent(
-            JsonSerializer.Serialize(new { token = bearerToken }, JsonOptions),
-            System.Text.Encoding.UTF8,
-            "application/json");
+        var guard = bearerGuard ?? DefaultBearerGuard;
+        var utcNow = DateTimeOffset.UtcNow;
+        var callerIp = ResolveCallerRemoteIp();
 
-        using var introspectRes = await http.SendAsync(introspectReq, cancellationToken).ConfigureAwait(false);
-        if (introspectRes.StatusCode == HttpStatusCode.Unauthorized)
+        if (!ConsumerBearerIntrospectionGuard.IsSyntacticallyValidOpaqueToken(bearerToken))
         {
+            guard.RecordInvalidAttemptAndThrowIfExceeded(callerIp, utcNow);
             return InactiveSession();
         }
 
-        if (!introspectRes.IsSuccessStatusCode)
+        var tokenHash = ConsumerBearerIntrospectionGuard.ComputeTokenHash(bearerToken);
+        if (guard.IsKnownInvalidTokenHash(tokenHash, utcNow))
         {
-            return null;
-        }
-
-        var introspected = await introspectRes.Content
-            .ReadFromJsonAsync<IntrospectResponse>(JsonOptions, cancellationToken)
-            .ConfigureAwait(false);
-        if (introspected is null || !introspected.Active || introspected.UserId is null || introspected.UserId == Guid.Empty)
-        {
+            guard.RecordInvalidAttemptAndThrowIfExceeded(callerIp, utcNow);
             return InactiveSession();
         }
 
-        if (introspected.OrganizationId is not null
-            || !string.IsNullOrWhiteSpace(introspected.ProductCode)
-            || introspected.HomeOrganizationId is not null)
-        {
-            return new PlatformCallerSession(
-                introspected.UserId.Value,
-                introspected.AccountProfileId,
-                AccountClass: "Organization",
-                HomeOrganizationId: introspected.HomeOrganizationId ?? introspected.OrganizationId,
-                DisplayName: introspected.DisplayName,
-                Email: introspected.Email,
-                Username: introspected.Username,
-                Active: true,
-                PublicUserId: introspected.PublicUserId,
-                SessionApplication: ConsumerApplicationCodes.Consumer);
-        }
+        guard.ThrowIfCallerIpAbusive(callerIp, utcNow);
 
-        // Never infer Personal accountClass when Platform introspection omits authoritative classification.
-        if (string.IsNullOrWhiteSpace(introspected.AccountClass))
+        using var concurrencySlot = await guard.AcquireOutboundSlotAsync(cancellationToken).ConfigureAwait(false);
+        var internalToken = ResolveInternalServiceToken();
+        var usedS2SIntrospect = false;
+        HttpResponseMessage? introspectRes = null;
+        try
         {
-            var internalToken = ResolveInternalServiceToken();
-            if (string.IsNullOrWhiteSpace(internalToken))
+            if (!string.IsNullOrWhiteSpace(internalToken) && internalToken.Length >= 32)
             {
-                throw new PlatformIdentityUnavailableException(
-                    "Platform token introspection did not supply authoritative accountClass.");
+                using var s2sReq = CreateInternalS2SRequest(
+                    HttpMethod.Post,
+                    "api/v1/platform/internal/auth/introspect",
+                    internalToken,
+                    servicePartition: "consumer-api");
+                s2sReq.Content = new StringContent(
+                    JsonSerializer.Serialize(new { token = bearerToken }, JsonOptions),
+                    System.Text.Encoding.UTF8,
+                    "application/json");
+                introspectRes = await http.SendAsync(s2sReq, cancellationToken).ConfigureAwait(false);
+                usedS2SIntrospect = true;
+
+                // Support non-Production slim test stubs that only map legacy /api/v1/platform/auth/introspect.
+                if (introspectRes.StatusCode == HttpStatusCode.NotFound && !IsProductionEnvironment())
+                {
+                    introspectRes.Dispose();
+                    introspectRes = null;
+                    usedS2SIntrospect = false;
+                }
             }
 
-            using var eligReq = CreateInternalS2SRequest(
-                HttpMethod.Get,
-                $"api/v1/platform/internal/identities/{introspected.UserId.Value:D}/eligibility",
-                internalToken);
-            using var eligRes = await http.SendAsync(eligReq, cancellationToken).ConfigureAwait(false);
-            if (!eligRes.IsSuccessStatusCode)
+            if (introspectRes is null)
             {
-                throw new PlatformIdentityUnavailableException(
-                    "Platform S2S identity classification check failed.");
+                using var publicReq = new HttpRequestMessage(HttpMethod.Post, "api/v1/platform/auth/introspect");
+                publicReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
+                publicReq.Content = new StringContent(
+                    JsonSerializer.Serialize(new { token = bearerToken }, JsonOptions),
+                    System.Text.Encoding.UTF8,
+                    "application/json");
+                introspectRes = await http.SendAsync(publicReq, cancellationToken).ConfigureAwait(false);
             }
 
-            var elig = await eligRes.Content
-                .ReadFromJsonAsync<InternalEligibilityResponse>(JsonOptions, cancellationToken)
+            if (introspectRes.StatusCode == HttpStatusCode.Unauthorized && !usedS2SIntrospect)
+            {
+                guard.RecordInvalidTokenHash(tokenHash, utcNow);
+                guard.RecordInvalidAttemptAndThrowIfExceeded(callerIp, utcNow);
+                return InactiveSession();
+            }
+
+            if (!introspectRes.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var introspected = await introspectRes.Content
+                .ReadFromJsonAsync<IntrospectResponse>(JsonOptions, cancellationToken)
                 .ConfigureAwait(false);
-            if (elig is null || elig.IdentityId != introspected.UserId.Value || string.IsNullOrWhiteSpace(elig.AccountClass))
+            if (introspected is null || !introspected.Active || introspected.UserId is null || introspected.UserId == Guid.Empty)
             {
-                throw new PlatformIdentityUnavailableException(
-                    "Platform S2S identity classification returned malformed payload.");
+                guard.RecordInvalidTokenHash(tokenHash, utcNow);
+                guard.RecordInvalidAttemptAndThrowIfExceeded(callerIp, utcNow);
+                return InactiveSession();
             }
 
-            if (!elig.Active || elig.IsDisabled)
+            if (introspected.OrganizationId is not null
+                || !string.IsNullOrWhiteSpace(introspected.ProductCode)
+                || introspected.HomeOrganizationId is not null)
+            {
+                return new PlatformCallerSession(
+                    introspected.UserId.Value,
+                    introspected.AccountProfileId,
+                    AccountClass: "Organization",
+                    HomeOrganizationId: introspected.HomeOrganizationId ?? introspected.OrganizationId,
+                    DisplayName: introspected.DisplayName,
+                    Email: introspected.Email,
+                    Username: introspected.Username,
+                    Active: true,
+                    PublicUserId: introspected.PublicUserId,
+                    SessionApplication: ConsumerApplicationCodes.Consumer);
+            }
+
+            // Never infer Personal accountClass when Platform introspection omits authoritative classification.
+            if (string.IsNullOrWhiteSpace(introspected.AccountClass))
+            {
+                if (string.IsNullOrWhiteSpace(internalToken))
+                {
+                    throw new PlatformIdentityUnavailableException(
+                        "Platform token introspection did not supply authoritative accountClass.");
+                }
+
+                using var eligReq = CreateInternalS2SRequest(
+                    HttpMethod.Get,
+                    $"api/v1/platform/internal/identities/{introspected.UserId.Value:D}/eligibility",
+                    internalToken,
+                    servicePartition: "consumer-api");
+                using var eligRes = await http.SendAsync(eligReq, cancellationToken).ConfigureAwait(false);
+                if (!eligRes.IsSuccessStatusCode)
+                {
+                    throw new PlatformIdentityUnavailableException(
+                        "Platform S2S identity classification check failed.");
+                }
+
+                var elig = await eligRes.Content
+                    .ReadFromJsonAsync<InternalEligibilityResponse>(JsonOptions, cancellationToken)
+                    .ConfigureAwait(false);
+                if (elig is null || elig.IdentityId != introspected.UserId.Value || string.IsNullOrWhiteSpace(elig.AccountClass))
+                {
+                    throw new PlatformIdentityUnavailableException(
+                        "Platform S2S identity classification returned malformed payload.");
+                }
+
+                if (!elig.Active || elig.IsDisabled)
+                {
+                    return InactiveSession();
+                }
+
+                return new PlatformCallerSession(
+                    elig.IdentityId,
+                    elig.AccountProfileId,
+                    elig.AccountClass,
+                    elig.HomeOrganizationId,
+                    elig.DisplayName ?? introspected.DisplayName,
+                    elig.Email ?? introspected.Email,
+                    elig.Username ?? introspected.Username,
+                    Active: true,
+                    PublicUserId: elig.PublicUserId,
+                    QrPayload: elig.QrPayload,
+                    Phone: elig.Phone,
+                    FirstName: elig.FirstName,
+                    LastName: elig.LastName,
+                    SessionApplication: ConsumerApplicationCodes.Consumer);
+            }
+
+            if (!string.Equals(introspected.AccountClass, "Personal", StringComparison.Ordinal))
+            {
+                return new PlatformCallerSession(
+                    introspected.UserId.Value,
+                    introspected.AccountProfileId,
+                    AccountClass: introspected.AccountClass,
+                    HomeOrganizationId: introspected.HomeOrganizationId,
+                    DisplayName: introspected.DisplayName,
+                    Email: introspected.Email,
+                    Username: introspected.Username,
+                    Active: true,
+                    PublicUserId: introspected.PublicUserId,
+                    SessionApplication: ConsumerApplicationCodes.Consumer);
+            }
+
+            if (introspected.AccountProfileId is null || introspected.AccountProfileId == Guid.Empty)
             {
                 return InactiveSession();
             }
 
-            return new PlatformCallerSession(
-                elig.IdentityId,
-                elig.AccountProfileId,
-                elig.AccountClass,
-                elig.HomeOrganizationId,
-                elig.DisplayName ?? introspected.DisplayName,
-                elig.Email ?? introspected.Email,
-                elig.Username ?? introspected.Username,
-                Active: true,
-                PublicUserId: elig.PublicUserId,
-                QrPayload: elig.QrPayload,
-                Phone: elig.Phone,
-                FirstName: elig.FirstName,
-                LastName: elig.LastName,
-                SessionApplication: ConsumerApplicationCodes.Consumer);
-        }
+            PersonalIdentityFieldsResponse? bearerIdentity = null;
+            if (!usedS2SIntrospect
+                && (string.IsNullOrWhiteSpace(introspected.PublicUserId)
+                    || (introspected.FirstName is null && introspected.LastName is null && introspected.Phone is null)))
+            {
+                var bearerProbeCreds = new PlatformCallerCredentials(
+                    BearerToken: bearerToken,
+                    CookieHeader: null,
+                    OriginalHost: originalHost);
+                bearerIdentity = await TryFetchPersonalIdentityFieldsAsync(bearerProbeCreds, cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
-        if (!string.Equals(introspected.AccountClass, "Personal", StringComparison.Ordinal))
-        {
+            var publicUserId = bearerIdentity?.PublicUserId ?? introspected.PublicUserId;
+            var qrPayload = bearerIdentity?.QrPayload
+                ?? (string.IsNullOrWhiteSpace(publicUserId) ? null : $"exits://qr/v1/personal/{publicUserId}");
+
             return new PlatformCallerSession(
                 introspected.UserId.Value,
-                introspected.AccountProfileId,
-                AccountClass: introspected.AccountClass,
-                HomeOrganizationId: introspected.HomeOrganizationId,
-                DisplayName: introspected.DisplayName,
-                Email: introspected.Email,
-                Username: introspected.Username,
+                bearerIdentity is { AccountProfileId: var bpid } && bpid != Guid.Empty ? bpid : introspected.AccountProfileId,
+                AccountClass: "Personal",
+                HomeOrganizationId: null,
+                DisplayName: bearerIdentity?.DisplayName ?? introspected.DisplayName,
+                Email: bearerIdentity?.Email ?? introspected.Email,
+                Username: bearerIdentity?.Username ?? introspected.Username,
                 Active: true,
-                PublicUserId: introspected.PublicUserId,
+                PublicUserId: publicUserId,
+                QrPayload: qrPayload,
+                Phone: bearerIdentity?.Phone ?? introspected.Phone,
+                FirstName: bearerIdentity?.FirstName ?? introspected.FirstName,
+                LastName: bearerIdentity?.LastName ?? introspected.LastName,
                 SessionApplication: ConsumerApplicationCodes.Consumer);
         }
-
-        if (introspected.AccountProfileId is null || introspected.AccountProfileId == Guid.Empty)
+        finally
         {
-            return InactiveSession();
+            introspectRes?.Dispose();
         }
-
-        PersonalIdentityFieldsResponse? bearerIdentity = null;
-        if (string.IsNullOrWhiteSpace(introspected.PublicUserId)
-            || (introspected.FirstName is null && introspected.LastName is null && introspected.Phone is null))
-        {
-            var bearerProbeCreds = new PlatformCallerCredentials(
-                BearerToken: bearerToken,
-                CookieHeader: null,
-                OriginalHost: originalHost);
-            bearerIdentity = await TryFetchPersonalIdentityFieldsAsync(bearerProbeCreds, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        var publicUserId = bearerIdentity?.PublicUserId ?? introspected.PublicUserId;
-        var qrPayload = bearerIdentity?.QrPayload
-            ?? (string.IsNullOrWhiteSpace(publicUserId) ? null : $"exits://u/{publicUserId}");
-
-        return new PlatformCallerSession(
-            introspected.UserId.Value,
-            bearerIdentity is { AccountProfileId: var bpid } && bpid != Guid.Empty ? bpid : introspected.AccountProfileId,
-            AccountClass: "Personal",
-            HomeOrganizationId: null,
-            DisplayName: bearerIdentity?.DisplayName ?? introspected.DisplayName,
-            Email: bearerIdentity?.Email ?? introspected.Email,
-            Username: bearerIdentity?.Username ?? introspected.Username,
-            Active: true,
-            PublicUserId: publicUserId,
-            QrPayload: qrPayload,
-            Phone: bearerIdentity?.Phone ?? introspected.Phone,
-            FirstName: bearerIdentity?.FirstName ?? introspected.FirstName,
-            LastName: bearerIdentity?.LastName ?? introspected.LastName,
-            SessionApplication: ConsumerApplicationCodes.Consumer);
     }
 
     private async Task<Dictionary<Guid, string>> ListCallerOrganizationNamesCoreAsync(
@@ -1316,6 +1408,59 @@ public sealed class HttpPlatformIdentityClient(
             : Guid.Empty;
     }
 
+    private async Task<PersonalIdentityFieldsResponse?> TryHydratePersonalIdentityForSessionAsync(
+        Guid userId,
+        PlatformCallerCredentials credentials,
+        CancellationToken cancellationToken)
+    {
+        var internalToken = ResolveInternalServiceToken();
+        if (!string.IsNullOrWhiteSpace(internalToken) && internalToken.Length >= 32)
+        {
+            try
+            {
+                using var req = CreateInternalS2SRequest(
+                    HttpMethod.Get,
+                    $"api/v1/platform/internal/identities/{userId:D}/eligibility",
+                    internalToken,
+                    servicePartition: "consumer-api");
+                using var res = await http.SendAsync(req, cancellationToken).ConfigureAwait(false);
+                if (res.IsSuccessStatusCode)
+                {
+                    var elig = await res.Content
+                        .ReadFromJsonAsync<InternalEligibilityResponse>(JsonOptions, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (elig is not null && elig.IdentityId == userId && elig.AccountProfileId is Guid pid && pid != Guid.Empty)
+                    {
+                        return new PersonalIdentityFieldsResponse(
+                            UserIdentityId: elig.IdentityId,
+                            AccountProfileId: pid,
+                            AccountClass: elig.AccountClass,
+                            HomeOrganizationId: elig.HomeOrganizationId,
+                            Username: elig.Username,
+                            DisplayName: elig.DisplayName,
+                            Email: elig.Email,
+                            PublicUserId: elig.PublicUserId,
+                            QrPayload: elig.QrPayload,
+                            Phone: elig.Phone,
+                            FirstName: elig.FirstName,
+                            LastName: elig.LastName,
+                            Status: elig.Active ? "Active" : "Suspended");
+                    }
+                }
+                else if (res.StatusCode != HttpStatusCode.NotFound || IsProductionEnvironment())
+                {
+                    return null;
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        return await TryFetchPersonalIdentityFieldsAsync(credentials, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<PersonalIdentityFieldsResponse?> TryFetchPersonalIdentityFieldsAsync(
         PlatformCallerCredentials credentials,
         CancellationToken cancellationToken)
@@ -1374,10 +1519,30 @@ public sealed class HttpPlatformIdentityClient(
         return string.IsNullOrWhiteSpace(workerAlias) ? null : workerAlias;
     }
 
-    private static HttpRequestMessage CreateInternalS2SRequest(HttpMethod method, string relativeUri, string internalToken)
+    private string ResolveCallerRemoteIp() =>
+        httpContextAccessor?.HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private bool IsProductionEnvironment()
+    {
+        if (hostEnvironment is not null)
+        {
+            return hostEnvironment.IsProduction();
+        }
+
+        var env = configuration["ASPNETCORE_ENVIRONMENT"] ?? configuration["DOTNET_ENVIRONMENT"];
+        return string.Equals(env, "Production", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static HttpRequestMessage CreateInternalS2SRequest(
+        HttpMethod method,
+        string relativeUri,
+        string internalToken,
+        string servicePartition = "consumer-api")
     {
         var request = new HttpRequestMessage(method, relativeUri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", internalToken);
+        request.Headers.TryAddWithoutValidation("X-ExItS-Internal-Token", internalToken);
+        request.Headers.TryAddWithoutValidation("X-ExItS-Internal-Service", servicePartition);
         return request;
     }
 

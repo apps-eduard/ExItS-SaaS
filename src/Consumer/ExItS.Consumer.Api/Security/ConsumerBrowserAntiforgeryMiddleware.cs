@@ -228,6 +228,15 @@ internal sealed class ConsumerBrowserAntiforgeryMiddleware(
 
 internal static class ConsumerAntiforgeryEndpoints
 {
+    public const string HttpClientName = "PlatformAntiforgeryProxy";
+
+    private static readonly HashSet<string> AllowedResponseAntiforgeryCookieNames = new(StringComparer.Ordinal)
+    {
+        ConsumerApplicationHostRegistry.ConsumerDevAntiforgeryCookieName,
+        ConsumerApplicationHostRegistry.ConsumerProdAntiforgeryCookieName,
+        ConsumerApplicationHostRegistry.LegacyAntiforgeryCookieName
+    };
+
     public static IEndpointRouteBuilder MapConsumerAntiforgeryEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/v1/personal/antiforgery/token", ProxyAntiforgeryTokenAsync);
@@ -249,20 +258,36 @@ internal static class ConsumerAntiforgeryEndpoints
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
-        using var client = httpClientFactory.CreateClient();
-        client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
-        client.Timeout = TimeSpan.FromSeconds(Math.Max(2, configuration.GetValue("PlatformAuth:TimeoutSeconds", 10)));
-
-        using var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/platform/antiforgery/token");
-        if (http.Request.Host.HasValue)
+        var credentials = ConsumerAuthentication.ReadCredentials(http);
+        if (credentials.IsDisallowedApplicationHost)
         {
-            request.Headers.Host = http.Request.Host.Value;
+            return ConsumerAuthentication.Problem(
+                ConsumerErrorCodes.AccountScopeDenied,
+                "Disallowed application host.",
+                StatusCodes.Status403Forbidden);
         }
 
-        var cookie = http.Request.Headers.Cookie.ToString();
-        if (!string.IsNullOrWhiteSpace(cookie))
+        if (credentials.CookieSessionTokens.Count > 1)
         {
-            request.Headers.TryAddWithoutValidation("Cookie", cookie);
+            return ConsumerAuthentication.Problem(
+                ConsumerErrorCodes.SessionInvalid,
+                "Ambiguous session cookies are not permitted.",
+                StatusCodes.Status401Unauthorized);
+        }
+
+        // Dedicated named HttpClient configured with UseCookies = false and AllowAutoRedirect = false.
+        using var client = httpClientFactory.CreateClient(HttpClientName);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/platform/antiforgery/token");
+        if (!string.IsNullOrWhiteSpace(credentials.OriginalHost))
+        {
+            request.Headers.Host = credentials.OriginalHost;
+        }
+
+        // Forward ONLY explicitly allowlisted application-scoped session + antiforgery cookies (never raw request cookies).
+        if (!string.IsNullOrWhiteSpace(credentials.CookieHeader))
+        {
+            request.Headers.TryAddWithoutValidation("Cookie", credentials.CookieHeader);
         }
 
         try
@@ -279,7 +304,10 @@ internal static class ConsumerAntiforgeryEndpoints
             {
                 foreach (var setCookie in setCookies)
                 {
-                    http.Response.Headers.Append("Set-Cookie", setCookie);
+                    if (IsAuthorizedAntiforgerySetCookie(setCookie, credentials.ResolvedApplication, credentials.HasIsolatedHostsConfigured))
+                    {
+                        http.Response.Headers.Append("Set-Cookie", setCookie);
+                    }
                 }
             }
 
@@ -293,5 +321,42 @@ internal static class ConsumerAntiforgeryEndpoints
                 new { errorCode = ConsumerErrorCodes.IdentityUnavailable, message = "Platform antiforgery service is unavailable." },
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
+    }
+
+    private static bool IsAuthorizedAntiforgerySetCookie(
+        string rawSetCookie,
+        string resolvedApplication,
+        bool hasIsolatedHosts)
+    {
+        if (string.IsNullOrWhiteSpace(rawSetCookie))
+        {
+            return false;
+        }
+
+        var firstSegment = rawSetCookie.Split(';', 2)[0];
+        var eq = firstSegment.IndexOf('=');
+        if (eq <= 0)
+        {
+            return false;
+        }
+
+        var cookieName = firstSegment[..eq].Trim();
+        if (!AllowedResponseAntiforgeryCookieNames.Contains(cookieName))
+        {
+            return false;
+        }
+
+        if (hasIsolatedHosts && resolvedApplication == ConsumerApplicationCodes.Consumer)
+        {
+            return cookieName is ConsumerApplicationHostRegistry.ConsumerDevAntiforgeryCookieName
+                or ConsumerApplicationHostRegistry.ConsumerProdAntiforgeryCookieName;
+        }
+
+        if (hasIsolatedHosts && resolvedApplication == ConsumerApplicationCodes.Legacy)
+        {
+            return cookieName == ConsumerApplicationHostRegistry.LegacyAntiforgeryCookieName;
+        }
+
+        return true;
     }
 }

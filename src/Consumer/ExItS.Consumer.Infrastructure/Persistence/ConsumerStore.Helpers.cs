@@ -296,10 +296,24 @@ internal sealed partial class ConsumerStore
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var identityEligible = hasProfile && (identityClient is null
-            || await identityClient.IsRecipientIdentityEligibleAsync(recipientId, knownPublicId, cancellationToken).ConfigureAwait(false));
-        if (!identityEligible)
+        var eligibility = !hasProfile
+            ? new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible)
+            : identityClient is null
+                ? new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Eligible)
+                : await identityClient.CheckRecipientEligibilityAsync(recipientId, knownPublicId, cancellationToken).ConfigureAwait(false);
+        if (!eligibility.IsEligible)
         {
+            if (!isManual && eligibility.Status == RecipientEligibilityStatus.TransientlyThrottled)
+            {
+                // Transient S2S throttling (429): remain strictly fail-closed (0 notifications),
+                // back off lease until retry window, and do NOT burn permanent DeadLetter attempts.
+                reminder.DeliveryAttemptCount = Math.Max(0, reminder.DeliveryAttemptCount - 1);
+                reminder.LeaseOwner = "throttled-backoff";
+                reminder.LeaseUntilUtc = utcNow.Add(eligibility.RetryAfter ?? TimeSpan.FromSeconds(15));
+                reminder.UpdatedAtUtc = utcNow;
+                return false;
+            }
+
             db.PersonalNotificationDeliveries.Add(new PersonalNotificationDeliveryRecord
             {
                 Id = Guid.NewGuid(),
@@ -509,10 +523,25 @@ internal sealed partial class ConsumerStore
             var hasProfile = await db.PersonalUserProfiles.AsNoTracking()
                 .AnyAsync(x => x.UserIdentityId == todo.OwnerUserIdentityId, cancellationToken)
                 .ConfigureAwait(false);
-            var eligible = hasProfile && (identityClient is null
-                || await identityClient.IsRecipientIdentityEligibleAsync(todo.OwnerUserIdentityId, null, cancellationToken).ConfigureAwait(false));
-            if (!eligible)
+            var eligibility = !hasProfile
+                ? new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Ineligible)
+                : identityClient is null
+                    ? new RecipientEligibilityCheckResult(RecipientEligibilityStatus.Eligible)
+                    : await identityClient.CheckRecipientEligibilityAsync(todo.OwnerUserIdentityId, null, cancellationToken).ConfigureAwait(false);
+            if (!eligibility.IsEligible)
             {
+                if (eligibility.Status == RecipientEligibilityStatus.TransientlyThrottled)
+                {
+                    // Transient S2S throttling (429): remain strictly fail-closed (0 notifications),
+                    // back off lease until retry window, and do NOT burn permanent DeadLetter attempts.
+                    todo.ReminderDeliveryAttemptCount = Math.Max(0, todo.ReminderDeliveryAttemptCount - 1);
+                    todo.LeaseOwner = "throttled-backoff";
+                    todo.LeaseUntilUtc = utcNow.Add(eligibility.RetryAfter ?? TimeSpan.FromSeconds(15));
+                    todo.UpdatedAtUtc = utcNow;
+                    await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
                 db.PersonalNotificationDeliveries.Add(new PersonalNotificationDeliveryRecord
                 {
                     Id = Guid.NewGuid(),
