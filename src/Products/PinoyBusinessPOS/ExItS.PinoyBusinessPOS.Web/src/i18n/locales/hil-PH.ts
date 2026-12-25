@@ -112,7 +112,7 @@ export const hilPH: Record<keyof typeof en, string> = {
 
   "auth.noticeReset": "Your password was updated. Sign in with your new password.",
 
-  "auth.brandLine": "Expert IT Solutions",
+  "auth.brandLine": "Excellence IT Solutions",
 
   "auth.continueWithFacebook": "Continue with Facebook",
 

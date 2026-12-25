@@ -380,7 +380,7 @@ describe("SignInPage LOGIN-UX-01", () => {
 
   it("names the product and the company, and keeps the parts of the page", () => {
     renderSignInPage();
-    expect(screen.getByText("Expert IT Solutions")).toBeInTheDocument();
+    expect(screen.getByText("Excellence IT Solutions")).toBeInTheDocument();
     expect(screen.getByText("Pinoy Business POS")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-hero")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-sheet")).toBeInTheDocument();

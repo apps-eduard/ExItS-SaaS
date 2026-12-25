@@ -1336,7 +1336,7 @@ export const en = {
     "Choose a seeded user to fill the username. Enter the password yourself.",
   "signIn.testUser": "Test user",
   "signIn.selectUser": "Choose a user…",
-  "auth.brandLine": "Expert IT Solutions",
+  "auth.brandLine": "Excellence IT Solutions",
   "auth.productLine": "Pinoy Business POS",
   "auth.tabsLabel": "Authentication tabs",
   "auth.tabSignIn": "Sign In",

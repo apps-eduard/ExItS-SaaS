@@ -89,9 +89,9 @@
 /* The wall in the picture thins out toward its edges, so it has no frame, suits both grounds and fits a panel of any shape. */
 .auth-art img {
   position: absolute;
-  right: -7%;
+  right: -5%;
   bottom: 0;
-  width: 70%;
+  width: 58%;
   height: auto;
   opacity: 0;
   transform: translateY(14px) scale(1.015);
@@ -316,8 +316,8 @@
     font: var(--ds-type-body);
   }
   .auth-art img {
-    right: -3%;
-    width: 66%;
+    right: 0;
+    width: 53%;
   }
   .auth-sheet {
     padding: 20px 32px 48px;
@@ -365,12 +365,14 @@
     font-size: clamp(1rem, min(2.1cqw, 2.2cqh), 1.375rem);
     line-height: 1.4;
   }
-  /* Square, as tall as the panel, never cropped into the devices. */
+  /* The devices start under the words and end above the bottom edge; the north of the map rises beside the words. */
   .auth-art img {
+    --auth-art: min(94cqh, 116cqw);
     right: auto;
+    bottom: calc(var(--auth-art) * -0.03);
     left: 50%;
-    width: min(100cqh, 116cqw);
-    margin-left: calc(min(100cqh, 116cqw) / -2);
+    width: var(--auth-art);
+    margin-left: calc(var(--auth-art) / -2);
   }
   .auth-sheet {
     min-height: 0;

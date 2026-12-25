@@ -21,12 +21,12 @@ export function AuthArtwork() {
       <source
         media="(min-width: 900px) and (min-aspect-ratio: 1/1)"
         srcSet={`${devices960} 960w, ${devices1440} 1440w, ${devices2048} 2048w`}
-        sizes="min(100vh, 64vw)"
+        sizes="min(94vh, 64vw)"
       />
       <img
         src={band960}
         srcSet={`${band480} 480w, ${band960} 960w`}
-        sizes="70vw"
+        sizes="58vw"
         alt=""
         draggable={false}
         decoding={settled ? "sync" : "async"}
