@@ -2,11 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | B7.3.1 remediated on `feat/b73-consumer-api`. Stop for independent re-acceptance. Do not merge to `main`. |
-| Date | 2026-12-24 |
+| Status | B7.3.2A security & identity hardening implemented on `fix/b732-consumer-security` (`c5364ec79`). Stop for B7.3.2 integration and independent re-acceptance. Do not merge to `main`. |
+| Date | 2026-12-25 |
 | Foundation baseline | `580e33db7e06ed6050884667e68d17d41584280a` |
 | Initial B7.3 commits | feature `b173978d6ec12479f6748f8fc6ac8c4c590d967e`; docs `990a40b6b9efcb84ff092a1f26edfcb1c79beee3` (independent acceptance **FAIL**) |
-| B7.3.1 remediation commit | `7ce1be31c53074f9ccaf787cb71e47a8749e4776` |
+| B7.3.1 remediation commits | `7ce1be31c53074f9ccaf787cb71e47a8749e4776`; docs `a7d40ff31d9911feef50b3488d219e02105dadf0` (`C1`, `H4` PASS; `H1`–`H3`, `H5`, `M1` FAIL) |
+| B7.3.2A security commit | `c5364ec79d4f5b176e6f42efb02a75be9c203cbb` on `fix/b732-consumer-security` |
 | Runtime cutover | Not authorized. Platform Personal runtime remains. |
 
 ## Delivered capability
@@ -38,10 +39,26 @@ Migration `20261224132237_AddConsumerWorkerLeases` adds reminder/todo lease colu
 - Live disposable PostgreSQL **18**: owner provision, migrate, rollback to `20261224082046_AddConsumerSupportingIndexes`, reapply `20261224132237_AddConsumerWorkerLeases`, and `pg_dump`/`pg_restore` verification PASS; 21 personal tables; 0 cross-owner FKs.
 - Portfolio independence: `SourceTreeStructureArchitectureTests` and `ConsumerApiArchitectureTests` PASS; no foreign nested product tree.
 
+## Security Hardening & Verification (B7.3.2A — `fix/b732-consumer-security`)
+
+- **Authentication & Host/Session Isolation (`H1`):**
+  - Eliminated inferred `"Personal"` fallback classification, `DeterministicProfileId`, and username-heuristic staff detection; `IntrospectPlatformAccessToken` now emits authoritative `accountClass`, `accountProfileId`, `homeOrganizationId`, `email`, and `publicUserId`, and `HttpPlatformIdentityClient` requires authoritative `"Personal"` + active profile + `homeOrganizationId == null` + application binding (`consumer` or `legacy`).
+  - Added Stage B3 `ConsumerApplicationHostRegistry` + `ConsumerApplicationCookieBoundaryMiddleware` rejecting Business (`pos.exits.localhost`) and Admin (`admin.exits.localhost`) hosts, stripping `.ExItS.Business.*` and `.ExItS.Admin.*` cookies, rejecting `business.*` and `admin.*` opaque session tokens, and rejecting legacy `.ExItS.Platform.Auth` cookies/tokens on isolated Consumer hosts.
+  - Added `ConsumerForwardedHeaders` (disabled by default; clears `KnownProxies`/`KnownIPNetworks`; rejects `null` remote IP and untrusted proxy IPs) and removed all raw `X-Forwarded-Host` reads.
+  - Validated all supplied credential slots (`Cookie`, `X-ExItS-Session-Token`, `Authorization: PlatformSession`, `Authorization: Bearer`), disabled `SocketsHttpHandler.UseCookies` on `HttpPlatformIdentityClient` to prevent cross-request cookie-jar poisoning, rejected conflicting or invalid secondary credentials (`401`/`403`), and matched Platform's expired-cookie + valid-Bearer behavior (`200 OK`).
+  - Added `ConsumerBrowserAntiforgeryMiddleware` + `POST /api/v1/platform/antiforgery/validate` enforcing `X-XSRF-TOKEN` + application-scoped `.ExItS.*.Antiforgery` cookie + `Origin`/`Referer` validation on all cookie-authenticated `POST`/`PUT`/`PATCH`/`DELETE` mutations.
+- **Authenticated Platform S2S Identity, Organization & Public-ID Contracts (`H2`, `H3`, `H5`):**
+  - Implemented `PlatformInternalIdentityEndpoints` (`/api/v1/platform/internal/identities/{userId}/eligibility`, `/identities/{userId}/personal-identity`, `/users/{userId}/authorized-organizations`, `/users/{userId}/authorized-organizations/{organizationId}`, `/identities/resolve-public-id`) secured by SHA-256 `CryptographicOperations.FixedTimeEquals` S2S token verification (`503` unconfigured, `401` unauthorized).
+  - Removed volatile `KnownDisabledIdentities` and `KnownPublicUserIds` caches completely; `IsRecipientIdentityEligibleAsync` defaults to fail-closed `false` and suppresses due reminders and todo notifications on any non-`200`, malformed, disabled, or non-Personal response across fresh Consumer instances.
+  - Fixed `ConsumerReminderDeliveryWorker` to reject deprecated `Consumer:EnableWorkers` at startup and fixed `/auth/tokens` -> `/auth/token` + removed conditional setup assertions in `B731LivePlatformConsumerInteropTests`.
+- **Red-to-Green Evidence (`c5364ec79d4f5b176e6f42efb02a75be9c203cbb`):**
+  - Unmodified `a7d40ff31`: `B732ASecurityHardeningTests` **0/7 passed (`7/7 FAILED`)** and `B731LivePlatformConsumerInteropTests` **FAILED** (`PlatformAdministrator` Bearer token returned `200 OK`).
+  - Remediated `c5364ec79`: `dotnet build ExItS.slnx -c Release --no-restore --no-incremental` **0 errors, 98 pre-existing warnings**; `ExItS.Consumer.IntegrationTests` **33/33 PASS** (`B732ASecurityHardeningTests` **7/7 PASS**); `ArchitectureTests` **238/238 PASS**; `Platform.UnitTests` **1,490/1,490 PASS**; `Platform.IntegrationTests` (targeted security/session/public-ID/token/antiforgery/governance) **38/38 PASS**; `PinoyBusinessPOS.UnitTests` **2,354/2,354 PASS**; `ApiClient.Tests` **67/67 PASS**; `BackupRestore.Tests` **14/14 PASS**; `Deployment.Tests` **41/41 PASS**; `LocalValidation.Supervisor.Tests` **3/3 PASS**; `PinoyBuyNowPayLater.UnitTests` **70/70 PASS**; `PinoyLoanManager.UnitTests` **13/13 PASS**; `PinoyPawnManager.UnitTests` **5/5 PASS** (`4,366` passed, `0` failed, `0` skipped).
+
 ## Security limitations & B7.5 Integration Dependencies
 
-Development-stage Consumer API is not production-secure. Platform remains the session authority. Combined B7.3 (`AddConsumerWorkerLeases`) + B7.4 (`AddConsumerCrossServiceSagaPersistence`) EF snapshot reconciliation, authenticated service-to-service Platform internal recipient-eligibility endpoint (`/api/v1/platform/internal/identities/{userId}/eligibility`), Utang migration cross-service workload token wiring, and external push provider configuration (`IConsumerExternalNotificationSink`) are deferred to Stage B7.5 integration.
+Platform remains the session and login authority. B7.3.2 branch integration (`fix/b732-consumer-security` + `fix/b732-consumer-persistence` onto `feat/b73-consumer-api`), Stage B7.5 EF model snapshot reconciliation with `feat/b74-consumer-workflows` (`AddConsumerCrossServiceSagaPersistence`), Utang migration cross-service workload token wiring, and external push provider configuration (`IConsumerExternalNotificationSink`) remain pending before authorized cutover.
 
 ## Next
 
-Independent re-acceptance of B7.3.1. Do not merge `feat/b73-consumer-api` into `main`. Do not cut over runtime.
+Integrate `fix/b732-consumer-security` and `fix/b732-consumer-persistence` onto `feat/b73-consumer-api` for B7.3.2 independent re-acceptance. Do not merge into `main`. Do not cut over runtime.

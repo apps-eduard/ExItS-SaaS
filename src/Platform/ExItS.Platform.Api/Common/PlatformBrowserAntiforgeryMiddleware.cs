@@ -53,7 +53,8 @@ internal sealed class PlatformBrowserAntiforgeryMiddleware(
         // limited to /hubs/* hub negotiate endpoints — not the rest of the API surface.
         // Authorization still requires [Authorize] on each hub; group joins are server-validated.
         if (ExemptPaths.Contains(path)
-            || path.StartsWith("/hubs/", StringComparison.OrdinalIgnoreCase))
+            || path.StartsWith("/hubs/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/v1/platform/internal/", StringComparison.OrdinalIgnoreCase))
         {
             await next(context).ConfigureAwait(false);
             return;

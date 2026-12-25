@@ -99,4 +99,9 @@ public sealed record PlatformAccessTokenIntrospectionDto(
     string? ProductLocalRoleCode = null,
     string? MappedPosRoleCode = null,
     string? MembershipRole = null,
-    bool OrganizationManagementAuthority = false);
+    bool OrganizationManagementAuthority = false,
+    string? AccountClass = null,
+    Guid? AccountProfileId = null,
+    Guid? HomeOrganizationId = null,
+    string? Email = null,
+    string? PublicUserId = null);

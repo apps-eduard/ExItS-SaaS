@@ -51,6 +51,8 @@ public sealed class B731AuditFindingsReproductionTests : IAsyncLifetime
     private const string OrgBoundBearerToken = "bearer-org-bound-token";
     private const string StaffSessionToken = "bus_staff-session-token";
     private const string AdminSessionToken = "adm_admin-session-token";
+    private const string ControlledS2SToken = "b731-repro-s2s-internal-token-0123456789abcdef";
+    private const string ControlledXsrfToken = "b731-repro-xsrf-token";
 
     private readonly ConcurrentDictionary<Guid, bool> _identityActiveByUserId = new();
     private int _workerIdentityCheckCount;
@@ -87,6 +89,7 @@ public sealed class B731AuditFindingsReproductionTests : IAsyncLifetime
         {
             builder.UseSetting("ConnectionStrings:ConsumerDatabase", _appConnectionString);
             builder.UseSetting("PlatformAuth:BaseUrl", _mockPlatformBaseUrl);
+            builder.UseSetting("PlatformAuth:InternalServiceToken", ControlledS2SToken);
             builder.UseSetting("ConsumerWorkers:Enabled", "false");
             builder.UseSetting("Consumer:MigrateOnStartup", "false");
         });
@@ -715,7 +718,18 @@ public sealed class B731AuditFindingsReproductionTests : IAsyncLifetime
     private static HttpRequestMessage CreateCookieRequest(HttpMethod method, string path, string cookieToken, object? body = null, string? bearerFallback = null)
     {
         var req = new HttpRequestMessage(method, path);
-        req.Headers.TryAddWithoutValidation("Cookie", $".ExItS.Consumer.Session={cookieToken}");
+        var isSafe = method == HttpMethod.Get || method == HttpMethod.Head || method == HttpMethod.Options;
+        if (isSafe || !string.IsNullOrWhiteSpace(bearerFallback))
+        {
+            req.Headers.TryAddWithoutValidation("Cookie", $".ExItS.Consumer.Session={cookieToken}");
+        }
+        else
+        {
+            req.Headers.TryAddWithoutValidation("Cookie", $".ExItS.Consumer.Session={cookieToken}; .ExItS.Consumer.Antiforgery=af-{cookieToken}");
+            req.Headers.TryAddWithoutValidation("X-XSRF-TOKEN", $"{ControlledXsrfToken}:{cookieToken}");
+            req.Headers.TryAddWithoutValidation("Origin", "http://one.exits.localhost:2130");
+        }
+
         if (!string.IsNullOrWhiteSpace(bearerFallback))
         {
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerFallback);
@@ -763,8 +777,13 @@ public sealed class B731AuditFindingsReproductionTests : IAsyncLifetime
                     userId = OwnerUserId,
                     username = "owner",
                     displayName = "Ana Reyes",
+                    email = "ana@example.test",
+                    accountClass = "Personal",
+                    accountProfileId = Guid.Parse("99999999-9999-9999-9999-999999999901"),
+                    homeOrganizationId = (Guid?)null,
                     organizationId = (Guid?)null,
-                    productCode = (string?)null
+                    productCode = (string?)null,
+                    publicUserId = "EXU-OWNER01"
                 });
             }
 
@@ -915,19 +934,107 @@ public sealed class B731AuditFindingsReproductionTests : IAsyncLifetime
             };
         });
 
-        // Worker S2S / internal identity eligibility endpoint (and fallback):
-        app.MapGet("/api/v1/platform/internal/identities/{userId:guid}/eligibility", (Guid userId) =>
+        app.MapPost("/api/v1/platform/antiforgery/validate", (HttpContext http) =>
         {
+            var token = ExtractSessionFromHttp(http);
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return Results.Unauthorized();
+            }
+
+            var xsrf = http.Request.Headers["X-XSRF-TOKEN"].FirstOrDefault();
+            var cookie = http.Request.Headers.Cookie.ToString();
+            if (xsrf == $"{ControlledXsrfToken}:{token}"
+                && cookie.Contains($".ExItS.Consumer.Antiforgery=af-{token}", StringComparison.Ordinal))
+            {
+                return Results.NoContent();
+            }
+
+            return Results.BadRequest(new { errorCode = "platform.antiforgery.invalid" });
+        });
+
+        // Worker S2S / internal identity eligibility endpoint (and fallback):
+        app.MapGet("/api/v1/platform/internal/identities/{userId:guid}/eligibility", (Guid userId, HttpContext http) =>
+        {
+            if (http.Request.Headers.Authorization.ToString() != $"Bearer {ControlledS2SToken}")
+            {
+                return Results.Unauthorized();
+            }
+
             Interlocked.Increment(ref _workerIdentityCheckCount);
             var active = _identityActiveByUserId.GetValueOrDefault(userId, false);
             return Results.Ok(new
             {
                 identityId = userId,
                 accountClass = "Personal",
+                accountProfileId = Guid.Parse("99999999-9999-9999-9999-999999999901"),
                 homeOrganizationId = (Guid?)null,
+                eligibleForConsumer = active,
                 isDisabled = !active,
                 active
             });
+        });
+
+        app.MapGet("/api/v1/platform/internal/users/{userId:guid}/authorized-organizations", (Guid userId, HttpContext http) =>
+        {
+            if (http.Request.Headers.Authorization.ToString() != $"Bearer {ControlledS2SToken}")
+            {
+                return Results.Unauthorized();
+            }
+
+            if (userId != OwnerUserId)
+            {
+                return Results.Ok(new { items = Array.Empty<object>() });
+            }
+
+            return Results.Ok(new
+            {
+                items = new[]
+                {
+                    new { organizationId = ValidOrgId, organizationDisplayName = "Sari-Sari Mart" }
+                }
+            });
+        });
+
+        app.MapGet("/api/v1/platform/internal/users/{userId:guid}/authorized-organizations/{organizationId:guid}", (Guid userId, Guid organizationId, HttpContext http) =>
+        {
+            if (http.Request.Headers.Authorization.ToString() != $"Bearer {ControlledS2SToken}")
+            {
+                return Results.Unauthorized();
+            }
+
+            if (organizationId == RateLimitedOrgId)
+            {
+                return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+            }
+
+            if (userId == OwnerUserId && organizationId == ValidOrgId)
+            {
+                return Results.Ok(new { organizationId = ValidOrgId, organizationDisplayName = "Sari-Sari Mart" });
+            }
+
+            return Results.NotFound();
+        });
+
+        app.MapPost("/api/v1/platform/internal/identities/resolve-public-id", async (HttpContext http) =>
+        {
+            if (http.Request.Headers.Authorization.ToString() != $"Bearer {ControlledS2SToken}")
+            {
+                return Results.Unauthorized();
+            }
+
+            using var doc = await JsonDocument.ParseAsync(http.Request.Body);
+            var raw = doc.RootElement.TryGetProperty("publicUserIdOrQrPayload", out var p) ? p.GetString() : null;
+            return raw switch
+            {
+                "EXU-OWNER01" when _identityActiveByUserId.GetValueOrDefault(OwnerUserId, true) =>
+                    Results.Ok(new { publicUserId = "EXU-OWNER01", userIdentityId = OwnerUserId, displayName = "Ana Reyes", status = "Active", isSelf = false }),
+                "EXU-COUNT02" when _identityActiveByUserId.GetValueOrDefault(CounterpartyUserId, true) =>
+                    Results.Ok(new { publicUserId = "EXU-COUNT02", userIdentityId = CounterpartyUserId, displayName = "Ben Santos", status = "Active", isSelf = false }),
+                "EXU-THIRD03" when _identityActiveByUserId.GetValueOrDefault(ThirdUserId, true) =>
+                    Results.Ok(new { publicUserId = "EXU-THIRD03", userIdentityId = ThirdUserId, displayName = "Carlo Cruz", status = "Active", isSelf = false }),
+                _ => Results.NotFound()
+            };
         });
 
         // Real Platform AccountScopeGuardMiddleware returns 403 Forbidden to Personal sessions on /api/v1/platform/organizations/* !

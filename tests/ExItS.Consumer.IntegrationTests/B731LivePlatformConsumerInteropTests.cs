@@ -92,12 +92,18 @@ public sealed class B731LivePlatformConsumerInteropTests : IAsyncLifetime
             BaseAddress = new Uri(_platformBaseUrl)
         };
 
+        const string s2sToken = "b732a-live-s2s-secret-token-0123456789abcdef";
+
         await using var consumerFactory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:ConsumerDatabase", _consumerAppCs);
             builder.UseSetting("PlatformAuth:BaseUrl", _platformBaseUrl);
-            builder.UseSetting("Consumer:EnableWorkers", "false");
+            builder.UseSetting("PlatformAuth:InternalServiceToken", s2sToken);
+            builder.UseSetting("ConsumerWorkers:Enabled", "false");
+            builder.UseSetting("ExItSApplicationHosts:Consumer:0", "one.exits.localhost");
+            builder.UseSetting("ExItSApplicationHosts:Business:0", "pos.exits.localhost");
+            builder.UseSetting("ExItSApplicationHosts:Admin:0", "admin.exits.localhost");
         });
         using var consumerHttp = consumerFactory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -236,20 +242,60 @@ public sealed class B731LivePlatformConsumerInteropTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.Forbidden, orgStaffDashRes.StatusCode);
         }
 
-        // Mint a real Bearer access token for Org staff via Platform POST /api/v1/platform/auth/tokens -> 403 Forbidden on Consumer API!
-        using (var mintStaffTokenReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/platform/auth/tokens"))
+        // Mint a real Bearer access token for Org staff via Platform POST /api/v1/platform/auth/token -> 403 Forbidden on Consumer API!
+        using (var mintStaffTokenReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/platform/auth/token"))
         {
             mintStaffTokenReq.Headers.Add("X-ExItS-Session-Token", orgStaffSessionToken);
-            mintStaffTokenReq.Content = JsonContent.Create(new { organizationId = unrelatedOrgId, lifetimeHours = 1 });
+            mintStaffTokenReq.Content = JsonContent.Create(new { grantType = "session", organizationId = unrelatedOrgId });
             var mintRes = await platformHttp.SendAsync(mintStaffTokenReq);
-            if (mintRes.IsSuccessStatusCode)
+            Assert.Equal(HttpStatusCode.OK, mintRes.StatusCode);
+
+            var accessToken = (await mintRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString()!;
+            Assert.False(string.IsNullOrWhiteSpace(accessToken));
+
+            using var bearerOrgReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/personal/dashboard");
+            bearerOrgReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            var bearerOrgRes = await consumerHttp.SendAsync(bearerOrgReq);
+            Assert.Equal(HttpStatusCode.Forbidden, bearerOrgRes.StatusCode);
+        }
+
+        // Also mint an unbound Bearer access token for PlatformAdministrator via POST /api/v1/platform/auth/token -> 403 Forbidden on Consumer API!
+        using (var mintAdminTokenReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/platform/auth/token"))
+        {
+            mintAdminTokenReq.Content = JsonContent.Create(new
             {
-                var accessToken = (await mintRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString()!;
-                using var bearerOrgReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/personal/dashboard");
-                bearerOrgReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                var bearerOrgRes = await consumerHttp.SendAsync(bearerOrgReq);
-                Assert.Equal(HttpStatusCode.Forbidden, bearerOrgRes.StatusCode);
-            }
+                grantType = "password",
+                usernameOrEmail = staffUsername,
+                password,
+                organizationId = (Guid?)null
+            });
+            var mintAdminRes = await platformHttp.SendAsync(mintAdminTokenReq);
+            Assert.Equal(HttpStatusCode.OK, mintAdminRes.StatusCode);
+
+            var adminBearer = (await mintAdminRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString()!;
+            Assert.False(string.IsNullOrWhiteSpace(adminBearer));
+
+            using var adminBearerReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/personal/dashboard");
+            adminBearerReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminBearer);
+            var adminBearerRes = await consumerHttp.SendAsync(adminBearerReq);
+            Assert.Equal(HttpStatusCode.Forbidden, adminBearerRes.StatusCode);
+        }
+
+        // Bootstrap real Consumer antiforgery cookie + X-XSRF-TOKEN from Platform for cookie-authenticated POST mutations
+        string antiforgeryCookiePair;
+        string xsrfToken;
+        using (var csrfReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/platform/antiforgery/token"))
+        {
+            csrfReq.Headers.Host = "one.exits.localhost:2130";
+            csrfReq.Headers.TryAddWithoutValidation("Cookie", consumerCookiePair);
+            var csrfRes = await platformHttp.SendAsync(csrfReq);
+            Assert.Equal(HttpStatusCode.OK, csrfRes.StatusCode);
+            Assert.True(csrfRes.Headers.TryGetValues("Set-Cookie", out var csrfCookies));
+            antiforgeryCookiePair = csrfCookies
+                .Select(c => c.Split(';')[0].Trim())
+                .First(c => c.StartsWith(".ExItS.Consumer.Antiforgery=", StringComparison.Ordinal));
+            xsrfToken = (await csrfRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
+            Assert.False(string.IsNullOrWhiteSpace(xsrfToken));
         }
 
         // 5. Finding H2 against REAL Platform API:
@@ -260,7 +306,9 @@ public sealed class B731LivePlatformConsumerInteropTests : IAsyncLifetime
         {
             using var blockReq = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/personal/blocked-businesses/{forbiddenTarget}");
             blockReq.Headers.Host = "one.exits.localhost:2130";
-            blockReq.Headers.TryAddWithoutValidation("Cookie", consumerCookiePair);
+            blockReq.Headers.TryAddWithoutValidation("Origin", "http://one.exits.localhost:2130");
+            blockReq.Headers.TryAddWithoutValidation("Cookie", $"{consumerCookiePair}; {antiforgeryCookiePair}");
+            blockReq.Headers.TryAddWithoutValidation("X-XSRF-TOKEN", xsrfToken);
             var blockRes = await consumerHttp.SendAsync(blockReq);
             Assert.Equal(HttpStatusCode.NotFound, blockRes.StatusCode);
         }
@@ -333,6 +381,7 @@ public sealed class B731LivePlatformConsumerInteropTests : IAsyncLifetime
         psi.Environment["ExItSApplicationHosts__Consumer__0"] = "one.exits.localhost";
         psi.Environment["ExItSApplicationHosts__Business__0"] = "pos.exits.localhost";
         psi.Environment["ExItSApplicationHosts__Admin__0"] = "admin.exits.localhost";
+        psi.Environment["PlatformAuth__InternalServiceToken"] = "b732a-live-s2s-secret-token-0123456789abcdef";
 
         _platformProcess = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start ExItS.Platform.Api.");
         _ = _platformProcess.StandardOutput.ReadToEndAsync();
