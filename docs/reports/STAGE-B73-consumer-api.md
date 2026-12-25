@@ -2,11 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | B7.3.1 remediated on `feat/b73-consumer-api`. Stop for independent re-acceptance. Do not merge to `main`. |
-| Date | 2026-12-24 |
+| Status | B7.3.2B (`H5` + `M1` persistence & API parity hardening) implemented and verified on `fix/b732-consumer-persistence` (based on `a7d40ff31d9911feef50b3488d219e02105dadf0`). Stop for B7.3.2 integration and independent re-acceptance. Do not merge to `main`. |
+| Date | 2026-12-25 |
 | Foundation baseline | `580e33db7e06ed6050884667e68d17d41584280a` |
 | Initial B7.3 commits | feature `b173978d6ec12479f6748f8fc6ac8c4c590d967e`; docs `990a40b6b9efcb84ff092a1f26edfcb1c79beee3` (independent acceptance **FAIL**) |
-| B7.3.1 remediation commit | `7ce1be31c53074f9ccaf787cb71e47a8749e4776` |
+| B7.3.1 remediation commits | `7ce1be31c53074f9ccaf787cb71e47a8749e4776`; docs `a7d40ff31d9911feef50b3488d219e02105dadf0` (`C1`, `H4` closed; `H1`–`H3`, `H5`, `M1` open) |
+| B7.3.2B feature commit | `fbf8be14f022ac07f2fa7be0aa5f5b44fe3ebf7a` (`fix/b732-consumer-persistence`) |
 | Runtime cutover | Not authorized. Platform Personal runtime remains. |
 
 ## Delivered capability
@@ -27,16 +28,19 @@ Runtime cutover, Pinoy One base-URL switch, Platform `personal_*` map removal, A
 
 ## Persistence
 
-Migration `20261224132237_AddConsumerWorkerLeases` adds reminder/todo lease columns, todo reminder attempt count, and unique `delivery_key`. Production APIs must not migrate on startup. Migrations still run as the owner role.
+- Migration `20261224132237_AddConsumerWorkerLeases` adds reminder/todo lease columns, todo reminder attempt count, and unique `delivery_key`.
+- Migration `20261225034051_AddB732BConsumerProfilePhotosAndContactEmailUniqueness` (`B7.3.2B`) adds durable PostgreSQL profile photo columns (`profile_photo_content`, `profile_photo_content_type`, `profile_photo_size_bytes`, `profile_photo_sha256`, `profile_photo_updated_at_utc`) + `ck_personal_user_profiles_photo_size` (`<= 2 MB`) on `consumer.personal_user_profiles`, adds stored generated `normalized_email` (`NULLIF(lower(btrim(email)), '')`) on `consumer.personal_contacts`, reconciles pre-existing duplicate active emails without silent financial/contact loss (prioritizing ledger/connection/link-bearing contacts, refusing multi-ledger conflicts, backfilling missing phone, and soft-archiving unreferenced duplicates), and replaces `ux_personal_contacts_owner_active_email` with `(owner_user_identity_id, normalized_email) WHERE normalized_email IS NOT NULL AND is_deleted = FALSE AND status NOT IN ('Deleted', 'Archived')`.
+- Production APIs must not migrate on startup. Migrations still run as the owner role.
 
-## Verification (B7.3.1 Remediation)
+## Verification (B7.3.2B Persistence & API Parity Hardening)
 
-- Red-phase audit reproduction (`B731AuditFindingsReproductionTests`, 5 tests): **5/5 FAILED** on un-remediated HEAD `990a40b6b9efcb84ff092a1f26edfcb1c79beee3`, **5/5 PASSED** after remediation.
-- `dotnet restore ExItS.slnx`: PASS.
-- `dotnet build ExItS.slnx -c Release --no-restore --no-incremental`: **0 errors, 98 warnings** (0 warnings in `src/Consumer/*`).
-- Solution Release tests: `ExItS.Consumer.IntegrationTests` **25/25** (including `B731LivePlatformConsumerInteropTests` spawning real `ExItS.Platform.Api` + `ExItS.Consumer.Api` on separate `postgres:18` containers, 20-way concurrent settlement + 12-way concurrent entry conservation, 6-worker 46-item load + crashed-lease recovery, and PostgreSQL 18 `pg_dump`/`pg_restore` roundtrip), `ArchitectureTests` **238/238**, `BackupRestore` **14/14**, `Deployment` **41/41**, `LocalValidation.Supervisor` **3/3**, `Platform.Unit` **1,490/1,490**, `PinoyBusinessPOS.Unit` **2,354/2,354**, `ApiClient` **67/67**, `PinoyBuyNowPayLater.Unit` **70/70**, `PinoyLoanManager.Unit` **13/13**, `PinoyPawnManager.Unit` **5/5**, `PosCheckoutConcurrencyAndReliabilityTests` **17/17**, Pinoy One API Vitest **83/83** (19 files).
-- Live disposable PostgreSQL **18**: owner provision, migrate, rollback to `20261224082046_AddConsumerSupportingIndexes`, reapply `20261224132237_AddConsumerWorkerLeases`, and `pg_dump`/`pg_restore` verification PASS; 21 personal tables; 0 cross-owner FKs.
-- Portfolio independence: `SourceTreeStructureArchitectureTests` and `ConsumerApiArchitectureTests` PASS; no foreign nested product tree.
+- Red-to-Green live reproduction (`B732BPersistenceAndParityTests`): **4/4 FAILED** on unmodified `a7d40ff31d9911feef50b3488d219e02105dadf0`; **5/5 PASSED** on `fix/b732-consumer-persistence` against live `ExItS.Platform.Api` + two separate `ExItS.Consumer.Api` host processes + disposable PostgreSQL **18** containers (`exits_consumer_app` least-privilege role), covering:
+  - Authoritative Platform (`GET/PUT /api/v1/personal/identity` for `DisplayName`, `FirstName`, `LastName`, `Phone`) + Consumer (`personal_user_profiles` + `personal_user_addresses`) profile persistence across `PUT` -> `GET`, multi-instance reads, host restart, CSRF enforcement (`X-XSRF-TOKEN`), and Personal `Bearer` auth (`M1`).
+  - Durable PostgreSQL profile photo storage (zero RAM dictionary) with magic-byte (`JPEG`/`PNG`/`WebP`), MIME-consistency, and `2 MB` size enforcement across multi-instance reads, host restart, safe replacement, authorization isolation, and PostgreSQL 18 `pg_dump` -> `pg_restore` + `RestoreValidator` (`M1`).
+  - Database-enforced normalized active-email contact uniqueness across all non-deleted lifecycle statuses (`LocalOnly`, `Identified`, `Invited`, `Linked`), 12-way concurrent duplicate creation (`1` `201 Created` + `11` `409 Conflict` + `1` DB row), soft-delete + recreation + restore `409` conflict, and pre-index duplicate migration reconciliation + step-down rollback/reapply (`M1`).
+  - Browser-cookie (with mandatory `X-XSRF-TOKEN` + `.ExItS.Consumer.Antiforgery` forwarding, zero `X-ExItS-Session-Token` synthesis) and Personal `Bearer` ExItS ID / QR contact resolution with accurate `400`/`401`/`403`/`404`/`503` status semantics and non-Personal target masking (`H5`).
+- `dotnet restore ExItS.slnx` and `dotnet build ExItS.slnx -c Release --no-restore --no-incremental`: **0 errors, 98 pre-existing warnings** (0 warnings in `src/Consumer/*`, 0 new warnings).
+- Release test suites: `ExItS.Consumer.IntegrationTests` **30/30**, `ExItS.ArchitectureTests` **238/238**, `ExItS.BackupRestore.Tests` **14/14**, `ExItS.Platform.UnitTests` **1,490/1,490**, targeted `ExItS.Platform.IntegrationTests` **20/20**, `ExItS.Deployment.Tests` **41/41**, `ExItS.LocalValidation.Supervisor.Tests` **3/3**, `ExItS.PinoyBusinessPOS.UnitTests` **2,354/2,354**, `ExItS.PinoyBusinessPOS.ApiClient.Tests` **67/67**, `ExItS.PinoyBuyNowPayLater.UnitTests` **70/70**, `ExItS.PinoyLoanManager.UnitTests` **13/13**, `ExItS.PinoyPawnManager.UnitTests` **5/5**, Pinoy One Web Vitest compatibility **46/46** (5 files).
 
 ## Security limitations & B7.5 Integration Dependencies
 
