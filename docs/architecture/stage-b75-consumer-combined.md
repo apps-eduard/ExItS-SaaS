@@ -5,6 +5,7 @@
 **Status:** Combined architecture implemented on `integration/b75-consumer-combined`. Independent acceptance is pending. Runtime cutover, `main` merge, and B8 are not authorized.
 **Accepted inputs:** B7.3.2D `1dc99d18dcdb8b581c0bca252dc9f73f512bb96b` (`origin/integration/b732-consumer-hardening`) and B7.4.1 `27b837a0cd87dcfa31a61126e45066c2f5618bd1` (`origin/feat/b74-consumer-workflows`).
 **Merge:** history-preserving merge `6ee1a4c79727c87b8e82eaccc82b25d0a340cb25`.
+**Implementation:** `6904d32420033de12c64317992993caab43d5598`.
 
 ## Combined runtime
 

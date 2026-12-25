@@ -7,6 +7,7 @@
 | Base | B7.3.2D `1dc99d18dcdb8b581c0bca252dc9f73f512bb96b` |
 | Integrated branch | B7.4.1 `27b837a0cd87dcfa31a61126e45066c2f5618bd1` |
 | Merge commit | `6ee1a4c79727c87b8e82eaccc82b25d0a340cb25` |
+| Implementation commit | `6904d32420033de12c64317992993caab43d5598` |
 | Runtime cutover | Not authorized |
 
 ## Delivered capability
