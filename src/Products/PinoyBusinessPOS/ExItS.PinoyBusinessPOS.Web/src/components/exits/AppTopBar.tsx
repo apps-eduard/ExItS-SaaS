@@ -12,6 +12,7 @@ import { ShellNotificationButton } from "@/components/exits/ShellNotificationBut
 import { ShellPreferencesButton } from "@/components/exits/ShellPreferencesButton";
 import { ShellSidebarModeButton } from "@/components/exits/ShellSidebarModeButton";
 import { ShellUiStandardsButton } from "@/components/exits/ShellUiStandardsButton";
+import { ShellMark } from "@/features/shell/chrome/ShellMark";
 import { shellHomeHref } from "@/features/shell/shell-home-href";
 import {
   countUnreadOrganizationNotifications,
@@ -245,7 +246,7 @@ export function AppTopBar({ hideDesktopBrand = false }: AppTopBarProps) {
           )}
         >
           <span className="app-top-bar__mark" aria-hidden="true">
-            <span className="app-top-bar__mark-glyph">E</span>
+            {isUiStandards ? <span className="app-top-bar__mark-glyph">E</span> : <ShellMark />}
           </span>
           <div className="app-top-bar__brand-copy">
             {/* Mobile topbar: no branch selector — switch via Account menu → Workspace. */}
@@ -321,6 +322,7 @@ export function AppTopBar({ hideDesktopBrand = false }: AppTopBarProps) {
           ) : null}
           <ShellPreferencesButton
             label={t("topbar.preferences")}
+            ambient={isUiStandards}
             className="app-top-bar__action"
           />
           <span className="app-top-bar__actions-divider" aria-hidden="true" />

@@ -1,8 +1,11 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { OperationsBottomNav } from "@/features/operations/OperationsBottomNav";
 import { OperationsSidebar } from "@/features/operations/OperationsSidebar";
 import { SHELL_DESKTOP_MIN_PX } from "@/features/shell/shell-breakpoints";
 import { useMediaMin } from "@/hooks/useMediaQuery";
+import { BusinessShellRoot } from "@/features/shell/chrome/BusinessShellRoot";
+import { usePageArrival } from "@/features/shell/chrome/usePageArrival";
+import { WorkplaceMenu } from "@/features/shell/chrome/WorkplaceMenu";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
@@ -33,13 +36,15 @@ export function OperationsShell({
 }: OperationsShellProps) {
   const { t } = useI18n();
   const { boundWorkspace } = useWorkspace();
+  const main = useRef<HTMLElement>(null);
+  usePageArrival(main);
   const warehouse = isWarehouseBranch(boundWorkspace?.branchType);
   const isDesktop = useMediaMin(SHELL_DESKTOP_MIN_PX);
   const showBottomNav = !hideBottomNav && !isDesktop;
 
   return (
     <ExitsExperienceProvider experience="business">
-    <div
+    <BusinessShellRoot
       className={cn(
         "operations-shell operations-shell--viewport-lock flex h-[100dvh] max-h-[100dvh] w-full min-w-0 flex-col overflow-hidden",
         "px-[max(var(--exits-page-gutter-inline),env(safe-area-inset-left))] pr-[max(var(--exits-page-gutter-inline),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)]",
@@ -61,7 +66,7 @@ export function OperationsShell({
       </a>
 
       <div
-        className="admin-sidebar-rail hidden min-h-0 lg:block"
+        className="bs-rail hidden min-h-0 lg:block"
         data-testid="operations-desktop-sidebar"
       >
         <OperationsSidebar />
@@ -81,10 +86,7 @@ export function OperationsShell({
             className="operations-shell__header shrink-0 lg:hidden mt-2"
             data-testid="operations-mobile-header"
           >
-            <p className="m-0 text-[length:var(--exits-text-xs)] font-semibold uppercase tracking-wide text-muted">
-              {t("operations.shell.operations")}
-            </p>
-            <h1 className="m-0 truncate text-[length:var(--exits-text-lg)] font-semibold">
+            <h1 className="sr-only">
               {boundWorkspace?.organizationDisplayName ?? t("operations.shell.productName")}
               {boundWorkspace?.branchName ? (
                 <span className="font-medium text-muted">
@@ -93,12 +95,14 @@ export function OperationsShell({
                 </span>
               ) : null}
             </h1>
+            <WorkplaceMenu testId="operations-mobile-workplace" />
           </header>
         ) : null}
 
         <div className="operations-shell__body mt-2 flex min-h-0 min-w-0 flex-1 gap-3 overflow-hidden lg:mt-0 lg:gap-0">
           <div className="operations-shell__main flex min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden">
             <main
+              ref={main}
               id="main-content"
               className={cn(
                 "operations-shell__content flex min-h-0 min-w-0 flex-1 flex-col",
@@ -113,7 +117,7 @@ export function OperationsShell({
       </div>
 
       {showBottomNav ? <OperationsBottomNav /> : null}
-    </div>
+    </BusinessShellRoot>
     </ExitsExperienceProvider>
   );
 }

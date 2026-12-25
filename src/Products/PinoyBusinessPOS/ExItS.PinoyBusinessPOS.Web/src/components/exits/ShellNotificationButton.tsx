@@ -40,11 +40,12 @@ export function ShellNotificationButton({
 
   const content = (
     <>
-      <Bell className="size-5" aria-hidden />
+      <Bell key={`bell-${badge ?? 0}`} className={cn("size-5", badge && "shell-bell")} aria-hidden />
       {badge ? (
         <span
+          key={badge}
           data-testid={`${testId}-badge`}
-          className="absolute top-1 right-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-primary px-1 text-[0.65rem] font-semibold leading-4 text-primary-foreground"
+          className="shell-badge absolute top-1 right-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-primary px-1 text-[0.65rem] font-semibold leading-4 text-primary-foreground"
           aria-hidden
         >
           {badge}

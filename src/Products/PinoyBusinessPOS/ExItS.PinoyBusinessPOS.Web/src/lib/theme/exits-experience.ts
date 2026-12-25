@@ -11,6 +11,14 @@ export function isExitsExperience(value: unknown): value is ExitsExperience {
   return value === "personal" || value === "business";
 }
 
+/**
+ * Classes that give a page root, or something portaled out of it, the Business theme:
+ * the color values of the design system, and the older --exits-* names mapped to them (business-theme.css).
+ */
+export function experienceThemeClass(experience: ExitsExperience | null | undefined): string | undefined {
+  return experience === "business" ? "ds-tokens bs-theme" : undefined;
+}
+
 /** Read experience from an element or its ancestors. */
 export function readExitsExperience(
   from: Element | null | undefined,

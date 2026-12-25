@@ -83,8 +83,8 @@ describe("desktop sidenav group accordion (Org Admin + Operations)", () => {
     const overview = screen.getByTestId("admin-nav-overview");
     expect(overview).toHaveAttribute("aria-current", "page");
     expect(overview).toHaveAttribute("aria-label");
-    expect(overview.querySelector(".admin-sidebar__label")).toBeInTheDocument();
-    expect(overview.querySelector(".admin-sidebar__icon")).toBeInTheDocument();
+    expect(overview.querySelector(".bs-row-name")).toBeInTheDocument();
+    expect(overview.querySelector(".bs-row-icon")).toBeInTheDocument();
     expect(screen.getByTestId("admin-sidebar-brand")).toBeInTheDocument();
     expect(screen.getByTestId("admin-sidebar-brand-collapse-toggle")).toHaveAttribute(
       "aria-pressed",

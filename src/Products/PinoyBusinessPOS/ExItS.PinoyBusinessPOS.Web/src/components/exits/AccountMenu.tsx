@@ -1,8 +1,9 @@
 import { Building2, ChevronDown, Home, LogOut, RefreshCw, User } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { DropdownMenu, MenuHeader, MenuItem, MenuSeparator } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, MenuItem, MenuSeparator } from "@/components/ui/dropdown-menu";
 import { createPinoyOneHandoff, resolvePinoyOneOrigin } from "@/handoff/pinoy-one-handoff";
+import { ThemeRow } from "@/features/shell/chrome/ThemeRow";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useSession } from "@/session/SessionProvider";
 import { sessionAccountClass, isOrganizationContextLocked } from "@/session/account-class";
@@ -89,6 +90,8 @@ export function AccountMenu({ signingOut, onSignOut, compact = false }: AccountM
       open={open}
       onOpenChange={setOpen}
       menuLabel={accountLabel}
+      menuClassName="ds bs-menu bs-account"
+      menuTransition="bs-pop"
       trigger={({ id, expanded, controls, onClick, onKeyDown }) => (
         <button
           id={id}
@@ -132,32 +135,28 @@ export function AccountMenu({ signingOut, onSignOut, compact = false }: AccountM
         </button>
       )}
     >
-      <MenuHeader>
-        <p className="m-0 truncate text-[length:var(--exits-text-sm)] font-semibold text-foreground">
-          {displayName}
-        </p>
-        {roleLabel ? (
-          <p
-            className="m-0 mt-0.5 truncate text-[length:var(--exits-text-xs)] font-semibold text-muted"
-            data-testid="account-menu-role"
-          >
-            {roleLabel}
-          </p>
-        ) : null}
-        {boundWorkspace ? (
-          <div className="mt-1 space-y-0.5 text-[length:var(--exits-text-xs)] text-muted">
-            <p className="m-0 truncate">
+      <div className="bs-who" role="presentation">
+        <span className="bs-who-mark" aria-hidden>
+          {initials ? initials : <User />}
+        </span>
+        <div>
+          <p className="bs-who-name">{displayName}</p>
+          {roleLabel ? <p data-testid="account-menu-role">{roleLabel}</p> : null}
+          {boundWorkspace ? (
+            <p>
               {boundWorkspace.organizationDisplayName}
               {boundWorkspace.branchName ? ` · ${boundWorkspace.branchName}` : ""}
             </p>
-            {currentExperience ? (
-              <p className="m-0 truncate">
-                {t("experience.current")}: {currentExperience}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </MenuHeader>
+          ) : null}
+          {boundWorkspace && currentExperience ? (
+            <p>
+              {t("experience.current")}: {currentExperience}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <ThemeRow />
+      <MenuSeparator />
       {showSwitchToBusiness ? (
         <>
           <MenuItem

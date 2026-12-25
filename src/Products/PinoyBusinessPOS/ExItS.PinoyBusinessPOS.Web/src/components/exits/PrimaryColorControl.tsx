@@ -28,10 +28,13 @@ const LABEL_KEYS = {
 export function PrimaryColorControl({
   labelKey = "appearance.primary.label",
   swatches,
+  names,
   onSelect,
 }: {
   labelKey?: MessageKey;
   swatches?: Partial<Record<PrimaryColorPreference, string>>;
+  /** Proper names of our own colors; the others are translated. */
+  names?: Partial<Record<PrimaryColorPreference, string>>;
   onSelect?: (value: PrimaryColorPreference) => void;
 } = {}) {
   const { t } = useI18n();
@@ -53,7 +56,7 @@ export function PrimaryColorControl({
       >
         {PRIMARY_COLOR_OPTIONS.map((value) => {
           const selected = preferences.primaryColor === value;
-          const name = t(LABEL_KEYS[value]);
+          const name = names?.[value] ?? t(LABEL_KEYS[value]);
           return (
             <button
               key={value}

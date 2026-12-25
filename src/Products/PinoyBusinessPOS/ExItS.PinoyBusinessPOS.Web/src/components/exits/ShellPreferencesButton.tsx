@@ -18,6 +18,8 @@ export type ShellPreferencesButtonProps = {
   label: string;
   testId?: string;
   className?: string;
+  /** The slowly turning, color-changing gear. The Business shell keeps it still. */
+  ambient?: boolean;
 };
 
 const COLOR_CYCLE_MS = 4000;
@@ -33,6 +35,7 @@ export function ShellPreferencesButton({
   label,
   testId = "shell-preferences-button",
   className,
+  ambient = true,
 }: ShellPreferencesButtonProps) {
   const location = useLocation();
   const { openPreferences } = usePreferencesOverlay();
@@ -42,7 +45,7 @@ export function ShellPreferencesButton({
   const intervalRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (reducedMotion) {
+    if (reducedMotion || !ambient) {
       setAmbientColor(null);
       return;
     }
@@ -89,9 +92,9 @@ export function ShellPreferencesButton({
       stop();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [reducedMotion]);
+  }, [ambient, reducedMotion]);
 
-  const ambientEnabled = !reducedMotion && ambientColor != null;
+  const ambientEnabled = ambient && !reducedMotion && ambientColor != null;
   const iconColor = ambientEnabled
     ? resolveAmbientPrimaryAccent(ambientColor, darkSurface)
     : undefined;

@@ -21,6 +21,8 @@ import {
   TOOLTIP_GLOBAL_HOVER_DELAY_MS,
 } from "@/features/ui-standards/tooltip-global-default";
 import { cn } from "@/lib/cn";
+import { experienceThemeClass } from "@/lib/theme/exits-experience";
+import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 
 const VIEWPORT_PAD = 8;
 /** Above sticky topbar (30) and reveal rail (35); below dialogs (~80+). */
@@ -119,6 +121,7 @@ export function ExitsTooltip({
   contentClassName,
   testId = "exits-tooltip",
 }: ExitsTooltipProps) {
+  const experience = useExitsExperience();
   const tipId = useId();
   const triggerRef = useRef<HTMLElement | null>(null);
   const tipRef = useRef<HTMLDivElement | null>(null);
@@ -238,7 +241,7 @@ export function ExitsTooltip({
               data-testid={testId}
               data-shell="soft-glass"
               data-placement={placement}
-              className={cn("exits-tooltip", contentClassName)}
+              className={cn("exits-tooltip", experienceThemeClass(experience), contentClassName)}
               style={style}
             >
               {content}

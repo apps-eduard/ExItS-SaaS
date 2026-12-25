@@ -1,7 +1,10 @@
 /* Type, gaps and corners (D-007 to D-009, D-014, P-039 as accepted). Use the names; a screen never writes its own numbers. */
+.ds-tokens,
 .ds {
   --ds-font: "Open Sans", "IBM Plex Sans", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
 
+.ds {
   --ds-type-display: 600 clamp(2.5rem, 1.1rem + 3.1vw, 4rem) / 1.06 var(--ds-font);
   --ds-type-title: 600 clamp(1.5rem, 1.42rem + 0.3vw, 1.75rem) / 2.125rem var(--ds-font);
   --ds-type-section: 600 1.125rem / 1.5rem var(--ds-font);

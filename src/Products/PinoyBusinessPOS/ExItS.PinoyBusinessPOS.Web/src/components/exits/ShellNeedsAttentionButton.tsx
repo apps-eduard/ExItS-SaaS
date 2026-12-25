@@ -159,8 +159,9 @@ export function ShellNeedsAttentionButton({
       />
       {hasIssues && badge ? (
         <span
+          key={badge}
           data-testid={`${testId}-badge`}
-          className="absolute top-1 right-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-[var(--exits-warning)] px-1 text-[0.65rem] font-semibold leading-4 text-[var(--exits-warning-foreground,var(--exits-surface))]"
+          className="shell-badge absolute top-1 right-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-[var(--exits-warning)] px-1 text-[0.65rem] font-semibold leading-4 text-[var(--exits-warning-foreground,var(--exits-surface))]"
           aria-hidden
         >
           {badge}
@@ -209,7 +210,8 @@ export function ShellNeedsAttentionButton({
       open={menu.open}
       onOpenChange={menu.setOpen}
       menuLabel={title}
-      menuClassName="shell-needs-attention-menu max-w-[22rem]"
+      menuClassName="bs-menu shell-needs-attention-menu max-w-[22rem]"
+      menuTransition="bs-pop"
       trigger={({ id, expanded, controls, onClick, onKeyDown }) => (
         <button
           type="button"

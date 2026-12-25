@@ -92,7 +92,7 @@ describe("Shell seam + mobile branch polish", () => {
     );
     const shell = screen.getByTestId("operations-shell");
     expect(shell.className).toMatch(/lg:gap-0/);
-    expect(screen.getByTestId("operations-desktop-sidebar").className).toMatch(/admin-sidebar-rail/);
+    expect(screen.getByTestId("operations-desktop-sidebar").className).toMatch(/bs-rail/);
     expect(shell.querySelector(".operations-shell__column")?.className).not.toMatch(/lg:ps-/);
   });
 

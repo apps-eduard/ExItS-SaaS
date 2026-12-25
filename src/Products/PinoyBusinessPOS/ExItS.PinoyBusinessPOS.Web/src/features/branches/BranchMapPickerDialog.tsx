@@ -17,6 +17,8 @@ import {
 } from "@/features/branches/branch-map-config";
 import { cn } from "@/lib/cn";
 import type { MessageKey } from "@/i18n/messages";
+import { experienceThemeClass } from "@/lib/theme/exits-experience";
+import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 
 // Leaflet's default icon URLs break under Vite bundling without an explicit fix.
 L.Icon.Default.mergeOptions({
@@ -57,6 +59,7 @@ export function BranchMapPickerDialog({
   onCancel,
   onConfirm,
 }: BranchMapPickerDialogProps) {
+  const experience = useExitsExperience();
   const tilesUrl = resolveMapTilesUrl();
   const attribution = resolveMapTilesAttribution();
 
@@ -105,6 +108,7 @@ export function BranchMapPickerDialog({
         className={cn(
           "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col gap-3 rounded-t-[var(--exits-radius-lg)] border border-border bg-surface p-4 shadow-[0_-8px_32px_rgba(0,0,0,0.12)]",
           "sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-[min(560px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--exits-radius-lg)] sm:max-h-[min(720px,90dvh)]",
+          experienceThemeClass(experience),
         )}
         role="dialog"
         aria-modal="true"

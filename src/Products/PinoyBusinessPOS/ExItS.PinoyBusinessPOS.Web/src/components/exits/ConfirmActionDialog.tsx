@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { EXITS_CANCEL_BUTTON_CLASS } from "@/components/exits/exits-cancel-button";
 import { cn } from "@/lib/cn";
-import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { EXITS_EXPERIENCE_ATTR, experienceThemeClass } from "@/lib/theme/exits-experience";
 import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
@@ -153,7 +153,10 @@ export function ConfirmActionDialog({
 
   return createPortal(
     <div
-      className="exits-modal-backdrop fixed inset-0 z-[80] flex items-end justify-center p-4 sm:items-center"
+      className={cn(
+        "exits-modal-backdrop fixed inset-0 z-[80] flex items-end justify-center p-4 sm:items-center",
+        experienceThemeClass(experience),
+      )}
       role="presentation"
       data-state="open"
       data-testid={`${testId}-backdrop`}

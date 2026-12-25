@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BusinessShellRoot } from "@/features/shell/chrome/BusinessShellRoot";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
 import {
@@ -31,8 +32,11 @@ export function AppShell({
 }) {
   const { t } = useI18n();
 
+  // Business pages get the design system around them. Without an experience this stays a plain frame.
+  const Root = experience === "business" ? BusinessShellRoot : "div";
+
   const shell = (
-    <div
+    <Root
       className={cn(
         "app-shell mx-auto flex w-full min-w-0 flex-col overflow-x-hidden",
         fullScreen
@@ -64,7 +68,7 @@ export function AppShell({
       >
         {children}
       </main>
-    </div>
+    </Root>
   );
 
   if (!experience) {

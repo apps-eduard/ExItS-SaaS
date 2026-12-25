@@ -12,7 +12,7 @@ import type { LucideIcon } from "lucide-react";
 import { getActionIcon } from "@/components/exits/action-semantics";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { EXITS_EXPERIENCE_ATTR, experienceThemeClass } from "@/lib/theme/exits-experience";
 import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { INTENT_GLOBAL_SECONDARY } from "@/features/ui-standards/intent-color-global-default";
@@ -277,6 +277,7 @@ export function ExitsModal({
         fullHeightOnCompact
           ? "items-stretch p-0 lg:items-center lg:p-4"
           : "items-end p-4 sm:items-center",
+        experienceThemeClass(experience),
       )}
       ref={backdropRef}
       role="presentation"

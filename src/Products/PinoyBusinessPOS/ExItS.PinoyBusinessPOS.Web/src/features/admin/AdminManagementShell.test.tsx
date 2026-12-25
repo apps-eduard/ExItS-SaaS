@@ -86,7 +86,7 @@ describe("AdminManagementShell", () => {
     expect(screen.getByTestId("admin-management-shell").className).toContain("lg:pb-0");
     expect(screen.getByTestId("admin-management-shell").className).toMatch(/lg:flex-row/);
     expect(screen.getByTestId("admin-sidebar-brand")).toBeInTheDocument();
-    expect(screen.getByTestId("admin-desktop-sidebar").className).toMatch(/\badmin-sidebar-rail\b/);
+    expect(screen.getByTestId("admin-desktop-sidebar").className).toMatch(/\bbs-rail\b/);
   });
 
   it("places desktop sidebar brand inside the full-height rail ahead of content", () => {
@@ -94,8 +94,8 @@ describe("AdminManagementShell", () => {
     const rail = screen.getByTestId("admin-desktop-sidebar");
     const brand = screen.getByTestId("admin-sidebar-brand");
     expect(rail.contains(brand)).toBe(true);
-    expect(brand.querySelector(".admin-sidebar__mark")).toBeInTheDocument();
-    expect(brand.querySelector(".admin-sidebar__brand-label")).toBeInTheDocument();
+    expect(brand.querySelector(".bs-ring")).toBeInTheDocument();
+    expect(brand.querySelector(".bs-brand-name")).toBeInTheDocument();
   });
 
   it("hides duplicate desktop topbar brand via shell composition CSS", () => {

@@ -3,9 +3,11 @@
   Mangosteen is the approved default (D-011 in ExItS-Design). Values are copied from the frozen reference, never adjusted here.
 
   A theme applies inside `.ds` only, so pages that have not moved yet, and Pinoy One, cannot see it.
+  `.ds-tokens` gives the color values and the typeface alone: for dialogs and menus drawn outside a page root.
   Light, dark or system comes from `data-theme` on <html>, which the app already sets before first paint.
   The dark values are written twice (chosen, and followed from the device). design-system.guard.test.ts keeps them equal.
 */
+.ds-tokens,
 .ds {
   color-scheme: light;
   --ds-ground: #2b1627;
@@ -58,6 +60,7 @@
   --ds-lift: 0 0 0 1px rgb(36 19 31 / 0.05), 0 1px 3px rgb(36 19 31 / 0.1);
 }
 
+:root[data-theme="dark"] .ds-tokens,
 :root[data-theme="dark"] .ds {
   color-scheme: dark;
   --ds-ground: #150b12;
@@ -111,6 +114,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .ds-tokens,
   :root[data-theme="system"] .ds {
     color-scheme: dark;
     --ds-ground: #150b12;

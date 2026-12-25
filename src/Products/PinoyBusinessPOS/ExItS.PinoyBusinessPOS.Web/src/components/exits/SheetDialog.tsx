@@ -10,6 +10,8 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
+import { experienceThemeClass } from "@/lib/theme/exits-experience";
+import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 
 export type BottomSheetPresentation = "sheet" | "sheet-mobile-dialog-desktop";
 export type BottomSheetSize = "default" | "full";
@@ -60,6 +62,7 @@ export function BottomSheet({
   presentation?: BottomSheetPresentation;
   size?: BottomSheetSize;
 }) {
+  const experience = useExitsExperience();
   const [rendered, setRendered] = useState(open);
   const [entered, setEntered] = useState(false);
   const [dragY, setDragY] = useState(0);
@@ -224,6 +227,7 @@ export function BottomSheet({
         data-state={entered ? "open" : "closed"}
         className={cn(
           "bottom-sheet__panel fixed z-[70] flex min-h-0 flex-col gap-3 overflow-hidden border border-border bg-surface p-4",
+          experienceThemeClass(experience),
           responsiveDialog
             ? [
                 // Mobile: bottom sheet
@@ -338,6 +342,7 @@ export function ConfirmationDialog({
   /** Extra classes on the portal root (e.g. nested stack z-index). */
   className?: string;
 }) {
+  const experience = useExitsExperience();
   useBodyScrollLock(open);
 
   // Portal to body so ancestor overflow/transform cannot trap `position: fixed`
@@ -352,6 +357,7 @@ export function ConfirmationDialog({
     <div
       className={cn(
         "fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-4 sm:items-center",
+        experienceThemeClass(experience),
         className,
       )}
       role="presentation"

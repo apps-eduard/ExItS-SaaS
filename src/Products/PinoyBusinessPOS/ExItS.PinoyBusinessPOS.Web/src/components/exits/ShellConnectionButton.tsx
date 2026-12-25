@@ -88,6 +88,8 @@ export function ShellConnectionButton({
         }
       }}
       menuLabel={title}
+      menuClassName="bs-menu"
+      menuTransition="bs-pop"
       trigger={({ id, expanded, controls, onClick, onKeyDown }) => (
         <button
           type="button"

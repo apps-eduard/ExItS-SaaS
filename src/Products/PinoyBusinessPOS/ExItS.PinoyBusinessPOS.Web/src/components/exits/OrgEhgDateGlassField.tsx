@@ -53,6 +53,9 @@ export {
   ORG_EHG_DATE_GLASS_DEFAULT_VARIETY,
   ORG_EHG_DATE_GLASS_TITLE,
 } from "@/features/ui-standards/org-enterprise-hybrid-glass/org-ehg-date-glass-global-default";
+import { cn } from "@/lib/cn";
+import { experienceThemeClass } from "@/lib/theme/exits-experience";
+import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 
 export type OrgEhgDateGlassFieldProps = {
   intensity?: OrgEhgDateGlassIntensity;
@@ -1676,6 +1679,7 @@ export function OrgEhgDateGlassField({
   testId,
   className,
 }: OrgEhgDateGlassFieldProps) {
+  const experience = useExitsExperience();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [uncontrolledValue, setUncontrolledValue] = useState(value ?? DEFAULT_VALUES[kind]);
   const open = openProp ?? uncontrolledOpen;
@@ -1780,7 +1784,7 @@ export function OrgEhgDateGlassField({
     surface === "dialog" && picker && typeof document !== "undefined"
       ? createPortal(
           <div
-            className="org-ehg-date-glass-dialog"
+            className={cn("org-ehg-date-glass-dialog", experienceThemeClass(experience))}
             data-state={open ? "open" : "closed"}
             data-testid={testId ? `${testId}-dialog` : undefined}
           >

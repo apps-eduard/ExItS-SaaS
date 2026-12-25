@@ -207,7 +207,7 @@ describe("Preferences icon top navigation", () => {
       });
     }
 
-    expect(screen.getByRole("radio", { name: "Green" })).toHaveAttribute("title", "Green");
+    expect(screen.getByRole("radio", { name: "Mangosteen" })).toHaveAttribute("title", "Mangosteen");
     expect(screen.getByRole("radio", { name: "Teal" })).toHaveAttribute("title", "Teal");
     expect(screen.getByRole("radio", { name: "Cyan" })).toHaveAttribute("title", "Cyan");
     expect(screen.getByRole("radio", { name: "Orange" })).toHaveAttribute("title", "Orange");

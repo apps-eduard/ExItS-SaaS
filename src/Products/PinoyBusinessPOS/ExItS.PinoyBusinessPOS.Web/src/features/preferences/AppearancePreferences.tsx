@@ -7,6 +7,9 @@ import { MotionControl } from "@/components/exits/MotionControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { PreferencesSectionPanel } from "@/features/preferences/PreferencesSectionPanel";
 
+/** The first choice is the color of the Business theme (business-theme.css). It is stored under its old name, "green". */
+const BUSINESS_COLOR = { names: { green: "Mangosteen" }, swatches: { green: "#5b1e4b" } };
+
 /**
  * Appearance — Theme, Primary color, Control shape, Density, Motion.
  * Compact layout with consistent group rhythm (no cramped dividers).
@@ -23,7 +26,7 @@ export function AppearancePreferences() {
     >
       <div className="flex flex-col gap-5 px-4 pb-1">
         <ThemeControl />
-        <PrimaryColorControl />
+        <PrimaryColorControl names={BUSINESS_COLOR.names} swatches={BUSINESS_COLOR.swatches} />
         <ControlShapeControl />
         <TabStyleControl />
         <DensityControl />

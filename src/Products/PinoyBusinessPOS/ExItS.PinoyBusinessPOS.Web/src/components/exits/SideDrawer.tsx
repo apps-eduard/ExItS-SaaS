@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { EXITS_EXPERIENCE_ATTR, experienceThemeClass } from "@/lib/theme/exits-experience";
 import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 import { prefersReducedMotion } from "@/lib/motion";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
@@ -156,7 +156,11 @@ export function SideDrawer({
 
   return createPortal(
     <div
-      className={cn("exits-side-drawer", centerOnLarge && "exits-side-drawer--center-lg")}
+      className={cn(
+        "exits-side-drawer",
+        centerOnLarge && "exits-side-drawer--center-lg",
+        experienceThemeClass(experience),
+      )}
       data-testid={testId}
       data-side={side}
       data-open={entered}

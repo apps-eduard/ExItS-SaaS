@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
-import { EXITS_EXPERIENCE_ATTR } from "@/lib/theme/exits-experience";
+import { EXITS_EXPERIENCE_ATTR, experienceThemeClass } from "@/lib/theme/exits-experience";
 import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 
 type MenuAlign = "start" | "end" | "center";
@@ -309,7 +309,7 @@ export function DropdownMenu({
       if (!menuEl) return;
       const items = Array.from(
         menuEl.querySelectorAll<HTMLElement>(
-          '[role="menuitem"]:not([disabled]), [role="option"]:not([disabled])',
+          '[role^="menuitem"]:not([disabled]), [role="option"]:not([disabled])',
         ),
       );
       if (items.length === 0) return;
@@ -405,6 +405,7 @@ export function DropdownMenu({
               "absolute top-[calc(100%+0.35rem)] z-[70] min-w-[14rem] max-w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden",
               align === "end" ? "inset-inline-end-0" : "inset-inline-start-0",
             ),
+        experienceThemeClass(experience),
         menuClassName,
       )}
       onAnimationEnd={(event) => {

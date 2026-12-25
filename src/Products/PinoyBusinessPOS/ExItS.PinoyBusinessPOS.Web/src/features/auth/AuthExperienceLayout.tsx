@@ -80,7 +80,7 @@ export function AuthExperienceLayout({
         </div>
       </div>
 
-      <main className="auth-sheet" data-testid="auth-experience-sheet">
+      <main className="auth-sheet min-w-0" data-testid="auth-experience-sheet">
         <div className="auth-sheet-bar">
           {back ? (
             <Link to="/sign-in" className="auth-back">

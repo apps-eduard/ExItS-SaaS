@@ -1,0 +1,64 @@
+/**
+ * The Business theme for parts that have not moved to the design system yet.
+ *
+ * Pages, dialogs and menus still read the older --exits-* names, whose default was green. Inside `.bs-theme` those
+ * names follow the design system instead, so the old green stops at this line and pages can move one at a time.
+ * `.bs-theme` stands beside `.ds-tokens` (see experienceThemeClass), which holds the values.
+ *
+ * Left alone on purpose: the identity colors of money (--exits-id-*), the severity palette and the warning orange.
+ */
+.bs-theme.ds-tokens {
+  --exits-font-sans: var(--ds-font);
+  font-family: var(--ds-font);
+
+  --exits-bg: var(--ds-stage);
+  --exits-surface: var(--ds-sheet);
+  --exits-surface-elevated: var(--ds-sheet);
+  --exits-surface-muted: var(--ds-press);
+  --exits-border: var(--ds-line);
+  --exits-border-strong: color-mix(in srgb, var(--ds-line-strong) 55%, var(--ds-line));
+  --exits-text: var(--ds-ink);
+  --exits-text-muted: var(--ds-ink-soft);
+  --exits-text-subtle: var(--ds-ink-soft);
+
+  --exits-success: var(--ds-success);
+  --exits-success-soft: var(--ds-success-soft);
+  --exits-danger: var(--ds-danger);
+  --exits-danger-soft: var(--ds-danger-soft);
+  --exits-info: var(--ds-info);
+
+  --exits-shell-sidebar-bg: var(--ds-sheet);
+  --exits-shell-topbar-bg: var(--ds-sheet);
+  --exits-shell-content-bg: var(--ds-stage);
+  --exits-shell-panel-bg: var(--ds-sheet);
+  --exits-shell-divider: var(--ds-line);
+  --exits-shell-nav-hover-bg: var(--ds-press);
+
+  /* Computed again here: on :root these were already worked out from the old values. */
+  --exits-shell-nav-active-bg: var(--exits-primary-soft);
+  --exits-shell-nav-active-fg: var(--exits-primary);
+  --exits-shell-nav-active-border: var(--exits-primary);
+  --exits-field-border: var(--exits-border);
+  --exits-field-border-hover: var(--exits-border-strong);
+  --exits-field-border-focus: var(--exits-primary);
+  --exits-field-focus-ring: color-mix(in srgb, var(--exits-primary) 28%, transparent);
+  --exits-field-border-error: var(--exits-danger);
+  --exits-field-focus-ring-error: color-mix(in srgb, var(--exits-danger) 28%, transparent);
+  --exits-focus-ring: var(--exits-field-focus-ring);
+}
+
+/**
+ * The first color choice was "Green" and is what everyone has who never chose. It is Mangosteen now.
+ * Somebody who chose another color in Preferences keeps it on their pages.
+ */
+:root[data-primary="green"] .bs-theme.ds-tokens,
+:root:not([data-primary]) .bs-theme.ds-tokens {
+  --exits-primary: var(--ds-primary);
+  --exits-primary-hover: var(--ds-primary-hover);
+  --exits-primary-soft: color-mix(in srgb, var(--ds-selected) 55%, var(--ds-sheet));
+  --exits-primary-foreground: var(--ds-on-primary);
+  --exits-primary-contrast: var(--ds-on-primary);
+  --exits-primary-border: color-mix(in srgb, var(--ds-primary) 35%, transparent);
+  --exits-focus: var(--ds-focus);
+  --exits-ring: var(--ds-focus);
+}

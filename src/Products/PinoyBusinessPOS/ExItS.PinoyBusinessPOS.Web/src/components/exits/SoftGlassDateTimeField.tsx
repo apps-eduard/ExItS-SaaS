@@ -31,6 +31,9 @@ import { useScalePresence } from "@/features/ui-standards/soft-glass-scale-prese
 import { Switch } from "@/components/ui/switch";
 import "@/features/ui-standards/exits-qfield.css";
 import "@/features/ui-standards/exits-datetime-roll.css";
+import { cn } from "@/lib/cn";
+import { experienceThemeClass } from "@/lib/theme/exits-experience";
+import { useExitsExperience } from "@/lib/theme/exits-experience-context";
 
 const SOFT_GLASS_INK = "#ffffff";
 /** Ignore the opening gesture + short ghost clicks before outside-dismiss is armed. */
@@ -82,6 +85,7 @@ export function SoftGlassDateTimeField({
   testId = "soft-glass-datetime",
   clearable = true,
 }: SoftGlassDateTimeFieldProps) {
+  const experience = useExitsExperience();
   const reactId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -290,7 +294,7 @@ export function SoftGlassDateTimeField({
     panel && typeof document !== "undefined"
       ? createPortal(
           <div
-            className="exits-sg-datetime__portal"
+            className={cn("exits-sg-datetime__portal", experienceThemeClass(experience))}
             data-state={open ? "open" : "closed"}
             data-testid={`${testId}-portal`}
           >
