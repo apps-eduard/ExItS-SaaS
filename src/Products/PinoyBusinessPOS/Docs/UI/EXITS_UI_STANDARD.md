@@ -13,7 +13,7 @@ This document locks **interaction semantics** so features reuse one set of primi
 | Surface | System | Rule |
 |--------|--------|------|
 | Personal | Modern Solid / Premium Balanced | Preserve current appearance and `.personal-*` scopes. Soft Glass is a legacy reference, not the mandatory Personal standard. |
-| Business (Admin + POS + Ops) | Business experience (`data-exits-experience="business"`) | Shared Business visual foundation; Admin and POS do not diverge into separate token trees. Final visual direction remains pending approval. |
+| Business (Admin + POS + Ops) | Business experience (`data-exits-experience="business"`) | Shared Business visual foundation; Admin and POS do not diverge into separate token trees. Approved direction: [exits-business-design-standard.md](./exits-business-design-standard.md), permanent, page by page as they move. |
 | Organization (UI Standards live) | Enterprise Hybrid Glass (legacy reference) | `.org-ehg` + `data-exits-product="organization"` in UI Standards only. Not a mandatory product standard. |
 
 Stage 1 / 1.1 / 1.2 architecture (folders, experience attribute, isolation, governance): [exits-personal-business-visual-architecture.md](./exits-personal-business-visual-architecture.md). Product direction: [`PRODUCT.md`](../../../../PRODUCT.md).

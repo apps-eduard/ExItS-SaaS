@@ -51,6 +51,8 @@ Design: `docs/architecture/stage-b6-pos-storage-isolation.md`. Runbook: `docs/ru
 
 ## Styles
 
+- **Permanent design standard:** `src/Products/PinoyBusinessPOS/Docs/UI/exits-business-design-standard.md`. Read it before any
+  visual work. On pages that use `@/design-system`, it wins over the older look locks listed below.
 - `src/styles/globals.css` imports `shared/` and `business/` only. New Business styles go under `src/styles/business/`
   or a Business-scoped feature stylesheet.
 - The existing locks (button, modal, table, footer, export icons, tooltip, search clear, select, input, warn color,

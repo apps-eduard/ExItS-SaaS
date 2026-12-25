@@ -57,7 +57,7 @@ Client ownership: [`docs/architecture/client-experience-boundaries.md`](docs/arc
 - Platform Admin ownership stays separate from Personal and from POS Organization/Business UI.
 
 **Open decisions:**
-- Final Business visual direction is pending approval. Current Business screens are not an approved permanent standard.
+- Business visual direction is approved (owner, 2026-12-25): [`exits-business-design-standard.md`](src/Products/PinoyBusinessPOS/Docs/UI/exits-business-design-standard.md). Business screens that have not moved to it yet are not an approved permanent standard.
 - Soft Glass, Hybrid Glass, and EHG are legacy references only. Future active use requires explicit approval. Existing implementation is preserved until reconciliation.
 - Stage 1.2 reconciled active Cursor rules and UI docs so Soft Glass, Hybrid Glass, and EHG cannot auto-activate as mandatory styling. Historical lock files remain as legacy references.
 - PinoyLoanManager and PinoyPawnManager are not in scope for invented product rules. Pawn remains scaffold-only.
@@ -68,7 +68,7 @@ Architecture: [`src/Products/PinoyBusinessPOS/Docs/UI/exits-personal-business-vi
 
 - Product name: **ExItS**. Retail product name: **PinoyBusinessPOS**.
 - **Personal:** Modern Solid / Premium Balanced. Preserve existing functionality and visual independence. Soft Glass is not the mandatory Personal standard.
-- **Business:** Admin, POS, and Operations share one independent Business design system. Prioritize performance, usability, mobile and tablet use, and fast retail workflows. Final visual direction is pending approval.
+- **Business:** Admin, POS, and Operations share one independent Business design system. Prioritize performance, usability, mobile and tablet use, and fast retail workflows. Follows the approved Business Design Standard.
 - Do not apply Personal styling to Business, or the reverse.
 - Current incumbent UI (including Soft Glass / EHG implementations) is evidence, not automatic approval of those recipes as future standards.
 
