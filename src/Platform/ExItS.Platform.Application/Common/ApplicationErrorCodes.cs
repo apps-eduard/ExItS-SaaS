@@ -245,6 +245,14 @@ public static class ApplicationErrorCodes
     public const string UtangMigrationPreviewRequired = "application.utang_migration.preview_required";
     public const string UtangMigrationConfirmationMismatch = "application.utang_migration.confirmation_mismatch";
     public const string UtangMigrationBatchNotFound = "application.utang_migration.batch_not_found";
+    public const string UtangMigrationPreviewStale = "application.utang_migration.preview_stale";
+    public const string UtangMigrationFrozenAmountRequired = "application.utang_migration.frozen_amount_required";
+    public const string UtangMigrationInFlight = "application.utang_migration.in_flight";
+    public const string UtangMigrationNeedsManualReconcile = "application.utang_migration.needs_manual_reconcile";
+    public const string UtangMigrationDestinationUnavailable = "application.utang_migration.destination_unavailable";
+    public const string WorkflowIdempotencyConflict = "application.workflow.idempotency_conflict";
+    public const string AccountErasureNotAuthorized = "application.account.erasure_not_authorized";
+    public const string AccountDeletionIdentityStillActive = "application.account.deletion_identity_still_active";
     public const string ProductLocalRoleGrantConflict = "application.product_local_role.conflict";
     public const string ProductLocalRoleGrantNotFound = "application.product_local_role.not_found";
     public const string ProductLocalRoleMissing = "application.product_local_role.missing";

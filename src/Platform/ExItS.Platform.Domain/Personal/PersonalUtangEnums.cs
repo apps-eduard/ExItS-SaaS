@@ -34,7 +34,16 @@ public enum PersonalUtangMigrationBatchStatus
 {
     Previewed,
     Executed,
-    Failed
+    Failed,
+    ExecuteAccepted,
+    DestinationCommitted,
+    SourceDispositionApplied,
+    DestinationUnknown,
+    DestinationFailed,
+    SourceDispositionFailed,
+    Compensating,
+    Compensated,
+    NeedsManualReconcile
 }
 
 public enum PersonalUtangMigrationSourceType
@@ -56,7 +65,8 @@ public enum PersonalUtangMigrationItemStatus
     Previewed,
     Migrated,
     Skipped,
-    Blocked
+    Blocked,
+    DestinationCommitted
 }
 
 public enum PersonalUtangEntryType

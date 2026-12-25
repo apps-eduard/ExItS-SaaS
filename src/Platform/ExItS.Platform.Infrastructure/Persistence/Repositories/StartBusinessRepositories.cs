@@ -38,6 +38,23 @@ internal sealed class BusinessCreditOpeningBalanceRepository(PlatformDbContext d
         return Task.CompletedTask;
     }
 
+    public async Task<BusinessCreditOpeningBalance?> FindByOrganizationAndSourceAsync(
+        PlatformOrganizationId organizationId,
+        PersonalUtangMigrationSourceType sourceType,
+        Guid sourceRecordId,
+        CancellationToken cancellationToken = default)
+    {
+        var sourceTypeName = sourceType.ToString();
+        var record = await db.BusinessCreditOpeningBalances.AsNoTracking()
+            .FirstOrDefaultAsync(
+                x => x.OrganizationId == organizationId.Value
+                     && x.SourceType == sourceTypeName
+                     && x.SourceRecordId == sourceRecordId,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return record is null ? null : ToDomain(record);
+    }
+
     private static BusinessCreditOpeningBalance ToDomain(BusinessCreditOpeningBalanceRecord record) =>
         BusinessCreditOpeningBalance.Rehydrate(
             BusinessCreditOpeningBalanceId.From(record.Id),

@@ -1,5 +1,6 @@
 using ExItS.Platform.Domain.Identity;
 using ExItS.Platform.Domain.Organizations;
+using ExItS.Platform.Domain.Personal;
 
 namespace ExItS.Platform.Application.Organizations;
 
@@ -14,6 +15,12 @@ public interface IBusinessCreditOpeningBalanceRepository
         CancellationToken cancellationToken = default);
 
     Task AddAsync(BusinessCreditOpeningBalance balance, CancellationToken cancellationToken = default);
+
+    Task<BusinessCreditOpeningBalance?> FindByOrganizationAndSourceAsync(
+        PlatformOrganizationId organizationId,
+        PersonalUtangMigrationSourceType sourceType,
+        Guid sourceRecordId,
+        CancellationToken cancellationToken = default);
 }
 
 public interface IProductLocalRoleGrantRepository

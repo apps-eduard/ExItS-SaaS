@@ -193,7 +193,14 @@ internal static class PlatformApiResults
             or ApplicationErrorCodes.ProductLocalRoleGrantConflict
             or ApplicationErrorCodes.InvitationRequiresAuthenticatedPersonal
             or ApplicationErrorCodes.InvitationPersonalEmailUnverified
-            or DomainErrorCodes.PersonalUtangAlreadyMigrated => StatusCodes.Status409Conflict,
+            or DomainErrorCodes.PersonalUtangAlreadyMigrated
+            or ApplicationErrorCodes.UtangMigrationPreviewStale
+            or ApplicationErrorCodes.UtangMigrationInFlight
+            or ApplicationErrorCodes.UtangMigrationNeedsManualReconcile
+            or ApplicationErrorCodes.WorkflowIdempotencyConflict
+            or ApplicationErrorCodes.AccountDeletionIdentityStillActive
+            or ApplicationErrorCodes.AccountErasureNotAuthorized
+            or ApplicationErrorCodes.CustomerConnectionUnavailable => StatusCodes.Status409Conflict,
 
         ApplicationErrorCodes.PersonalReminderRateLimited
             or DomainErrorCodes.PersonalReminderRateLimited

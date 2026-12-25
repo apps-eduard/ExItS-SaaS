@@ -29,6 +29,8 @@ using ExItS.Platform.Infrastructure.Persistence;
 using ExItS.Platform.Infrastructure.Payments;
 using ExItS.Platform.Infrastructure.Personal;
 using ExItS.Platform.Infrastructure.Persistence.Repositories;
+using ExItS.Platform.Infrastructure.Workflows;
+using ExItS.Platform.Application.Workflows;
 using ExItS.Platform.Infrastructure.PrivacyCompliance;
 using ExItS.Platform.Infrastructure.Geography;
 using ExItS.Platform.Infrastructure.Reference;
@@ -177,6 +179,27 @@ public static class DependencyInjection
         services.AddScoped<IBusinessCreditOpeningBalanceRepository, BusinessCreditOpeningBalanceRepository>();
         services.AddScoped<IProductLocalRoleGrantRepository, ProductLocalRoleGrantRepository>();
         services.AddSingleton<IPersonalPushNotificationSink, NullPersonalPushNotificationSink>();
+        services.AddScoped<IPlatformWorkflowStore, PlatformWorkflowStore>();
+        services.AddScoped<IAccountLifecycleRecordStore, PlatformAccountLifecycleRecordStore>();
+        services.AddSingleton<IUtangMigrationSagaHooks, NullUtangMigrationSagaHooks>();
+        services.AddScoped<DispatchPlatformOutbox>();
+        services.AddScoped<ReconcilePlatformWorkflows>();
+        services.AddScoped<CoordinatePersonalAccountDeletion>();
+        services.AddScoped<RecoverPersonalUtangMigrations>();
+        services.AddScoped<ReceiveConsumerWorkflowEvent>();
+        services.AddScoped<ExecutePersonalUtangMigration>();
+        var environment = config["ASPNETCORE_ENVIRONMENT"]
+            ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+            ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+        var testingHost = string.Equals(environment, "Testing", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(
+                config["PlatformAuthentication:External:TestingEndpointEnabled"],
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        if (!testingHost)
+        {
+            services.AddHostedService<PlatformWorkflowRecoveryBackgroundService>();
+        }
         services.AddScoped<IPlatformUnitOfWork, PlatformUnitOfWork>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IEntitlementRefreshPolicy, ProvisionalEntitlementRefreshPolicy>();

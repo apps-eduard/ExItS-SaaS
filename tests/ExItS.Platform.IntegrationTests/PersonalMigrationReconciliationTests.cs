@@ -33,10 +33,10 @@ public sealed class PersonalMigrationReconciliationTests : IAsyncLifetime
     public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
 
     [Fact]
-    public async Task Fresh_database_applies_all_102_platform_migrations()
+    public async Task Fresh_database_applies_all_103_platform_migrations()
     {
         var applied = await MigrateLatestAsync();
-        Assert.Equal(102, applied.Count);
+        Assert.Equal(103, applied.Count);
         Assert.Contains(TransactionDate, applied);
         Assert.Contains(SoftDelete, applied);
         await AssertPersonalColumnsAsync();
@@ -54,7 +54,7 @@ public sealed class PersonalMigrationReconciliationTests : IAsyncLifetime
         await SeedHistoricalPersonalRowsAsync(owner, contactId, relationshipId, entryId);
 
         var applied = await MigrateLatestAsync();
-        Assert.Equal(102, applied.Count);
+        Assert.Equal(103, applied.Count);
         await AssertPersonalColumnsAsync();
 
         await using var connection = new NpgsqlConnection(ConnectionString);
@@ -93,16 +93,31 @@ public sealed class PersonalMigrationReconciliationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Current_102_migration_set_is_idempotent_when_applied_twice()
+    public async Task Current_103_migration_set_is_idempotent_when_applied_twice()
     {
         var first = await MigrateLatestAsync();
         var second = await MigrateLatestAsync();
         Assert.Equal(first, second);
-        Assert.Equal(102, second.Count);
+        Assert.Equal(103, second.Count);
 
         await using var context = CreateContext();
         Assert.Empty(await context.Database.GetPendingMigrationsAsync());
         await AssertPersonalColumnsAsync();
+    }
+
+    [Fact]
+    public async Task B74_workflow_migration_rolls_back_and_reapplies()
+    {
+        var applied = await MigrateLatestAsync();
+        Assert.Contains("20261224132919_AddB74PlatformWorkflowOutbox", applied);
+        await AssertWorkflowTablesAsync(expectedPresent: true);
+
+        await MigrateToAsync("20261130140000_AddPersonalContactSoftDelete");
+        await AssertWorkflowTablesAsync(expectedPresent: false);
+
+        var reapplied = await MigrateLatestAsync();
+        Assert.Contains("20261224132919_AddB74PlatformWorkflowOutbox", reapplied);
+        await AssertWorkflowTablesAsync(expectedPresent: true);
     }
 
     [Fact]
@@ -180,6 +195,22 @@ public sealed class PersonalMigrationReconciliationTests : IAsyncLifetime
     {
         await using var context = CreateContext();
         await context.Database.MigrateAsync(migrationId);
+    }
+
+    private async Task AssertWorkflowTablesAsync(bool expectedPresent)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT COUNT(*)::int
+            FROM information_schema.tables
+            WHERE table_schema = 'platform'
+              AND table_name IN ('outbox_messages', 'inbox_messages', 'workflow_operations', 'account_lifecycle_records')
+            """,
+            connection);
+        var count = Convert.ToInt32(await command.ExecuteScalarAsync());
+        Assert.Equal(expectedPresent ? 4 : 0, count);
     }
 
     private async Task AssertPersonalColumnsAsync()

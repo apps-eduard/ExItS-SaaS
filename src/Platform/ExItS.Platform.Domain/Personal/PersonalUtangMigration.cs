@@ -220,6 +220,70 @@ public sealed class PersonalUtangMigrationBatch
                 "Idempotency key is required.");
     }
 
+    public bool IsTerminalSuccess => Status == PersonalUtangMigrationBatchStatus.Executed;
+
+    public bool IsRecoverable =>
+        Status is PersonalUtangMigrationBatchStatus.ExecuteAccepted
+            or PersonalUtangMigrationBatchStatus.DestinationCommitted
+            or PersonalUtangMigrationBatchStatus.SourceDispositionApplied
+            or PersonalUtangMigrationBatchStatus.DestinationUnknown
+            or PersonalUtangMigrationBatchStatus.SourceDispositionFailed
+            or PersonalUtangMigrationBatchStatus.Compensating;
+
+    public void AcceptExecute()
+    {
+        if (Status == PersonalUtangMigrationBatchStatus.ExecuteAccepted)
+        {
+            return;
+        }
+
+        if (Status != PersonalUtangMigrationBatchStatus.Previewed
+            && Status != PersonalUtangMigrationBatchStatus.DestinationUnknown)
+        {
+            throw new DomainException(
+                DomainErrorCodes.InvalidPersonalUtangMigrationStatusTransition,
+                $"Cannot accept execute for a migration batch in status {Status}.");
+        }
+
+        Status = PersonalUtangMigrationBatchStatus.ExecuteAccepted;
+    }
+
+    public void MarkDestinationCommitted()
+    {
+        if (Status == PersonalUtangMigrationBatchStatus.DestinationCommitted)
+        {
+            return;
+        }
+
+        if (Status != PersonalUtangMigrationBatchStatus.ExecuteAccepted
+            && Status != PersonalUtangMigrationBatchStatus.DestinationUnknown)
+        {
+            throw new DomainException(
+                DomainErrorCodes.InvalidPersonalUtangMigrationStatusTransition,
+                $"Cannot commit destination for a migration batch in status {Status}.");
+        }
+
+        Status = PersonalUtangMigrationBatchStatus.DestinationCommitted;
+    }
+
+    public void MarkSourceDispositionApplied()
+    {
+        if (Status == PersonalUtangMigrationBatchStatus.SourceDispositionApplied)
+        {
+            return;
+        }
+
+        if (Status != PersonalUtangMigrationBatchStatus.DestinationCommitted
+            && Status != PersonalUtangMigrationBatchStatus.SourceDispositionFailed)
+        {
+            throw new DomainException(
+                DomainErrorCodes.InvalidPersonalUtangMigrationStatusTransition,
+                $"Cannot apply source disposition for a migration batch in status {Status}.");
+        }
+
+        Status = PersonalUtangMigrationBatchStatus.SourceDispositionApplied;
+    }
+
     public void MarkExecuted(DateTimeOffset utcNow)
     {
         EnsureUtc(utcNow);
@@ -228,7 +292,8 @@ public sealed class PersonalUtangMigrationBatch
             return;
         }
 
-        if (Status != PersonalUtangMigrationBatchStatus.Previewed)
+        if (Status != PersonalUtangMigrationBatchStatus.Previewed
+            && Status != PersonalUtangMigrationBatchStatus.SourceDispositionApplied)
         {
             throw new DomainException(
                 DomainErrorCodes.InvalidPersonalUtangMigrationStatusTransition,
@@ -237,6 +302,57 @@ public sealed class PersonalUtangMigrationBatch
 
         Status = PersonalUtangMigrationBatchStatus.Executed;
         ExecutedAtUtc = utcNow;
+    }
+
+    public void MarkDestinationUnknown()
+    {
+        if (Status is PersonalUtangMigrationBatchStatus.Executed
+            or PersonalUtangMigrationBatchStatus.DestinationCommitted
+            or PersonalUtangMigrationBatchStatus.NeedsManualReconcile)
+        {
+            throw new DomainException(
+                DomainErrorCodes.InvalidPersonalUtangMigrationStatusTransition,
+                $"Cannot mark destination unknown for a migration batch in status {Status}.");
+        }
+
+        Status = PersonalUtangMigrationBatchStatus.DestinationUnknown;
+    }
+
+    public void MarkDestinationFailed()
+    {
+        if (Status == PersonalUtangMigrationBatchStatus.Executed)
+        {
+            throw new DomainException(
+                DomainErrorCodes.InvalidPersonalUtangMigrationStatusTransition,
+                "Executed migration batches cannot be marked destination-failed.");
+        }
+
+        Status = PersonalUtangMigrationBatchStatus.DestinationFailed;
+    }
+
+    public void MarkSourceDispositionFailed()
+    {
+        if (Status != PersonalUtangMigrationBatchStatus.DestinationCommitted
+            && Status != PersonalUtangMigrationBatchStatus.SourceDispositionFailed)
+        {
+            throw new DomainException(
+                DomainErrorCodes.InvalidPersonalUtangMigrationStatusTransition,
+                $"Cannot mark source disposition failed for a migration batch in status {Status}.");
+        }
+
+        Status = PersonalUtangMigrationBatchStatus.SourceDispositionFailed;
+    }
+
+    public void MarkNeedsManualReconcile()
+    {
+        if (Status == PersonalUtangMigrationBatchStatus.Executed)
+        {
+            throw new DomainException(
+                DomainErrorCodes.InvalidPersonalUtangMigrationStatusTransition,
+                "Executed migration batches cannot be moved to manual reconcile.");
+        }
+
+        Status = PersonalUtangMigrationBatchStatus.NeedsManualReconcile;
     }
 
     public void MarkFailed(DateTimeOffset utcNow)
@@ -399,6 +515,23 @@ public sealed class PersonalUtangMigrationItem
             historyEntryIdsCsv,
             status,
             blockedReason);
+
+    public void MarkDestinationCommitted(
+        PersonalUtangMigrationDestinationType destinationType,
+        Guid destinationRecordId)
+    {
+        if (destinationRecordId == Guid.Empty)
+        {
+            throw new DomainException(
+                DomainErrorCodes.PersonalUtangMigrationSelectionRequired,
+                "Destination record id is required.");
+        }
+
+        DestinationType = destinationType;
+        DestinationRecordId = destinationRecordId;
+        Status = PersonalUtangMigrationItemStatus.DestinationCommitted;
+        BlockedReason = null;
+    }
 
     public void MarkMigrated(
         PersonalUtangMigrationDestinationType destinationType,

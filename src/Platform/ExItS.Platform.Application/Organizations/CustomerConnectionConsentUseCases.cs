@@ -2,6 +2,7 @@ using ExItS.Platform.Application.Catalog;
 using ExItS.Platform.Application.Common;
 using ExItS.Platform.Application.Identity;
 using ExItS.Platform.Application.Personal;
+using ExItS.Platform.Application.Workflows;
 using ExItS.Platform.Domain.Abstractions;
 using ExItS.Platform.Domain.Common;
 using ExItS.Platform.Domain.Identity;
@@ -41,10 +42,18 @@ public static class CustomerConnectionBlockSupport
         PlatformOrganizationId organizationId,
         CancellationToken cancellationToken)
     {
-        var active = await blocks
-            .FindActiveByPersonalAndOrganizationAsync(personalUserIdentityId, organizationId, cancellationToken)
-            .ConfigureAwait(false);
-        return active is not null;
+        try
+        {
+            var active = await blocks
+                .FindActiveByPersonalAndOrganizationAsync(personalUserIdentityId, organizationId, cancellationToken)
+                .ConfigureAwait(false);
+            return active is not null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Fail closed: if the block store cannot be read, treat the pair as blocked.
+            return true;
+        }
     }
 
     public static ApplicationResult<T> UnavailableFailure<T>() =>
@@ -58,7 +67,8 @@ public static class CustomerConnectionBlockSupport
         PlatformOrganizationId organizationId,
         DateTimeOffset utcNow,
         CustomerLinkRequestId? sourceRequestId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        DateTimeOffset? requestedAtUtc = null)
     {
         var existing = await blocks
             .FindByPersonalAndOrganizationAsync(personalUserIdentityId, organizationId, cancellationToken)
@@ -72,6 +82,12 @@ public static class CustomerConnectionBlockSupport
                 sourceRequestId);
             await blocks.AddAsync(created, cancellationToken).ConfigureAwait(false);
             return created;
+        }
+
+        // A delayed recovery must not undo a later explicit unblock.
+        if (requestedAtUtc is not null && existing.UpdatedAtUtc >= requestedAtUtc)
+        {
+            return existing;
         }
 
         existing.Activate(utcNow, sourceRequestId);
@@ -416,19 +432,28 @@ public sealed class DisconnectPersonalLinkedMerchant
     private readonly IPersonalOrganizationConnectionBlockRepository _blocks;
     private readonly IPlatformUnitOfWork _unitOfWork;
     private readonly IClock _clock;
+    private readonly IPlatformWorkflowStore? _workflows;
+    private readonly IUtangMigrationSagaHooks? _hooks;
+    private readonly IConsumerWorkflowPublisher? _publisher;
 
     public DisconnectPersonalLinkedMerchant(
         ILinkedCustomerAppUserRepository links,
         IBusinessCustomerRepository customers,
         IPersonalOrganizationConnectionBlockRepository blocks,
         IPlatformUnitOfWork unitOfWork,
-        IClock clock)
+        IClock clock,
+        IPlatformWorkflowStore? workflows = null,
+        IUtangMigrationSagaHooks? hooks = null,
+        IConsumerWorkflowPublisher? publisher = null)
     {
         _links = links;
         _customers = customers;
         _blocks = blocks;
         _unitOfWork = unitOfWork;
         _clock = clock;
+        _workflows = workflows;
+        _hooks = hooks;
+        _publisher = publisher;
     }
 
     public Task<ApplicationResult<PersonalLinkedMerchantDisconnectDto>> ExecuteAsync(
@@ -478,25 +503,86 @@ public sealed class DisconnectPersonalLinkedMerchant
                 revoked++;
             }
 
-            if (activateBlock)
+            if (_workflows is not null)
             {
-                await CustomerConnectionBlockSupport
-                    .ActivateOrCreateAsync(
-                        _blocks,
-                        personalUserIdentityId,
-                        organizationId,
-                        _clock.UtcNow,
-                        sourceRequestId: null,
+                var now = _clock.UtcNow;
+                await _workflows.EnqueueOutboxAsync(
+                        new PlatformOutboxMessage(
+                            Guid.NewGuid(),
+                            "LinkedCustomerAppUser",
+                            organizationId.Value,
+                            PlatformOutboxEventTypes.CustomerLinkRevoked,
+                            Guid.NewGuid(),
+                            $"{{\"organizationId\":\"{organizationId.Value:D}\",\"personalUserIdentityId\":\"{personalUserIdentityId.Value:D}\"}}",
+                            PlatformOutboxStatuses.Pending,
+                            0,
+                            now,
+                            now,
+                            null,
+                            null),
                         cancellationToken)
                     .ConfigureAwait(false);
+                if (activateBlock)
+                {
+                    await _workflows.EnqueueOutboxAsync(
+                            new PlatformOutboxMessage(
+                                Guid.NewGuid(),
+                                "PersonalOrganizationConnectionBlock",
+                                organizationId.Value,
+                                PlatformOutboxEventTypes.OrganizationDisconnectBlockRequested,
+                                Guid.NewGuid(),
+                                $"{{\"organizationId\":\"{organizationId.Value:D}\",\"personalUserIdentityId\":\"{personalUserIdentityId.Value:D}\"}}",
+                                PlatformOutboxStatuses.Pending,
+                                0,
+                                now,
+                                now,
+                                null,
+                                null),
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            // With a Consumer publisher the block is pending until Consumer receives the event.
+            var activateLocally = activateBlock && _publisher is null;
+            if (activateLocally)
+            {
+                try
+                {
+                    if (_hooks is not null)
+                    {
+                        await _hooks.AfterDisconnectRevokedAsync(organizationId.Value, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+
+                    await CustomerConnectionBlockSupport
+                        .ActivateOrCreateAsync(
+                            _blocks,
+                            personalUserIdentityId,
+                            organizationId,
+                            _clock.UtcNow,
+                            sourceRequestId: null,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    return ApplicationResult<PersonalLinkedMerchantDisconnectDto>.Success(
+                        new PersonalLinkedMerchantDisconnectDto(
+                            organizationId.Value,
+                            revoked,
+                            BlockActivated: false));
+                }
+            }
+
             return ApplicationResult<PersonalLinkedMerchantDisconnectDto>.Success(
                 new PersonalLinkedMerchantDisconnectDto(
                     organizationId.Value,
                     revoked,
-                    activateBlock));
+                    activateLocally));
         }
         catch (DomainException ex)
         {
