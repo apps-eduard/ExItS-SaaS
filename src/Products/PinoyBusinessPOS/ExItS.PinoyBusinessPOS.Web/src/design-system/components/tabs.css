@@ -1,0 +1,48 @@
+/* Tabs that name the page: as large as a title, because they are one. */
+.ds-tabs {
+  position: relative;
+  display: flex;
+  gap: var(--ds-space-6);
+  border-bottom: 1px solid var(--ds-line);
+}
+.ds-tab {
+  position: relative;
+  min-height: 52px;
+  margin: 0;
+  padding: 4px 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ds-ink-soft);
+  font: var(--ds-type-title);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--ds-time-quick) ease;
+}
+.ds-tab[aria-selected="true"] {
+  color: var(--ds-ink);
+}
+@media (hover: hover) {
+  .ds-tab:hover {
+    color: var(--ds-ink);
+  }
+}
+.ds .ds-tab:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+  border-radius: var(--ds-corner-mark);
+}
+.ds-tabs-mark {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ds-accent);
+  pointer-events: none;
+  transition:
+    transform var(--ds-time-medium) var(--ds-curve-arrive),
+    width var(--ds-time-medium) var(--ds-curve-arrive);
+}

@@ -1,0 +1,59 @@
+/* Segmented choice (D-018). The mark slides to the new choice. */
+.ds-choice {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--ds-corner-control);
+  background: var(--ds-press);
+}
+.ds-choice-mark {
+  position: absolute;
+  z-index: -1;
+  inset: 3px auto 3px 3px;
+  width: 44px;
+  border-radius: var(--ds-corner-small);
+  background: var(--ds-raised);
+  box-shadow: 0 1px 2px rgb(10 10 20 / 0.16);
+  transition: transform var(--ds-time-medium) var(--ds-curve-arrive);
+}
+.ds-choice-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 38px;
+  border-radius: var(--ds-corner-small);
+  color: var(--ds-ink-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--ds-time-quick) ease;
+}
+/* 44 pixels to press, also above and below the drawn part. */
+.ds-choice-item input {
+  position: absolute;
+  inset: -3px 0;
+  width: 100%;
+  height: calc(100% + 6px);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.ds-choice-item svg {
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.ds-choice-item:has(:checked) {
+  color: var(--ds-ink);
+}
+@media (hover: hover) {
+  .ds-choice-item:hover {
+    color: var(--ds-ink);
+  }
+}
+.ds-choice-item:has(:focus-visible) {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: -1px;
+}

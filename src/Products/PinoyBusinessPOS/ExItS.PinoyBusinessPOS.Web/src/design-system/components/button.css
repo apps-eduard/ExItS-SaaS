@@ -1,0 +1,157 @@
+/* Button (D-012). The surface is a layer behind the words: it gives way when pressed while the words stay still and sharp. */
+.ds-button {
+  --fill: transparent;
+  --fill-hover: var(--fill);
+  --fill-press: var(--fill-hover);
+  --edge: transparent;
+  --words: var(--ds-ink);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ds-control);
+  min-height: var(--ds-control);
+  margin: 0;
+  padding: 6px 20px;
+  border: 0;
+  border-radius: var(--ds-corner-control);
+  background: none;
+  color: var(--words);
+  font: 600 1rem/1.25 var(--ds-font);
+  letter-spacing: -0.005em;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ds-button[data-full] {
+  width: 100%;
+}
+.ds-button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--edge);
+  border-radius: inherit;
+  background: var(--fill);
+  transition:
+    inset var(--ds-time-long) var(--ds-curve-release),
+    background-color var(--ds-time-short) ease,
+    border-color var(--ds-time-short) ease;
+}
+.ds-button[data-variant="primary"] {
+  --fill: var(--ds-primary);
+  --fill-hover: var(--ds-primary-hover);
+  --fill-press: var(--ds-primary-press);
+  --words: var(--ds-on-primary);
+}
+.ds-button[data-variant="outline"] {
+  --edge: var(--ds-line-strong);
+  --fill-hover: color-mix(in srgb, var(--ds-ink) 6%, transparent);
+  --fill-press: color-mix(in srgb, var(--ds-ink) 12%, transparent);
+}
+@media (hover: hover) {
+  .ds-button:not(:disabled):hover::before {
+    inset: -1px;
+    background: var(--fill-hover);
+  }
+}
+.ds-button:not(:disabled):active::before {
+  inset: 2px;
+  background: var(--fill-press);
+  transition-duration: var(--ds-time-press);
+  transition-timing-function: ease-out;
+}
+.ds-button:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 3px;
+}
+.ds-button:disabled {
+  cursor: not-allowed;
+}
+.ds-button:disabled:not([aria-busy="true"]) {
+  --words: var(--ds-on-disabled);
+  --edge: transparent;
+  --fill: var(--ds-disabled);
+}
+.ds-button[data-variant="outline"]:disabled:not([aria-busy="true"]) {
+  --fill: transparent;
+  --edge: var(--ds-line);
+}
+.ds-button[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* The place of the icon. Without an icon it has no width until the ring needs it. */
+.ds-button-slot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 0;
+  height: 20px;
+  margin-right: 0;
+  transition:
+    width var(--ds-time-medium) var(--ds-curve-arrive),
+    margin-right var(--ds-time-medium) var(--ds-curve-arrive);
+}
+.ds-button[data-icon] .ds-button-slot,
+.ds-button[aria-busy="true"] .ds-button-slot {
+  width: 20px;
+  margin-right: 10px;
+}
+.ds-button-slot > * {
+  grid-area: 1 / 1;
+}
+.ds-button-icon {
+  display: grid;
+  transition: opacity var(--ds-time-quick) ease;
+}
+.ds-button-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.ds-button[aria-busy="true"] .ds-button-icon {
+  opacity: 0;
+}
+.ds-button-ring {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.75;
+  opacity: 0;
+  transition: opacity var(--ds-time-quick) ease;
+}
+.ds-button-ring circle {
+  stroke-dasharray: 0 100;
+  transition: stroke-dasharray var(--ds-time-long) var(--ds-curve-arrive);
+}
+.ds-button[aria-busy="true"] .ds-button-ring {
+  opacity: 1;
+  animation: ds-turn var(--ds-loop-turn) linear infinite;
+}
+.ds-button[aria-busy="true"] .ds-button-ring circle {
+  stroke-dasharray: 72 28;
+}
+@keyframes ds-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes ds-breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
+:root[data-motion="reduced"] .ds-button[aria-busy="true"] .ds-button-ring {
+  animation: ds-breathe var(--ds-loop-breathe) ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-button[aria-busy="true"] .ds-button-ring {
+    animation: ds-breathe var(--ds-loop-breathe) ease-in-out infinite;
+  }
+}

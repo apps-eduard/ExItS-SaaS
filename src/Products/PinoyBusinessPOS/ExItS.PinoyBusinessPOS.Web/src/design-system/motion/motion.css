@@ -1,0 +1,39 @@
+/*
+  Movement (D-028). The same names and values as motion.ts; design-system.guard.test.ts keeps the two equal.
+  Components use the names and never a number of their own.
+*/
+.ds {
+  --ds-time-press: 60ms;
+  --ds-time-quick: 120ms;
+  --ds-time-short: 160ms;
+  --ds-time-medium: 200ms;
+  --ds-time-long: 280ms;
+  --ds-time-settle: 420ms;
+
+  --ds-curve-arrive: cubic-bezier(0.3, 0.9, 0.3, 1);
+  --ds-curve-travel: cubic-bezier(0.2, 0, 0, 1);
+  --ds-curve-leave: cubic-bezier(0.4, 0, 0.8, 0.6);
+  --ds-curve-release: cubic-bezier(0.3, 1.7, 0.5, 1);
+
+  --ds-loop-turn: 1000ms;
+  --ds-loop-breathe: 1600ms;
+}
+
+/* Reduced movement: things change at once. Loops become a slow change of strength, set where they are used. */
+:root[data-motion="reduced"] .ds {
+  --ds-time-press: 0ms;
+  --ds-time-short: 0ms;
+  --ds-time-medium: 0ms;
+  --ds-time-long: 0ms;
+  --ds-time-settle: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds {
+    --ds-time-press: 0ms;
+    --ds-time-short: 0ms;
+    --ds-time-medium: 0ms;
+    --ds-time-long: 0ms;
+    --ds-time-settle: 0ms;
+  }
+}

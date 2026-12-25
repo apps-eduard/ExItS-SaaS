@@ -1,0 +1,165 @@
+/*
+  Themes of the ExItS Business Design System. The only place color values live.
+  Mangosteen is the approved default (D-011 in ExItS-Design). Values are copied from the frozen reference, never adjusted here.
+
+  A theme applies inside `.ds` only, so pages that have not moved yet, and Pinoy One, cannot see it.
+  Light, dark or system comes from `data-theme` on <html>, which the app already sets before first paint.
+  The dark values are written twice (chosen, and followed from the device). design-system.guard.test.ts keeps them equal.
+*/
+.ds {
+  color-scheme: light;
+  --ds-ground: #2b1627;
+  --ds-ground-raise: #432539;
+  --ds-ground-line: #5e3d55;
+  --ds-on-ground: #f7eff3;
+  --ds-on-ground-soft: #cdb4c4;
+  --ds-nav-on: #4e2c43;
+  --ds-nav-on-ink: #ffffff;
+  --ds-nav-on-mark: #ddae57;
+  --ds-mark: #ddae57;
+  --ds-sheet: #fdfdfd;
+  --ds-stage: #f5f4f5;
+  --ds-canvas: #eceaec;
+  --ds-raised: #ffffff;
+  --ds-press: #f1eff1;
+  --ds-line: #dbd7da;
+  --ds-line-strong: #7f747b;
+  --ds-ink: #21161e;
+  --ds-ink-soft: #5c5158;
+  --ds-focus: #8b3a78;
+  --ds-primary: #5b1e4b;
+  --ds-primary-hover: #48153a;
+  --ds-primary-press: #340d29;
+  --ds-on-primary: #ffffff;
+  --ds-secondary: #55364d;
+  --ds-on-secondary: #ffffff;
+  --ds-secondary-soft: #dcd0d9;
+  --ds-secondary-hover: #cfc0cb;
+  --ds-secondary-press: #c1afbc;
+  --ds-accent: #ddae57;
+  --ds-on-accent: #24131f;
+  --ds-accent-ink: #76500f;
+  --ds-selected: #f0dcea;
+  --ds-on-selected: #47163a;
+  --ds-disabled: #e4e1e3;
+  --ds-on-disabled: #7e757b;
+  --ds-success: #1c6640;
+  --ds-success-soft: #ddeee4;
+  --ds-warning: #854800;
+  --ds-warning-soft: #fbe8cf;
+  --ds-danger: #ae241c;
+  --ds-danger-soft: #fbe1de;
+  --ds-info: #28568d;
+  --ds-info-soft: #dfe9f5;
+  --ds-danger-fill: #ae241c;
+  --ds-danger-hover: #921b14;
+  --ds-danger-press: #76130e;
+  --ds-on-danger: #ffffff;
+  --ds-lift: 0 0 0 1px rgb(36 19 31 / 0.05), 0 1px 3px rgb(36 19 31 / 0.1);
+}
+
+:root[data-theme="dark"] .ds {
+  color-scheme: dark;
+  --ds-ground: #150b12;
+  --ds-ground-raise: #30202b;
+  --ds-ground-line: #44313e;
+  --ds-on-ground: #f5eef2;
+  --ds-on-ground-soft: #b9a8b3;
+  --ds-nav-on: #412a3a;
+  --ds-nav-on-ink: #ffffff;
+  --ds-nav-on-mark: #e4b963;
+  --ds-mark: #e4b963;
+  --ds-sheet: #1d161b;
+  --ds-stage: #241c21;
+  --ds-canvas: #2b2328;
+  --ds-raised: #3a3037;
+  --ds-press: #32292f;
+  --ds-line: #4b3f47;
+  --ds-line-strong: #9c8f98;
+  --ds-ink: #f3f0f2;
+  --ds-ink-soft: #c3bac0;
+  --ds-focus: #e4b963;
+  --ds-primary: #d3bdce;
+  --ds-primary-hover: #e1d0dd;
+  --ds-primary-press: #bba3b6;
+  --ds-on-primary: #2b1026;
+  --ds-secondary: #e2d8e0;
+  --ds-on-secondary: #241c22;
+  --ds-secondary-soft: #50434d;
+  --ds-secondary-hover: #5e505a;
+  --ds-secondary-press: #41363e;
+  --ds-accent: #e4b963;
+  --ds-on-accent: #24131f;
+  --ds-accent-ink: #ebc67c;
+  --ds-selected: #5a3650;
+  --ds-on-selected: #fbf0f7;
+  --ds-disabled: #322d30;
+  --ds-on-disabled: #8f868c;
+  --ds-success: #8fd3ac;
+  --ds-success-soft: #1d3a2b;
+  --ds-warning: #f2bc73;
+  --ds-warning-soft: #4a300f;
+  --ds-danger: #ffb1a6;
+  --ds-danger-soft: #582420;
+  --ds-info: #a6c8f2;
+  --ds-info-soft: #213a5a;
+  --ds-danger-fill: #a32c25;
+  --ds-danger-hover: #b0332b;
+  --ds-danger-press: #861f19;
+  --ds-on-danger: #ffffff;
+  --ds-lift: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .ds {
+    color-scheme: dark;
+    --ds-ground: #150b12;
+    --ds-ground-raise: #30202b;
+    --ds-ground-line: #44313e;
+    --ds-on-ground: #f5eef2;
+    --ds-on-ground-soft: #b9a8b3;
+    --ds-nav-on: #412a3a;
+    --ds-nav-on-ink: #ffffff;
+    --ds-nav-on-mark: #e4b963;
+    --ds-mark: #e4b963;
+    --ds-sheet: #1d161b;
+    --ds-stage: #241c21;
+    --ds-canvas: #2b2328;
+    --ds-raised: #3a3037;
+    --ds-press: #32292f;
+    --ds-line: #4b3f47;
+    --ds-line-strong: #9c8f98;
+    --ds-ink: #f3f0f2;
+    --ds-ink-soft: #c3bac0;
+    --ds-focus: #e4b963;
+    --ds-primary: #d3bdce;
+    --ds-primary-hover: #e1d0dd;
+    --ds-primary-press: #bba3b6;
+    --ds-on-primary: #2b1026;
+    --ds-secondary: #e2d8e0;
+    --ds-on-secondary: #241c22;
+    --ds-secondary-soft: #50434d;
+    --ds-secondary-hover: #5e505a;
+    --ds-secondary-press: #41363e;
+    --ds-accent: #e4b963;
+    --ds-on-accent: #24131f;
+    --ds-accent-ink: #ebc67c;
+    --ds-selected: #5a3650;
+    --ds-on-selected: #fbf0f7;
+    --ds-disabled: #322d30;
+    --ds-on-disabled: #8f868c;
+    --ds-success: #8fd3ac;
+    --ds-success-soft: #1d3a2b;
+    --ds-warning: #f2bc73;
+    --ds-warning-soft: #4a300f;
+    --ds-danger: #ffb1a6;
+    --ds-danger-soft: #582420;
+    --ds-info: #a6c8f2;
+    --ds-info-soft: #213a5a;
+    --ds-danger-fill: #a32c25;
+    --ds-danger-hover: #b0332b;
+    --ds-danger-press: #861f19;
+    --ds-on-danger: #ffffff;
+    --ds-lift: none;
+  }
+}

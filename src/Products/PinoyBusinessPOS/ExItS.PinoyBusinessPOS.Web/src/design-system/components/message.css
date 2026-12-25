@@ -1,0 +1,38 @@
+.ds-message {
+  --tone: var(--ds-info);
+  --wash: var(--ds-info-soft);
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--ds-corner-control);
+  background: var(--wash);
+  color: var(--ds-ink);
+  font: var(--ds-type-small);
+}
+.ds-message[data-tone="danger"] {
+  --tone: var(--ds-danger);
+  --wash: var(--ds-danger-soft);
+}
+.ds-message[data-tone="success"] {
+  --tone: var(--ds-success);
+  --wash: var(--ds-success-soft);
+}
+.ds-message[data-tone="offline"] {
+  --tone: var(--ds-warning);
+  --wash: var(--ds-warning-soft);
+}
+.ds-message > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--tone);
+}
+.ds-message p {
+  margin: 0;
+}
+.ds-message p + p {
+  margin-top: 4px;
+}
+.ds-message-title {
+  font-weight: 600;
+}

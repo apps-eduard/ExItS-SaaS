@@ -1,0 +1,38 @@
+/* Type, gaps and corners (D-007 to D-009, D-014, P-039 as accepted). Use the names; a screen never writes its own numbers. */
+.ds {
+  --ds-font: "Open Sans", "IBM Plex Sans", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+
+  --ds-type-display: 600 clamp(2.5rem, 1.1rem + 3.1vw, 4rem) / 1.06 var(--ds-font);
+  --ds-type-title: 600 clamp(1.5rem, 1.42rem + 0.3vw, 1.75rem) / 2.125rem var(--ds-font);
+  --ds-type-section: 600 1.125rem / 1.5rem var(--ds-font);
+  --ds-type-body: 400 1rem / 1.5rem var(--ds-font);
+  --ds-type-small: 400 0.875rem / 1.25rem var(--ds-font);
+  --ds-type-label: 600 0.875rem / 1.25rem var(--ds-font);
+
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+
+  --ds-corner-mark: 6px;
+  --ds-corner-small: 8px;
+  --ds-corner-control: 10px;
+  --ds-corner-card: 12px;
+  --ds-corner-sheet: 16px;
+
+  --ds-control: 48px;
+
+  color: var(--ds-ink);
+  font: var(--ds-type-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.ds,
+.ds *,
+.ds *::before,
+.ds *::after {
+  box-sizing: border-box;
+}
