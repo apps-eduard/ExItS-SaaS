@@ -173,9 +173,12 @@ public sealed class ResolvePublicUserId
             purpose = purpose[..64];
         }
 
+        var requiresPersonalTarget = purpose.StartsWith("personal", StringComparison.Ordinal)
+            || purpose is "utang-people";
+
         var target = await _users.GetByPublicUserIdAsync(normalized, cancellationToken).ConfigureAwait(false);
         var targetEligible = target is not null && target.Status is AccountStatus.Active;
-        if (targetEligible && purpose.StartsWith("personal", StringComparison.Ordinal))
+        if (targetEligible && requiresPersonalTarget)
         {
             targetEligible = await IsEligiblePersonalTargetAsync(target!, cancellationToken).ConfigureAwait(false);
         }

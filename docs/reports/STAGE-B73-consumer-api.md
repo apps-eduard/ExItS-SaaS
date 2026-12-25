@@ -2,12 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Status | B7.3.2A security & identity hardening implemented on `fix/b732-consumer-security` (`c5364ec79`). Stop for B7.3.2 integration and independent re-acceptance. Do not merge to `main`. |
+| Status | B7.3.2C consolidated security (`B7.3.2A`) & persistence (`B7.3.2B`) hardening on `integration/b732-consumer-hardening` (base `a7d40ff31d9911feef50b3488d219e02105dadf0`). Stop for independent re-acceptance. Do not merge to `main`. |
 | Date | 2026-12-25 |
 | Foundation baseline | `580e33db7e06ed6050884667e68d17d41584280a` |
 | Initial B7.3 commits | feature `b173978d6ec12479f6748f8fc6ac8c4c590d967e`; docs `990a40b6b9efcb84ff092a1f26edfcb1c79beee3` (independent acceptance **FAIL**) |
-| B7.3.1 remediation commits | `7ce1be31c53074f9ccaf787cb71e47a8749e4776`; docs `a7d40ff31d9911feef50b3488d219e02105dadf0` (`C1`, `H4` PASS; `H1`–`H3`, `H5`, `M1` FAIL) |
-| B7.3.2A security commit | `c5364ec79d4f5b176e6f42efb02a75be9c203cbb` on `fix/b732-consumer-security` |
+| B7.3.1 remediation commits | `7ce1be31c53074f9ccaf787cb71e47a8749e4776`; docs `a7d40ff31d9911feef50b3488d219e02105dadf0` (`C1`, `H4` closed; `H1`–`H3`, `H5`, `M1` open) |
+| B7.3.2A security commits | feature `c5364ec79d4f5b176e6f42efb02a75be9c203cbb`; docs `72477b9183a4d4fb0032b81e949eab3c221d649e` (`fix/b732-consumer-security`) |
+| B7.3.2B persistence commits | feature `fbf8be14f022ac07f2fa7be0aa5f5b44fe3ebf7a`; docs `b63d5b56310bb9e0d0a7944858a0de5740437cdd` (`fix/b732-consumer-persistence`) |
 | Runtime cutover | Not authorized. Platform Personal runtime remains. |
 
 ## Delivered capability
@@ -28,16 +29,19 @@ Runtime cutover, Pinoy One base-URL switch, Platform `personal_*` map removal, A
 
 ## Persistence
 
-Migration `20261224132237_AddConsumerWorkerLeases` adds reminder/todo lease columns, todo reminder attempt count, and unique `delivery_key`. Production APIs must not migrate on startup. Migrations still run as the owner role.
+- Migration `20261224132237_AddConsumerWorkerLeases` adds reminder/todo lease columns, todo reminder attempt count, and unique `delivery_key`.
+- Migration `20261225034051_AddB732BConsumerProfilePhotosAndContactEmailUniqueness` (`B7.3.2B`) adds durable PostgreSQL profile photo columns (`profile_photo_content`, `profile_photo_content_type`, `profile_photo_size_bytes`, `profile_photo_sha256`, `profile_photo_updated_at_utc`) + `ck_personal_user_profiles_photo_size` (`<= 2 MB`) on `consumer.personal_user_profiles`, adds stored generated `normalized_email` (`NULLIF(lower(btrim(email)), '')`) on `consumer.personal_contacts`, reconciles pre-existing duplicate active emails without silent financial/contact loss (prioritizing ledger/connection/link-bearing contacts, refusing multi-ledger conflicts, backfilling missing phone, and soft-archiving unreferenced duplicates), and replaces `ux_personal_contacts_owner_active_email` with `(owner_user_identity_id, normalized_email) WHERE normalized_email IS NOT NULL AND is_deleted = FALSE AND status NOT IN ('Deleted', 'Archived')`.
+- Production APIs must not migrate on startup. Migrations still run as the owner role.
 
-## Verification (B7.3.1 Remediation)
+## Verification (B7.3.2B Persistence & API Parity Hardening)
 
-- Red-phase audit reproduction (`B731AuditFindingsReproductionTests`, 5 tests): **5/5 FAILED** on un-remediated HEAD `990a40b6b9efcb84ff092a1f26edfcb1c79beee3`, **5/5 PASSED** after remediation.
-- `dotnet restore ExItS.slnx`: PASS.
-- `dotnet build ExItS.slnx -c Release --no-restore --no-incremental`: **0 errors, 98 warnings** (0 warnings in `src/Consumer/*`).
-- Solution Release tests: `ExItS.Consumer.IntegrationTests` **25/25** (including `B731LivePlatformConsumerInteropTests` spawning real `ExItS.Platform.Api` + `ExItS.Consumer.Api` on separate `postgres:18` containers, 20-way concurrent settlement + 12-way concurrent entry conservation, 6-worker 46-item load + crashed-lease recovery, and PostgreSQL 18 `pg_dump`/`pg_restore` roundtrip), `ArchitectureTests` **238/238**, `BackupRestore` **14/14**, `Deployment` **41/41**, `LocalValidation.Supervisor` **3/3**, `Platform.Unit` **1,490/1,490**, `PinoyBusinessPOS.Unit` **2,354/2,354**, `ApiClient` **67/67**, `PinoyBuyNowPayLater.Unit` **70/70**, `PinoyLoanManager.Unit` **13/13**, `PinoyPawnManager.Unit` **5/5**, `PosCheckoutConcurrencyAndReliabilityTests` **17/17**, Pinoy One API Vitest **83/83** (19 files).
-- Live disposable PostgreSQL **18**: owner provision, migrate, rollback to `20261224082046_AddConsumerSupportingIndexes`, reapply `20261224132237_AddConsumerWorkerLeases`, and `pg_dump`/`pg_restore` verification PASS; 21 personal tables; 0 cross-owner FKs.
-- Portfolio independence: `SourceTreeStructureArchitectureTests` and `ConsumerApiArchitectureTests` PASS; no foreign nested product tree.
+- Red-to-Green live reproduction (`B732BPersistenceAndParityTests`): **4/4 FAILED** on unmodified `a7d40ff31d9911feef50b3488d219e02105dadf0`; **5/5 PASSED** on `fix/b732-consumer-persistence` against live `ExItS.Platform.Api` + two separate `ExItS.Consumer.Api` host processes + disposable PostgreSQL **18** containers (`exits_consumer_app` least-privilege role), covering:
+  - Authoritative Platform (`GET/PUT /api/v1/personal/identity` for `DisplayName`, `FirstName`, `LastName`, `Phone`) + Consumer (`personal_user_profiles` + `personal_user_addresses`) profile persistence across `PUT` -> `GET`, multi-instance reads, host restart, CSRF enforcement (`X-XSRF-TOKEN`), and Personal `Bearer` auth (`M1`).
+  - Durable PostgreSQL profile photo storage (zero RAM dictionary) with magic-byte (`JPEG`/`PNG`/`WebP`), MIME-consistency, and `2 MB` size enforcement across multi-instance reads, host restart, safe replacement, authorization isolation, and PostgreSQL 18 `pg_dump` -> `pg_restore` + `RestoreValidator` (`M1`).
+  - Database-enforced normalized active-email contact uniqueness across all non-deleted lifecycle statuses (`LocalOnly`, `Identified`, `Invited`, `Linked`), 12-way concurrent duplicate creation (`1` `201 Created` + `11` `409 Conflict` + `1` DB row), soft-delete + recreation + restore `409` conflict, and pre-index duplicate migration reconciliation + step-down rollback/reapply (`M1`).
+  - Browser-cookie (with mandatory `X-XSRF-TOKEN` + `.ExItS.Consumer.Antiforgery` forwarding, zero `X-ExItS-Session-Token` synthesis) and Personal `Bearer` ExItS ID / QR contact resolution with accurate `400`/`401`/`403`/`404`/`503` status semantics and non-Personal target masking (`H5`).
+- `dotnet restore ExItS.slnx` and `dotnet build ExItS.slnx -c Release --no-restore --no-incremental`: **0 errors, 98 pre-existing warnings** (0 warnings in `src/Consumer/*`, 0 new warnings).
+- Release test suites: `ExItS.Consumer.IntegrationTests` **30/30**, `ExItS.ArchitectureTests` **238/238**, `ExItS.BackupRestore.Tests` **14/14**, `ExItS.Platform.UnitTests` **1,490/1,490**, targeted `ExItS.Platform.IntegrationTests` **20/20**, `ExItS.Deployment.Tests` **41/41**, `ExItS.LocalValidation.Supervisor.Tests` **3/3**, `ExItS.PinoyBusinessPOS.UnitTests` **2,354/2,354**, `ExItS.PinoyBusinessPOS.ApiClient.Tests` **67/67**, `ExItS.PinoyBuyNowPayLater.UnitTests` **70/70**, `ExItS.PinoyLoanManager.UnitTests` **13/13**, `ExItS.PinoyPawnManager.UnitTests` **5/5**, Pinoy One Web Vitest compatibility **46/46** (5 files).
 
 ## Security Hardening & Verification (B7.3.2A — `fix/b732-consumer-security`)
 
@@ -55,10 +59,33 @@ Migration `20261224132237_AddConsumerWorkerLeases` adds reminder/todo lease colu
   - Unmodified `a7d40ff31`: `B732ASecurityHardeningTests` **0/7 passed (`7/7 FAILED`)** and `B731LivePlatformConsumerInteropTests` **FAILED** (`PlatformAdministrator` Bearer token returned `200 OK`).
   - Remediated `c5364ec79`: `dotnet build ExItS.slnx -c Release --no-restore --no-incremental` **0 errors, 98 pre-existing warnings**; `ExItS.Consumer.IntegrationTests` **33/33 PASS** (`B732ASecurityHardeningTests` **7/7 PASS**); `ArchitectureTests` **238/238 PASS**; `Platform.UnitTests` **1,490/1,490 PASS**; `Platform.IntegrationTests` (targeted security/session/public-ID/token/antiforgery/governance) **38/38 PASS**; `PinoyBusinessPOS.UnitTests` **2,354/2,354 PASS**; `ApiClient.Tests` **67/67 PASS**; `BackupRestore.Tests` **14/14 PASS**; `Deployment.Tests` **41/41 PASS**; `LocalValidation.Supervisor.Tests` **3/3 PASS**; `PinoyBuyNowPayLater.UnitTests` **70/70 PASS**; `PinoyLoanManager.UnitTests` **13/13 PASS**; `PinoyPawnManager.UnitTests` **5/5 PASS** (`4,366` passed, `0` failed, `0` skipped).
 
+## Consolidated Hardening & Verification (B7.3.2C — `integration/b732-consumer-hardening`)
+
+- **Branch Consolidation (History Preserved):**
+  - Integrated `fix/b732-consumer-security` (`72477b9183a4d4fb0032b81e949eab3c221d649e`, feature `c5364ec79d4f5b176e6f42efb02a75be9c203cbb`) and `fix/b732-consumer-persistence` (`b63d5b56310bb9e0d0a7944858a0de5740437cdd`, feature `fbf8be14f022ac07f2fa7be0aa5f5b44fe3ebf7a`) onto `feat/b73-consumer-api` (`a7d40ff31d9911feef50b3488d219e02105dadf0`) using `--no-ff` merges without rewriting commit history.
+- **Semantic Conflict Resolutions & Cross-Branch Hardening:**
+  - **Authoritative Classification + Boundary-Clean Hydration (`IPlatformAccessTokenRepository`, `AccessTokenUseCases`, `HttpPlatformIdentityClient`):** Extended `PlatformAccessTokenIntrospectionDto` with `FirstName`, `LastName`, `Phone` alongside B7.3.2A's authoritative `AccountClass`, `AccountProfileId`, `HomeOrganizationId`, `Email`, `PublicUserId`. Replaced B7.3.2A's `GET /api/v1/personal/profile` hydration (which wrote `platform.personal_user_profiles`) with B7.3.2B's `GET /api/v1/personal/identity`, maintaining `0` `platform.personal_user_profiles` writes during Consumer API operation.
+  - **Dual-Mode Authenticated Profile Identity Updates & Partial-Patch Preservation (`PlatformInternalIdentityUseCases`, `PersonalIdentityContractEndpoints`, `PersonalIdentityContractUseCases`, `HttpPlatformIdentityClient`):** Aligned `UpdateInternalPersonalIdentity` partial-patch preservation (`request.Field ?? user.Field`, explicit `""` clearing optional fields, blank `DisplayName` -> `400`, `PublicUserId` + `QrPayload` allocation) with `ManagePersonalIdentityFields`. Enforced B7.3.2A credential-conflict (`401`), non-Personal/org-bound Bearer (`403`), active Platform role/profile (`403`), and active Personal profile (`403`) invariants on `/api/v1/personal/identity`.
+  - **Cross-Database Profile Pre-Validation, Partial-Failure Compensation & Retry Convergence (`ConsumerRuntimeService`):** Pre-validates all Consumer profile/address field lengths, `YYYY-MM-DD` date format, visibility enum, and non-blank `DisplayName` before mutating `ExItS_Platform`. Captures prior Platform identity snapshot and executes compensating rollback on `ExItS_Platform` if `ExItS_Consumer` persistence fails, returning `503 consumer.persistence.unavailable` (**never** false `200 OK`) and converging cleanly on idempotent retry.
+  - **Public-ID Resolution Error Mapping & Scope Guards (`HttpPlatformIdentityClient`, `PublicIdentityEndpoints`, `PublicIdentityUseCases`):** Fixed cross-branch error-code mismatch where `DomainErrorCodes.InvalidPublicUserId` (`"platform.public_user_id.invalid"`) fell through to `503` instead of `400 Bad Request`, while preserving B7.3.2A caller/target scope checks, `AuditOutcome.Denied` audit entries, and `"platform.antiforgery.invalid"` `400` propagation.
+  - **Production S2S Secret Strength (`PlatformInternalIdentityEndpoints`, `Consumer.Api/Program.cs`):** Enforced minimum `32`-character non-whitespace `PlatformAuth:InternalServiceToken` (`503 platform.internal_auth.unconfigured` on Platform; fail-fast startup throw in Production on Consumer) with SHA-256 `CryptographicOperations.FixedTimeEquals` comparison (`401 platform.internal_auth.unauthorized` on wrong/missing header) and explicit non-wildcard `AllowedHosts` in Production.
+- **Migration Inventory & Stage B7.5 Reconciliation Plan (`B7.4.1` Not Integrated Now):**
+  - `ConsumerDbContext` (`HasPendingModelChanges() == false`): `3` migrations (`20261224064912_InitialConsumerFoundation`, `20261224132237_AddConsumerWorkerLeases`, `20261225034051_AddB732BConsumerProfilePhotosAndContactEmailUniqueness`).
+  - `PlatformDbContext` (`HasPendingModelChanges() == false`): `102` migrations (zero new Platform migrations).
+  - Accepted `feat/b74-consumer-workflows` (`27b837a0cd87dcfa31a61126e45066c2f5618bd1`, untouched) contains `20261224234500_AddConsumerCrossServiceSagaPersistence` branched from `20261224132237_AddConsumerWorkerLeases`. Because `B7.3.2B` (`consumer.personal_user_profiles` photo columns + `consumer.personal_contacts` normalized email index) and `B7.4.1` (`consumer.consumer_saga_*` / outbox tables) modify disjoint tables, Stage **B7.5** will reconcile `ConsumerDbContextModelSnapshot.cs` (`0` DDL conflict; verify sequential migration apply `Initial` -> `WorkerLeases` -> `SagaPersistence` -> `B732BProfilePhotos` and regenerate Designer snapshot on the final tip so `HasPendingModelChanges() == false`).
+- **Targeted Release Verification (`integration/b732-consumer-hardening`):**
+  - `dotnet build ExItS.slnx -c Release --no-restore --no-incremental`: **0 errors, 98 pre-existing warnings** (0 new warnings).
+  - `ExItS.Consumer.IntegrationTests`: **42/42 PASS** (`0` failed, `0` skipped) on live `Platform.Api` + `Consumer.Api` host processes and disposable Testcontainers PostgreSQL **18** (`B732ASecurityHardeningTests` `7/7`, `B732BPersistenceAndParityTests` `5/5`, `B732CConsolidatedHardeningTests` `4/4`, `B731AcceptanceRemediationTests` `5/5`, `B731LivePlatformConsumerInteropTests` `1/1`, `ConsumerApiIntegrationTests` `10/10`, `ConsumerFoundationMigrationTests` `10/10`).
+  - `ExItS.ArchitectureTests`: **238/238 PASS** (`0` failed, `0` skipped).
+  - `ExItS.BackupRestore.Tests`: **14/14 PASS** (`0` failed, `0` skipped).
+  - Targeted `ExItS.Platform.UnitTests` (`Identity|Personal|Authorization|AccessToken`): **480/480 PASS** (`0` failed, `0` skipped).
+  - Targeted `ExItS.Platform.IntegrationTests` (`SessionIsolation|PublicIdentity|AccessToken|Antiforgery|PlatformDatabaseGovernance|ApiPersonalAccount`): **44/44 PASS** (`0` failed, `0` skipped).
+  - Combined targeted verification total: **818 passed, 0 failed, 0 skipped**.
+
 ## Security limitations & B7.5 Integration Dependencies
 
-Platform remains the session and login authority. B7.3.2 branch integration (`fix/b732-consumer-security` + `fix/b732-consumer-persistence` onto `feat/b73-consumer-api`), Stage B7.5 EF model snapshot reconciliation with `feat/b74-consumer-workflows` (`AddConsumerCrossServiceSagaPersistence`), Utang migration cross-service workload token wiring, and external push provider configuration (`IConsumerExternalNotificationSink`) remain pending before authorized cutover.
+Platform remains the session and login authority. Stage B7.5 integration with `feat/b74-consumer-workflows` (`27b837a0cd87dcfa31a61126e45066c2f5618bd1`, `AddConsumerCrossServiceSagaPersistence` EF snapshot reconciliation), Utang migration cross-service workload token wiring, and external push provider configuration (`IConsumerExternalNotificationSink`) remain pending before authorized cutover.
 
 ## Next
 
-Integrate `fix/b732-consumer-security` and `fix/b732-consumer-persistence` onto `feat/b73-consumer-api` for B7.3.2 independent re-acceptance. Do not merge into `main`. Do not cut over runtime.
+Stop and await independent acceptance of `integration/b732-consumer-hardening`. Do not merge into `main`, integrate `B7.4.1`, implement Stage `B7.5`, mutate Local Validation, or cut over runtime.

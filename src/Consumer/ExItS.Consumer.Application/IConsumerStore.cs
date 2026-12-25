@@ -47,7 +47,8 @@ public interface IConsumerStore
         string? qrPayload = null,
         string? phone = null,
         string? firstName = null,
-        string? lastName = null);
+        string? lastName = null,
+        string? declaredContentType = null);
 
     Task<ConsumerProfilePhotoFile?> ReadProfilePhotoAsync(Guid userId, CancellationToken cancellationToken);
 

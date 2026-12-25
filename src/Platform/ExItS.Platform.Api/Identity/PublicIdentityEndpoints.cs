@@ -19,7 +19,7 @@ internal static class PublicIdentityEndpoints
             var (userId, failure) = await ResolveAuthenticatedCallerAsync(
                 http,
                 introspectAccessToken,
-                requirePersonalForBearer: false,
+                requirePersonalCaller: false,
                 ct).ConfigureAwait(false);
             if (failure is not null)
             {
@@ -38,13 +38,15 @@ internal static class PublicIdentityEndpoints
             IntrospectPlatformAccessToken introspectAccessToken,
             CancellationToken ct) =>
         {
-            var isPersonalPurpose = !string.IsNullOrWhiteSpace(body.Purpose)
-                && body.Purpose.Trim().StartsWith("personal", StringComparison.OrdinalIgnoreCase);
+            var trimmedPurpose = body.Purpose?.Trim();
+            var isPersonalPurpose = !string.IsNullOrWhiteSpace(trimmedPurpose)
+                && (trimmedPurpose.StartsWith("personal", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(trimmedPurpose, "utang-people", StringComparison.OrdinalIgnoreCase));
 
             var (userId, failure) = await ResolveAuthenticatedCallerAsync(
                 http,
                 introspectAccessToken,
-                requirePersonalForBearer: isPersonalPurpose,
+                requirePersonalCaller: isPersonalPurpose,
                 ct).ConfigureAwait(false);
             if (failure is not null)
             {
@@ -66,10 +68,10 @@ internal static class PublicIdentityEndpoints
     private static async Task<(Guid UserId, IResult? Failure)> ResolveAuthenticatedCallerAsync(
         HttpContext http,
         IntrospectPlatformAccessToken introspectAccessToken,
-        bool requirePersonalForBearer,
+        bool requirePersonalCaller,
         CancellationToken cancellationToken)
     {
-        var hasSessionUser = TryGetSessionUserId(http, out var sessionUserId);
+        var hasSessionUser = TryGetSessionUser(http, out var sessionUserId, out var sessionAccountClass);
         var bearerToken = ExtractBearerToken(http, out var malformedBearer);
         if (malformedBearer)
         {
@@ -91,10 +93,11 @@ internal static class PublicIdentityEndpoints
                 return (default, Results.Unauthorized());
             }
 
-            if (requirePersonalForBearer
+            if (requirePersonalCaller
                 && (!string.Equals(introspected.AccountClass, "Personal", StringComparison.Ordinal)
                     || introspected.OrganizationId is not null
-                    || introspected.HomeOrganizationId is not null))
+                    || introspected.HomeOrganizationId is not null
+                    || !string.IsNullOrWhiteSpace(introspected.ProductCode)))
             {
                 return (default, PlatformApiResults.Problem(
                     ApplicationErrorCodes.AccountScopeDenied,
@@ -107,22 +110,37 @@ internal static class PublicIdentityEndpoints
 
         if (hasSessionUser)
         {
+            if (requirePersonalCaller && !string.Equals(sessionAccountClass, "Personal", StringComparison.Ordinal))
+            {
+                return (default, PlatformApiResults.Problem(
+                    ApplicationErrorCodes.AccountScopeDenied,
+                    "Personal public-ID resolution requires a Personal session.",
+                    StatusCodes.Status403Forbidden));
+            }
+
             return (sessionUserId, null);
         }
 
         return (default, Results.Unauthorized());
     }
 
-    private static bool TryGetSessionUserId(HttpContext http, out Guid userId)
+    private static bool TryGetSessionUser(HttpContext http, out Guid userId, out string? accountClass)
     {
         userId = default;
+        accountClass = null;
         if (http.User.Identity?.IsAuthenticated != true)
         {
             return false;
         }
 
         var raw = http.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return Guid.TryParse(raw, out userId) && userId != Guid.Empty;
+        if (!Guid.TryParse(raw, out userId) || userId == Guid.Empty)
+        {
+            return false;
+        }
+
+        accountClass = http.User.FindFirstValue(PlatformSessionClaimTypes.AccountClass);
+        return true;
     }
 
     private static string? ExtractBearerToken(HttpContext http, out bool malformed)

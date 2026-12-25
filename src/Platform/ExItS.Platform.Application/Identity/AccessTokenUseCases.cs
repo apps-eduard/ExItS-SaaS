@@ -979,7 +979,10 @@ public sealed class IntrospectPlatformAccessToken
             AccountProfileId: accountProfileId,
             HomeOrganizationId: user.HomeOrganizationId?.Value,
             Email: user.IsOrganizationScopedStaff ? null : user.NormalizedEmail,
-            PublicUserId: user.PublicUserId);
+            PublicUserId: user.PublicUserId,
+            FirstName: user.IsOrganizationScopedStaff ? null : user.FirstName,
+            LastName: user.IsOrganizationScopedStaff ? null : user.LastName,
+            Phone: user.IsOrganizationScopedStaff ? null : user.Phone);
     }
 
     private async Task<(string? AccountClass, Guid? AccountProfileId)> ResolveAuthoritativeAccountClassificationAsync(

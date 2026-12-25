@@ -46,6 +46,10 @@ public static class ConsumerAuthentication
         {
             session = await identity.ResolveCallerAsync(credentials, cancellationToken).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception)
         {
             return (null, Problem(ConsumerErrorCodes.IdentityUnavailable, "Platform identity is unavailable.", 503));

@@ -50,6 +50,7 @@ public static class ConsumerErrorCodes
     public const string SessionInvalid = "consumer.session.invalid";
     public const string AccountScopeDenied = "consumer.account.scope_denied";
     public const string IdentityUnavailable = "consumer.identity.unavailable";
+    public const string PersistenceUnavailable = "consumer.persistence.unavailable";
     public const string IdentityRejected = "consumer.identity.rejected";
     public const string NotFound = "consumer.not_found";
     public const string Forbidden = "consumer.forbidden";

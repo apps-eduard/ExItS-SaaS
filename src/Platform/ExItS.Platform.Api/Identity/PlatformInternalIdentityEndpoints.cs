@@ -78,11 +78,11 @@ internal static class PlatformInternalIdentityEndpoints
         var configuration = http.RequestServices.GetRequiredService<IConfiguration>();
 
         var configuredToken = ResolveConfiguredInternalToken(configuration);
-        if (string.IsNullOrWhiteSpace(configuredToken) || configuredToken.Length < 16)
+        if (string.IsNullOrWhiteSpace(configuredToken) || configuredToken.Length < 32)
         {
             return PlatformApiResults.Problem(
                 "platform.internal_auth.unconfigured",
-                "Internal service-to-service authentication is not configured.",
+                "Internal service-to-service authentication is not configured or does not meet minimum 32-character secret strength.",
                 StatusCodes.Status503ServiceUnavailable);
         }
 

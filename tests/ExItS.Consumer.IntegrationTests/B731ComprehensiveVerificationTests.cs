@@ -604,6 +604,55 @@ public sealed class B731ComprehensiveVerificationTests : IAsyncLifetime
             string? knownPublicUserId,
             CancellationToken cancellationToken) =>
             Task.FromResult(_byToken.Values.Any(x => x.UserId == identityId && x.Active));
+
+        public Task<ConsumerResult<PlatformPersonalIdentitySnapshot>> UpdatePersonalIdentityAsync(
+            UpdatePlatformPersonalIdentityRequest request,
+            PlatformCallerCredentials credentials,
+            CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(credentials.BearerToken)
+                || !_byToken.TryGetValue(credentials.BearerToken, out var session)
+                || !session.Active)
+            {
+                return Task.FromResult(ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                    ConsumerErrorCodes.SessionInvalid,
+                    "Authentication is required.",
+                    401));
+            }
+
+            static string? NormalizeField(string? incoming, string? current) =>
+                incoming is null ? current : (string.IsNullOrWhiteSpace(incoming) ? null : incoming.Trim());
+
+            var nextDisplay = request.DisplayName is null ? (session.DisplayName ?? string.Empty) : request.DisplayName.Trim();
+            if (string.IsNullOrWhiteSpace(nextDisplay))
+            {
+                return Task.FromResult(ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                    ConsumerErrorCodes.Validation,
+                    "Display name is required.",
+                    400));
+            }
+
+            var updated = session with
+            {
+                DisplayName = nextDisplay,
+                FirstName = NormalizeField(request.FirstName, session.FirstName),
+                LastName = NormalizeField(request.LastName, session.LastName),
+                Phone = NormalizeField(request.Phone, session.Phone)
+            };
+            _byToken[credentials.BearerToken] = updated;
+            return Task.FromResult(ConsumerResult<PlatformPersonalIdentitySnapshot>.Success(
+                new PlatformPersonalIdentitySnapshot(
+                    updated.UserId,
+                    updated.AccountProfileId ?? Guid.Empty,
+                    updated.Username ?? string.Empty,
+                    updated.DisplayName ?? string.Empty,
+                    updated.Email ?? string.Empty,
+                    updated.PublicUserId,
+                    updated.QrPayload,
+                    updated.Phone,
+                    updated.FirstName,
+                    updated.LastName)));
+        }
     }
 
     private sealed class RecordingExternalSink : IConsumerExternalNotificationSink

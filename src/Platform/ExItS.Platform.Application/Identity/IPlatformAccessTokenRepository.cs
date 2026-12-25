@@ -104,4 +104,7 @@ public sealed record PlatformAccessTokenIntrospectionDto(
     Guid? AccountProfileId = null,
     Guid? HomeOrganizationId = null,
     string? Email = null,
-    string? PublicUserId = null);
+    string? PublicUserId = null,
+    string? FirstName = null,
+    string? LastName = null,
+    string? Phone = null);

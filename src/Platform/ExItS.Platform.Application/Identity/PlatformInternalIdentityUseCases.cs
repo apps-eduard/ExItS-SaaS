@@ -34,7 +34,7 @@ public sealed record InternalAuthorizedOrganizationDto(
     string OrganizationDisplayName);
 
 public sealed record InternalUpdatePersonalIdentityRequest(
-    string DisplayName,
+    string? DisplayName,
     string? FirstName,
     string? LastName,
     string? Phone);
@@ -338,7 +338,8 @@ public sealed class ResolveInternalPersonalPublicUser
         var purpose = string.IsNullOrWhiteSpace(request.Purpose)
             ? "personal_contact"
             : request.Purpose.Trim();
-        if (!purpose.StartsWith("personal", StringComparison.OrdinalIgnoreCase))
+        if (!purpose.StartsWith("personal", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(purpose, "utang-people", StringComparison.OrdinalIgnoreCase))
         {
             purpose = "personal_contact";
         }
@@ -357,6 +358,7 @@ public sealed class UpdateInternalPersonalIdentity
     private readonly IPlatformUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly IAuditWriter _audit;
+    private readonly GetOrAssignPublicIdentity? _publicIdentity;
 
     public UpdateInternalPersonalIdentity(
         IPlatformUserRepository users,
@@ -364,7 +366,8 @@ public sealed class UpdateInternalPersonalIdentity
         IPlatformRoleAssignmentRepository roles,
         IPlatformUnitOfWork unitOfWork,
         IClock clock,
-        IAuditWriter audit)
+        IAuditWriter audit,
+        GetOrAssignPublicIdentity? publicIdentity = null)
     {
         _users = users;
         _profiles = profiles;
@@ -372,6 +375,7 @@ public sealed class UpdateInternalPersonalIdentity
         _unitOfWork = unitOfWork;
         _clock = clock;
         _audit = audit;
+        _publicIdentity = publicIdentity;
     }
 
     public async Task<ApplicationResult<InternalIdentityEligibilityDto>> ExecuteAsync(
@@ -400,10 +404,10 @@ public sealed class UpdateInternalPersonalIdentity
             }
 
             user.UpdatePersonalIdentity(
-                request.FirstName,
-                request.LastName,
-                request.DisplayName,
-                request.Phone,
+                request.FirstName ?? user.FirstName,
+                request.LastName ?? user.LastName,
+                request.DisplayName ?? user.DisplayName,
+                request.Phone ?? user.Phone,
                 _clock.UtcNow);
             await _users.UpdateAsync(user, cancellationToken).ConfigureAwait(false);
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -418,9 +422,21 @@ public sealed class UpdateInternalPersonalIdentity
                 summary: "Personal identity updated via internal S2S contract.",
                 cancellationToken: cancellationToken).ConfigureAwait(false);
 
-            var qrPayload = string.IsNullOrWhiteSpace(user.PublicUserId)
+            var publicUserId = user.PublicUserId;
+            string? qrPayload = null;
+            if (string.IsNullOrWhiteSpace(publicUserId) && _publicIdentity is not null)
+            {
+                var assigned = await _publicIdentity.ExecuteAsync(user.Id, cancellationToken).ConfigureAwait(false);
+                if (assigned.IsSuccess && assigned.Value is not null)
+                {
+                    publicUserId = assigned.Value.PublicUserId;
+                    qrPayload = assigned.Value.QrPayload;
+                }
+            }
+
+            qrPayload ??= string.IsNullOrWhiteSpace(publicUserId)
                 ? null
-                : PublicUserIdRules.BuildQrPayload(user.PublicUserId);
+                : PublicUserIdRules.BuildQrPayload(publicUserId);
 
             return ApplicationResult<InternalIdentityEligibilityDto>.Success(new InternalIdentityEligibilityDto(
                 IdentityId: user.Id.Value,
@@ -431,7 +447,7 @@ public sealed class UpdateInternalPersonalIdentity
                 AccountClass: accountClass,
                 AccountProfileId: accountProfileId,
                 HomeOrganizationId: null,
-                PublicUserId: user.PublicUserId,
+                PublicUserId: publicUserId,
                 QrPayload: qrPayload,
                 DisplayName: user.DisplayName,
                 Email: user.NormalizedEmail,

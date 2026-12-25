@@ -265,6 +265,13 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("linked_user_identity_id");
 
+                    b.Property<string>("NormalizedEmail")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("normalized_email")
+                        .HasComputedColumnSql("NULLIF(lower(btrim(email)), '')", true);
+
                     b.Property<Guid>("OwnerUserIdentityId")
                         .HasColumnType("uuid")
                         .HasColumnName("owner_user_identity_id");
@@ -309,10 +316,10 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                     b.HasIndex("ResolvedUserIdentityId")
                         .HasDatabaseName("IX_personal_contacts_resolved_user_identity_id");
 
-                    b.HasIndex("OwnerUserIdentityId", "Email")
+                    b.HasIndex("OwnerUserIdentityId", "NormalizedEmail")
                         .IsUnique()
                         .HasDatabaseName("ux_personal_contacts_owner_active_email")
-                        .HasFilter("email IS NOT NULL AND status = 'Active' AND is_deleted = FALSE");
+                        .HasFilter("normalized_email IS NOT NULL AND is_deleted = FALSE AND status NOT IN ('Deleted', 'Archived')");
 
                     b.ToTable("personal_contacts", "consumer");
                 });
@@ -1142,6 +1149,28 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("nationality");
 
+                    b.Property<byte[]>("ProfilePhotoContent")
+                        .HasColumnType("bytea")
+                        .HasColumnName("profile_photo_content");
+
+                    b.Property<string>("ProfilePhotoContentType")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("profile_photo_content_type");
+
+                    b.Property<string>("ProfilePhotoSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("profile_photo_sha256");
+
+                    b.Property<int?>("ProfilePhotoSizeBytes")
+                        .HasColumnType("integer")
+                        .HasColumnName("profile_photo_size_bytes");
+
+                    b.Property<DateTimeOffset?>("ProfilePhotoUpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("profile_photo_updated_at_utc");
+
                     b.Property<string>("ProfilePhotoUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")
@@ -1183,7 +1212,10 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
 
                     b.HasKey("UserIdentityId");
 
-                    b.ToTable("personal_user_profiles", "consumer");
+                    b.ToTable("personal_user_profiles", "consumer", t =>
+                        {
+                            t.HasCheckConstraint("ck_personal_user_profiles_photo_size", "profile_photo_size_bytes IS NULL OR (profile_photo_size_bytes > 0 AND profile_photo_size_bytes <= 2097152)");
+                        });
                 });
 
             modelBuilder.Entity("ExItS.Consumer.Infrastructure.Persistence.PersonalUtangEntryRecord", b =>
