@@ -9,6 +9,7 @@
 | B7.3.1 remediation commits | `7ce1be31c53074f9ccaf787cb71e47a8749e4776`; docs `a7d40ff31d9911feef50b3488d219e02105dadf0` (`C1`, `H4` closed; `H1`–`H3`, `H5`, `M1` open) |
 | B7.3.2A security commits | feature `c5364ec79d4f5b176e6f42efb02a75be9c203cbb`; docs `72477b9183a4d4fb0032b81e949eab3c221d649e` (`fix/b732-consumer-security`) |
 | B7.3.2B persistence commits | feature `fbf8be14f022ac07f2fa7be0aa5f5b44fe3ebf7a`; docs `b63d5b56310bb9e0d0a7944858a0de5740437cdd` (`fix/b732-consumer-persistence`) |
+| B7.3.2C consolidation merges | B7.3.2A merge `d3ba7c137c0122f6705e0170e9cced6b2fdf12a0`; B7.3.2B+B7.3.2C consolidation merge `e96272408e4ea5ef586967d5209f9b289efa56fb` (`integration/b732-consumer-hardening`) |
 | Runtime cutover | Not authorized. Platform Personal runtime remains. |
 
 ## Delivered capability
