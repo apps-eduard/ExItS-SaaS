@@ -18,12 +18,32 @@ public sealed record ConsumerResolvedPublicUser(
     bool IsActive,
     bool IsSelf);
 
+public sealed record UpdatePlatformPersonalIdentityRequest(
+    string? DisplayName,
+    string? FirstName,
+    string? LastName,
+    string? Phone);
+
+public sealed record PlatformPersonalIdentitySnapshot(
+    Guid UserIdentityId,
+    Guid AccountProfileId,
+    string Username,
+    string DisplayName,
+    string Email,
+    string? PublicUserId,
+    string? QrPayload,
+    string? Phone,
+    string? FirstName,
+    string? LastName);
+
 public sealed record PlatformCallerCredentials(
     string? BearerToken,
     string? CookieHeader,
     string? SessionTokenHeader = null,
     string? PlatformSessionToken = null,
-    string? OriginalHost = null)
+    string? OriginalHost = null,
+    string? AntiforgeryTokenHeader = null,
+    string? AntiforgeryHeaderName = null)
 {
     public bool HasSessionCredentials =>
         !string.IsNullOrWhiteSpace(CookieHeader)
@@ -32,6 +52,12 @@ public sealed record PlatformCallerCredentials(
 
     public bool HasAnyCredentials =>
         !string.IsNullOrWhiteSpace(BearerToken) || HasSessionCredentials;
+
+    public bool IsBrowserCookieOnly =>
+        !string.IsNullOrWhiteSpace(CookieHeader)
+        && string.IsNullOrWhiteSpace(BearerToken)
+        && string.IsNullOrWhiteSpace(SessionTokenHeader)
+        && string.IsNullOrWhiteSpace(PlatformSessionToken);
 }
 
 public sealed record PlatformCallerSession(
@@ -75,6 +101,62 @@ public interface IPlatformIdentityClient
         PlatformCallerCredentials credentials,
         CancellationToken cancellationToken = default) =>
         Task.FromResult<ConsumerResolvedPublicUser?>(null);
+
+    async Task<ConsumerResult<ConsumerResolvedPublicUser>> ResolvePublicUserDetailedAsync(
+        string publicUserIdOrQrPayload,
+        PlatformCallerCredentials credentials,
+        CancellationToken cancellationToken = default)
+    {
+        var resolved = await ResolvePublicUserAsync(publicUserIdOrQrPayload, credentials, cancellationToken)
+            .ConfigureAwait(false);
+        return resolved is null
+            ? ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                ConsumerErrorCodes.NotFound,
+                "No Personal ExItS account matches that ExItS ID or QR code.",
+                404)
+            : ConsumerResult<ConsumerResolvedPublicUser>.Success(resolved);
+    }
+
+    async Task<ConsumerResult<PlatformPersonalIdentitySnapshot>> UpdatePersonalIdentityAsync(
+        UpdatePlatformPersonalIdentityRequest request,
+        PlatformCallerCredentials credentials,
+        CancellationToken cancellationToken = default)
+    {
+        var caller = await ResolveCallerAsync(credentials, cancellationToken).ConfigureAwait(false);
+        if (caller is null || !caller.Active || caller.UserId == Guid.Empty)
+        {
+            return ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                ConsumerErrorCodes.SessionInvalid,
+                "Authentication is required.",
+                401);
+        }
+
+        var nextDisplay = request.DisplayName is null
+            ? caller.DisplayName ?? string.Empty
+            : request.DisplayName.Trim();
+        if (string.IsNullOrWhiteSpace(nextDisplay))
+        {
+            return ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                ConsumerErrorCodes.Validation,
+                "Display name is required.",
+                400);
+        }
+
+        static string? NormalizeOptionalField(string? incoming, string? current) =>
+            incoming is null ? current : (string.IsNullOrWhiteSpace(incoming) ? null : incoming.Trim());
+
+        return ConsumerResult<PlatformPersonalIdentitySnapshot>.Success(new PlatformPersonalIdentitySnapshot(
+            caller.UserId,
+            caller.AccountProfileId ?? Guid.Empty,
+            caller.Username ?? string.Empty,
+            nextDisplay,
+            caller.Email ?? string.Empty,
+            caller.PublicUserId,
+            caller.QrPayload,
+            NormalizeOptionalField(request.Phone, caller.Phone),
+            NormalizeOptionalField(request.FirstName, caller.FirstName),
+            NormalizeOptionalField(request.LastName, caller.LastName)));
+    }
 
     Task<bool> IsRecipientIdentityEligibleAsync(
         Guid identityId,

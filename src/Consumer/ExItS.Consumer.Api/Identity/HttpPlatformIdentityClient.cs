@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ExItS.Consumer.Application;
 using ExItS.Consumer.Application.Identity;
 
 namespace ExItS.Consumer.Api.Identity;
@@ -63,27 +64,34 @@ public sealed class HttpPlatformIdentityClient(
                 return null;
             }
 
-            var publicIdentity = await TryGetCallerPublicIdentityAsync(credentials, cancellationToken).ConfigureAwait(false);
-            var platformProfile = string.Equals(me.AccountClass, "Personal", StringComparison.OrdinalIgnoreCase)
+            var isPersonal = string.Equals(me.AccountClass, "Personal", StringComparison.OrdinalIgnoreCase);
+            var personalIdentity = isPersonal
+                ? await TryGetPlatformPersonalIdentityAsync(credentials, cancellationToken).ConfigureAwait(false)
+                : null;
+            var publicIdentity = personalIdentity is null
+                ? await TryGetCallerPublicIdentityAsync(credentials, cancellationToken).ConfigureAwait(false)
+                : null;
+            var platformProfile = isPersonal && personalIdentity is null
                 ? await TryGetPlatformPersonalProfileAsync(credentials, cancellationToken).ConfigureAwait(false)
                 : null;
 
-            MarkIdentityActive(me.UserId, publicIdentity?.PublicUserId ?? platformProfile?.PublicUserId);
+            var resolvedPubId = personalIdentity?.PublicUserId ?? publicIdentity?.PublicUserId ?? platformProfile?.PublicUserId;
+            MarkIdentityActive(me.UserId, resolvedPubId);
 
             sessionFromCookie = new PlatformCallerSession(
                 me.UserId,
-                me.AccountProfileId,
+                personalIdentity?.AccountProfileId ?? me.AccountProfileId,
                 me.AccountClass ?? string.Empty,
                 me.HomeOrganizationId,
-                platformProfile?.DisplayName ?? me.DisplayName,
-                platformProfile?.Email ?? me.Email,
-                platformProfile?.Username ?? me.Username,
+                personalIdentity?.DisplayName ?? platformProfile?.DisplayName ?? me.DisplayName,
+                personalIdentity?.Email ?? platformProfile?.Email ?? me.Email,
+                personalIdentity?.Username ?? platformProfile?.Username ?? me.Username,
                 Active: true,
-                PublicUserId: publicIdentity?.PublicUserId ?? platformProfile?.PublicUserId,
-                QrPayload: publicIdentity?.QrPayload ?? platformProfile?.QrPayload,
-                Phone: platformProfile?.Phone,
-                FirstName: platformProfile?.FirstName,
-                LastName: platformProfile?.LastName);
+                PublicUserId: resolvedPubId,
+                QrPayload: personalIdentity?.QrPayload ?? publicIdentity?.QrPayload ?? platformProfile?.QrPayload,
+                Phone: personalIdentity?.Phone ?? platformProfile?.Phone,
+                FirstName: personalIdentity?.FirstName ?? platformProfile?.FirstName,
+                LastName: personalIdentity?.LastName ?? platformProfile?.LastName);
         }
 
         if (!string.IsNullOrWhiteSpace(credentials.BearerToken))
@@ -170,16 +178,25 @@ public sealed class HttpPlatformIdentityClient(
                     Active: true);
             }
 
-            MarkIdentityActive(bearerUserId);
+            var bearerIdentity = await TryGetPlatformPersonalIdentityAsync(credentials, cancellationToken)
+                .ConfigureAwait(false);
+            MarkIdentityActive(bearerUserId, bearerIdentity?.PublicUserId);
             return new PlatformCallerSession(
                 bearerUserId,
-                DeterministicProfileId(bearerUserId, "Personal"),
+                bearerIdentity is { AccountProfileId: var pid } && pid != Guid.Empty
+                    ? pid
+                    : DeterministicProfileId(bearerUserId, "Personal"),
                 "Personal",
                 HomeOrganizationId: null,
-                introspection.DisplayName,
-                Email: null,
-                introspection.Username,
-                Active: true);
+                bearerIdentity?.DisplayName ?? introspection.DisplayName,
+                Email: bearerIdentity?.Email,
+                bearerIdentity?.Username ?? introspection.Username,
+                Active: true,
+                PublicUserId: bearerIdentity?.PublicUserId,
+                QrPayload: bearerIdentity?.QrPayload,
+                Phone: bearerIdentity?.Phone,
+                FirstName: bearerIdentity?.FirstName,
+                LastName: bearerIdentity?.LastName);
         }
 
         return sessionFromCookie;
@@ -278,50 +295,211 @@ public sealed class HttpPlatformIdentityClient(
         PlatformCallerCredentials credentials,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(publicUserIdOrQrPayload) || !credentials.HasSessionCredentials)
+        var detailed = await ResolvePublicUserDetailedAsync(publicUserIdOrQrPayload, credentials, cancellationToken)
+            .ConfigureAwait(false);
+        return detailed.IsSuccess ? detailed.Value : null;
+    }
+
+    public async Task<ConsumerResult<ConsumerResolvedPublicUser>> ResolvePublicUserDetailedAsync(
+        string publicUserIdOrQrPayload,
+        PlatformCallerCredentials credentials,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(publicUserIdOrQrPayload))
         {
-            return null;
+            return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                ConsumerErrorCodes.Validation,
+                "ExItS ID or QR code is required.",
+                400);
         }
 
-        using var req = CreateSessionRequest(HttpMethod.Post, "/api/v1/users/resolve-public-id", credentials);
-        req.Content = new StringContent(
-            JsonSerializer.Serialize(new { publicUserIdOrQrPayload = publicUserIdOrQrPayload.Trim(), purpose = "personal_contact" }),
-            Encoding.UTF8,
-            "application/json");
-        using var res = await http.SendAsync(req, cancellationToken).ConfigureAwait(false);
-        if (res.StatusCode == HttpStatusCode.NotFound || res.StatusCode == HttpStatusCode.BadRequest)
+        if (!credentials.HasAnyCredentials)
         {
-            return null;
+            return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                ConsumerErrorCodes.SessionInvalid,
+                "Authentication is required.",
+                401);
         }
 
-        if (IsInfrastructureFailure(res.StatusCode) || !res.IsSuccessStatusCode)
+        try
         {
-            return null;
+            using var req = CreateSessionRequest(HttpMethod.Post, "/api/v1/users/resolve-public-id", credentials);
+            req.Content = new StringContent(
+                JsonSerializer.Serialize(new { publicUserIdOrQrPayload = publicUserIdOrQrPayload.Trim(), purpose = "personal_contact" }),
+                Encoding.UTF8,
+                "application/json");
+            using var res = await http.SendAsync(req, cancellationToken).ConfigureAwait(false);
+
+            if (res.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                    ConsumerErrorCodes.SessionInvalid,
+                    "Authentication is required.",
+                    401);
+            }
+
+            if (res.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                    ConsumerErrorCodes.AccountScopeDenied,
+                    "This action requires a Personal session.",
+                    403);
+            }
+
+            if (res.StatusCode == HttpStatusCode.NotFound)
+            {
+                return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                    ConsumerErrorCodes.NotFound,
+                    "No Personal ExItS account matches that ExItS ID or QR code.",
+                    404);
+            }
+
+            if (res.StatusCode == HttpStatusCode.BadRequest)
+            {
+                var (errorCode, detail) = await TryReadProblemAsync(res, cancellationToken).ConfigureAwait(false);
+                return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                    errorCode ?? ConsumerErrorCodes.Validation,
+                    detail ?? "ExItS ID or QR code format is invalid.",
+                    400);
+            }
+
+            if (IsInfrastructureFailure(res.StatusCode) || !res.IsSuccessStatusCode)
+            {
+                return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                    ConsumerErrorCodes.IdentityUnavailable,
+                    "Platform user directory is unavailable.",
+                    503);
+            }
+
+            var dto = await DeserializeAsync<ResolvedPublicUserResponse>(res, cancellationToken).ConfigureAwait(false);
+            if (dto is null || dto.UserIdentityId == Guid.Empty || string.IsNullOrWhiteSpace(dto.PublicUserId))
+            {
+                return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                    ConsumerErrorCodes.IdentityUnavailable,
+                    "Platform returned a malformed public identity payload.",
+                    503);
+            }
+
+            var isActive = string.Equals(dto.Status, "Active", StringComparison.OrdinalIgnoreCase);
+            if (isActive)
+            {
+                MarkIdentityActive(dto.UserIdentityId, dto.PublicUserId);
+            }
+            else
+            {
+                MarkIdentityDisabled(dto.UserIdentityId);
+                return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                    ConsumerErrorCodes.NotFound,
+                    "No Personal ExItS account matches that ExItS ID or QR code.",
+                    404);
+            }
+
+            return ConsumerResult<ConsumerResolvedPublicUser>.Success(new ConsumerResolvedPublicUser(
+                dto.PublicUserId,
+                dto.UserIdentityId,
+                dto.DisplayName ?? dto.PublicUserId,
+                dto.MaskedEmail,
+                isActive,
+                dto.IsSelf));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return ConsumerResult<ConsumerResolvedPublicUser>.Failure(
+                ConsumerErrorCodes.IdentityUnavailable,
+                "Platform user directory is unavailable.",
+                503);
+        }
+    }
+
+    public async Task<ConsumerResult<PlatformPersonalIdentitySnapshot>> UpdatePersonalIdentityAsync(
+        UpdatePlatformPersonalIdentityRequest request,
+        PlatformCallerCredentials credentials,
+        CancellationToken cancellationToken = default)
+    {
+        if (!credentials.HasAnyCredentials)
+        {
+            return ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                ConsumerErrorCodes.SessionInvalid,
+                "Authentication is required.",
+                401);
         }
 
-        var dto = await DeserializeAsync<ResolvedPublicUserResponse>(res, cancellationToken).ConfigureAwait(false);
-        if (dto is null || dto.UserIdentityId == Guid.Empty || string.IsNullOrWhiteSpace(dto.PublicUserId))
+        try
         {
-            return null;
-        }
+            using var req = CreateSessionRequest(HttpMethod.Put, "/api/v1/personal/identity", credentials);
+            req.Content = new StringContent(
+                JsonSerializer.Serialize(new
+                {
+                    displayName = request.DisplayName,
+                    firstName = request.FirstName,
+                    lastName = request.LastName,
+                    phone = request.Phone
+                }),
+                Encoding.UTF8,
+                "application/json");
+            using var res = await http.SendAsync(req, cancellationToken).ConfigureAwait(false);
 
-        var isActive = string.Equals(dto.Status, "Active", StringComparison.OrdinalIgnoreCase);
-        if (isActive)
-        {
-            MarkIdentityActive(dto.UserIdentityId, dto.PublicUserId);
-        }
-        else
-        {
-            MarkIdentityDisabled(dto.UserIdentityId);
-        }
+            if (res.StatusCode == HttpStatusCode.OK)
+            {
+                var dto = await DeserializeAsync<PlatformPersonalIdentitySnapshot>(res, cancellationToken)
+                    .ConfigureAwait(false);
+                if (dto is null || dto.UserIdentityId == Guid.Empty)
+                {
+                    return ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                        ConsumerErrorCodes.IdentityUnavailable,
+                        "Platform returned a malformed Personal identity payload.",
+                        503);
+                }
 
-        return new ConsumerResolvedPublicUser(
-            dto.PublicUserId,
-            dto.UserIdentityId,
-            dto.DisplayName ?? dto.PublicUserId,
-            dto.MaskedEmail,
-            isActive,
-            dto.IsSelf);
+                MarkIdentityActive(dto.UserIdentityId, dto.PublicUserId);
+                return ConsumerResult<PlatformPersonalIdentitySnapshot>.Success(dto);
+            }
+
+            if (res.StatusCode == HttpStatusCode.BadRequest)
+            {
+                var (errorCode, detail) = await TryReadProblemAsync(res, cancellationToken).ConfigureAwait(false);
+                return ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                    errorCode ?? ConsumerErrorCodes.Validation,
+                    detail ?? "Personal identity fields are invalid.",
+                    400);
+            }
+
+            if (res.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                    ConsumerErrorCodes.SessionInvalid,
+                    "Authentication is required.",
+                    401);
+            }
+
+            if (res.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                    ConsumerErrorCodes.AccountScopeDenied,
+                    "This action requires a Personal session.",
+                    403);
+            }
+
+            return ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                ConsumerErrorCodes.IdentityUnavailable,
+                "Platform identity service is unavailable.",
+                503);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return ConsumerResult<PlatformPersonalIdentitySnapshot>.Failure(
+                ConsumerErrorCodes.IdentityUnavailable,
+                "Platform identity service is unavailable.",
+                503);
+        }
     }
 
     public async Task<bool> IsRecipientIdentityEligibleAsync(
@@ -572,6 +750,32 @@ public sealed class HttpPlatformIdentityClient(
         }
     }
 
+    private async Task<PlatformPersonalIdentitySnapshot?> TryGetPlatformPersonalIdentityAsync(
+        PlatformCallerCredentials credentials,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var req = CreateSessionRequest(HttpMethod.Get, "/api/v1/personal/identity", credentials);
+            using var res = await http.SendAsync(req, cancellationToken).ConfigureAwait(false);
+            if (res.StatusCode != HttpStatusCode.OK)
+            {
+                return null;
+            }
+
+            return await DeserializeAsync<PlatformPersonalIdentitySnapshot>(res, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private async Task<PlatformPersonalProfileSummary?> TryGetPlatformPersonalProfileAsync(
         PlatformCallerCredentials credentials,
         CancellationToken cancellationToken)
@@ -621,16 +825,69 @@ public sealed class HttpPlatformIdentityClient(
         if (!string.IsNullOrWhiteSpace(credentials.CookieHeader))
         {
             request.Headers.TryAddWithoutValidation("Cookie", credentials.CookieHeader);
-            // If an isolated Consumer/Business/Admin session cookie is present and no explicit X-ExItS-Session-Token
-            // header was sent, also extract the isolated Consumer session token or forward OriginalHost so
-            // PlatformApplicationCookieBoundaryMiddleware recognizes the Consumer cookie boundary cleanly.
             if (!string.IsNullOrWhiteSpace(credentials.OriginalHost))
             {
                 request.Headers.Host = credentials.OriginalHost;
             }
+
+            // Forward browser antiforgery token header on state-changing requests; never synthesize X-ExItS-Session-Token from a cookie.
+            if (!HttpMethods.IsGet(method.Method)
+                && !HttpMethods.IsHead(method.Method)
+                && !HttpMethods.IsOptions(method.Method)
+                && !string.IsNullOrWhiteSpace(credentials.AntiforgeryTokenHeader))
+            {
+                var headerName = string.IsNullOrWhiteSpace(credentials.AntiforgeryHeaderName)
+                    ? "X-XSRF-TOKEN"
+                    : credentials.AntiforgeryHeaderName;
+                request.Headers.TryAddWithoutValidation(headerName, credentials.AntiforgeryTokenHeader);
+            }
         }
 
         return request;
+    }
+
+    private static async Task<(string? ErrorCode, string? Detail)> TryReadProblemAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var raw = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return (null, null);
+            }
+
+            using var doc = JsonDocument.Parse(raw);
+            var root = doc.RootElement;
+            string? errorCode = null;
+            string? detail = null;
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                if (root.TryGetProperty("errorCode", out var ec) && ec.ValueKind == JsonValueKind.String)
+                {
+                    errorCode = ec.GetString();
+                }
+                else if (root.TryGetProperty("extensions", out var ext)
+                    && ext.ValueKind == JsonValueKind.Object
+                    && ext.TryGetProperty("errorCode", out var extEc)
+                    && extEc.ValueKind == JsonValueKind.String)
+                {
+                    errorCode = extEc.GetString();
+                }
+
+                if (root.TryGetProperty("detail", out var det) && det.ValueKind == JsonValueKind.String)
+                {
+                    detail = det.GetString();
+                }
+            }
+
+            return (errorCode, detail);
+        }
+        catch
+        {
+            return (null, null);
+        }
     }
 
     private static async Task<T?> DeserializeAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)

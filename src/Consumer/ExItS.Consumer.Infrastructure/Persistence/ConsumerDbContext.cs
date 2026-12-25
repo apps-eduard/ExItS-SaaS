@@ -75,7 +75,12 @@ public sealed class ConsumerDbContext : DbContext
     {
         modelBuilder.Entity<PersonalUserProfileRecord>(entity =>
         {
-            entity.ToTable("personal_user_profiles");
+            entity.ToTable("personal_user_profiles", tb =>
+            {
+                tb.HasCheckConstraint(
+                    "ck_personal_user_profiles_photo_size",
+                    "profile_photo_size_bytes IS NULL OR (profile_photo_size_bytes > 0 AND profile_photo_size_bytes <= 2097152)");
+            });
             entity.HasKey(e => e.UserIdentityId);
             entity.Property(e => e.UserIdentityId).HasColumnName("user_identity_id");
             entity.Property(e => e.MiddleName).HasColumnName("middle_name").HasMaxLength(100);
@@ -83,6 +88,11 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.Gender).HasColumnName("gender").HasMaxLength(32);
             entity.Property(e => e.Nationality).HasColumnName("nationality").HasMaxLength(100);
             entity.Property(e => e.ProfilePhotoUrl).HasColumnName("profile_photo_url").HasMaxLength(2048);
+            entity.Property(e => e.ProfilePhotoContent).HasColumnName("profile_photo_content").HasColumnType("bytea");
+            entity.Property(e => e.ProfilePhotoContentType).HasColumnName("profile_photo_content_type").HasMaxLength(64);
+            entity.Property(e => e.ProfilePhotoSizeBytes).HasColumnName("profile_photo_size_bytes");
+            entity.Property(e => e.ProfilePhotoSha256).HasColumnName("profile_photo_sha256").HasMaxLength(64);
+            entity.Property(e => e.ProfilePhotoUpdatedAtUtc).HasColumnName("profile_photo_updated_at_utc");
             entity.Property(e => e.AlternativeMobile).HasColumnName("alternative_mobile").HasMaxLength(32);
             entity.Property(e => e.ShowProfilePhoto).HasColumnName("show_profile_photo").HasMaxLength(16).IsRequired();
             entity.Property(e => e.ShowDisplayName).HasColumnName("show_display_name").HasMaxLength(16).IsRequired();
@@ -144,6 +154,10 @@ public sealed class ConsumerDbContext : DbContext
             entity.Property(e => e.DisplayName).HasColumnName("display_name").HasMaxLength(100).IsRequired();
             entity.Property(e => e.Phone).HasColumnName("phone").HasMaxLength(32);
             entity.Property(e => e.Email).HasColumnName("email").HasMaxLength(320);
+            entity.Property(e => e.NormalizedEmail)
+                .HasColumnName("normalized_email")
+                .HasMaxLength(320)
+                .HasComputedColumnSql("NULLIF(lower(btrim(email)), '')", stored: true);
             entity.Property(e => e.LinkedUserIdentityId).HasColumnName("linked_user_identity_id");
             entity.Property(e => e.ResolvedUserIdentityId).HasColumnName("resolved_user_identity_id");
             entity.Property(e => e.ResolvedPublicUserId).HasColumnName("resolved_public_user_id").HasMaxLength(32);
@@ -160,9 +174,9 @@ public sealed class ConsumerDbContext : DbContext
                 .HasDatabaseName("IX_personal_contacts_linked_user_identity_id");
             entity.HasIndex(e => e.ResolvedUserIdentityId)
                 .HasDatabaseName("IX_personal_contacts_resolved_user_identity_id");
-            entity.HasIndex(e => new { e.OwnerUserIdentityId, e.Email })
+            entity.HasIndex(e => new { e.OwnerUserIdentityId, e.NormalizedEmail })
                 .IsUnique()
-                .HasFilter("email IS NOT NULL AND status = 'Active' AND is_deleted = FALSE")
+                .HasFilter("normalized_email IS NOT NULL AND is_deleted = FALSE AND status NOT IN ('Deleted', 'Archived')")
                 .HasDatabaseName("ux_personal_contacts_owner_active_email");
             MapXmin(entity);
         });

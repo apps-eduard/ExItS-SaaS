@@ -12,28 +12,33 @@ internal static class PublicIdentityEndpoints
     {
         app.MapGet("/api/v1/me/public-identity", async (
             HttpContext http,
+            IntrospectPlatformAccessToken introspectAccessToken,
             GetOrAssignPublicIdentity getIdentity,
             CancellationToken ct) =>
         {
-            if (!TryGetUserId(http, out var userId, out var unauthorized))
+            var (userId, unauthorized) = await TryResolveUserIdAsync(http, introspectAccessToken, ct)
+                .ConfigureAwait(false);
+            if (unauthorized is not null)
             {
-                return unauthorized!;
+                return unauthorized;
             }
 
             var result = await getIdentity.ExecuteAsync(PlatformUserId.From(userId), ct).ConfigureAwait(false);
             return PlatformApiResults.FromResult(result, dto => Results.Ok(dto));
-        })
-        .RequireAuthorization();
+        });
 
         app.MapPost("/api/v1/users/resolve-public-id", async (
             HttpContext http,
             ResolvePublicUserIdRequest body,
+            IntrospectPlatformAccessToken introspectAccessToken,
             ResolvePublicUserId resolve,
             CancellationToken ct) =>
         {
-            if (!TryGetUserId(http, out var userId, out var unauthorized))
+            var (userId, unauthorized) = await TryResolveUserIdAsync(http, introspectAccessToken, ct)
+                .ConfigureAwait(false);
+            if (unauthorized is not null)
             {
-                return unauthorized!;
+                return unauthorized;
             }
 
             var result = await resolve.ExecuteAsync(
@@ -42,23 +47,39 @@ internal static class PublicIdentityEndpoints
                 ct).ConfigureAwait(false);
             return PlatformApiResults.FromResult(result, dto => Results.Ok(dto));
         })
-        .RequireAuthorization()
         .AddEndpointFilter<PublicIdResolveRateLimitFilter>();
 
         return app;
     }
 
-    private static bool TryGetUserId(HttpContext http, out Guid userId, out IResult? unauthorized)
+    private static async Task<(Guid UserId, IResult? Unauthorized)> TryResolveUserIdAsync(
+        HttpContext http,
+        IntrospectPlatformAccessToken introspectAccessToken,
+        CancellationToken cancellationToken)
     {
-        userId = default;
-        unauthorized = null;
         var raw = http.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(raw, out userId))
+        if (Guid.TryParse(raw, out var userId) && userId != Guid.Empty)
         {
-            unauthorized = Results.Unauthorized();
-            return false;
+            return (userId, null);
         }
 
-        return true;
+        var authHeader = http.Request.Headers.Authorization.ToString();
+        if (!string.IsNullOrWhiteSpace(authHeader)
+            && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            var bearer = authHeader["Bearer ".Length..].Trim();
+            if (!string.IsNullOrWhiteSpace(bearer))
+            {
+                var introspection = await introspectAccessToken
+                    .ExecuteAsync(bearer, cancellationToken)
+                    .ConfigureAwait(false);
+                if (introspection.Active && introspection.UserId is Guid bearerUserId && bearerUserId != Guid.Empty)
+                {
+                    return (bearerUserId, null);
+                }
+            }
+        }
+
+        return (Guid.Empty, Results.Unauthorized());
     }
 }

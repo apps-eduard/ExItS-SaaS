@@ -174,7 +174,9 @@ public sealed record CreateConsumerContactRequest(
     Guid? LinkedUserIdentityId = null,
     string? PublicUserId = null,
     Guid? ResolvedUserIdentityId = null,
-    string? ResolvedPublicUserId = null);
+    string? ResolvedPublicUserId = null,
+    string? QrPayload = null,
+    string? PublicUserIdOrQrPayload = null);
 
 public sealed record UpdateConsumerContactRequest(
     string DisplayName,
@@ -182,11 +184,15 @@ public sealed record UpdateConsumerContactRequest(
     string? Email,
     string? PublicUserId = null,
     Guid? ResolvedUserIdentityId = null,
-    string? ResolvedPublicUserId = null);
+    string? ResolvedPublicUserId = null,
+    string? QrPayload = null,
+    string? PublicUserIdOrQrPayload = null);
 
 public sealed record LinkConsumerContactRequest(
     string? PublicUserId = null,
-    Guid? LinkedUserIdentityId = null);
+    Guid? LinkedUserIdentityId = null,
+    string? QrPayload = null,
+    string? PublicUserIdOrQrPayload = null);
 
 public sealed record ConsumerContactDeleteEligibilityDto(
     Guid ContactId,

@@ -8,6 +8,11 @@ internal sealed class PersonalUserProfileRecord
     public string? Gender { get; set; }
     public string? Nationality { get; set; }
     public string? ProfilePhotoUrl { get; set; }
+    public byte[]? ProfilePhotoContent { get; set; }
+    public string? ProfilePhotoContentType { get; set; }
+    public int? ProfilePhotoSizeBytes { get; set; }
+    public string? ProfilePhotoSha256 { get; set; }
+    public DateTimeOffset? ProfilePhotoUpdatedAtUtc { get; set; }
     public string? AlternativeMobile { get; set; }
     public string ShowProfilePhoto { get; set; } = "Private";
     public string ShowDisplayName { get; set; } = "Connections";
@@ -55,6 +60,7 @@ internal sealed class PersonalContactRecord
     public string DisplayName { get; set; } = string.Empty;
     public string? Phone { get; set; }
     public string? Email { get; set; }
+    public string? NormalizedEmail { get; private set; }
     public Guid? LinkedUserIdentityId { get; set; }
     public Guid? ResolvedUserIdentityId { get; set; }
     public string? ResolvedPublicUserId { get; set; }

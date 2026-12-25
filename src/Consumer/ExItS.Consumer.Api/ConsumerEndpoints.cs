@@ -60,8 +60,10 @@ internal static class ConsumerEndpoints
 
         personal.MapPut("/profile", async (HttpContext http, UpdateConsumerProfileRequest body, IPlatformIdentityClient identity, IConsumerStore store, ConsumerRuntimeService runtime, CancellationToken ct) =>
         {
+            var credentials = ConsumerAuthentication.ReadCredentials(http);
             var (caller, failure) = await ConsumerAuthentication.RequirePersonalCallerAsync(http, identity, store, ct).ConfigureAwait(false);
-            return failure ?? ConsumerAuthentication.FromResult(await runtime.UpdateProfileAsync(caller!, body, DateTimeOffset.UtcNow, ct).ConfigureAwait(false));
+            return failure ?? ConsumerAuthentication.FromResult(
+                await runtime.UpdateProfileAuthoritativeAsync(caller!, body, credentials, identity, DateTimeOffset.UtcNow, ct).ConfigureAwait(false));
         });
 
         personal.MapGet("/profile/photo", async (HttpContext http, IPlatformIdentityClient identity, IConsumerStore store, CancellationToken ct) =>
@@ -69,9 +71,14 @@ internal static class ConsumerEndpoints
             var (caller, failure) = await ConsumerAuthentication.RequirePersonalCallerAsync(http, identity, store, ct).ConfigureAwait(false);
             if (failure is not null) return failure;
             var photo = await store.ReadProfilePhotoAsync(caller!.UserId, ct).ConfigureAwait(false);
-            return photo is null
-                ? ConsumerAuthentication.Problem(ConsumerErrorCodes.NotFound, "Profile photo was not found.", 404)
-                : Results.File(photo.Content, photo.ContentType);
+            if (photo is null)
+            {
+                return ConsumerAuthentication.Problem(ConsumerErrorCodes.NotFound, "Profile photo was not found.", 404);
+            }
+
+            http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            http.Response.Headers["Cache-Control"] = "private, no-store";
+            return Results.File(photo.Content, photo.ContentType);
         });
 
         personal.MapPost("/profile/photo", async (HttpContext http, IPlatformIdentityClient identity, IConsumerStore store, CancellationToken ct) =>
@@ -79,7 +86,7 @@ internal static class ConsumerEndpoints
             var (caller, failure) = await ConsumerAuthentication.RequirePersonalCallerAsync(http, identity, store, ct).ConfigureAwait(false);
             if (failure is not null) return failure;
 
-            var bytes = await ReadUploadedPhotoBytesAsync(http, ct).ConfigureAwait(false);
+            var (bytes, declaredContentType) = await ReadUploadedPhotoPayloadAsync(http, ct).ConfigureAwait(false);
             if (bytes is null)
             {
                 return ConsumerAuthentication.Problem(ConsumerErrorCodes.ProfilePhotoInvalid, "Uploaded photo must be JPEG, PNG, or WebP and at most 2 MB.", 400);
@@ -98,7 +105,8 @@ internal static class ConsumerEndpoints
                 caller.QrPayload,
                 caller.Phone,
                 caller.FirstName,
-                caller.LastName).ConfigureAwait(false);
+                caller.LastName,
+                declaredContentType).ConfigureAwait(false);
             return ConsumerAuthentication.FromResult(uploaded);
         });
 
@@ -191,21 +199,16 @@ internal static class ConsumerEndpoints
             if (failure is not null) return failure;
 
             ConsumerResolvedPublicUser? resolvedTarget = null;
-            var publicToken = string.IsNullOrWhiteSpace(body.PublicUserId) ? body.ResolvedPublicUserId : body.PublicUserId;
+            var publicToken = FirstNonEmpty(body.PublicUserId, body.ResolvedPublicUserId, body.QrPayload, body.PublicUserIdOrQrPayload);
             if (!string.IsNullOrWhiteSpace(publicToken) && body.ResolvedUserIdentityId is null)
             {
-                try
+                var resolved = await identity.ResolvePublicUserDetailedAsync(publicToken, credentials, ct).ConfigureAwait(false);
+                if (!resolved.IsSuccess)
                 {
-                    resolvedTarget = await identity.ResolvePublicUserAsync(publicToken, credentials, ct).ConfigureAwait(false);
-                    if (resolvedTarget is null)
-                    {
-                        return ConsumerAuthentication.Problem(ConsumerErrorCodes.NotFound, "No Personal ExItS account matches that ExItS ID or QR code.", 404);
-                    }
+                    return ConsumerAuthentication.Problem(resolved.ErrorCode!, resolved.ErrorMessage!, resolved.StatusCode);
                 }
-                catch (Exception)
-                {
-                    return ConsumerAuthentication.Problem(ConsumerErrorCodes.IdentityUnavailable, "Platform user directory is unavailable.", 503);
-                }
+
+                resolvedTarget = resolved.Value;
             }
 
             var created = await runtime.CreateContactAsync(caller!, body, DateTimeOffset.UtcNow, ct, resolvedTarget).ConfigureAwait(false);
@@ -219,20 +222,16 @@ internal static class ConsumerEndpoints
             if (failure is not null) return failure;
 
             ConsumerResolvedPublicUser? resolvedTarget = null;
-            if (!string.IsNullOrWhiteSpace(body.PublicUserId))
+            var publicToken = FirstNonEmpty(body.PublicUserId, body.ResolvedPublicUserId, body.QrPayload, body.PublicUserIdOrQrPayload);
+            if (!string.IsNullOrWhiteSpace(publicToken) && body.ResolvedUserIdentityId is null)
             {
-                try
+                var resolved = await identity.ResolvePublicUserDetailedAsync(publicToken, credentials, ct).ConfigureAwait(false);
+                if (!resolved.IsSuccess)
                 {
-                    resolvedTarget = await identity.ResolvePublicUserAsync(body.PublicUserId, credentials, ct).ConfigureAwait(false);
-                    if (resolvedTarget is null)
-                    {
-                        return ConsumerAuthentication.Problem(ConsumerErrorCodes.NotFound, "No Personal ExItS account matches that ExItS ID or QR code.", 404);
-                    }
+                    return ConsumerAuthentication.Problem(resolved.ErrorCode!, resolved.ErrorMessage!, resolved.StatusCode);
                 }
-                catch (Exception)
-                {
-                    return ConsumerAuthentication.Problem(ConsumerErrorCodes.IdentityUnavailable, "Platform user directory is unavailable.", 503);
-                }
+
+                resolvedTarget = resolved.Value;
             }
 
             return ConsumerAuthentication.FromResult(await store.UpdateContactAsync(caller!.UserId, contactId, body, DateTimeOffset.UtcNow, ct, resolvedTarget).ConfigureAwait(false));
@@ -245,20 +244,16 @@ internal static class ConsumerEndpoints
             if (failure is not null) return failure;
 
             ConsumerResolvedPublicUser? resolvedTarget = null;
-            if (!string.IsNullOrWhiteSpace(body.PublicUserId) && body.LinkedUserIdentityId is null)
+            var publicToken = FirstNonEmpty(body.PublicUserId, body.QrPayload, body.PublicUserIdOrQrPayload);
+            if (!string.IsNullOrWhiteSpace(publicToken) && body.LinkedUserIdentityId is null)
             {
-                try
+                var resolved = await identity.ResolvePublicUserDetailedAsync(publicToken, credentials, ct).ConfigureAwait(false);
+                if (!resolved.IsSuccess)
                 {
-                    resolvedTarget = await identity.ResolvePublicUserAsync(body.PublicUserId, credentials, ct).ConfigureAwait(false);
-                    if (resolvedTarget is null)
-                    {
-                        return ConsumerAuthentication.Problem(ConsumerErrorCodes.NotFound, "No Personal ExItS account matches that ExItS ID or QR code.", 404);
-                    }
+                    return ConsumerAuthentication.Problem(resolved.ErrorCode!, resolved.ErrorMessage!, resolved.StatusCode);
                 }
-                catch (Exception)
-                {
-                    return ConsumerAuthentication.Problem(ConsumerErrorCodes.IdentityUnavailable, "Platform user directory is unavailable.", 503);
-                }
+
+                resolvedTarget = resolved.Value;
             }
 
             return ConsumerAuthentication.FromResult(await store.LinkContactAsync(caller!.UserId, contactId, body, DateTimeOffset.UtcNow, ct, resolvedTarget).ConfigureAwait(false));
@@ -762,21 +757,58 @@ internal static class ConsumerEndpoints
         }
     }
 
-    private static async Task<byte[]?> ReadUploadedPhotoBytesAsync(HttpContext http, CancellationToken ct)
+    private static string? FirstNonEmpty(params string?[] candidates)
     {
-        const int maxLimit = 2 * 1024 * 1024 + 1;
+        foreach (var c in candidates)
+        {
+            if (!string.IsNullOrWhiteSpace(c))
+            {
+                return c.Trim();
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task<(byte[]? Bytes, string? DeclaredContentType)> ReadUploadedPhotoPayloadAsync(HttpContext http, CancellationToken ct)
+    {
+        const int maxBytes = 2 * 1024 * 1024;
+        if (http.Request.ContentLength is > (maxBytes + 64 * 1024))
+        {
+            return (null, null);
+        }
+
         if (http.Request.HasFormContentType)
         {
-            var form = await http.Request.ReadFormAsync(ct).ConfigureAwait(false);
-            var file = form.Files.FirstOrDefault();
-            if (file is null || file.Length <= 0 || file.Length >= maxLimit)
+            IFormCollection form;
+            try
             {
-                return null;
+                form = await http.Request.ReadFormAsync(ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                return (null, null);
+            }
+
+            if (form.Files.Count != 1)
+            {
+                return (null, null);
+            }
+
+            var file = form.Files.GetFile("file") ?? form.Files[0];
+            if (file.Length <= 0 || file.Length > maxBytes)
+            {
+                return (null, null);
             }
 
             using var ms = new MemoryStream((int)file.Length);
             await file.CopyToAsync(ms, ct).ConfigureAwait(false);
-            return ms.ToArray();
+            if (ms.Length <= 0 || ms.Length > maxBytes)
+            {
+                return (null, null);
+            }
+
+            return (ms.ToArray(), file.ContentType);
         }
 
         using var rawStream = new MemoryStream();
@@ -789,14 +821,15 @@ internal static class ConsumerEndpoints
                 break;
             }
 
-            rawStream.Write(buffer, 0, read);
-            if (rawStream.Length >= maxLimit)
+            if (rawStream.Length + read > maxBytes)
             {
-                return null;
+                return (null, null);
             }
+
+            rawStream.Write(buffer, 0, read);
         }
 
-        return rawStream.Length == 0 ? null : rawStream.ToArray();
+        return rawStream.Length == 0 ? (null, null) : (rawStream.ToArray(), http.Request.ContentType);
     }
 
     private sealed record DisputeBody(int? ExpectedVersion, string? Reason);

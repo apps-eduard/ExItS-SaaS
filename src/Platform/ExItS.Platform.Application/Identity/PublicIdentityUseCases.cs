@@ -132,11 +132,16 @@ public sealed class ResolvePublicUserId
 {
     private readonly IPlatformUserRepository _users;
     private readonly IAuditWriter _audit;
+    private readonly IAccountProfileRepository? _accountProfiles;
 
-    public ResolvePublicUserId(IPlatformUserRepository users, IAuditWriter audit)
+    public ResolvePublicUserId(
+        IPlatformUserRepository users,
+        IAuditWriter audit,
+        IAccountProfileRepository? accountProfiles = null)
     {
         _users = users;
         _audit = audit;
+        _accountProfiles = accountProfiles;
     }
 
     public async Task<ApplicationResult<ResolvedPublicUserDto>> ExecuteAsync(
@@ -176,12 +181,29 @@ public sealed class ResolvePublicUserId
             summary: $"purpose={purpose}",
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        // Generic not-found for missing or non-active users (no existence leak).
-        if (target is null || target.Status is not AccountStatus.Active)
+        // Generic not-found for missing or non-active users (no existence leak),
+        // and never expose organization-scoped staff or non-Personal accounts as Personal contact targets.
+        var requiresPersonalTarget = purpose is "personal_contact" or "utang-people";
+        if (target is null
+            || target.Status is not AccountStatus.Active
+            || (requiresPersonalTarget && (target.IsOrganizationScopedStaff || target.HomeOrganizationId is not null)))
         {
             return ApplicationResult<ResolvedPublicUserDto>.Failure(
                 ApplicationErrorCodes.UserNotFound,
                 "No active user matched that ExItS ID.");
+        }
+
+        if (requiresPersonalTarget && _accountProfiles is not null)
+        {
+            var personalProfile = await _accountProfiles
+                .GetByUserAndClassAsync(target.Id, AccountClass.Personal, cancellationToken)
+                .ConfigureAwait(false);
+            if (personalProfile is null || !string.Equals(personalProfile.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            {
+                return ApplicationResult<ResolvedPublicUserDto>.Failure(
+                    ApplicationErrorCodes.UserNotFound,
+                    "No active user matched that ExItS ID.");
+            }
         }
 
         return ApplicationResult<ResolvedPublicUserDto>.Success(new ResolvedPublicUserDto(

@@ -81,13 +81,25 @@ public static class ConsumerAuthentication
             : http.Request.Host.HasValue
                 ? http.Request.Host.Value
                 : null;
+        var xsrfToken = http.Request.Headers["X-XSRF-TOKEN"].FirstOrDefault()?.Trim();
+        var csrfHeaderName = "X-XSRF-TOKEN";
+        if (string.IsNullOrWhiteSpace(xsrfToken))
+        {
+            xsrfToken = http.Request.Headers["X-CSRF-TOKEN"].FirstOrDefault()?.Trim();
+            if (!string.IsNullOrWhiteSpace(xsrfToken))
+            {
+                csrfHeaderName = "X-CSRF-TOKEN";
+            }
+        }
 
         return new PlatformCallerCredentials(
             string.IsNullOrWhiteSpace(bearer) ? null : bearer,
             string.IsNullOrWhiteSpace(cookie) ? null : cookie,
             sessionTokenHeader,
             string.IsNullOrWhiteSpace(platformSession) ? null : platformSession,
-            string.IsNullOrWhiteSpace(host) ? null : host);
+            string.IsNullOrWhiteSpace(host) ? null : host,
+            string.IsNullOrWhiteSpace(xsrfToken) ? null : xsrfToken,
+            csrfHeaderName);
     }
 
     public static IResult FromResult<T>(ConsumerResult<T> result, Func<T, IResult>? onSuccess = null)

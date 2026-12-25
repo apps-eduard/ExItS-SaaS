@@ -24,7 +24,6 @@ internal sealed partial class ConsumerStore(
     private static readonly TimeSpan MinManualReminderInterval = TimeSpan.FromHours(1);
     private static readonly TimeSpan RecentNotificationsWindow = TimeSpan.FromDays(30);
 
-    private static readonly ConcurrentDictionary<Guid, ConsumerProfilePhotoFile> ProfilePhotos = new();
     private static readonly ConcurrentDictionary<(Guid UserId, Guid OrgId), string> CachedOrgNames = new();
 
     private readonly IConsumerExternalNotificationSink _externalSink =
@@ -105,9 +104,8 @@ internal sealed partial class ConsumerStore(
         string? lastName = null)
     {
         await EnsureProfileAsync(userId, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
-        var profile = await db.PersonalUserProfiles.AsNoTracking()
-            .SingleAsync(x => x.UserIdentityId == userId, cancellationToken)
-            .ConfigureAwait(false);
+        var profile = await LoadProfileMetadataAsync(userId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Consumer profile record was not initialized.");
         var addresses = await db.PersonalAddresses.AsNoTracking()
             .Where(x => x.UserIdentityId == userId)
             .OrderByDescending(x => x.IsPrimary)
@@ -153,28 +151,24 @@ internal sealed partial class ConsumerStore(
         }
 
         await EnsureProfileAsync(userId, utcNow, cancellationToken).ConfigureAwait(false);
-        var profile = await db.PersonalUserProfiles
-            .SingleAsync(x => x.UserIdentityId == userId, cancellationToken)
-            .ConfigureAwait(false);
+        var profile = await LoadProfileMetadataAsync(userId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Consumer profile record was not initialized.");
 
-        if (request.MiddleName is not null)
-        {
-            profile.MiddleName = TrimOrNull(request.MiddleName);
-        }
-
+        var nextMiddleName = request.MiddleName is not null ? TrimOrNull(request.MiddleName) : profile.MiddleName;
+        DateOnly? nextDob = profile.DateOfBirth;
         if (request.ClearDateOfBirth)
         {
-            profile.DateOfBirth = null;
+            nextDob = null;
         }
         else if (request.DateOfBirth is not null)
         {
             if (string.IsNullOrWhiteSpace(request.DateOfBirth))
             {
-                profile.DateOfBirth = null;
+                nextDob = null;
             }
             else if (DateOnly.TryParse(request.DateOfBirth, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDob))
             {
-                profile.DateOfBirth = parsedDob;
+                nextDob = parsedDob;
             }
             else
             {
@@ -185,25 +179,12 @@ internal sealed partial class ConsumerStore(
             }
         }
 
-        if (request.Gender is not null)
-        {
-            profile.Gender = TrimOrNull(request.Gender);
-        }
-
-        if (request.Nationality is not null)
-        {
-            profile.Nationality = TrimOrNull(request.Nationality);
-        }
-
-        if (request.AlternativeMobile is not null)
-        {
-            profile.AlternativeMobile = TrimOrNull(request.AlternativeMobile);
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.ProfilePhotoUrl))
-        {
-            profile.ProfilePhotoUrl = request.ProfilePhotoUrl.Trim();
-        }
+        var nextGender = request.Gender is not null ? TrimOrNull(request.Gender) : profile.Gender;
+        var nextNationality = request.Nationality is not null ? TrimOrNull(request.Nationality) : profile.Nationality;
+        var nextAltMobile = request.AlternativeMobile is not null ? TrimOrNull(request.AlternativeMobile) : profile.AlternativeMobile;
+        var nextPhotoUrl = !string.IsNullOrWhiteSpace(request.ProfilePhotoUrl)
+            ? request.ProfilePhotoUrl.Trim()
+            : profile.ProfilePhotoUrl;
 
         if (!TryNormalizeVisibility(request.ShowProfilePhoto, profile.ShowProfilePhoto, out var showPhoto)
             || !TryNormalizeVisibility(request.ShowDisplayName, profile.ShowDisplayName, out var showName)
@@ -217,12 +198,26 @@ internal sealed partial class ConsumerStore(
                 400);
         }
 
-        profile.ShowProfilePhoto = showPhoto;
-        profile.ShowDisplayName = showName;
-        profile.ShowCity = showCity;
-        profile.ShowMobile = showMobile;
-        profile.ShowEmail = showEmail;
-        profile.UpdatedAtUtc = utcNow;
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        await db.PersonalUserProfiles
+            .Where(x => x.UserIdentityId == userId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(x => x.MiddleName, nextMiddleName)
+                    .SetProperty(x => x.DateOfBirth, nextDob)
+                    .SetProperty(x => x.Gender, nextGender)
+                    .SetProperty(x => x.Nationality, nextNationality)
+                    .SetProperty(x => x.AlternativeMobile, nextAltMobile)
+                    .SetProperty(x => x.ProfilePhotoUrl, nextPhotoUrl)
+                    .SetProperty(x => x.ShowProfilePhoto, showPhoto)
+                    .SetProperty(x => x.ShowDisplayName, showName)
+                    .SetProperty(x => x.ShowCity, showCity)
+                    .SetProperty(x => x.ShowMobile, showMobile)
+                    .SetProperty(x => x.ShowEmail, showEmail)
+                    .SetProperty(x => x.UpdatedAtUtc, utcNow),
+                cancellationToken)
+            .ConfigureAwait(false);
 
         if (IncludesInlineAddress(request))
         {
@@ -268,21 +263,25 @@ internal sealed partial class ConsumerStore(
                 existingPrimary.IsPrimary = true;
                 existingPrimary.UpdatedAtUtc = utcNow;
             }
+
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+        // Return ONLY authoritatively persisted Platform identity fields + Consumer profile fields (never echo unpersisted request fields!).
         var updatedDto = await GetProfileAsync(
             userId,
             accountProfileId,
             username,
-            TrimOrNull(request.DisplayName) ?? displayName,
+            displayName,
             email,
             cancellationToken,
             publicUserId,
             qrPayload,
-            TrimOrNull(request.Phone) ?? phone,
-            TrimOrNull(request.FirstName) ?? firstName,
-            TrimOrNull(request.LastName) ?? lastName).ConfigureAwait(false);
+            phone,
+            firstName,
+            lastName).ConfigureAwait(false);
         return ConsumerResult<ConsumerProfileDto>.Success(updatedDto);
     }
 
@@ -299,26 +298,45 @@ internal sealed partial class ConsumerStore(
         string? qrPayload = null,
         string? phone = null,
         string? firstName = null,
-        string? lastName = null)
+        string? lastName = null,
+        string? declaredContentType = null)
     {
-        if (!TryDetectPhotoContentType(content, out var contentType))
+        if (!TryDetectPhotoContentType(content, out var contentType)
+            || !IsDeclaredPhotoMimeCompatible(declaredContentType, contentType))
         {
             return ConsumerResult<ConsumerProfileDto>.Failure(
                 ConsumerErrorCodes.ProfilePhotoInvalid,
-                "Upload a JPEG, PNG, or WebP image up to 2 MB.",
+                "Upload a valid JPEG, PNG, or WebP image up to 2 MB whose declared media type matches the file signature.",
                 400);
         }
 
         await EnsureProfileAsync(userId, utcNow, cancellationToken).ConfigureAwait(false);
-        var profile = await db.PersonalUserProfiles
-            .SingleAsync(x => x.UserIdentityId == userId, cancellationToken)
-            .ConfigureAwait(false);
 
-        var photoUrl = $"/api/v1/personal/profile/photo?v={utcNow.ToUnixTimeMilliseconds()}";
-        profile.ProfilePhotoUrl = photoUrl;
-        profile.UpdatedAtUtc = utcNow;
-        ProfilePhotos[userId] = new ConsumerProfilePhotoFile(contentType, content);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var sha256 = Convert.ToHexStringLower(SHA256.HashData(content));
+        var sizeBytes = content.Length;
+        var photoUrl = $"/api/v1/personal/profile/photo?v={utcNow.ToUnixTimeMilliseconds()}-{sha256[..8]}";
+        var storedCopy = content.ToArray();
+
+        var updatedRows = await db.PersonalUserProfiles
+            .Where(x => x.UserIdentityId == userId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(x => x.ProfilePhotoContent, storedCopy)
+                    .SetProperty(x => x.ProfilePhotoContentType, contentType)
+                    .SetProperty(x => x.ProfilePhotoSizeBytes, sizeBytes)
+                    .SetProperty(x => x.ProfilePhotoSha256, sha256)
+                    .SetProperty(x => x.ProfilePhotoUpdatedAtUtc, utcNow)
+                    .SetProperty(x => x.ProfilePhotoUrl, photoUrl)
+                    .SetProperty(x => x.UpdatedAtUtc, utcNow),
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (updatedRows == 0)
+        {
+            return ConsumerResult<ConsumerProfileDto>.Failure(
+                ConsumerErrorCodes.NotFound,
+                "Consumer profile record was not found.",
+                404);
+        }
 
         var dto = await GetProfileAsync(
             userId,
@@ -335,8 +353,24 @@ internal sealed partial class ConsumerStore(
         return ConsumerResult<ConsumerProfileDto>.Success(dto);
     }
 
-    public Task<ConsumerProfilePhotoFile?> ReadProfilePhotoAsync(Guid userId, CancellationToken cancellationToken) =>
-        Task.FromResult(ProfilePhotos.TryGetValue(userId, out var photo) ? photo : null);
+    public async Task<ConsumerProfilePhotoFile?> ReadProfilePhotoAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var row = await db.PersonalUserProfiles.AsNoTracking()
+            .Where(x => x.UserIdentityId == userId
+                && x.ProfilePhotoContent != null
+                && x.ProfilePhotoContentType != null)
+            .Select(x => new
+            {
+                x.ProfilePhotoContentType,
+                x.ProfilePhotoContent
+            })
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return row is null || row.ProfilePhotoContent is { Length: 0 }
+            ? null
+            : new ConsumerProfilePhotoFile(row.ProfilePhotoContentType!, row.ProfilePhotoContent!);
+    }
 
     public async Task<ConsumerResult<ConsumerProfileDto>> AddAddressAsync(
         ConsumerCallerContext caller,
@@ -477,9 +511,7 @@ internal sealed partial class ConsumerStore(
         ConsumerCallerContext? selfContext,
         CancellationToken cancellationToken)
     {
-        var profile = await db.PersonalUserProfiles.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.UserIdentityId == subjectUserId, cancellationToken)
-            .ConfigureAwait(false);
+        var profile = await LoadProfileMetadataAsync(subjectUserId, cancellationToken).ConfigureAwait(false);
         var contactRef = await db.PersonalContacts.AsNoTracking()
             .Where(x => !x.IsDeleted && (x.LinkedUserIdentityId == subjectUserId || x.ResolvedUserIdentityId == subjectUserId))
             .OrderByDescending(x => x.OwnerUserIdentityId == viewerUserId)
@@ -689,7 +721,7 @@ internal sealed partial class ConsumerStore(
         {
             var dupEmail = await db.PersonalContacts.AsNoTracking()
                 .AnyAsync(
-                    x => x.OwnerUserIdentityId == ownerId && !x.IsDeleted && x.Email == normalizedEmail,
+                    x => x.OwnerUserIdentityId == ownerId && !x.IsDeleted && x.NormalizedEmail == normalizedEmail,
                     cancellationToken)
                 .ConfigureAwait(false);
             if (dupEmail)
@@ -739,11 +771,39 @@ internal sealed partial class ConsumerStore(
         {
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex, out var constraintName))
         {
             db.ChangeTracker.Clear();
+            if (string.Equals(constraintName, "PK_personal_contacts", StringComparison.OrdinalIgnoreCase)
+                && request.ContactId is Guid raceId
+                && raceId != Guid.Empty)
+            {
+                var racedExisting = await db.PersonalContacts.AsNoTracking()
+                    .SingleOrDefaultAsync(x => x.Id == raceId, cancellationToken)
+                    .ConfigureAwait(false);
+                if (racedExisting is not null
+                    && racedExisting.OwnerUserIdentityId == ownerId
+                    && string.Equals(racedExisting.DisplayName, request.DisplayName.Trim(), StringComparison.Ordinal))
+                {
+                    return ConsumerResult<ConsumerContactDto>.Success(ToContact(racedExisting), 200);
+                }
+
+                return ConsumerResult<ConsumerContactDto>.Failure(
+                    ConsumerErrorCodes.UtangIdempotencyConflict,
+                    "Contact idempotency key already exists with different parameters.",
+                    409);
+            }
+
+            if (string.Equals(constraintName, "ux_personal_contacts_owner_active_email", StringComparison.OrdinalIgnoreCase))
+            {
+                return ConsumerResult<ConsumerContactDto>.Failure(
+                    ConsumerErrorCodes.ContactEmailConflict,
+                    "An active contact with this email already exists.",
+                    409);
+            }
+
             return ConsumerResult<ConsumerContactDto>.Failure(
-                ConsumerErrorCodes.ContactEmailConflict,
+                ConsumerErrorCodes.Conflict,
                 "A conflicting contact already exists.",
                 409);
         }
@@ -782,11 +842,11 @@ internal sealed partial class ConsumerStore(
                 400);
         }
 
-        if (normalizedEmail is not null && !string.Equals(record.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase))
+        if (normalizedEmail is not null && !string.Equals(record.NormalizedEmail ?? record.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase))
         {
             var dupEmail = await db.PersonalContacts.AsNoTracking()
                 .AnyAsync(
-                    x => x.OwnerUserIdentityId == ownerId && x.Id != contactId && !x.IsDeleted && x.Email == normalizedEmail,
+                    x => x.OwnerUserIdentityId == ownerId && x.Id != contactId && !x.IsDeleted && x.NormalizedEmail == normalizedEmail,
                     cancellationToken)
                 .ConfigureAwait(false);
             if (dupEmail)
@@ -830,7 +890,19 @@ internal sealed partial class ConsumerStore(
         record.Email = normalizedEmail;
         record.Status = ComputeContactStatus(record);
         record.UpdatedAtUtc = utcNow;
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex, out _))
+        {
+            db.ChangeTracker.Clear();
+            return ConsumerResult<ConsumerContactDto>.Failure(
+                ConsumerErrorCodes.ContactEmailConflict,
+                "An active contact with this email already exists.",
+                409);
+        }
+
         return ConsumerResult<ConsumerContactDto>.Success(ToContact(record));
     }
 
@@ -894,7 +966,19 @@ internal sealed partial class ConsumerStore(
         record.ResolvedPublicUserId = targetPublicId ?? record.ResolvedPublicUserId;
         record.Status = ComputeContactStatus(record);
         record.UpdatedAtUtc = utcNow;
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex, out _))
+        {
+            db.ChangeTracker.Clear();
+            return ConsumerResult<ConsumerContactDto>.Failure(
+                ConsumerErrorCodes.ContactIdentityConflict,
+                "Another active contact already points to this ExItS user.",
+                409);
+        }
+
         return ConsumerResult<ConsumerContactDto>.Success(ToContact(record));
     }
 
@@ -970,14 +1054,15 @@ internal sealed partial class ConsumerStore(
             return ConsumerResult<ConsumerContactDto>.Success(ToContact(record));
         }
 
-        if (!string.IsNullOrWhiteSpace(record.Email))
+        var normalizedRestoreEmail = NormalizeEmailOrNull(record.Email);
+        if (normalizedRestoreEmail is not null)
         {
             var conflict = await db.PersonalContacts.AsNoTracking()
                 .AnyAsync(
                     x => x.OwnerUserIdentityId == ownerId
                         && x.Id != contactId
                         && !x.IsDeleted
-                        && x.Email == record.Email,
+                        && x.NormalizedEmail == normalizedRestoreEmail,
                     cancellationToken)
                 .ConfigureAwait(false);
             if (conflict)
@@ -989,12 +1074,25 @@ internal sealed partial class ConsumerStore(
             }
         }
 
+        record.Email = normalizedRestoreEmail;
         record.IsDeleted = false;
         record.DeletedAtUtc = null;
         record.DeletedByUserId = null;
         record.Status = ComputeContactStatus(record);
         record.UpdatedAtUtc = utcNow;
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex, out _))
+        {
+            db.ChangeTracker.Clear();
+            return ConsumerResult<ConsumerContactDto>.Failure(
+                ConsumerErrorCodes.ContactEmailConflict,
+                "Another active contact already uses this email address.",
+                409);
+        }
+
         return ConsumerResult<ConsumerContactDto>.Success(ToContact(record));
     }
 

@@ -2059,6 +2059,65 @@ internal sealed partial class ConsumerStore
         || request.ProvinceState is not null
         || request.PostalCode is not null;
 
+    private Task<PersonalUserProfileRecord?> LoadProfileMetadataAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.PersonalUserProfiles.AsNoTracking()
+            .Where(x => x.UserIdentityId == userId)
+            .Select(x => new PersonalUserProfileRecord
+            {
+                UserIdentityId = x.UserIdentityId,
+                MiddleName = x.MiddleName,
+                DateOfBirth = x.DateOfBirth,
+                Gender = x.Gender,
+                Nationality = x.Nationality,
+                ProfilePhotoUrl = x.ProfilePhotoUrl,
+                ProfilePhotoContentType = x.ProfilePhotoContentType,
+                ProfilePhotoSizeBytes = x.ProfilePhotoSizeBytes,
+                ProfilePhotoSha256 = x.ProfilePhotoSha256,
+                ProfilePhotoUpdatedAtUtc = x.ProfilePhotoUpdatedAtUtc,
+                AlternativeMobile = x.AlternativeMobile,
+                ShowProfilePhoto = x.ShowProfilePhoto,
+                ShowDisplayName = x.ShowDisplayName,
+                ShowCity = x.ShowCity,
+                ShowMobile = x.ShowMobile,
+                ShowEmail = x.ShowEmail,
+                CreatedAtUtc = x.CreatedAtUtc,
+                UpdatedAtUtc = x.UpdatedAtUtc
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+    private static bool IsUniqueViolation(DbUpdateException ex, out string? constraintName)
+    {
+        if (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pgEx)
+        {
+            constraintName = pgEx.ConstraintName;
+            return true;
+        }
+
+        constraintName = null;
+        return false;
+    }
+
+    private static bool IsDeclaredPhotoMimeCompatible(string? declaredContentType, string detectedContentType)
+    {
+        if (string.IsNullOrWhiteSpace(declaredContentType))
+        {
+            return true;
+        }
+
+        var mediaType = declaredContentType.Split(';')[0].Trim().ToLowerInvariant();
+        if (mediaType is "" or "application/octet-stream")
+        {
+            return true;
+        }
+
+        if (mediaType == "image/jpg")
+        {
+            mediaType = "image/jpeg";
+        }
+
+        return string.Equals(mediaType, detectedContentType, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool TryDetectPhotoContentType(ReadOnlySpan<byte> content, out string contentType)
     {
         contentType = string.Empty;
@@ -2073,17 +2132,19 @@ internal sealed partial class ConsumerStore
             return true;
         }
 
-        if (content.Length >= 8
+        if (content.Length >= 16
             && content[0] == 0x89 && content[1] == 0x50 && content[2] == 0x4E && content[3] == 0x47
-            && content[4] == 0x0D && content[5] == 0x0A && content[6] == 0x1A && content[7] == 0x0A)
+            && content[4] == 0x0D && content[5] == 0x0A && content[6] == 0x1A && content[7] == 0x0A
+            && content[12] == (byte)'I' && content[13] == (byte)'H' && content[14] == (byte)'D' && content[15] == (byte)'R')
         {
             contentType = "image/png";
             return true;
         }
 
-        if (content.Length >= 12
+        if (content.Length >= 16
             && content[0] == (byte)'R' && content[1] == (byte)'I' && content[2] == (byte)'F' && content[3] == (byte)'F'
-            && content[8] == (byte)'W' && content[9] == (byte)'E' && content[10] == (byte)'B' && content[11] == (byte)'P')
+            && content[8] == (byte)'W' && content[9] == (byte)'E' && content[10] == (byte)'B' && content[11] == (byte)'P'
+            && content[12] == (byte)'V' && content[13] == (byte)'P' && content[14] == (byte)'8')
         {
             contentType = "image/webp";
             return true;
