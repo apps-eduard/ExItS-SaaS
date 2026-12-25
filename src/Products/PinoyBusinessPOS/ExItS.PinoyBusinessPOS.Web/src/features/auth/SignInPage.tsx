@@ -103,7 +103,6 @@ export function SignInPage() {
   } | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [accepted, setAccepted] = useState(false);
   /** The field a handled refusal is about, so it can be marked and corrected at once. */
   const [refusedField, setRefusedField] = useState<"username" | "password" | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -120,6 +119,8 @@ export function SignInPage() {
   const expired = Boolean((location.state as { expired?: boolean } | null)?.expired);
   const notice = (location.state as { notice?: string } | null)?.notice;
   const staffLoginHint = looksLikeOrgScopedStaffLogin(usernameOrEmail);
+  // Development tools: never in a production build, and elsewhere only when asked for with /sign-in?devtools=1.
+  const showDevTools = import.meta.env.MODE !== "production" && searchParams.get("devtools") === "1";
   const offlineLocked =
     status === "unauthenticated" &&
     coldStartDenial != null &&
@@ -226,7 +227,6 @@ export function SignInPage() {
         });
         return;
       }
-      setAccepted(true);
       navigate(continueTarget ?? "/", { replace: true });
     } catch (caught) {
       const failure = buildAuthLoginFailure(caught);
@@ -281,9 +281,6 @@ export function SignInPage() {
     navigate("/offline-pin", { replace: true });
   }
 
-  const filled =
-    activeTab === "sign-in" ? [usernameOrEmail, password] : [signUpName, signUpEmail];
-
   return (
     <div data-testid="sign-in-page" data-exits-build-mode={import.meta.env.MODE}>
       <AuthExperienceLayout
@@ -297,10 +294,6 @@ export function SignInPage() {
             setRefusedField(null);
             clearFields();
           },
-        }}
-        seal={{
-          progress: filled.filter((value) => value.length > 0).length / filled.length,
-          phase: accepted ? "done" : submitting ? "busy" : isOffline ? "offline" : "ready",
         }}
         messages={
           <>
@@ -359,8 +352,13 @@ export function SignInPage() {
                 </Message>
               </div>
             </Reveal>
-            <Reveal show={googleAvailability === "available" && !isOffline}>
-              <div className="auth-message">
+          </>
+        }
+        footer={
+          <>
+            <AuthOrDivider />
+            <div className="auth-more" data-testid="auth-alternate-sign-in">
+              {googleAvailability === "available" && !isOffline ? (
                 <Button
                   variant="outline"
                   full
@@ -375,15 +373,7 @@ export function SignInPage() {
                 >
                   {t("auth.continueWithGoogle")}
                 </Button>
-                <AuthOrDivider />
-              </div>
-            </Reveal>
-          </>
-        }
-        footer={
-          <>
-            <AuthOrDivider />
-            <div className="auth-more" data-testid="auth-alternate-sign-in">
+              ) : null}
               <Button
                 variant="outline"
                 full
@@ -399,7 +389,7 @@ export function SignInPage() {
           </>
         }
         belowCard={
-          import.meta.env.MODE !== "production" ? (
+          showDevTools ? (
             <div className="flex flex-col gap-0">
               <TestUserSelector
                 refreshToken={identitiesRefreshToken}

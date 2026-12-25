@@ -1,8 +1,8 @@
 import { ArrowLeft, Monitor, Moon, Sun } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Choice, DesignSystemRoot, TabPanel, Tabs } from "@/design-system";
-import { AuthSeal, type AuthSealState } from "@/features/auth/AuthSeal";
+import { AuthArtwork } from "@/features/auth/AuthArtwork";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useI18n } from "@/i18n/I18nProvider";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -23,10 +23,14 @@ type AuthExperienceLayoutProps = {
   /** Under the content, the same for every tab. */
   footer?: ReactNode;
   belowCard?: ReactNode;
-  seal?: AuthSealState;
 };
 
-const RESTING_SEAL: AuthSealState = { progress: 0, phase: "ready" };
+/** The two brand lines, in English in every language, like the product name. */
+const HEADLINE = "Built for Filipino businesses.";
+const PROMISE = "Sell anywhere. Manage everything.";
+
+/** The page shown before this one, so the next arrives from the side it lies on: sign-in is first, the others follow it. */
+let previousPage: "first" | "further" | null = null;
 
 /** The frame of every authentication page: the product on its ground, the work on a sheet. */
 export function AuthExperienceLayout({
@@ -38,10 +42,16 @@ export function AuthExperienceLayout({
   messages,
   footer,
   belowCard,
-  seal = RESTING_SEAL,
 }: AuthExperienceLayoutProps) {
   const { t } = useI18n();
   const calm = usePrefersReducedMotion();
+  const page = tabs ? "first" : "further";
+  const [arrival] = useState(() =>
+    previousPage === null || previousPage === page ? undefined : page === "further" ? "forward" : "back",
+  );
+  useEffect(() => {
+    previousPage = page;
+  }, [page]);
 
   return (
     <DesignSystemRoot
@@ -53,15 +63,21 @@ export function AuthExperienceLayout({
       <BrowserBarColor />
       {/* Not a <header>: signed out, the page must not offer the banner of the application. */}
       <div className="auth-hero" data-testid="auth-experience-hero">
-        <p className="auth-brand">
+        <AuthArtwork />
+        <div className="auth-brand">
           <svg viewBox="0 0 100 100" aria-hidden>
             <circle className="auth-brand-ring" cx="50" cy="50" r="38" pathLength="100" />
             <circle className="auth-brand-core" cx="50" cy="50" r="13" />
           </svg>
-          {t("auth.brandLine")}
-        </p>
-        <AuthSeal {...seal} />
-        <h1>{t("auth.productLine")}</h1>
+          <div>
+            <h1>{t("auth.productLine")}</h1>
+            <p>{t("auth.brandLine")}</p>
+          </div>
+        </div>
+        <div className="auth-words">
+          <p className="auth-headline">{HEADLINE}</p>
+          <p className="auth-promise">{PROMISE}</p>
+        </div>
       </div>
 
       <main className="auth-sheet" data-testid="auth-experience-sheet">
@@ -75,7 +91,7 @@ export function AuthExperienceLayout({
           <AppearanceChoice />
         </div>
 
-        <div className="auth-column" data-testid="auth-experience-main">
+        <div className="auth-column" data-arrival={arrival} data-testid="auth-experience-main">
           {tabs ? (
             <Tabs
               idBase="auth-tab"

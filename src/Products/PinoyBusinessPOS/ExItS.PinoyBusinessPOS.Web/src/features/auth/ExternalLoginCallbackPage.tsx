@@ -44,7 +44,6 @@ export function ExternalLoginCallbackPage() {
         back={error !== null}
         title="Continue with Google"
         lede={error ? null : <p role="status">Completing sign-in…</p>}
-        seal={{ progress: error ? 0 : 1, phase: error ? "ready" : "busy" }}
         messages={
           <Reveal show={error !== null}>
             <div className="auth-message">

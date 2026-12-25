@@ -1,4 +1,5 @@
 /* Order matters: values first, then the components that use them. */
+@import "./fonts/open-sans.css";
 @import "./tokens/themes.css";
 @import "./tokens/scale.css";
 @import "./motion/motion.css";

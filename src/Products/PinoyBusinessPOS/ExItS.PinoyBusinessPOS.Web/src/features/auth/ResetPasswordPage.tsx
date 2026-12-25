@@ -30,7 +30,6 @@ export function ResetPasswordPage() {
     register,
     handleSubmit,
     setFocus,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<PasswordConfirmValues>({
     resolver: zodResolver(passwordConfirmSchema),
@@ -65,7 +64,6 @@ export function ResetPasswordPage() {
   const passwordRegister = register("password");
   const confirmRegister = register("confirmPassword");
 
-  const filled = watch(["password", "confirmPassword"]).filter((value) => value.length > 0).length;
 
   return (
     <AuthExperienceLayout
@@ -83,7 +81,6 @@ export function ResetPasswordPage() {
           </p>
         </>
       }
-      seal={{ progress: filled / 2, phase: isSubmitting ? "busy" : "ready" }}
       messages={
         <Reveal show={formError !== null}>
           <div className="auth-message">

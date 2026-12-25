@@ -55,10 +55,6 @@ export function ForgotPasswordPage() {
       back
       title={t("auth.forgotPasswordTitle")}
       lede={<p>{isOffline ? t("auth.forgotPasswordOffline") : t("auth.forgotPasswordLede")}</p>}
-      seal={{
-        progress: usernameOrEmail.length > 0 ? 1 : 0,
-        phase: submitting ? "busy" : info ? "done" : isOffline ? "offline" : "ready",
-      }}
       messages={
         <>
           <Reveal show={info !== null}>

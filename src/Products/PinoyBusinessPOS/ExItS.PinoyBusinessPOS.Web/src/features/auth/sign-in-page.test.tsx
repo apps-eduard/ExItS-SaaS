@@ -334,9 +334,18 @@ describe("SignInPage LOGIN-UX-01", () => {
 
   it("does not render dev test user selector in production builds", () => {
     vi.stubEnv("MODE", "production");
-    renderSignInPage();
+    renderSignInPage("/sign-in?devtools=1");
     expect(screen.queryByText(/Development Test User/i)).not.toBeInTheDocument();
     vi.unstubAllEnvs();
+  });
+
+  it("shows the development tools only when asked for", () => {
+    const page = renderSignInPage();
+    expect(screen.queryByText(/Development Test User/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("auth-experience-aside")).not.toBeInTheDocument();
+    page.unmount();
+    renderSignInPage("/sign-in?devtools=1");
+    expect(screen.getByTestId("auth-experience-aside")).toBeInTheDocument();
   });
 
   it("resumes a Business continue path after password sign-in", async () => {
@@ -375,7 +384,8 @@ describe("SignInPage LOGIN-UX-01", () => {
     expect(screen.getByText("Pinoy Business POS")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-hero")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-sheet")).toBeInTheDocument();
-    expect(screen.getByTestId("auth-experience-aside")).toBeInTheDocument();
+    expect(screen.getByText("Built for Filipino businesses.")).toBeInTheDocument();
+    expect(screen.getByText("Sell anywhere. Manage everything.")).toBeInTheDocument();
     expect(screen.getByTestId("auth-experience-main")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pinoy Business POS");
   });

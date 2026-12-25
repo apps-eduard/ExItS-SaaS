@@ -42,3 +42,7 @@ It imports nothing from the application and knows no product words, so it can be
 
 ## Moved so far
 Sign-in, sign-up, forgot password, reset password, activate account, opening a workspace, Google return. MFA has no screen: the Platform API blocks it until a flow is authorized.
+
+- **Login picture:** `src/features/auth/art/`, five sizes of one picture, transparent at its edges so it suits both themes. It is made in the design repository (`Tools/creative/login_art.py`): the device screens are real captures, so remake it when Selling or the Overview changes visibly. Words are never part of a picture.
+- **Open Sans** is served by the application (`src/design-system/fonts/`, license in `OFL.txt`). IBM Plex Sans still comes from Google for pages that have not moved.
+- **Development tools on the login** (test user, port health) show only at `/sign-in?devtools=1`, and never in a production build.
