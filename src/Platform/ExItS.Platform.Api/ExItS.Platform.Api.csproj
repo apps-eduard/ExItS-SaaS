@@ -9,6 +9,7 @@
     <ItemGroup>
     <InternalsVisibleTo Include="ExItS.Platform.IntegrationTests" />
     <InternalsVisibleTo Include="ExItS.Platform.UnitTests" />
+    <InternalsVisibleTo Include="ExItS.Consumer.CrossService.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

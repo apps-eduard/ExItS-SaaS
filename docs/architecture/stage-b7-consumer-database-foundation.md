@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [Decision register](stage-a2-decision-register.md) | [Database standard](DATABASE_ARCHITECTURE_STANDARD.md) | [B7.1 report](../reports/STAGE-B71-consumer-foundation.md) | [B7.1.1 report](../reports/STAGE-B711-consumer-foundation-remediation.md)
 
-**Status:** B7.1.1 foundation independent acceptance **PASS** and merged to `main` at `580e33db7`. B7.3 dedicated Consumer API is on `feat/b73-consumer-api`. Runtime cutover, Local Validation mutation, and production deployment are **not** authorized.
+**Status:** B7.1.1 foundation independent acceptance **PASS** and merged to `main` at `580e33db7`. B7.5 combined Consumer architecture is on `integration/b75-consumer-combined`. Runtime cutover, Local Validation mutation, and production deployment are **not** authorized.
 **B6:** formally closed on `main` after `B64_INDEPENDENT_ACCEPTANCE.md` **PASS**.
 **Owner authorization:** B7.1 foundation, then B7.1.1 remediation. Dedicated Consumer database separation remains mandatory before production.
 

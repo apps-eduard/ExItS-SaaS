@@ -2,7 +2,7 @@
 
 [Project state](../../PROJECT_STATE.md) | [B7.1 foundation](stage-b7-consumer-database-foundation.md) | [B7.3 report](../reports/STAGE-B73-consumer-api.md)
 
-**Status:** B7.3.1 acceptance remediation implemented on `feat/b73-consumer-api`. Independent re-acceptance is pending. Runtime cutover is not authorized. Platform still hosts Personal HTTP and the 21 `personal_*` tables.
+**Status:** B7.3.2D independent acceptance **PASS** on `integration/b732-consumer-hardening`. Combined B7.5 architecture is on `integration/b75-consumer-combined`. Runtime cutover is not authorized. Platform still hosts Personal HTTP and the 21 `personal_*` tables.
 **Baseline:** foundation `580e33db7e06ed6050884667e68d17d41584280a` merged to `main`. Shared contracts frozen in the B7 handoff directory.
 
 ## Host

@@ -452,6 +452,7 @@ public sealed class B732CConsolidatedHardeningTests : IAsyncLifetime
             "20261224023402_InitialConsumerBaseline",
             "20261224082046_AddConsumerSupportingIndexes",
             "20261224132237_AddConsumerWorkerLeases",
+            "20261224132949_AddB74ConsumerWorkflowOutbox",
             "20261225034051_AddB732BConsumerProfilePhotosAndContactEmailUniqueness"
         ];
 

@@ -240,17 +240,20 @@ public sealed class GetCustomerLinkStatusForBusinessCustomer
     private readonly ICustomerLinkRequestRepository _requests;
     private readonly IPersonalOrganizationConnectionBlockRepository _blocks;
     private readonly IClock _clock;
+    private readonly IConsumerOrganizationBlockProbe? _consumerBlocks;
 
     public GetCustomerLinkStatusForBusinessCustomer(
         IBusinessCustomerRepository customers,
         ICustomerLinkRequestRepository requests,
         IPersonalOrganizationConnectionBlockRepository blocks,
-        IClock clock)
+        IClock clock,
+        IConsumerOrganizationBlockProbe? consumerBlocks = null)
     {
         _customers = customers;
         _requests = requests;
         _blocks = blocks;
         _clock = clock;
+        _consumerBlocks = consumerBlocks;
     }
 
     public async Task<ApplicationResult<CustomerLinkStatusDto>> ExecuteAsync(
@@ -308,7 +311,7 @@ public sealed class GetCustomerLinkStatusForBusinessCustomer
                     .FirstOrDefault(id => id is not null);
             if (personalId is not null
                 && await CustomerConnectionBlockSupport
-                    .IsBlockedAsync(_blocks, personalId, organizationId, cancellationToken)
+                    .IsBlockedAsync(_blocks, personalId, organizationId, cancellationToken, _consumerBlocks)
                     .ConfigureAwait(false))
             {
                 status = "Unavailable";
@@ -347,6 +350,7 @@ public sealed class CreateCustomerLinkRequest
     private readonly IPersonalOrganizationConnectionBlockRepository? _blocks;
     private readonly ILinkedCustomerAppUserRepository? _links;
     private readonly EvaluateCustomerLinkEligibility? _eligibility;
+    private readonly IConsumerOrganizationBlockProbe? _consumerBlocks;
 
     public CreateCustomerLinkRequest(
         IBusinessCustomerRepository customers,
@@ -359,7 +363,8 @@ public sealed class CreateCustomerLinkRequest
         IPersonalInAppNotificationRepository? personalNotifications = null,
         IPersonalOrganizationConnectionBlockRepository? blocks = null,
         ILinkedCustomerAppUserRepository? links = null,
-        EvaluateCustomerLinkEligibility? eligibility = null)
+        EvaluateCustomerLinkEligibility? eligibility = null,
+        IConsumerOrganizationBlockProbe? consumerBlocks = null)
     {
         _customers = customers;
         _requests = requests;
@@ -372,6 +377,7 @@ public sealed class CreateCustomerLinkRequest
         _blocks = blocks;
         _links = links;
         _eligibility = eligibility;
+        _consumerBlocks = consumerBlocks;
     }
 
     public Task<ApplicationResult<CustomerLinkRequestDto>> ExecuteAsync(
@@ -453,7 +459,7 @@ public sealed class CreateCustomerLinkRequest
             if (blockTargetId is not null
                 && _blocks is not null
                 && await CustomerConnectionBlockSupport
-                    .IsBlockedAsync(_blocks, blockTargetId, organizationId, cancellationToken)
+                    .IsBlockedAsync(_blocks, blockTargetId, organizationId, cancellationToken, _consumerBlocks)
                     .ConfigureAwait(false))
             {
                 return CustomerConnectionBlockSupport.UnavailableFailure<CustomerLinkRequestDto>();
@@ -495,7 +501,7 @@ public sealed class CreateCustomerLinkRequest
                 if (targetId is not null
                     && _blocks is not null
                     && await CustomerConnectionBlockSupport
-                        .IsBlockedAsync(_blocks, targetId, organizationId, cancellationToken)
+                        .IsBlockedAsync(_blocks, targetId, organizationId, cancellationToken, _consumerBlocks)
                         .ConfigureAwait(false))
                 {
                     return CustomerConnectionBlockSupport.UnavailableFailure<CustomerLinkRequestDto>();
@@ -748,6 +754,7 @@ public sealed class ResendCustomerLinkRequest
     private readonly IClock _clock;
     private readonly CreateCustomerLinkRequest? _createHelper;
     private readonly IPersonalOrganizationConnectionBlockRepository? _blocks;
+    private readonly IConsumerOrganizationBlockProbe? _consumerBlocks;
 
     public ResendCustomerLinkRequest(
         ICustomerLinkRequestRepository requests,
@@ -758,12 +765,14 @@ public sealed class ResendCustomerLinkRequest
         IPlatformOrganizationRepository? organizations = null,
         IPersonalAccountSettingsRepository? personalSettings = null,
         IPersonalInAppNotificationRepository? personalNotifications = null,
-        IPersonalOrganizationConnectionBlockRepository? blocks = null)
+        IPersonalOrganizationConnectionBlockRepository? blocks = null,
+        IConsumerOrganizationBlockProbe? consumerBlocks = null)
     {
         _requests = requests;
         _unitOfWork = unitOfWork;
         _clock = clock;
         _blocks = blocks;
+        _consumerBlocks = consumerBlocks;
         if (customers is not null)
         {
             _createHelper = new CreateCustomerLinkRequest(
@@ -775,7 +784,8 @@ public sealed class ResendCustomerLinkRequest
                 organizations,
                 personalSettings,
                 personalNotifications,
-                blocks);
+                blocks,
+                consumerBlocks: consumerBlocks);
         }
     }
 
@@ -797,7 +807,7 @@ public sealed class ResendCustomerLinkRequest
             if (request.TargetUserIdentityId is PlatformUserId target
                 && _blocks is not null
                 && await CustomerConnectionBlockSupport
-                    .IsBlockedAsync(_blocks, target, organizationId, cancellationToken)
+                    .IsBlockedAsync(_blocks, target, organizationId, cancellationToken, _consumerBlocks)
                     .ConfigureAwait(false))
             {
                 return CustomerConnectionBlockSupport.UnavailableFailure<CustomerLinkRequestDto>();

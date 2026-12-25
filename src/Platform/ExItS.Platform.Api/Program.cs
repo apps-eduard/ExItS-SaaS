@@ -19,6 +19,7 @@ using ExItS.Platform.Api.PrivacyCompliance;
 using ExItS.Platform.Api.Reference;
 using ExItS.Platform.Api.Settings;
 using ExItS.Platform.Api.Subscriptions;
+using ExItS.Platform.Api.Workflows;
 using ExItS.Platform.Application.LocalValidation;
 using ExItS.Platform.Application.Access;
 using ExItS.Platform.Application.Admin;
@@ -46,6 +47,8 @@ using ExItS.Platform.Infrastructure;
 using ExItS.Platform.Infrastructure.GlobalCatalog;
 using ExItS.Platform.Infrastructure.Integration.Pos;
 using ExItS.Platform.Infrastructure.Payments;
+using ExItS.Platform.Infrastructure.Workflows;
+using ExItS.Platform.Application.Workflows;
 using ExItS.Platform.Infrastructure.LocalValidation;
 using ExItS.Platform.Infrastructure.Health;
 using ExItS.Platform.Infrastructure.Operations;
@@ -77,6 +80,24 @@ builder.Services.AddPlatformBrowserAntiforgery(builder.Environment, builder.Conf
 builder.Services.AddPlatformApplicationHosts(builder.Configuration);
 builder.AddPlatformForwardedHeaders();
 builder.Services.AddPlatformPersistence(builder.Configuration);
+var consumerWorkflowsBaseUrl = builder.Configuration["ConsumerWorkflows:BaseUrl"];
+if (!string.IsNullOrWhiteSpace(consumerWorkflowsBaseUrl))
+{
+    builder.Services.AddTransient<ConsumerWorkflowS2SHandler>();
+    builder.Services.AddHttpClient("ConsumerWorkflows", client =>
+    {
+        client.BaseAddress = new Uri(consumerWorkflowsBaseUrl.TrimEnd('/') + "/");
+        client.Timeout = TimeSpan.FromSeconds(Math.Max(2, builder.Configuration.GetValue("ConsumerWorkflows:TimeoutSeconds", 15)));
+    }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        UseCookies = false,
+        AllowAutoRedirect = false
+    }).AddHttpMessageHandler<ConsumerWorkflowS2SHandler>();
+    builder.Services.AddHttpConsumerWorkflowBridge(sp =>
+        sp.GetRequiredService<IHttpClientFactory>().CreateClient("ConsumerWorkflows"));
+    builder.Services.AddScoped<IConsumerOrganizationBlockProbe>(sp =>
+        new HttpConsumerOrganizationBlockProbe(sp.GetRequiredService<IHttpClientFactory>().CreateClient("ConsumerWorkflows")));
+}
 builder.Services.AddPlatformDataProtection(builder.Configuration, builder.Environment);
 builder.Services.AddPlatformPaymentProvider(builder.Configuration, builder.Environment);
 
@@ -756,6 +777,7 @@ app.MapGovernanceStepUpEndpoints();
 app.MapOrganizationAuditEndpoints();
 app.MapIdentityEndpoints();
 app.MapPlatformInternalIdentityEndpoints();
+app.MapPlatformInternalWorkflowEndpoints();
 app.MapPublicIdentityEndpoints();
 app.MapPersonalIdentityContractEndpoints();
 app.MapScopedQrEndpoints();

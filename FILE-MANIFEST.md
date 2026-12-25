@@ -36,7 +36,7 @@ src/Products/PinoyBusinessPOS/ExItS.PinoyBusinessPOS.Web/ (Stage B5, on `main`: 
 src/Consumer/PinoyOne/ExItS.PinoyOne.Web/ (Stage B4, on `main`: independent Pinoy One Consumer React app on `one.exits.localhost:2130`, temporary development port; not in `ExItS.slnx`)
 src/Consumer/ExItS.Consumer.Infrastructure/ (B7.1.1 on `main`: ConsumerDbContext, schema `consumer`, 21-table baseline, supporting indexes)
 src/Consumer/ExItS.Consumer.Application/ (B7.3 feature branch: Consumer application contracts and runtime service)
-src/Consumer/ExItS.Consumer.Api/ (B7.3 feature branch: dedicated Consumer API host; disposable verification port 6491; Platform Personal runtime unchanged)
+src/Consumer/ExItS.Consumer.Api/ (B7.3 / B7.5: dedicated Consumer API host with authenticated internal workflow routes; disposable verification port 6491; Platform Personal runtime unchanged)
 src/Shared/ExItS.DesignSystem/ — removed with Organization Web Blazor; no retained runtime consumer
 src/Shared/ExItS.BackupRestore/ (PostgreSQL logical backup/restore helpers: manifests, SHA-256, retention, AES-GCM protect, restore validation)
 src/Shared/ExItS.Deployment/ (pilot/deployment config validation, backup gates, readiness, rollback advisor, Commercial MVP closeout board — P9-WP05/P9-WP06; phase marker `P10-WP08-phase-10-closeout`)
@@ -67,6 +67,7 @@ src/Products/PinoyPawnManager/Docs/
 tests/ExItS.Platform.UnitTests/
 tests/ExItS.ArchitectureTests/
 tests/ExItS.Consumer.IntegrationTests/ (B7.1 / B7.1.1 / B7.3 disposable PostgreSQL 18 Consumer foundation and API rehearsal)
+tests/ExItS.Consumer.CrossService.IntegrationTests/ (B7.5 combined Platform + Consumer host, migration, and financial workflow rehearsal)
 tests/ExItS.Platform.IntegrationTests/
 tests/ExItS.PinoyBusinessPOS.ApiClient.Tests/
 tests/ExItS.PinoyBusinessPOS.UnitTests/
@@ -273,6 +274,9 @@ docs/runbooks/b7-consumer-database-foundation.md
 docs/architecture/stage-b73-consumer-api.md
 docs/reports/STAGE-B73-consumer-api.md
 docs/runbooks/b7-consumer-api.md
+docs/architecture/stage-b75-consumer-combined.md
+docs/reports/STAGE-B75-consumer-combined.md
+docs/runbooks/b75-consumer-combined-cutover-prep.md
 docs/specs/identity/public-user-id-and-qr.md
 docs/decisions/ADR-022-separated-antdesign-web-hosts-and-unified-auth.md
 docs/reports/P24-WP01-current-state-and-architecture-contract.md

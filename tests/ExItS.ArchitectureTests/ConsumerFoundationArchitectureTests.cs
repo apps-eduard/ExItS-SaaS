@@ -25,6 +25,7 @@ public sealed class ConsumerFoundationArchitectureTests
         var slnx = File.ReadAllText(Path.Combine(root, "ExItS.slnx"));
         Assert.Contains("ExItS.Consumer.Infrastructure", slnx, StringComparison.Ordinal);
         Assert.Contains("ExItS.Consumer.IntegrationTests", slnx, StringComparison.Ordinal);
+        Assert.Contains("ExItS.Consumer.CrossService.IntegrationTests", slnx, StringComparison.Ordinal);
 
         var consumerCsproj = File.ReadAllText(Path.Combine(root, "src/Consumer/ExItS.Consumer.Infrastructure/ExItS.Consumer.Infrastructure.csproj"));
         Assert.DoesNotContain("ExItS.Platform.Infrastructure", consumerCsproj, StringComparison.Ordinal);

@@ -1,5 +1,6 @@
 using ExItS.Platform.Application.Common;
 using ExItS.Platform.Application.Identity;
+using ExItS.Platform.Application.Workflows;
 using ExItS.Platform.Domain.Abstractions;
 using ExItS.Platform.Domain.Common;
 using ExItS.Platform.Domain.Identity;
@@ -42,6 +43,7 @@ public sealed class EvaluateCustomerLinkEligibility
     private readonly ILinkedCustomerAppUserRepository _links;
     private readonly IPersonalOrganizationConnectionBlockRepository? _blocks;
     private readonly IProductLocalRoleGrantRepository? _productRoles;
+    private readonly IConsumerOrganizationBlockProbe? _consumerBlocks;
     private readonly IClock _clock;
 
     public EvaluateCustomerLinkEligibility(
@@ -51,7 +53,8 @@ public sealed class EvaluateCustomerLinkEligibility
         ILinkedCustomerAppUserRepository links,
         IClock clock,
         IPersonalOrganizationConnectionBlockRepository? blocks = null,
-        IProductLocalRoleGrantRepository? productRoles = null)
+        IProductLocalRoleGrantRepository? productRoles = null,
+        IConsumerOrganizationBlockProbe? consumerBlocks = null)
     {
         _users = users;
         _memberships = memberships;
@@ -60,6 +63,7 @@ public sealed class EvaluateCustomerLinkEligibility
         _clock = clock;
         _blocks = blocks;
         _productRoles = productRoles;
+        _consumerBlocks = consumerBlocks;
     }
 
     public async Task<ApplicationResult<CustomerLinkEligibilityDto>> ExecuteAsync(
@@ -152,9 +156,9 @@ public sealed class EvaluateCustomerLinkEligibility
 
         target = canonical.Value!;
 
-        if (_blocks is not null
+        if ((_blocks is not null || _consumerBlocks is not null)
             && await CustomerConnectionBlockSupport
-                .IsBlockedAsync(_blocks, target.Id, organizationId, cancellationToken)
+                .IsBlockedAsync(_blocks, target.Id, organizationId, cancellationToken, _consumerBlocks)
                 .ConfigureAwait(false))
         {
             return ApplicationResult<CustomerLinkEligibilityDto>.Success(

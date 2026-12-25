@@ -2,9 +2,11 @@ using ExItS.Consumer.Api;
 using ExItS.Consumer.Api.Identity;
 using ExItS.Consumer.Api.Security;
 using ExItS.Consumer.Api.Workers;
+using ExItS.Consumer.Api.Workflows;
 using ExItS.Consumer.Application;
 using ExItS.Consumer.Application.Identity;
 using ExItS.Consumer.Infrastructure;
+using ExItS.Consumer.Infrastructure.Workflows;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +50,17 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddConsumerPersistence(builder.Configuration);
+builder.Services.AddConsumerWorkflowDelivery();
+builder.Services.AddConsumerInternalWorkflowRateLimiting(builder.Configuration);
+builder.Services.AddHttpClient<IConsumerEventPublisher, HttpPlatformConsumerEventPublisher>(client =>
+{
+    client.BaseAddress = new Uri(platformBaseUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(Math.Max(2, builder.Configuration.GetValue("PlatformAuth:TimeoutSeconds", 10)));
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    UseCookies = false,
+    AllowAutoRedirect = false
+});
 builder.Services.AddScoped<ConsumerRuntimeService>();
 builder.Services.AddSingleton(_ => new ConsumerBearerIntrospectionGuard(
     maxInvalidMissesPerIpPerMinute: builder.Configuration.GetValue("PlatformAuth:InvalidBearerPerIpLimitPerMinute", 150),
@@ -71,6 +84,7 @@ builder.Services.AddHttpClient<IPlatformIdentityClient, HttpPlatformIdentityClie
     AllowAutoRedirect = false
 });
 builder.Services.AddHostedService<ConsumerReminderDeliveryWorker>();
+builder.Services.AddHostedService<ConsumerOutboxDispatchWorker>();
 
 var app = builder.Build();
 
@@ -95,11 +109,13 @@ app.Use(async (context, next) =>
 });
 
 app.UseCors("consumer-cors");
+app.UseRateLimiter();
 app.UseMiddleware<ConsumerApplicationCookieBoundaryMiddleware>();
 app.UseMiddleware<ConsumerBrowserAntiforgeryMiddleware>();
 
 app.MapConsumerAntiforgeryEndpoints();
 app.MapConsumerEndpoints();
+app.MapConsumerInternalWorkflowEndpoints();
 app.Run();
 
 static void ValidateConsumerProductionConfigurationOrThrow(WebApplicationBuilder builder)

@@ -20,6 +20,9 @@ PlatformAuth:BaseUrl
 Consumer:MigrateOnStartup=false
 DatabasePool:ConsumerMaxPoolSize=12
 ConsumerWorkers:Enabled=true
+ConsumerWorkflows:BaseUrl   # Platform only; enables the authenticated Consumer workflow bridge
+PlatformAuth:InternalServiceToken
+PlatformAuth:InternalServiceTokenPrevious
 ```
 
 Apply migrations first with `ExItS.ConsumerDatabase.Cli` as the owner role. See [B7.1 foundation runbook](b7-consumer-database-foundation.md).

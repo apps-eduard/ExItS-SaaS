@@ -52,6 +52,8 @@ internal static class PlatformInternalIdentityEndpoints
     {
         "consumer-api",
         "consumer-worker",
+        "platform-api",
+        "platform-worker",
         "pos-api"
     };
 
@@ -163,6 +165,7 @@ internal static class PlatformInternalIdentityEndpoints
 
         var configuration = http.RequestServices.GetRequiredService<IConfiguration>();
         var configuredToken = ResolveConfiguredInternalToken(configuration);
+        var previousToken = configuration["PlatformAuth:InternalServiceTokenPrevious"]?.Trim();
         InternalServiceAuthStatus status;
         if (string.IsNullOrWhiteSpace(configuredToken) || configuredToken.Length < 32)
         {
@@ -171,7 +174,12 @@ internal static class PlatformInternalIdentityEndpoints
         else
         {
             var presentedToken = ExtractPresentedServiceToken(http.Request);
-            status = !string.IsNullOrWhiteSpace(presentedToken) && FixedTimeTokenEquals(configuredToken, presentedToken)
+            var matchesCurrent = !string.IsNullOrWhiteSpace(presentedToken) && FixedTimeTokenEquals(configuredToken, presentedToken);
+            var matchesPrevious = !string.IsNullOrWhiteSpace(previousToken)
+                && previousToken.Length >= 32
+                && !string.IsNullOrWhiteSpace(presentedToken)
+                && FixedTimeTokenEquals(previousToken, presentedToken);
+            status = matchesCurrent || matchesPrevious
                 ? InternalServiceAuthStatus.Authenticated
                 : InternalServiceAuthStatus.Unauthorized;
         }
@@ -180,7 +188,7 @@ internal static class PlatformInternalIdentityEndpoints
         return status;
     }
 
-    private static async ValueTask<object?> EnforceInternalServiceTokenAsync(
+    internal static async ValueTask<object?> EnforceInternalServiceTokenAsync(
         EndpointFilterInvocationContext context,
         EndpointFilterDelegate next)
     {

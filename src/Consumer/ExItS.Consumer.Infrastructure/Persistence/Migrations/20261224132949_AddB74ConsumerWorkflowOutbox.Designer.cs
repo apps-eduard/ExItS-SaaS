@@ -26,6 +26,7 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+
             modelBuilder.Entity("ExItS.Consumer.Infrastructure.Persistence.ConsumerInboxMessageRecord", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -695,6 +696,11 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("delivered_at_utc");
 
+                    b.Property<string>("DeliveryKey")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("delivery_key");
+
                     b.Property<string>("FailureReason")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
@@ -725,6 +731,11 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                         .HasColumnName("status");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DeliveryKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_personal_notification_deliveries_delivery_key")
+                        .HasFilter("delivery_key IS NOT NULL");
 
                     b.HasIndex("NotificationId");
 
@@ -825,6 +836,15 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                     b.Property<int>("DeliveryAttemptCount")
                         .HasColumnType("integer")
                         .HasColumnName("delivery_attempt_count");
+
+                    b.Property<string>("LeaseOwner")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("lease_owner");
+
+                    b.Property<DateTimeOffset?>("LeaseUntilUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until_utc");
 
                     b.Property<string>("Message")
                         .HasMaxLength(280)
@@ -1094,6 +1114,15 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("due_at_utc");
 
+                    b.Property<string>("LeaseOwner")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("lease_owner");
+
+                    b.Property<DateTimeOffset?>("LeaseUntilUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until_utc");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -1121,6 +1150,10 @@ namespace ExItS.Consumer.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ReminderAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("reminder_at_utc");
+
+                    b.Property<int>("ReminderDeliveryAttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("reminder_delivery_attempt_count");
 
                     b.Property<DateTimeOffset?>("ReminderNotifiedAtUtc")
                         .HasColumnType("timestamp with time zone")

@@ -37,13 +37,26 @@ public static class CustomerConnectionBlockSupport
         "Customer connection requests are unavailable for this customer.";
 
     public static async Task<bool> IsBlockedAsync(
-        IPersonalOrganizationConnectionBlockRepository blocks,
+        IPersonalOrganizationConnectionBlockRepository? blocks,
         PlatformUserId personalUserIdentityId,
         PlatformOrganizationId organizationId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IConsumerOrganizationBlockProbe? consumerBlocks = null)
     {
         try
         {
+            if (consumerBlocks is not null)
+            {
+                return await consumerBlocks
+                    .IsOrganizationBlockedAsync(personalUserIdentityId.Value, organizationId.Value, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            if (blocks is null)
+            {
+                return true;
+            }
+
             var active = await blocks
                 .FindActiveByPersonalAndOrganizationAsync(personalUserIdentityId, organizationId, cancellationToken)
                 .ConfigureAwait(false);
@@ -105,6 +118,7 @@ public sealed class RemindCustomerLinkRequest
     private readonly IPersonalInAppNotificationRepository _personalNotifications;
     private readonly IPlatformUnitOfWork _unitOfWork;
     private readonly IClock _clock;
+    private readonly IConsumerOrganizationBlockProbe? _consumerBlocks;
 
     public RemindCustomerLinkRequest(
         ICustomerLinkRequestRepository requests,
@@ -113,7 +127,8 @@ public sealed class RemindCustomerLinkRequest
         IPersonalAccountSettingsRepository personalSettings,
         IPersonalInAppNotificationRepository personalNotifications,
         IPlatformUnitOfWork unitOfWork,
-        IClock clock)
+        IClock clock,
+        IConsumerOrganizationBlockProbe? consumerBlocks = null)
     {
         _requests = requests;
         _blocks = blocks;
@@ -122,6 +137,7 @@ public sealed class RemindCustomerLinkRequest
         _personalNotifications = personalNotifications;
         _unitOfWork = unitOfWork;
         _clock = clock;
+        _consumerBlocks = consumerBlocks;
     }
 
     public async Task<ApplicationResult<CustomerLinkReminderDto>> ExecuteAsync(
@@ -158,7 +174,7 @@ public sealed class RemindCustomerLinkRequest
 
             if (request.TargetUserIdentityId is PlatformUserId target
                 && await CustomerConnectionBlockSupport
-                    .IsBlockedAsync(_blocks, target, organizationId, cancellationToken)
+                    .IsBlockedAsync(_blocks, target, organizationId, cancellationToken, _consumerBlocks)
                     .ConfigureAwait(false))
             {
                 return CustomerConnectionBlockSupport.UnavailableFailure<CustomerLinkReminderDto>();
